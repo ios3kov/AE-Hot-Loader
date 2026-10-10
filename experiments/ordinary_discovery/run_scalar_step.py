@@ -5,6 +5,7 @@ import json
 import os
 import platform
 import shlex
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -55,7 +56,8 @@ def runtime_manifest(discovery=None):
                 version=version), environment
 
 
-def run(standalone=False, eager=False, register_survey=False):
+def run(standalone=False, eager=False, register_survey=False, channel_mode=None):
+    need(channel_mode is None or (standalone and eager and not register_survey and channel_mode in ("positive", "omitted", "wrong-nonce")), "channel requires eager standalone")
     need(not register_survey or (standalone and eager), "register survey requires eager standalone")
     need(not eager or standalone, 'eager requires standalone control')
     need(platform.system() == 'Darwin' and platform.machine() == 'arm64', 'arm64 macOS required')
@@ -67,13 +69,14 @@ def run(standalone=False, eager=False, register_survey=False):
     sources += [ROOT/'experiments/ordinary_discovery/run_no_scan_directory_probe.py']
     if standalone: sources += [Path(__file__).with_name('standalone_scalar.py')]
     if eager: sources += [Path(__file__).with_name(n) for n in ('eager_control.py', 'debug_state_readback.cpp')]
+    if channel_mode: sources += [Path(__file__).with_name(n) for n in ('mach_channel.py', 'mach_rendezvous.hpp', 'mach_rendezvous.cpp', 'rendezvous_fixture.cpp')]
     if register_survey: sources += [Path(__file__).with_name('register_metadata.py')]
     hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
     directory = Path(tempfile.mkdtemp(prefix='scalar-step-', dir=ROOT/'build-ae-hot-loader'))
     directory.chmod(0o700)
     binary = directory/'aehl-scalar-step'
     build = ['clang++', '-std=c++17', '-arch', 'arm64', '-O0', '-g', '-Wall', '-Wextra', '-Werror',
-             str(Path(__file__).with_name('scalar_fixture.cpp')), '-o', str(binary)]
+             str(Path(__file__).with_name('rendezvous_fixture.cpp' if channel_mode else 'scalar_fixture.cpp')), '-o', str(binary)]
     with (directory/'build.log').open('xb') as log:
         subprocess.run(build, check=True, stdout=log, stderr=log, timeout=60)
     im = Image(binary)
@@ -85,6 +88,19 @@ def run(standalone=False, eager=False, register_survey=False):
                             str(Path(__file__).with_name('debug_state_readback.cpp')), '-o', str(helper)],
                            check=True, stdout=log, stderr=log, timeout=60)
         readback = dict(path=str(helper), sha256=hashlib.sha256(helper.read_bytes()).hexdigest())
+    channel = None
+    if channel_mode:
+        library = directory/'libaehl-channel.dylib'
+        with (directory/'channel-build.log').open('xb') as log:
+            subprocess.run(['clang++', '-std=c++17', '-arch', 'arm64', '-Wall', '-Wextra', '-Werror', '-dynamiclib',
+                            str(Path(__file__).with_name('mach_rendezvous.cpp')), '-o', str(library)],
+                           check=True, stdout=log, stderr=log, timeout=60)
+        sdk = Path(subprocess.check_output(['xcrun', '--sdk', 'macosx', '--show-sdk-path'], text=True, timeout=15).strip())
+        header_paths = [sdk/'usr/include'/n for n in ('mach/task.h', 'mach/mach_traps.h', 'mach/task_info.h',
+                        'mach/message.h', 'mach/mach_port.h', 'mach/arm/thread_status.h', 'mach/arm/_structs.h')]
+        channel = dict(library=dict(path=str(library), sha256=hashlib.sha256(library.read_bytes()).hexdigest()),
+                       mode=channel_mode, nonce=secrets.token_hex(32),
+                       headers={str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in header_paths})
     sites = {}
     for role in ('plug', 'flt'):
         start = im.symbol('_scalar_' + role + '_start'); end = im.symbol('_scalar_' + role + '_end')
@@ -96,6 +112,7 @@ def run(standalone=False, eager=False, register_survey=False):
     fields = dict(kind='owned-scalar-step', source_commit=head, sources=hashes,
                   image=dict(path=str(binary), sha256=im.sha256, uuid=im.uuid), sites=sites)
     if eager: fields.update(breakpoint_mode='eager', readback=readback)
+    if channel: fields['channel'] = channel
     if register_survey: fields['register_survey'] = True
     write_once(profile, fields)
     output = directory/'capture'; output.mkdir(mode=0o700)
@@ -172,5 +189,5 @@ def run(standalone=False, eager=False, register_survey=False):
 
 
 if __name__ == '__main__':
-    need(sys.argv[1:] in ([], ['--standalone'], ['--standalone', '--eager'], ['--standalone', '--eager', '--register-survey']), 'unknown mode')
-    print(run('--standalone' in sys.argv[1:], '--eager' in sys.argv[1:], '--register-survey' in sys.argv[1:]))
+    need(sys.argv[1:] in ([], ['--standalone'], ['--standalone', '--eager'], ['--standalone', '--eager', '--register-survey'], *[['--standalone', '--eager', '--channel', m] for m in ('positive','omitted','wrong-nonce')]), 'unknown mode')
+    print(run('--standalone' in sys.argv[1:], '--eager' in sys.argv[1:], '--register-survey' in sys.argv[1:], sys.argv[-1] if '--channel' in sys.argv else None))

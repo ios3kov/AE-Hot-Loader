@@ -101,8 +101,9 @@ def validate_profile(path):
          path.stat().st_mode & 0o777 == 0o600, 'profile path')
     record = json.loads(path.read_text())
     base = {'kind', 'source_commit', 'sources', 'image', 'sites'}
-    need(set(record) in (base, base | {'breakpoint_mode', 'readback'}, base | {'breakpoint_mode', 'readback', 'register_survey'}) and
+    need(set(record) in (base, base | {'breakpoint_mode', 'readback'}, base | {'breakpoint_mode', 'readback', 'register_survey'}, base | {'breakpoint_mode', 'readback', 'channel'}) and
          set(record['sites']) == {'plug', 'flt'}, 'profile fields')
+    channel_mode = 'channel' in record
     survey = 'register_survey' in record
     if survey: need(record['register_survey'] is True, 'unknown survey mode')
     eager = 'breakpoint_mode' in record
@@ -133,12 +134,23 @@ def validate_profile(path):
     scope |= {'experiments/startup_calibration/' + n for n in ('run.py', 'oracle.py', 'identity.py', 'png_frame.py')}
     standalone_scope = scope | {'experiments/ordinary_discovery/standalone_scalar.py'}
     eager_scope = standalone_scope | {'experiments/ordinary_discovery/' + n for n in ('eager_control.py', 'debug_state_readback.cpp')}
+    if channel_mode: eager_scope |= {'experiments/ordinary_discovery/' + n for n in ('mach_channel.py', 'mach_rendezvous.hpp', 'mach_rendezvous.cpp', 'rendezvous_fixture.cpp')}
     if survey: eager_scope |= {'experiments/ordinary_discovery/register_metadata.py'}
     need(set(record['sources']) in ((eager_scope,) if eager else (scope, standalone_scope)), 'source scope differs')
     if eager:
         helper = Path(record['readback']['path'])
         need(helper.parent == binary.parent and helper.name == 'aehl-debug-readback' and not helper.is_symlink() and
              hashlib.sha256(helper.read_bytes()).hexdigest() == record['readback']['sha256'], 'readback helper differs')
+    if channel_mode:
+        channel = record['channel']
+        need(set(channel) == {'library','mode','nonce','headers'} and channel['mode'] in ('positive','omitted','wrong-nonce') and
+             re.fullmatch('[0-9a-f]{64}', channel['nonce']), 'channel profile')
+        library = Path(channel['library']['path'])
+        need(library.parent == binary.parent and library.name == 'libaehl-channel.dylib' and not library.is_symlink() and
+             hashlib.sha256(library.read_bytes()).hexdigest() == channel['library']['sha256'], 'channel library')
+        need(len(channel['headers']) == 7 and all(Path(p).is_absolute() and
+             str(p).startswith('/Applications/Xcode.app/') and hashlib.sha256(Path(p).read_bytes()).hexdigest() == h
+             for p,h in channel['headers'].items()), 'channel header identity')
     for relative, digest in record['sources'].items():
         need(hashlib.sha256((ROOT/relative).read_bytes()).hexdigest() == digest, 'source differs')
     return record
@@ -164,6 +176,7 @@ def observe(debugger, profile, output, standalone=False):
                   hardware_reinsertion='PROTOCOL_REVIEW_REQUIRED',
                   Adobe_observation='NOT_RUN', lineage='UNKNOWN', lifetime='UNKNOWN',
                   source_commit=record['source_commit'], standalone=standalone)
+    channel = None
     eager = record.get('breakpoint_mode') == 'eager'
     report['breakpoint_mode'] = 'eager' if eager else 'default'
     try:
@@ -194,7 +207,12 @@ def observe(debugger, profile, output, standalone=False):
         listener = lldb.SBListener('scalar-step')
         launch = target.GetLaunchInfo(); launch.SetListener(listener)
         launch.SetExecutableFile(lldb.SBFileSpec(record['image']['path']), True)
-        launch.SetArguments([], False); launch.SetWorkingDirectory(str(output))
+        arguments = []
+        if record.get('channel'):
+            from experiments.ordinary_discovery.mach_channel import Channel
+            channel = Channel(record['channel'], record['image']['path'], output)
+            arguments = ['--channel', str(channel.slot), record['channel']['nonce'], record['channel']['mode']]
+        launch.SetArguments(arguments, False); launch.SetWorkingDirectory(str(output))
         launch.SetDetachOnError(True)
         launch.SetLaunchFlags(lldb.eLaunchFlagDebug | (lldb.eLaunchFlagStopAtEntry if standalone else 0))
         launch.AddOpenFileAction(0, '/dev/null', True, False)
@@ -238,6 +256,7 @@ def observe(debugger, profile, output, standalone=False):
         if standalone:
             wait_stop()
             initial(capture(process, lldb), lldb, int(signal.SIGSTOP))
+            if channel: channel.launch_stop(process, lldb)
             journal.begin('CONTINUE')
             resumed = process.Continue(); journal.emit('CONTINUE_RETURN', success=resumed.Success())
             need(resumed.Success(), 'initial continue refused')
@@ -280,6 +299,8 @@ def observe(debugger, profile, output, standalone=False):
                     need(reply.Succeeded(), 'server logging command refused')
                     if ' monitor ' in text:
                         need('response: OK' in reply.GetOutput().splitlines(), 'monitor operation not OK')
+                if channel:
+                    write_once(output/'channel-topology.json', channel.call('topology', server_identity['pid'], str(server_path).encode()))
                 write_once(output/'server-identity.json', report['debugserver'])
                 write_once(output/'monitor-commands.json', report['monitor_commands'])
                 if record.get('register_survey'):
@@ -288,6 +309,7 @@ def observe(debugger, profile, output, standalone=False):
                     write_once(output/'register-metadata.json', report['register_metadata'])
             snap = capture(process, lldb)
             index, role = select(snap, lldb.eStateStopped, {bp.GetID(): r for r, bp in breaks.items()})
+            if channel: channel.checkpoint(process, target, breaks, lldb, 'entry-%d' % invocation)
             thread = process.GetThreadAtIndex(index)
             tid = thread.GetThreadID(); index_id = thread.GetIndexID()
             frame = thread.GetFrameAtIndex(0)
@@ -334,6 +356,8 @@ def observe(debugger, profile, output, standalone=False):
                     with (output/'remote.log').open('rb') as log:
                         log.seek(log_start); segment = log.read(log_end-log_start).decode()
                     protocol = step_packets(segment, tid)
+                    if channel and offset == 0:
+                        channel.checkpoint(process, target, breaks, lldb, 'edge-%d' % invocation)
                     if eager and offset == 0:
                         checkpoint = readback_checkpoint(process, target, breaks, owned, record, native, lldb)
                         checkpoint.update(invocation=invocation, stop_id=int(stop_id), remote_end=log_end,
@@ -389,6 +413,8 @@ def observe(debugger, profile, output, standalone=False):
     except Exception as exc:
         report.update(status='REFUSED_OR_INCOMPLETE', reason=str(exc))
     finally:
+        if channel:
+            report['channel_cleanup'] = channel.close()
         journal.emit('FINALIZE_BEGIN')
         finalize(target, process, breaks, report, output, lldb)
         journal.emit('FINALIZE_RETURN', cleanup_safe=report['cleanup_safe'], detach=report.get('detach'))
