@@ -134,3 +134,11 @@ first realizable postinsert failure and rule out transitive compensation? Specif
 file-only evidence for ordinary virtual-target binding (including Mach-O chained
 fixups), allocator failure semantics and Unlock/caller cleanup. Do not infer
 throwability from LSDA, fabricate SDK keys or promote static paths into live proof.
+
+## Private archive
+
+`private-evidence-2026-10-10/AEHL-publication-failure-5571aeb.zip` (outside repo).
+SHA-256 `fbdf163dc1471de40decf907e559b74e876d78a3420b4ce97a4755dd56fbd9d1`.
+287771 bytes, 19 members; ZIP CRC and member hashes PASS.
+Contains exact closure docs at5571aeb and raw file-only captures/decoder/review.
+This archive-pointer edit is committed separately; earlier Evidence preserved.
