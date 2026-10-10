@@ -1,0 +1,37 @@
+{
+  "status": "BLOCKED_BEFORE_LAUNCH",
+  "basis": "OFFLINE_CANDIDATE_CHECK",
+  "candidate_sha256": "a3b440e4aff6d71b1822efa9fd8c96ce6161699d4f382478cfb03614ea945684",
+  "candidate_uuid": "56dd2da7-c35e-41ec-98bb-85948148acca",
+  "manifest_sha256": "135bafbab33033e3a1296c0fc0c3b56493ad422e24dd16e02d1b5d9ace0c9665",
+  "host_binding": "UNCONFIGURED_INERT",
+  "gate_results": {
+    "configured_candidate": false,
+    "owned_process": false,
+    "loaded_code_and_bindings": false,
+    "backend_service_scope": false,
+    "disposable_closure": false,
+    "bounded_stack_access": false,
+    "restoration_runtime": false
+  },
+  "missing": [
+    "configured_candidate",
+    "owned_process",
+    "loaded_code_and_bindings",
+    "backend_service_scope",
+    "disposable_closure",
+    "bounded_stack_access",
+    "restoration_runtime"
+  ],
+  "prepared": [
+    "controller_state_machine",
+    "SB_register_frame_adapter",
+    "raw_journal_adapters",
+    "eight_frame_candidate"
+  ],
+  "launch": "NOT_RUN",
+  "install": "NOT_RUN",
+  "AE": "NOT_RUN",
+  "release": false,
+  "note": "Candidate/file checks do not establish live bindings, process identity, service admission or safe closure."
+}

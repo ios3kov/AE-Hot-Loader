@@ -1,0 +1,48 @@
+{
+  "baseline": "1006b22",
+  "scope": "CONTROLLER_IMPLEMENTATION_AND_OFFLINE_VERIFICATION",
+  "source_sha256": {
+    "experiments/ordinary_discovery/terminal_controller.py": "85b1299bcc03c5a1bda6208e45f068c5e75b7b8a2fbd66c6545801e1982868f0",
+    "experiments/ordinary_discovery/terminal_sb_adapter.py": "1ea43a4f293fd58025cda95143638fe4b6576747e241bde8328ed27ee104eda8",
+    "experiments/ordinary_discovery/terminal_controller_preflight.py": "ebd5490bb20d91861ed2aea7f1e9131105cdd7a8016034f61f2f9fa723a6c095",
+    "tests/test_terminal_controller.py": "0cd29003bcb2933e4eb07dd36a3b28dc6a9d9394c0dcc9dd7bca4f97fd9e5025",
+    "tests/test_terminal_sb_adapter.py": "553f8b7498ab87f1fd1b758471316501d13809cad4cf0f853211adf1a0b2f13a"
+  },
+  "criteria": {
+    "TC01": "PASS_STRICT_READY_DECODER",
+    "TC02": "PASS_SIMULATED_ONE_SHOT_SCHEDULE",
+    "TC03": "SB_ADAPTER_IMPLEMENTED_RUNTIME_NOT_RUN",
+    "TC04": "PASS_SIMULATED_FRESH_STOP_Q0_FRAME_READS",
+    "TC05": "PASS_SIMULATED_RAW_RESTORE_AND_CLOSURE_REFUSAL",
+    "TC06": "PASS_PREFLIGHT_BLOCKED_BEFORE_LAUNCH",
+    "TC07": "PASS_SEPARATE_FINAL_REVIEW"
+  },
+  "tests": {
+    "terminal_test_methods": 17,
+    "software_receipt_methods": 6,
+    "basis": "SIMULATED_BACKEND_AND_OFFLINE_PARSERS",
+    "syntax": "PASS",
+    "scoped_scanner_findings": 0,
+    "scoped_scanner_files": 64
+  },
+  "defects_corrected": [
+    "Do not accept a stale StopID after Continue",
+    "Require explicit True closure ACK; exception-free callback alone is insufficient",
+    "Journal waiting requires complete raw installation rather than success label",
+    "Capture output retains frames, anchor and scalars as well as D/C words",
+    "Require anchor FP/SP and frozen contents before saved-frame memory reads"
+  ],
+  "preflight_sha256": "df3962d57e57b4eb37d1126c56f7c92493a9e3ee8092e88e9bf08e98dcc28214",
+  "actual_run": "NOT_RUN",
+  "AE": "NOT_RUN",
+  "remaining": [
+    "actual launcher and configured candidate",
+    "same-run loaded code/binding validation",
+    "approved debugger service operation envelope",
+    "safe terminal closure callback",
+    "genuine controller/SB integration, not fake data"
+  ],
+  "completion": "SCOPED_OFFLINE_BLOCK_COMPLETE; AE_RUNTIME_BLOCKED",
+  "scoped_scanner_report": "build-ae-hot-loader/ae-sw-preparation-929c91c/controller-final-source-audit.json",
+  "scoped_scanner_sha256": "5625fcdd492511d5811e370a416541352d013ac25898ac9ff69de1c5a6988af2"
+}

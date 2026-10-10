@@ -1,5 +1,16 @@
 # AE Hot Loader — current development and release plan
 
+## Terminal controller implementation — 2026-10-11
+
+Implemented one-shot controller, strict READY decoder and SB adapter for an already
+admitted stopped process.17 simulated/offline controller/frame tests and6 journal
+checks PASS. Actual candidate preflight: BLOCKED_BEFORE_LAUNCH; no AE installation,
+launch, attach or RELEASE. [TC01–TC07](C1_TERMINAL_CONTROLLER_2026-10-11.md).
+Actual launcher, configured host binding, backend service allowance and safe closure
+remain open; booleans in controller tests are not runtime admission evidence.
+Next: separate prospective pre-RELEASE requirements from stop/cleanup receipts,
+then close the minimal genuine integration scope. C1 PARTIAL; C2 NOT RUN.
+
 ## AE software observer preparation — 2026-10-11
 
 Prepared opt-in selected-Match terminal gate, complete native candidate and fresh

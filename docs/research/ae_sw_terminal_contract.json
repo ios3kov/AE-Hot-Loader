@@ -51,7 +51,7 @@
   ],
   "terminal_cleanup": "No normal resume/step/PC rewrite; restore selected and service sites while stopped, then only separately authorized owned disposable closure",
   "open_gates": [
-    "Dedicated AE launcher/controller not implemented",
+    "Actual AE launcher, loaded-code/binding admission and owned closure callback not implemented; controller core/SB adapter implemented",
     "Fresh configured plugin ancestry must be revalidated after build",
     "AE debugger service-operation envelope remains unadmitted",
     "Independent proof of disposable blank-project closure context missing",
@@ -66,5 +66,13 @@
     "startup writer correspondence",
     "late registration safety"
   ],
-  "evidence": "docs/C1_AE_SW_PREPARATION_2026-10-11.md"
+  "evidence": "docs/C1_TERMINAL_CONTROLLER_2026-10-11.md",
+  "controller_implementation": {
+    "core": "experiments/ordinary_discovery/terminal_controller.py",
+    "SB_adapter": "experiments/ordinary_discovery/terminal_sb_adapter.py",
+    "preflight": "experiments/ordinary_discovery/terminal_controller_preflight.py",
+    "runtime": "NOT_RUN",
+    "launcher": "NOT_IMPLEMENTED",
+    "tests": "SIMULATED_BACKEND_ONLY"
+  }
 }
