@@ -116,3 +116,10 @@ Next bounded task: choose an applicable pthread contract summary with explicit
 preconditions, or bind and inspect the actual cached pthread targets. Separately
 close the no-escape invariant on the selected FindFilterPtr suffix; do not
 replace that requirement with the absence of a direct O argument.
+
+## Private archive receipt
+
+Source/document commit `505bdbd187a66d7d65adacb77aeda1705ba5268a`. Archive `AEHL-unlock-cache-505bdbd.zip` in
+`private-evidence-2026-10-10`, SHA256 `5b367c71bfb3e740cf4fc9b7f39ee7c766fbc18978b46b0ac5f52d4827d04eeb`,
+1180850 bytes and 34 members; CRC/inventory PASS. Archived
+documents exclude this later receipt paragraph. Local only.
