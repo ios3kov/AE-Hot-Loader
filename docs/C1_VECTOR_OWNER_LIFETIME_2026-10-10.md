@@ -193,3 +193,11 @@ Next: prioritize binding the independently selected ordinary input's actual C
 constructor/vptr to D, then bound the startup-completion→first owned SDK lookup
 interval against these concrete replacement/lifecycle routes. Do not resume the
 kernel null-preservation branch or claim all-mutator closure from local scans.
+
+## Private immutable evidence archive
+
+Source commit `ada1a98aae2589dcc4065e8b72e178d1cb610fe6`. Local archive `/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/private-evidence-2026-10-10/AEHL-vector-owner-ada1a98.zip`; SHA256
+`cf9346ed4d4c2c1aaa3903ac8caa1dcbad98f072b0f50811fde07604be8d7adb`, 328598 bytes, 28 members.
+CRC and every manifest member digest verified PASS. Archive contains bounded
+file-analysis outputs, helpers and source documents, not the whole FLT binary.
+Receipt is retained separately; no push or external publication performed.
