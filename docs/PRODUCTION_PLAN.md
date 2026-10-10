@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Selected Match control-flow frontier — 2026-10-10
+
+File-only analysis confirms the selected ordinary Match → checker → indexed
+reader route. Local catch covers GetInstance/reader; the complete GetInstance
+leaf has no calls. Actual necessary entry still requires same-run loaded bytes,
+bindings and applicability premises. Reader entry does not prove retain.
+[CF01–CF08 and finite next packet](C1_MATCH_CONTROL_FLOW_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN in this block.
+
 ## Bounded provider lease — 2026-10-10
 
 Actual AE run passed NOLOAD provider lease, loaded UUID/range and captured
