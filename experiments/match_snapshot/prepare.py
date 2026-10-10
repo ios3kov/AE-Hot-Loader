@@ -211,6 +211,29 @@ def manifest(images):
     return ranges
 
 
+def write_header(images, ranges, destination):
+    """Only the offline builder calls this; no runtime file parsing or image load."""
+    identities = [(name, images[name].digest, images[name].uuid) for name in ('AEGP', 'FLT')]
+    digest = sha(json.dumps([identities, ranges], sort_keys=True).encode())
+    quoted = lambda value: json.dumps(value, ensure_ascii=True)
+    lines = ['#pragma once', '#include "Episode.hpp"', 'namespace match_snapshot { namespace pinned {',
+             'static constexpr const char* digest = '+quoted(digest)+';',
+             'static constexpr ImageDefinition images[] = {']
+    for name, anchor, offset in [('AEGP', 'GPMain_AEGPDriver', 0x7fcc),
+                                 ('FLT', '_Z13FLT_InqPFInfosPK13FLT_FCSeqSpecP10FLT_PFInfo', 0xf674)]:
+        im = images[name]
+        lines.append('{'+','.join([quoted(str(im.path)), quoted(anchor), str(offset),
+                                  quoted(im.uuid.replace('-', '')), str(im.header_extent)])+'},')
+    lines += ['};', 'static constexpr RangeDefinition ranges[] = {']
+    for r in ranges:
+        lines.append('{'+','.join([quoted(r['label']), str(('AEGP', 'FLT').index(r['image'])),
+                                  str(r['offset']), str(r['extent']),
+                                  'nullptr' if r['expected_hex'] is None else quoted(r['expected_hex'])])+'},')
+    lines += ['};', '} }', '']
+    destination.write_text('\n'.join(lines))
+    return digest
+
+
 def main():
     images = {name: Image(path, pin) for name, (path, pin) in INPUTS.items()}
     require(all(im.subtype == 0 for im in images.values()), 'native arm64 subtype')

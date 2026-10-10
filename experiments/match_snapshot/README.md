@@ -1,6 +1,8 @@
 # Bounded Match snapshot preparation
 
-Stage C1; preparation only. No AE integration or admitted Adobe-memory capture.
+Stage C1; opt-in source integration available via --leased-match --snapshot-match.
+Actual AE copies/cleanup have not been established. See
+[integration](../../docs/C1_MATCH_SNAPSHOT_INTEGRATION_2026-10-10.md).
 
 `prepare.py` reads exact pinned AEGPDriver/FLT files, validates the regular FLT
 export and prepares finite code/slot/LSDA/compact-unwind ranges. It records the

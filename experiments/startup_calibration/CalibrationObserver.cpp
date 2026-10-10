@@ -14,6 +14,12 @@
 #include "../module_lease/Lease.hpp"
 #include "../module_lease/Metadata.hpp"
 #endif
+#ifdef AEHL_SNAPSHOT_MATCH
+#ifndef AEHL_LEASED_MATCH
+#error Snapshot Match requires leased Match
+#endif
+#include "MatchSnapshotConfig.hpp"
+#endif
 #include <memory>
 #include "CalibrationConfig.hpp" // Generated only by the offline builder.
 #if defined(AEHL_RESOURCE_ONLY_MARKER) && !defined(AEHL_REGISTRATION_ROUTE_RESOURCE_MATCH)
@@ -292,6 +298,41 @@ public:
 #endif
 
 // Read-only scripting is only a safety check. It is not registry evidence.
+#ifdef AEHL_SNAPSHOT_MATCH
+class SnapshotScope {
+    std::string prefix_;
+    match_snapshot::Episode episode_;
+    match_snapshot::Observation before_;
+    std::uintptr_t function_;
+public:
+    SnapshotScope(const std::string& prefix, std::uintptr_t function, std::function<bool()> allowed):
+        prefix_(prefix), episode_(match_snapshot::pinned::images,std::move(allowed)), function_(function) {
+        prefix_ += "manifest=" + std::string(match_snapshot::pinned::digest) +
+            "\naddress=" + std::to_string(function_) +
+            "\nbase0=" + std::to_string(episode_.Base(0)) + "\nbase1=" + std::to_string(episode_.Base(1)) +
+            "\nclaim=UNSYNCHRONIZED_DIAGNOSTIC_SAMPLE\n";
+        Save("snapshot-open", "AEHL-CAL-SNAPSHOT-1\n" + prefix_ + "phase=ACQUIRED\n");
+    }
+    void Before() {
+        before_=episode_.Capture(match_snapshot::pinned::ranges,37,function_);
+        Save("snapshot-pre", "AEHL-CAL-SNAPSHOT-1\n"+prefix_+"phase=PRE\nmonotonic_ms="+
+            std::to_string(MonotonicMillis())+"\n"+before_.rows);
+    }
+    void After() {
+        const auto after=episode_.Capture(match_snapshot::pinned::ranges,37,function_);
+        Save("snapshot-post", "AEHL-CAL-SNAPSHOT-1\n"+prefix_+"phase=POST\nmonotonic_ms="+
+            std::to_string(MonotonicMillis())+"\n"+after.rows);
+        Require(before_.bytes==after.bytes && before_.rows==after.rows);
+    }
+    ~SnapshotScope() {
+        try {
+            const bool okay=episode_.Close(); if (!okay) cleanup_ok=false;
+            Save("snapshot-close", "AEHL-CAL-SNAPSHOT-1\n"+prefix_+"phase=RELEASED\nclose_ok="+
+                (okay ? std::string("YES") : std::string("NO"))+"\n");
+        } catch (...) { cleanup_ok=false; }
+    }
+};
+#endif
 constexpr const char* blank_script = R"JS((function () {
     var p = app.project;
     if (!/^25\.6(?:\.0)?x101$/.test(app.version) || app.buildNumber !== 101) return 'REFUSED:host-version';
@@ -314,6 +355,9 @@ class Backend {
     const std::chrono::steady_clock::time_point monotonic_stop_;
 #ifdef AEHL_LEASED_MATCH
     ProviderScope provider_scope_; // Destroyed after all acquired suites below.
+#endif
+#ifdef AEHL_SNAPSHOT_MATCH
+    std::unique_ptr<SnapshotScope> snapshot_scope_; // Destroyed after suites; before provider_scope_.
 #endif
     Suite<AEGP_EffectSuite5> effect_{kAEGPEffectSuite, kAEGPEffectSuiteVersion5};
     Suite<AEGP_CompSuite12> comp_{kAEGPCompSuite, kAEGPCompSuiteVersion12};
@@ -487,6 +531,17 @@ public:
                         "loaded_uuid=UNKNOWN\nmapping_continuity=UNKNOWN\nmonotonic_ms=" +
 #endif
                         std::to_string(MonotonicMillis()) + "\n");
+#ifdef AEHL_SNAPSHOT_MATCH
+#if __has_feature(ptrauth_calls)
+#error Snapshot Match supports only the pinned native arm64 pointer representation
+#endif
+                    diagnostic_stage="snapshot-pre";
+                    snapshot_scope_=std::make_unique<SnapshotScope>(prefix,address,[this]() {
+                        return MainThread() && OperationAllowed() && !match_call_reentry;
+                    });
+                    snapshot_scope_->Before();
+                    diagnostic_stage="enumeration-sdk-match";
+#endif
                     Require(!match_call_reentry && OperationAllowed());
                 }, [&](A_Err error) {
                     const auto n = error == 0 ? strnlen(text, sizeof(text)) : 0;
@@ -497,6 +552,11 @@ public:
                         (valid ? Hex(std::string(text, n)) : std::string()) + "\nmonotonic_ms=" +
                         std::to_string(MonotonicMillis()) + "\n");
                     Require(!match_call_reentry && valid && OperationAllowed());
+#ifdef AEHL_SNAPSHOT_MATCH
+                    diagnostic_stage="snapshot-post";
+                    snapshot_scope_->After();
+                    diagnostic_stage="enumeration-sdk-match";
+#endif
                 });
         } else {
             match_error = effect_.value->AEGP_GetEffectMatchName(key, text);

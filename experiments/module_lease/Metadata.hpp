@@ -11,7 +11,7 @@
 
 namespace module_lease {
 struct Range { std::uint64_t begin, end; };
-struct Metadata { std::array<unsigned char,16> uuid{}; std::vector<Range> executable; };
+struct Metadata { std::array<unsigned char,16> uuid{}; std::vector<Range> executable, readable; };
 inline void Check(bool okay) { if (!okay) throw std::runtime_error("metadata refused"); }
 inline Metadata Parse(const unsigned char* bytes, std::size_t extent, std::uint64_t base) {
     Check(bytes && extent >= sizeof(mach_header_64));
@@ -47,10 +47,12 @@ inline Metadata Parse(const unsigned char* bytes, std::size_t extent, std::uint6
     }
     Check(pos == extent && have_uuid && have_text && base >= preferred);
     const auto slide = base-preferred;
-    for (const auto& segment:segments) if (segment.protection & VM_PROT_EXECUTE) {
+    for (const auto& segment:segments) if (segment.protection & (VM_PROT_EXECUTE | VM_PROT_READ)) {
         Check(segment.address <= UINT64_MAX-slide &&
               segment.size <= UINT64_MAX-(segment.address+slide));
-        out.executable.push_back({segment.address+slide,segment.address+slide+segment.size});
+        const Range range{segment.address+slide,segment.address+slide+segment.size};
+        if (segment.protection & VM_PROT_EXECUTE) out.executable.push_back(range);
+        if (segment.protection & VM_PROT_READ) out.readable.push_back(range);
     }
     Check(!out.executable.empty()); return out;
 }

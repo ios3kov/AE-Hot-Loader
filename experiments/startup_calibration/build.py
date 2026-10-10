@@ -78,10 +78,13 @@ def main():
     parser.add_argument("--resource-only-marker", action="store_true",
                         help="omit metadata entry implementation/export; requires read-only route discriminator")
     parser.add_argument("--leased-match", action="store_true", help="one NOLOAD provider metadata/call lease; no debugger")
+    parser.add_argument("--snapshot-match", action="store_true", help="opt-in bounded PRE/POST self-copy; requires --leased-match")
     parser.add_argument("--run-id", help="fresh 32-character lowercase hex identity for a concrete prospective installation")
     parser.add_argument("--prospective-host", type=Path, help="future authorized host executable; this argument performs no host operation")
     parser.add_argument("--prospective-module", type=Path, help="future exact observer executable location; no installation")
     args = parser.parse_args()
+    if args.snapshot_match and not args.leased_match:
+        parser.error("snapshot Match requires the explicit leased Match profile")
     if args.leased_match and (args.trace_identity or args.discriminate_registration_route):
         parser.error("leased Match requires the plain read-only, non-debugger profile")
     if args.leased_match:
@@ -134,6 +137,17 @@ def main():
     (output / "CalibrationConfig.hpp").chmod(0o600)
     common = ["clang++", "-std=c++17", "-arch", "arm64", "-mmacosx-version-min=12.0", "-Wall", "-Wextra", "-Werror",
               "-I" + str(headers), "-I" + str(headers / "SP"), "-I" + str(output)]
+    snapshot_record = None
+    if args.snapshot_match:
+        prep = load("snapshot_prepare", ROOT / "experiments/match_snapshot/prepare.py")
+        images = {name: prep.Image(path, pin) for name, (path, pin) in prep.INPUTS.items()}
+        ranges = prep.manifest(images)
+        digest = prep.write_header(images, ranges, output / "MatchSnapshotConfig.hpp")
+        snapshot_record = {"digest": digest, "ranges": ranges,
+                           "images": {name: {"sha256": im.digest, "uuid": im.uuid}
+                                      for name, im in images.items()},
+                           "header_sha256": sha(output / "MatchSnapshotConfig.hpp")}
+        common += ["-DAEHL_SNAPSHOT_MATCH=1", "-I" + str(ROOT / "experiments/match_snapshot")]
     if args.leased_match:
         common += ["-DAEHL_LEASED_MATCH=1"]
     if args.trace_identity:
@@ -204,7 +218,7 @@ def main():
              ("recorded_match", ROOT / "tests/startup_recorded_match.cpp")]
     for label, test in tests:
         binary = output / (label + "-test")
-        test_common = [part for part in common if part != "-DAEHL_LEASED_MATCH=1"]
+        test_common = [part for part in common if part not in ("-DAEHL_LEASED_MATCH=1", "-DAEHL_SNAPSHOT_MATCH=1")]
         if label in ("backend", "request"):
             # Fake SDK adapters do not establish authenticated resident admission.
             # Resource-only marker/witness controls are exercised separately.
@@ -245,11 +259,19 @@ def main():
     if args.leased_match:
         lease_folder = Path(run("python3", str(ROOT / "experiments/module_lease/collect.py")).strip())
         results["leased_provider"] = json.loads((lease_folder / "manifest.json").read_text())
+    if args.snapshot_match:
+        results["snapshot_decoder"] = run("python3", "-m", "unittest", "discover", "-s", "tests",
+                                           "-p", "test_match_snapshot_receipt.py")
+        control_binary = output / "snapshot-self-test"
+        run("clang++", "-std=c++17", "-arch", "arm64", "-Wall", "-Wextra", "-Werror",
+            "-fsanitize=address,undefined", str(ROOT / "tests/match_snapshot_self.cpp"),
+            "-o", str(control_binary))
+        results["snapshot_self_copy"] = run(str(control_binary))
     if list(control.iterdir()):
         raise RuntimeError("inert test unexpectedly touched control journal")
     if checks.source_identity(ROOT, args.expected_commit) != source or sdk_files(sdk) != pins:
         raise RuntimeError("source/SDK changed during build")
-    record = {"schema": "AEHL-STARTUP-CALIBRATION-1", "recorded_match": True, "leased_match": args.leased_match, "trace_identity": args.trace_identity, "source": source, "build_id": build,
+    record = {"schema": "AEHL-STARTUP-CALIBRATION-1", "recorded_match": True, "leased_match": args.leased_match, "snapshot_match": args.snapshot_match, "snapshot_manifest": snapshot_record, "trace_identity": args.trace_identity, "source": source, "build_id": build,
               "registration_route_discriminator": args.discriminate_registration_route, "resource_match_name": resource_match,
               "resource_only_marker": args.resource_only_marker,
               "sdk_files": pins, "compiler": run("clang++", "--version"), "system_sdk": run("xcrun", "--show-sdk-version"),

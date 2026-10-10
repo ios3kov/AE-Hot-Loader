@@ -1,5 +1,13 @@
 # AE Hot Loader — current development status
 
+## Opt-in Match PRE/POST integration — 2026-10-10
+
+Implemented bounded dual-image/self-copy PRE/POST around the existing typed Match
+call, with shared invocation receipts and strict decoder. Personality attribution
+uses a held NOLOAD libc++ handle. Owned/syntax controls pass; exact full build and
+AE runtime remain pending. [SI01–SI09 and next admission](C1_MATCH_SNAPSHOT_INTEGRATION_2026-10-10.md).
+C1 PARTIAL; necessary runtime entry UNKNOWN; late append BLOCKED; C2 NOT RUN.
+
 ## Exact Match manifest review — 2026-10-10
 
 Fresh file verification covers all36 original ranges. Shared personality reference

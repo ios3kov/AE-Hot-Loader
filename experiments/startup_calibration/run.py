@@ -312,6 +312,13 @@ def prepare(manifest, expected_hash):
     raw = common.read(manifest, 4 * 1024 * 1024)
     need(hashlib.sha256(raw).hexdigest() == expected_hash, 'manifest hash changed')
     record = json.loads(raw); base = manifest.parent
+    need(type(record.get('snapshot_match', False)) is bool, 'snapshot Match mode invalid')
+    if record.get('snapshot_match'):
+        need(record.get('leased_match') is True and record.get('snapshot_manifest') and
+             'snapshot_decoder' in record.get('offline_tests', {}) and
+             'snapshot_self_copy' in record.get('offline_tests', {}), 'snapshot preparation missing')
+        need(hashlib.sha256(common.read(base / 'MatchSnapshotConfig.hpp',32768)).hexdigest()==
+             record['snapshot_manifest']['header_sha256'], 'snapshot generated header changed')
     need(type(record.get('leased_match', False)) is bool, 'leased Match mode invalid')
     if record.get('leased_match'):
         need(record.get('recorded_match') and not record.get('trace_identity') and
@@ -466,6 +473,16 @@ def run(manifest, digest, execute, queue_mode=False, observation_mode=False):
                       ('lookup-key','lookup-begin','lookup-end','lookup-provider')),
                     lease=tuple(common.read(control / leaf,4096) for leaf in ('lease-begin','lease-end'))
                     if record.get('leased_match') else None)
+                if record.get('snapshot_match'):
+                    decoder=load('snapshot_receipt',ROOT/'experiments/match_snapshot/receipt.py')
+                    call_common=match_receipt.COMMON
+                    begin=match_receipt.fields(common.read(control/'lookup-begin',4096),'AEHL-CAL-MATCH-CALL-1',
+                        call_common|{'phase','function_hex','address','attribution','loaded_uuid','mapping_continuity','monotonic_ms'})
+                    end=match_receipt.fields(common.read(control/'lookup-end',4096),'AEHL-CAL-MATCH-CALL-1',
+                        call_common|{'phase','error','reentry','output_valid','match_hex','monotonic_ms'})
+                    comparison['snapshot_match']=decoder.verify(record,
+                        *(common.read(control/leaf,32768) for leaf in
+                          ('snapshot-open','snapshot-pre','snapshot-post','snapshot-close')),begin,end)
             if record.get('resource_only_marker', False):
                 comparison['marker_witness'] = verify_resource_only_marker(record,
                     common.read(control / 'marker-startup', 8192))
