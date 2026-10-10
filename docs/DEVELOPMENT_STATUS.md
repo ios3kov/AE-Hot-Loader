@@ -1,5 +1,13 @@
 # AE Hot Loader — current development status
 
+## Enclosing construction capture preparation — 2026-10-10
+
+Selected resource caller8d084→FiltSetup8d250 and pinned RA8d088 are revalidated.
+Frame arithmetic and nine direct edges are file-verified; allocator pairing at
+8d2c4 is the first unclosed interval. No runnable AE profile is claimed.
+[EC01–EC06 and limits](C1_ENCLOSING_CAPTURE_SPEC_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN this block.
+
 ## Distinct sites / pinned outer continuation — 2026-10-10
 
 Normal and collector-blind caught-throw runs passed with the same two-slot

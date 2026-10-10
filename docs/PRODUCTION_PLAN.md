@@ -1,5 +1,13 @@
 # AE Hot Loader — current development and release plan
 
+## Enclosing construction capture preparation — 2026-10-10
+
+Completed bounded caller/frame mapping. Next: close the selected allocator
+return/pairing and relevant reentry contract before advancing the capture schedule.
+Seven skipped intervals, physical state and internal-operation admission remain open.
+[EC01–EC06 and limits](C1_ENCLOSING_CAPTURE_SPEC_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN this block.
+
 ## Distinct sites / pinned outer continuation — 2026-10-10
 
 Completed the requested distinct-site, logically pinned-RA, blind child-outcome
