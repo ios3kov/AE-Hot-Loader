@@ -1,5 +1,15 @@
 # AE Hot Loader — current development and release plan
 
+## Null-preservation footprint ledger — 2026-10-10
+
+First explicit lookup-owner address, direct output uses and SP store ranges
+captured. Ordinary flag/version getters are leaves; flags-zero Enforce path
+has only the version getter. Full null preservation remains UNKNOWN at
+transitive access/escape boundaries, notably post-zero Unlock4f50.
+[NP01–NP14 and exact limits](C1_NULL_PRESERVATION_2026-10-10.md).
+File-only; AE NOT RUN; C1 PARTIAL/ordinary append BLOCKED/C2 NOT RUN.
+
+
 ## Lookup owner and empty release — 2026-10-10
 
 Cleanup8cbbc destroys the earlier FindFilterPtr output, whereas RegisterNewFilter
