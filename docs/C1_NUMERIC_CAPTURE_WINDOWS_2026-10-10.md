@@ -177,3 +177,11 @@ coverage gap; do not launch AE with this preparation manifest. Alternatively,
 resolve the selected PiPL target from admissible natural register observation
 when such observation becomes available. Full construction→writer witness remains
 NOT_ESTABLISHED; publication→SDK lifetime remains UNKNOWN.
+
+## Private archive / closeout
+
+NW12 PASS bounded closeout. Source commit `5b891fff7251324c1a5a9741a6455127ce0cbbc1`.
+Local archive `/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/private-evidence-2026-10-10/AEHL-numeric-windows-5b891ff.zip`; SHA256
+`44f1da628e81866087ec4f92bd102cec5f0a6b829fe5aa643771f4363d826d76`, 276925 bytes, 23 members.
+CRC and all manifest member digests PASS; receipt retained separately.
+No whole binary, push or external publication. Product/observer sources unchanged.
