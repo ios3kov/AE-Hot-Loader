@@ -1,5 +1,13 @@
 # AE Hot Loader — current development status
 
+## Historical suite attribution reuse — 2026-10-10
+
+Original same-run Next/Match values reconcile with dladdr receipts and pinned
+AEGPDriver entries. Loaded UUID/generation and per-call pointer provenance were
+not recorded; downstream FLT execution remains UNKNOWN. No new AE run.
+[SA01–SA08 and exact limits](C1_SUITE_ATTRIBUTION_REUSE_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN.
+
 ## Selected SDK callback: stop decision — 2026-10-10
 
 Selected CalibrationObserver::Idle carries no demonstrated D/C pin; retained
