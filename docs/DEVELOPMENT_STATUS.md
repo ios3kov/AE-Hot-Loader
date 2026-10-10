@@ -1,5 +1,16 @@
 # AE Hot Loader — current development status
 
+## Selected nonempty-slot dataflow — 2026-10-11
+
+Reused and revalidated own-marker run d6bad373/Match796,status0. Bounded reader,
+checker catch and wrapper analysis identifies mandatory f7b4 receiver use.
+Necessary4bfc load with D!=0 is CONDITIONAL under explicit local-storage
+noninterference and invalid-null-receiver/no-recovery premises, beyond the earlier
+entry-only result. No direct slot/value observation; C/retention/member/writer
+identity UNKNOWN. [SL01–SL07 and exact premise boundary](C1_NONEMPTY_SLOT_DATAFLOW_2026-10-11.md).
+C1 PARTIAL; late registration BLOCKED; C2 NOT RUN; AE NOT RUN in this block.
+Next: bounded review of this implication, then positive writer/member identity.
+
 ## Selected own marker Match — 2026-10-10
 
 Actual owned AE96270/run d6bad373 completed discovery and separate typed Match
