@@ -45,7 +45,10 @@ def verify(record, raw_open, raw_pre, raw_post, raw_close, begin, end):
     closed=fields(raw_close,COMMON|{'phase','close_ok'})
     for row in (opened,pre,post,closed):
         need(all(row[k]==opened[k] for k in COMMON),'snapshot episode pairing')
-        need(all(row[k]==begin[k]==end[k] for k in COMMON if k in begin),'snapshot SDK pairing')
+        # CALL_INTENT has address; RETURN intentionally contains only call identity/results.
+        # Compare every available phase field independently, not the union against both.
+        need(all(row[k]==phase[k] for phase in (begin,end) for k in COMMON if k in phase),
+             'snapshot SDK pairing')
         need(row['manifest']==digest and row['claim']=='UNSYNCHRONIZED_DIAGNOSTIC_SAMPLE','snapshot claim')
     need((opened['phase'],pre['phase'],post['phase'],closed['phase'])==('ACQUIRED','PRE','POST','RELEASED') and
          closed['close_ok']=='YES','snapshot closure')

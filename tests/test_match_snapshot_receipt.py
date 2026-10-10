@@ -34,6 +34,7 @@ class SnapshotReceiptTests(unittest.TestCase):
             version='5',key='703',table='9',key_origin='NameProjection_Observe_returned_Next',capacity='48',output='8',
             address=str(address),monotonic_ms='100')
         self.end=dict(self.begin,error='0',reentry='NO',monotonic_ms='102')
+        del self.end['address'] # Actual RETURN schema omits CALL_INTENT-only metadata.
         common={k:v for k,v in self.begin.items() if k!='monotonic_ms'}
         common.update(manifest=digest,base0=str(bases[0]),base1=str(bases[1]),claim='UNSYNCHRONIZED_DIAGNOSTIC_SAMPLE')
         self.open=dict(common,phase='ACQUIRED');self.close=dict(common,phase='RELEASED',close_ok='YES')
