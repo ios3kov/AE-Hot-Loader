@@ -177,3 +177,10 @@ identity, unknown cleanup=callback reachability, and static bridge=hot-load.
 Source hash/UUID and all950 original words were rechecked after analysis.
 Two-file scanner exit0/zero findings establishes helper text hygiene only.
 No product source changed; AE, sanitizer and live late-add/render checks NOT RUN.
+
+## Immutable private archive
+
+Source/document commit `f6dce519d99de32b1a8f7eb5f73b686a410f2a9b`. Local archive `AEHL-normal-completion-f6dce51.zip` in
+`private-evidence-2026-10-10`: SHA256 `970c0d228bb9a28d22030c2260085c19f7d1b09e16dd1de6f4577d95463d4a7f`,
+198140 bytes, 20 members; CRC and complete digest inventory PASS.
+The archive excludes this later receipt and its own digest. No push/publication.
