@@ -6,7 +6,8 @@ Adopted on 2026-10-09 at the user's explicit migration request:
 AE-Development-Rules **11.1.0**, tag `v11.1.0`, peeled source
 `04b606845e0f73ab28b9807bb45682eae4d6ce34`.
 See [current owned resource transport and reconciliation](docs/C1_EFFECT_SUITE_READER_BRIDGE_2026-10-04.md#owned-resource-debugger-transport--2026-10-10).
-Latest bounded block: [Finite construction capture windows](docs/C1_NUMERIC_CAPTURE_WINDOWS_2026-10-10.md).
+Latest bounded block: [Owned two-slot retargeting control](docs/C1_RETARGET_CONTROL_2026-10-10.md).
+Previous [Finite construction capture windows](docs/C1_NUMERIC_CAPTURE_WINDOWS_2026-10-10.md).
 Previous [Writer-input construction candidates](docs/C1_INPUT_OWNER_CONSTRUCTION_2026-10-10.md).
 Previous [Vector-owner lifetime frontier](docs/C1_VECTOR_OWNER_LIFETIME_2026-10-10.md).
 Previous [Conditional normal completion bridge](docs/C1_NORMAL_COMPLETION_BRIDGE_2026-10-10.md).

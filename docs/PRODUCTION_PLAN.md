@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Owned two-slot retargeting control — 2026-10-10
+
+Completed owned normal/reentry/planned-unwind controls, two logical hardware
+slots, worker-progress and receipt checks. Next: distinct-site/unplanned-unwind
+control and explicit construction-window schedule. Physical state and internal
+debugger-operation admission are separate unresolved gates before Adobe transfer.
+[RT01–RT12](C1_RETARGET_CONTROL_2026-10-10.md). C1 PARTIAL; ordinary append BLOCKED;
+C2 NOT RUN. No release, install or AE validation claim.
+
 ## Finite construction capture windows — 2026-10-10
 
 Eighteen local windows have exact conditional instruction counts; three AddEffect

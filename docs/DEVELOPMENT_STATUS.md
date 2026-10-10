@@ -1,5 +1,13 @@
 # AE Hot Loader — current development status
 
+## Owned two-slot retargeting control — 2026-10-10
+
+Three fresh fixture launches passed normal, one-level reentry and planned unwind,
+including worker progress, call/entry pairing and bounded receipt review.
+LLDB internal software/memory operations remain visible; physical hardware state
+and Adobe admission remain open. [RT01–RT12 and exact scope](C1_RETARGET_CONTROL_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN this block.
+
 ## Finite construction capture windows — 2026-10-10
 
 Eighteen local windows have exact conditional instruction counts; three AddEffect
