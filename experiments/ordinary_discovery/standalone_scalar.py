@@ -52,10 +52,10 @@ def bootstrap(manifest):
     require(version.splitlines()[0] == 'lldb-2103.0.34.103', 'wrong LLDB build')
     images = mapped_images()
     loaded_lldb = [p for p in images if Path(p).name == 'LLDB' or Path(p).name.startswith('liblldb')]
-    loaded_python = [p for p in images if any(x in p for x in ('Python3.framework/', 'Python.framework/')) or
+    loaded_python = [p for p in images if Path(p).name in ('Python3', 'Python') or
                      Path(p).name.startswith('libpython')]
     require(loaded_lldb == [manifest['framework']], 'wrong mapped LLDB')
-    require(loaded_python == [manifest['python_framework']], 'different/second Python runtime')
+    require(loaded_python == [manifest['python_framework']], 'different/second Python runtime: ' + repr(loaded_python))
     return lldb, dict(status='BOOTSTRAP_VERIFIED', python=manifest['python'], version=sys.version,
                       machine=platform.machine(), soabi=sysconfig.get_config_var('SOABI'),
                       py_debug=sysconfig.get_config_var('Py_DEBUG'),
