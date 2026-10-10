@@ -131,6 +131,7 @@ class Image:
 
 def manifest(images):
     ranges = []
+    personalities = set()
     def add(label, image, address, extent, kind='immutable-file-comparison'):
         require(0 < extent <= 16384, 'range budget')
         raw = images[image].bytes(address, extent)
@@ -198,6 +199,14 @@ def manifest(images):
             if pi:
                 require(pi <= pn and po+pi*4 <= len(data), 'personality index')
                 add(f'{image}-{f:x}-personality', image, base+po+(pi-1)*4, 4)
+                reference = struct.unpack_from('<I', data, po+(pi-1)*4)[0]
+                personalities.add((image, reference))
+    require(personalities == {('FLT', 0xcd578)}, 'personality reference differs')
+    section = next(s for s in images['FLT'].sections if
+                   s['address'] <= 0xcd578 and 0xcd580 <= s['address']+s['size'])
+    require(section['segment'] == '__DATA_CONST' and section['name'] == '__got' and
+            section['flags'] & 0xff == 6, 'personality slot section')
+    add('personality-import-slot', 'FLT', 0xcd578, 8, 'runtime-slot')
     require(sum(r['extent'] for r in ranges) <= 32768, 'episode snapshot budget')
     return ranges
 

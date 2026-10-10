@@ -6,6 +6,10 @@ Stage C1; preparation only. No AE integration or admitted Adobe-memory capture.
 export and prepares finite code/slot/LSDA/compact-unwind ranges. It records the
 on-disk dyld identity separately. It never loads Adobe code or launches/attaches.
 The manifest's slot word is encoded disk data, never an expected runtime pointer.
+The current manifest has37 rows/3340 bytes, including the shared personality
+GOT slot FLT+0xcd578. Its file import is __gxx_personality_v0/from libc++;
+actual live personality binding remains uncaptured. Prior36-row manifests remain
+historical. See the exact [review packet](../../docs/C1_MATCH_MANIFEST_REVIEW_2026-10-10.md).
 
 `ReadSelf.hpp` implements a bounded `mach_vm_read_overwrite` copy into owned
 storage, current readable mapping checks and exact-copy checks, for this process

@@ -98,3 +98,25 @@ Next: review this exact packet once, then integrate the bounded same-run PRE/typ
 ## English question for Astra
 
 Review the exact 37-row/3340-byte packet and edge annotations above. Under the explicitly stated ordinary ABI, valid-leaf-storage, stable-code/binding and no-nonlocal-transfer premises, identify one feasible paired Match(status=0,key=703) path that bypasses FLT+4b9c, or confirm only the bounded conditional entry claim. Does the checker action/type chain need further decoding if no ordinary exception can arise before the direct reader edge? Keep file personality import identification separate from its uncaptured live binding. Request only the smallest missing evidence; do not expand the whole loader/unwinder.
+
+## Consultation accepted and generator updated
+
+Astra's supplied review identifies no feasible status0/key703 pre-reader bypass
+under the explicitly reported branch/dataflow and execution premises. This is
+annotation review, not independent byte verification or live execution. Full
+action/type-chain decoding is not required for this entry-only conditional claim
+when ordinary pre-reader exception routes are excluded as specified.
+
+The generator now produces37 rows/3340 bytes, automatically joining the shared
+personality references to the additional runtime-slot row; exact reference and
+GOT-section mismatch refuse. All original36 rows are unchanged, and every runtime
+slot retains expected_hex=null. Fresh preparation: match-snapshot-preparation-uj_20kcs.
+Six export-parser and five receipt tests PASS. Scanner scoped to preparation
+reports no findings; native header remains outside its supported scope. No native
+code changed, so native rebuild NOT RUN. Separate final review compared original
+rows, the new encoded-slot/null-expected distinction and all runtime claim labels.
+
+No further general AI consultation is needed before the bounded integration.
+Remaining implementation: FLT residency/public identity, segment envelopes, PRE/POST
+copies and target attribution around the existing typed call, plus receipt decoding
+and refusal controls. AE integration remains NOT IMPLEMENTED; no runtime claim.
