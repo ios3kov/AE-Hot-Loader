@@ -1,5 +1,15 @@
 # AE Hot Loader — current development and release plan
 
+## Owned hardware instruction windows — 2026-10-10
+
+Exact clean328d0c0 owned control:4 visits/15 executed edges, both branches and
+LDADD41→42 observed; per-step isolated-thread remote packets verified.163 tests
+and scoped scanner PASS. Debugger internal memory and service software-point
+requests actually observed; API enabled flags do not certify immediate physical
+reinsertion. Adobe profile remains NOT_RUN/BLOCKED pending that protocol receipt.
+C1 PARTIAL/append BLOCKED/C2 NOT_RUN.
+[SW01–SW11, attempts and Evidence](C1_SCALAR_STEP_2026-10-10.md).
+
 ## Minimal scalar handoff preparation — 2026-10-10
 
 Selected arguments are owner wrappers, not direct provider/routine pointers.
