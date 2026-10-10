@@ -57,7 +57,7 @@ def runtime_manifest(discovery=None):
 
 
 def run(standalone=False, eager=False, register_survey=False, channel_mode=None):
-    need(channel_mode is None or (standalone and eager and not register_survey and channel_mode in ("positive", "omitted", "wrong-nonce")), "channel requires eager standalone")
+    need(channel_mode is None or (standalone and eager and not register_survey and channel_mode in ("transport-positive", "omitted", "transport-wrong-nonce")), "channel requires eager standalone")
     need(not register_survey or (standalone and eager), "register survey requires eager standalone")
     need(not eager or standalone, 'eager requires standalone control')
     need(platform.system() == 'Darwin' and platform.machine() == 'arm64', 'arm64 macOS required')

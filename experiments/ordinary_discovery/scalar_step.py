@@ -416,7 +416,11 @@ def observe(debugger, profile, output, standalone=False):
         report.update(status='REFUSED_OR_INCOMPLETE', reason=str(exc))
     finally:
         if channel:
-            report['channel_cleanup'] = channel.close()
+            try:
+                report['channel_cleanup'] = channel.close()
+            except Exception as exc:
+                report['channel_cleanup'] = dict(status='CLEANUP_FAILED', cleanup=False, reason=str(exc))
+                report.update(status='REFUSED_OR_INCOMPLETE', reason='channel cleanup failed: '+str(exc))
         journal.emit('FINALIZE_BEGIN')
         finalize(target, process, breaks, report, output, lldb)
         journal.emit('FINALIZE_RETURN', cleanup_safe=report['cleanup_safe'], detach=report.get('detach'))
