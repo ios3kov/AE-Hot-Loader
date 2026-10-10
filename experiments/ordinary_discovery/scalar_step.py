@@ -1,5 +1,6 @@
 """Bounded local instruction edges; fixture-only launch, no data memory reads."""
 from pathlib import Path
+import ctypes
 import hashlib
 import json
 import os
@@ -166,12 +167,17 @@ def observe(debugger, profile, output):
             wait_stop()
             if invocation == 0:
                 # Query only this LLDB's own debugserver child metadata; no attach.
-                children = subprocess.check_output(['/bin/ps', '-axo', 'pid=,ppid=,comm='], text=True, timeout=5)
+                library = ctypes.CDLL('/usr/lib/libproc.dylib')
+                library.proc_listchildpids.argtypes = [ctypes.c_int, ctypes.c_void_p, ctypes.c_int]
+                library.proc_listchildpids.restype = ctypes.c_int
+                children = (ctypes.c_int * 64)()
+                count = library.proc_listchildpids(os.getpid(), children, ctypes.sizeof(children))
+                need(0 < count < 64, 'own child inventory unavailable/oversized')
                 candidates = []
-                for line in children.splitlines():
-                    fields = line.split(None, 2)
-                    if len(fields) == 3 and fields[1] == str(os.getpid()) and fields[2].endswith('/debugserver'):
-                        candidates.append(int(fields[0]))
+                for pid in children[:count]:
+                    identity = native.common.process_identity(pid)
+                    if identity['executable'].endswith('/debugserver'):
+                        candidates.append(pid)
                 need(len(candidates) == 1, 'own debugserver child identity unavailable')
                 server_identity = native.common.process_identity(candidates[0])
                 server_image = Image(Path(server_identity['executable']).resolve())

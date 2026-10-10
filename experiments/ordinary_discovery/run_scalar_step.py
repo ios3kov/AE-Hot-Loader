@@ -62,8 +62,10 @@ def run():
             write_once(directory/'attention.json', dict(status='MANUAL_ATTENTION', debugger_pid=child.pid,
                                                        debugger_exit=child.poll(), cleanup_safe=False))
             print('MANUAL_ATTENTION: debugger retained; no automatic quit', flush=True)
-            while child.poll() is None: time.sleep(1)
-            raise ValueError('debugger attention; cleanup not certified')
+            # A delayed collector receipt can still authorize ordinary debugger
+            # quit. Never strand the owner by ignoring a late safe-detach result.
+            while child.poll() is None and not (output/'result.json').exists(): time.sleep(1)
+            need((output/'result.json').exists(), 'debugger attention; cleanup not certified')
         report = json.loads((output/'result.json').read_text())
         if not report['cleanup_safe']:
             write_once(directory/'attention.json', dict(status='MANUAL_ATTENTION', debugger_pid=child.pid, cleanup_safe=False))
