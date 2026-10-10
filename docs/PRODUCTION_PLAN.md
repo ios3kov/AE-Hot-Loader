@@ -1,5 +1,16 @@
 # AE Hot Loader — current development and release plan
 
+## Owned eager restoration — 2026-10-10
+
+Apple2103 accepts delayed-breakpoints=false. One clean a0f55d2 standalone control
+passed15 edges and bounded exit0/oracle; four first-edge packet prefixes show
+restoration Z1/OK before the stopped controller marker. Observer task_for_pid
+returned5 at all four checkpoints: physical thread/template readback BLOCKED,
+resume preservation/inheritance UNKNOWN.192 tests and scoped Python scanner PASS;
+C++ helper separately reviewed/compiled. All observed owned processes absent.
+AE NOT_RUN; C1 PARTIAL/append BLOCKED/C2 NOT_RUN.
+[ER01–ER12, preserved failures and exact Evidence](C1_EAGER_RESTORATION_2026-10-10.md).
+
 ## Standalone single-owner control — 2026-10-10
 
 Two independent exact-Xcode standalone controls at9bedb28 passed15 edges each,
