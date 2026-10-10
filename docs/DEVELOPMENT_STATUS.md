@@ -1,5 +1,13 @@
 # AE Hot Loader — current development status
 
+## Captured typed Match receipt — 2026-10-10
+
+Implemented one finite captured-pointer Match journal; exact own binary uses the
+recorded local in its indirect call. Offline native/build and33 Python checks
+passed. Live new receipt/decoder and loaded UUID/continuity remain unverified.
+[RM01–RM06 and exact scope](C1_RECORDED_MATCH_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN.
+
 ## Historical suite attribution reuse — 2026-10-10
 
 Original same-run Next/Match values reconcile with dladdr receipts and pinned
