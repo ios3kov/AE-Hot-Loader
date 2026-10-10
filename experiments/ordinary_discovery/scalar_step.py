@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shlex
+import subprocess
 import sys
 import time
 
@@ -59,8 +60,15 @@ def step_packets(text, tid):
 
 def validate_profile(path):
     path = Path(path)
-    need(path.is_absolute() and not path.is_symlink(), 'profile path')
+    need(path.is_absolute() and not any(p.is_symlink() for p in (path, *path.parents)) and
+         path.stat().st_uid == os.getuid() and path.stat().st_size <= 32768 and
+         path.stat().st_mode & 0o777 == 0o600, 'profile path')
     record = json.loads(path.read_text())
+    need(set(record) == {'kind', 'source_commit', 'sources', 'image', 'sites'} and
+         set(record['sites']) == {'plug', 'flt'}, 'profile fields')
+    need(not subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT) and
+         record['source_commit'] == subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
+         'source identity changed')
     binary = Path(record['image']['path'])
     need(record['kind'] == 'owned-scalar-step' and binary.name == 'aehl-scalar-step' and
          binary.parent.parent == ROOT / 'build-ae-hot-loader' and
@@ -77,6 +85,12 @@ def validate_profile(path):
         expected = ('7f7e05a9602600f9' if role == 'plug' else
                     '292040a9880000b40a2100912b0080524a012bb8136440f909200ca9')
         need(site['bytes'] == expected, 'unreviewed instruction sequence')
+    scope = {'experiments/ordinary_discovery/' + n for n in
+             ('run_scalar_step.py', 'scalar_step.py', 'scalar_fixture.cpp', 'run_no_scan_directory_probe.py')}
+    scope |= {'experiments/startup_trace/' + n for n in
+              ('image.py', 'lldb_collector.py', 'lifecycle.py', 'stops.py', 'core.py', 'profile.py', 'timeline.py')}
+    scope |= {'experiments/startup_calibration/' + n for n in ('run.py', 'oracle.py', 'identity.py', 'png_frame.py')}
+    need(set(record['sources']) == scope, 'source scope differs')
     for relative, digest in record['sources'].items():
         need(hashlib.sha256((ROOT/relative).read_bytes()).hexdigest() == digest, 'source differs')
     return record
@@ -97,6 +111,7 @@ def observe(debugger, profile, output):
     native = load_native(); process = None; breaks = {}
     report = dict(status='INCOMPLETE', cleanup_safe=False, receipts=[],
                   collector_explicit_data_reads=0, debugger_internal_reads='NOT_CLASSIFIED',
+                  hardware_reinsertion='PROTOCOL_REVIEW_REQUIRED',
                   Adobe_observation='NOT_RUN', lineage='UNKNOWN', lifetime='UNKNOWN',
                   source_commit=record['source_commit'])
     try:
@@ -207,6 +222,7 @@ def observe(debugger, profile, output):
                 need(process.Continue().Success(), 'continue refused')
         need([r['role'] for r in report['receipts']] == ['plug', 'flt', 'flt', 'plug'], 'fixture sequence')
         report['status'] = 'OWNED_WINDOWS_OBSERVED'
+        validate_profile(profile)
     except Exception as exc:
         report.update(status='REFUSED_OR_INCOMPLETE', reason=str(exc))
     finally:

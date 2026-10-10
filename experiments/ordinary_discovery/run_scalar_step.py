@@ -56,11 +56,15 @@ def run():
         if not (output/'result.json').exists():
             write_once(directory/'attention.json', dict(status='MANUAL_ATTENTION', debugger_pid=child.pid,
                                                        debugger_exit=child.poll(), cleanup_safe=False))
-            return directory
+            print('MANUAL_ATTENTION: debugger retained; no automatic quit', flush=True)
+            while child.poll() is None: time.sleep(1)
+            raise ValueError('debugger attention; cleanup not certified')
         report = json.loads((output/'result.json').read_text())
         if not report['cleanup_safe']:
             write_once(directory/'attention.json', dict(status='MANUAL_ATTENTION', debugger_pid=child.pid, cleanup_safe=False))
-            return directory
+            print('MANUAL_ATTENTION: detach unproven; debugger retained', flush=True)
+            while child.poll() is None: time.sleep(1)
+            raise ValueError('debugger attention; cleanup not certified')
         child.stdin.write(b'quit\n'); child.stdin.flush()
         child.wait(timeout=10); child.stdin.close()
     owned = report.get('owned_process')
