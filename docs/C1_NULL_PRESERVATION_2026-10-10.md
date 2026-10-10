@@ -162,3 +162,10 @@ Artifacts: build-ae-hot-loader/null-preservation-d5e8508.
 Next bounded action: obtain an applicable noninterference summary at post-zero
 Unlock4f50, or identify a precise supported alternative observation. Keep the
 prelookup callable path restriction and other external-access summaries explicit.
+
+## Private archive receipt
+
+Source/document commit `76b69ee4b872e12be724fbde713ddfe197630c8c`. Archive `AEHL-null-preservation-76b69ee.zip` in
+`private-evidence-2026-10-10`, SHA256 `41b9cc16e8c3c10a478e8e043f3d53bf22cc71681e0393cf486eee8e7af0fb5f`,
+321027 bytes and 20 members; CRC/inventory PASS. Archived
+documents exclude this later receipt paragraph. Local only.
