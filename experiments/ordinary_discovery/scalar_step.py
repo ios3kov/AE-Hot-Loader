@@ -212,7 +212,9 @@ def observe(debugger, profile, output, standalone=False):
             from experiments.ordinary_discovery.mach_channel import Channel
             channel = Channel(record['channel'], record['image']['path'], output)
             arguments = ['--channel', str(channel.slot), record['channel']['nonce'], record['channel']['mode']]
+        if channel: arguments.insert(0, record['image']['path'])
         launch.SetArguments(arguments, False); launch.SetWorkingDirectory(str(output))
+        if channel: need([launch.GetArgumentAtIndex(i) for i in range(launch.GetNumArguments())] == arguments, 'launch arguments differ')
         launch.SetDetachOnError(True)
         launch.SetLaunchFlags(lldb.eLaunchFlagDebug | (lldb.eLaunchFlagStopAtEntry if standalone else 0))
         launch.AddOpenFileAction(0, '/dev/null', True, False)
@@ -220,7 +222,7 @@ def observe(debugger, profile, output, standalone=False):
             p = output/name
             handle = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600); os.close(handle)
             launch.AddOpenFileAction(fd, str(p), False, True)
-        write_once(output/'launch-intent.json', dict(executable=record['image']['path']))
+        write_once(output/'launch-intent.json', dict(executable=record['image']['path'], arguments=arguments))
         journal.begin('LAUNCH')
         process = target.Launch(launch, err)
         journal.emit('LAUNCH_RETURN', success=err.Success())
