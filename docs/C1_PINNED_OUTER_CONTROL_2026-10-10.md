@@ -129,3 +129,13 @@ explicit gaps/refusal boundaries. Preserve the existing physical-state and
 LLDB internal-operation admission gates before attempting an AE capture.
 Do not replace the missing actual owning-lifetime/SDK bridge with another
 successful fixture or a logical pin receipt.
+
+## Private evidence archive
+
+`/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/private-evidence-2026-10-10/AEHL-pinned-outer-9a310cbf.zip`
+preserves report snapshot9a310cbf, both pinned matrices and the previous-mode
+runtime regression:156 files plus a source/artifact manifest. Size1160124 bytes;
+SHA256 `78343deb89b0b15ae11c5d5c1f92ef03ea721e809b5cef8549d5291f5799e977`.
+Every member digest/size and ZIP CRC were verified. Only owned fixture binaries
+are included; no Adobe binary. This later receipt paragraph is outside that
+archived snapshot, and does not change the recorded runtime source identities.
