@@ -1,0 +1,184 @@
+"""Bounded local instruction edges; fixture-only launch, no data memory reads."""
+from pathlib import Path
+import hashlib
+import json
+import os
+import shlex
+import sys
+import time
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+from experiments.startup_trace.image import Image, need
+from experiments.startup_trace.lldb_collector import load_native, reg, write_once, finalize
+from experiments.startup_trace.lifecycle import stopped_event
+from experiments.startup_trace.stops import capture, select
+
+REGS = ('x0', 'x1', 'x8', 'x9', 'x10', 'x11', 'x19')
+
+
+def successor(role, offset, registers):
+    """Exact bounded control flow. No address equality creates object lineage."""
+    need(role in ('plug', 'flt') and type(offset) is int, 'unknown window')
+    allowed = (0, 4) if role == 'plug' else (0, 4, 8, 12, 16, 20, 24)
+    need(offset in allowed, 'instruction outside window')
+    if role == 'flt' and offset == 4:
+        value = registers.get('x8')
+        need(type(value) is int and 0 <= value < 2**64, 'invalid branch register')
+        return 20 if value == 0 else 8
+    return offset + 4
+
+
+def validate_profile(path):
+    path = Path(path)
+    need(path.is_absolute() and not path.is_symlink(), 'profile path')
+    record = json.loads(path.read_text())
+    binary = Path(record['image']['path'])
+    need(record['kind'] == 'owned-scalar-step' and binary.name == 'aehl-scalar-step' and
+         binary.parent.parent == ROOT / 'build-ae-hot-loader' and
+         binary.parent.name.startswith('scalar-step-') and binary.stat().st_uid == os.getuid(),
+         'Adobe launch not admitted')
+    im = Image(binary)
+    need(record['image'] == dict(path=str(binary), sha256=im.sha256, uuid=im.uuid), 'image differs')
+    for role in ('plug', 'flt'):
+        site = record['sites'][role]
+        start = im.symbol('_scalar_' + role + '_start')
+        end = im.symbol('_scalar_' + role + '_end')
+        need(site['start'] == start and site['end'] == end and
+             site['bytes'] == im.bytes(start, end-start).hex(), 'window differs')
+    for relative, digest in record['sources'].items():
+        need(hashlib.sha256((ROOT/relative).read_bytes()).hexdigest() == digest, 'source differs')
+    return record
+
+
+def observe(debugger, profile, output):
+    import lldb
+    record = validate_profile(profile)
+    output = Path(output)
+    need(output.is_absolute() and output.is_dir() and not any(output.iterdir()) and
+         not any(p.is_symlink() for p in (output, *output.parents)) and
+         output.stat().st_mode & 0o777 == 0o700, 'private fresh output')
+    need(debugger.GetNumTargets() == 0, 'target already exists')
+    debugger.SetAsync(True)
+    err = lldb.SBError()
+    target = debugger.CreateTarget(record['image']['path'], 'arm64-apple-macosx', None, False, err)
+    need(err.Success() and target.IsValid(), 'target creation')
+    native = load_native(); process = None; breaks = {}
+    report = dict(status='INCOMPLETE', cleanup_safe=False, receipts=[],
+                  collector_explicit_data_reads=0, debugger_internal_reads='NOT_CLASSIFIED',
+                  Adobe_observation='NOT_RUN', lineage='UNKNOWN', lifetime='UNKNOWN',
+                  source_commit=record['source_commit'])
+    try:
+        interpreter = debugger.GetCommandInterpreter()
+        command = lldb.SBCommandReturnObject()
+        interpreter.HandleCommand('log enable -f ' + shlex.quote(str(output/'remote.log')) +
+                                  ' gdb-remote packets', command)
+        need(command.Succeeded(), 'remote logging unavailable')
+        for role, site in record['sites'].items():
+            command = lldb.SBCommandReturnObject()
+            interpreter.HandleCommand('breakpoint set --hardware --address ' + hex(site['start']) +
+                                      ' --shlib aehl-scalar-step', command)
+            need(command.Succeeded(), 'hardware creation refused')
+            bp = target.GetBreakpointAtIndex(target.GetNumBreakpoints()-1)
+            need(bp.IsValid() and bp.IsHardware() and bp.GetNumLocations() == 1,
+                 'not one hardware location')
+            breaks[role] = bp
+        listener = lldb.SBListener('scalar-step')
+        launch = target.GetLaunchInfo(); launch.SetListener(listener)
+        launch.SetExecutableFile(lldb.SBFileSpec(record['image']['path']), True)
+        launch.SetArguments([], False); launch.SetWorkingDirectory(str(output))
+        launch.SetDetachOnError(True); launch.SetLaunchFlags(lldb.eLaunchFlagDebug)
+        launch.AddOpenFileAction(0, '/dev/null', True, False)
+        for fd, name in ((1, 'stdout.log'), (2, 'stderr.log')):
+            p = output/name
+            handle = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600); os.close(handle)
+            launch.AddOpenFileAction(fd, str(p), False, True)
+        write_once(output/'launch-intent.json', dict(executable=record['image']['path']))
+        process = target.Launch(launch, err)
+        need(err.Success() and process.IsValid(), 'launch refused')
+        owned = native.common.process_identity(int(process.GetProcessID()))
+        need(owned['executable'] == record['image']['path'], 'launch identity')
+        report['owned_process'] = owned; report['lldb_version'] = lldb.SBDebugger.GetVersionString()
+        deadline = time.monotonic() + 45; last = -1
+
+        def wait_stop():
+            nonlocal last
+            while time.monotonic() < deadline:
+                need((output/'remote.log').stat().st_size < 4*1024*1024, 'packet budget')
+                event = lldb.SBEvent()
+                if listener.WaitForEvent(1, event) and stopped_event(event, process, lldb):
+                    stop = process.GetStopID()
+                    if stop != last:
+                        last = stop
+                        need(native.common.process_identity(owned['pid']) == owned, 'process changed')
+                        return stop
+                need(process.GetState() != lldb.eStateExited, 'exit before completed windows')
+            raise ValueError('window deadline')
+
+        for invocation in range(4):
+            wait_stop()
+            snap = capture(process, lldb)
+            index, role = select(snap, lldb.eStateStopped, {bp.GetID(): r for r, bp in breaks.items()})
+            thread = process.GetThreadAtIndex(index)
+            tid = thread.GetThreadID(); index_id = thread.GetIndexID()
+            frame = thread.GetFrameAtIndex(0)
+            pc = frame.GetPCAddress(); start = record['sites'][role]['start']
+            need(pc.GetFileAddress() == start and pc.GetModule().GetUUIDString().lower() == record['image']['uuid'], 'entry mapping')
+            receipt = dict(invocation=invocation, role=role, thread=tid, index_id=index_id,
+                           edges=[], status='UNKNOWN', object_generation='UNKNOWN')
+            report['receipts'].append(receipt)
+            others = [process.GetThreadAtIndex(i) for i in range(process.GetNumThreads()) if i != index]
+            need(others, 'worker not present')
+            suspended = []
+            try:
+                for other in others:
+                    need(not other.IsSuspended(), 'pre-existing suspension unsupported')
+                    need(other.Suspend(), 'worker suspension refused'); suspended.append(other)
+                offset = 0
+                while offset != record['sites'][role]['end'] - start:
+                    frame = thread.GetFrameAtIndex(0)
+                    pre = {r: reg(frame, r, lldb) for r in REGS}
+                    expected = successor(role, offset, pre)
+                    step_error = lldb.SBError(); thread.StepInstruction(False, step_error)
+                    need(step_error.Success(), 'instruction step refused')
+                    stop_id = wait_stop()
+                    need(thread.GetThreadID() == tid and thread.GetIndexID() == index_id and
+                         thread.GetStopReason() == lldb.eStopReasonTrace, 'not isolated instruction trace')
+                    frame = thread.GetFrameAtIndex(0); address = frame.GetPCAddress()
+                    need(address.GetModule().GetUUIDString().lower() == record['image']['uuid'] and
+                         address.GetFileAddress() == start + expected, 'unexpected successor')
+                    post = {r: reg(frame, r, lldb) for r in REGS}
+                    need(all(t.IsSuspended() for t in suspended), 'worker suspension lost')
+                    need(all(bp.IsHardware() and bp.IsEnabled() and bp.GetLocationAtIndex(0).IsEnabled()
+                             for bp in breaks.values()), 'breakpoint restoration unknown')
+                    receipt['edges'].append(dict(offset=offset, successor=expected, pre=pre, post=post, stop_id=stop_id))
+                    write_once(output/('edge-%d-%d.json' % (invocation, offset)), receipt['edges'][-1])
+                    offset = expected
+                receipt['status'] = 'LOCAL_EXECUTED_TRANSFER'
+            finally:
+                for other in reversed(suspended):
+                    need(other.Resume(), 'worker suspension restoration refused')
+            if invocation != 3:
+                need(process.Continue().Success(), 'continue refused')
+        need([r['role'] for r in report['receipts']] == ['plug', 'flt', 'flt', 'plug'], 'fixture sequence')
+        report['status'] = 'OWNED_WINDOWS_OBSERVED'
+    except Exception as exc:
+        report.update(status='REFUSED_OR_INCOMPLETE', reason=str(exc))
+    finally:
+        finalize(target, process, breaks, report, output, lldb)
+    return report
+
+
+def command(debugger, arguments, result, _):
+    args = shlex.split(arguments)
+    try:
+        need(len(args) == 2, 'expected profile and output')
+        report = observe(debugger, *args); result.PutCString(json.dumps(report))
+    except Exception as exc:
+        if len(args) == 2 and not (Path(args[1])/'result.json').exists():
+            write_once(Path(args[1])/'result.json', dict(status='REFUSED_BEFORE_LAUNCH', reason=str(exc), cleanup_safe=True))
+        result.SetError(str(exc))
+
+
+def __lldb_init_module(debugger, _):
+    debugger.HandleCommand('command script add -s asynchronous -f scalar_step.command aehl-scalar-step')
