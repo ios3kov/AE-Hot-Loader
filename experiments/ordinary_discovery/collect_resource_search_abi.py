@@ -7255,7 +7255,7 @@ def run_tool(argv, *, input_text=None, timeout=45, output_limit=MAX_OUTPUT):
     require(type(output_limit) is int and 0 < output_limit <= ceiling,
             'invalid offline inspection output budget')
     result = subprocess.run(
-        argv, input=input_text, text=True, stdin=subprocess.PIPE if input_text is not None else subprocess.DEVNULL,
+        argv, input=input_text, text=True, stdin=None if input_text is not None else subprocess.DEVNULL,
         stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout,
         env=dict(os.environ, LC_ALL="C"), check=False)
     require(result.returncode == 0, "offline inspection tool failed")

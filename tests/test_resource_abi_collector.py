@@ -217,6 +217,17 @@ class ResourceAbiCollectorTests(unittest.TestCase):
             self.assertNotIn("error:", (output + diagnostics).lower())
             self.assertEqual(collector.validate_data(output, data_start, 2), [0x1234, 0x5678])
 
+    def test_real_input_text_transport_and_closed_input(self):
+        output, diagnostics = collector.run_tool(
+            [sys.executable, "-c", "import sys; print(sys.stdin.read(), end='')"],
+            input_text="bounded offline command\n")
+        self.assertEqual(output, "bounded offline command\n")
+        self.assertEqual(diagnostics, "")
+        output, diagnostics = collector.run_tool(
+            [sys.executable, "-c", "import sys; print(len(sys.stdin.read()))"])
+        self.assertEqual(output, "0\n")
+        self.assertEqual(diagnostics, "")
+
     def test_file_data_requires_exact_coverage(self):
         text = '0x00001000: 0x0000000000001234 0x0000000000005678\n'
         self.assertEqual(collector.validate_data(text, 0x1000, 2), [0x1234, 0x5678])
