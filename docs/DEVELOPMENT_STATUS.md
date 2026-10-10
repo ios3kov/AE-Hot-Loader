@@ -1,5 +1,12 @@
 # AE Hot Loader — current development status
 
+## Writer-input construction candidates — 2026-10-10
+
+Fresh FiltSetup and Notify construction branches now bind candidate managed D
+and owning C to local writer argument transfers. The actual AE episode and
+intervening call effects remain UNKNOWN. [IC01–IC12 and limits](C1_INPUT_OWNER_CONSTRUCTION_2026-10-10.md).
+File-only; C1 PARTIAL; ordinary append BLOCKED; C2 NOT RUN.
+
 ## Vector-owner lifetime frontier — 2026-10-10
 
 Concrete vector slot replacement, missing-instance pop/replacement and registry
