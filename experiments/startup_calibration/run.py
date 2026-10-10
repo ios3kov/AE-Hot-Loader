@@ -312,6 +312,7 @@ def prepare(manifest, expected_hash):
     raw = common.read(manifest, 4 * 1024 * 1024)
     need(hashlib.sha256(raw).hexdigest() == expected_hash, 'manifest hash changed')
     record = json.loads(raw); base = manifest.parent
+    need(record.get("terminal_reader", False) is False, "terminal reader requires a separately admitted observer; normal runner refuses")
     need(type(record.get('snapshot_match', False)) is bool, 'snapshot Match mode invalid')
     need(type(record.get('selected_match',False)) is bool and
          (not record.get('selected_match') or record.get('snapshot_match') is True), 'selected Match profile invalid')

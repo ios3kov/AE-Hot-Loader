@@ -79,10 +79,13 @@ def main():
                         help="omit metadata entry implementation/export; requires read-only route discriminator")
     parser.add_argument("--leased-match", action="store_true", help="one NOLOAD provider metadata/call lease; no debugger")
     parser.add_argument("--snapshot-match", action="store_true", help="opt-in bounded PRE/POST self-copy; requires --leased-match")
+    parser.add_argument("--terminal-reader", action="store_true", help="prepare SIGSTOP-gated selected Match; requires snapshots; AE runner refuses this profile")
     parser.add_argument("--run-id", help="fresh 32-character lowercase hex identity for a concrete prospective installation")
     parser.add_argument("--prospective-host", type=Path, help="future authorized host executable; this argument performs no host operation")
     parser.add_argument("--prospective-module", type=Path, help="future exact observer executable location; no installation")
     args = parser.parse_args()
+    if args.terminal_reader and not args.snapshot_match:
+        parser.error("terminal reader requires selected snapshot Match")
     if args.snapshot_match and not args.leased_match:
         parser.error("snapshot Match requires the explicit leased Match profile")
     if args.leased_match and (args.trace_identity or args.discriminate_registration_route):
@@ -148,6 +151,8 @@ def main():
                                       for name, im in images.items()},
                            "header_sha256": sha(output / "MatchSnapshotConfig.hpp")}
         common += ["-DAEHL_SNAPSHOT_MATCH=1", "-I" + str(ROOT / "experiments/match_snapshot")]
+    if args.terminal_reader:
+        common += ["-DAEHL_TERMINAL_READER=1", "-O0", "-fno-omit-frame-pointer", "-fno-optimize-sibling-calls"]
     if args.leased_match:
         common += ["-DAEHL_LEASED_MATCH=1"]
     if args.trace_identity:
@@ -285,7 +290,7 @@ def main():
         raise RuntimeError("inert test unexpectedly touched control journal")
     if checks.source_identity(ROOT, args.expected_commit) != source or sdk_files(sdk) != pins:
         raise RuntimeError("source/SDK changed during build")
-    record = {"schema": "AEHL-STARTUP-CALIBRATION-1", "recorded_match": True, "leased_match": args.leased_match, "snapshot_match": args.snapshot_match, "selected_match": args.snapshot_match, "snapshot_manifest": snapshot_record, "trace_identity": args.trace_identity, "source": source, "build_id": build,
+    record = {"schema": "AEHL-STARTUP-CALIBRATION-1", "recorded_match": True, "leased_match": args.leased_match, "snapshot_match": args.snapshot_match, "selected_match": args.snapshot_match, "terminal_reader": args.terminal_reader, "terminal_reader_runtime": "NOT_ADMITTED" if args.terminal_reader else "NOT_APPLICABLE", "snapshot_manifest": snapshot_record, "trace_identity": args.trace_identity, "source": source, "build_id": build,
               "registration_route_discriminator": args.discriminate_registration_route, "resource_match_name": resource_match,
               "resource_only_marker": args.resource_only_marker,
               "sdk_files": pins, "compiler": run("clang++", "--version"), "system_sdk": run("xcrun", "--show-sdk-version"),

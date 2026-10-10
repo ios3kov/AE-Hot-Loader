@@ -549,6 +549,19 @@ public:
                 "\noutput=" + std::to_string(reinterpret_cast<std::uintptr_t>(text)) + "\n";
             match_call_active = true;
             struct MatchReset { ~MatchReset() { match_call_active = false; } } reset;
+#ifdef AEHL_TERMINAL_READER
+            startup_terminal::Context terminal_context{episode,1,
+                startup_terminal::Clock::now()+std::chrono::seconds(30),
+                [&](const startup_terminal::Anchor* location,const startup_terminal::Anchor& anchor) {
+                    Require(MainThread() && OperationAllowed() && !match_call_reentry);
+                    std::string fields="anchor="+std::to_string(reinterpret_cast<std::uintptr_t>(location))+"\n";
+                    for(std::size_t i=0;i<anchor.size();++i) fields+="word"+std::to_string(i)+"="+std::to_string(anchor[i])+"\n";
+                    Save("reader-ready",prefix+"phase=TERMINAL_READY\nmechanism=SIGSTOP_SW_PREPARED\n"+fields);
+                },
+                [this]() { return MainThread() && OperationAllowed() && !match_call_reentry; },
+                startup_terminal::SignalStop};
+            startup_terminal::Scope terminal_scope(terminal_context);
+#endif
             match_error = startup_match::Once(effect_.value->AEGP_GetEffectMatchName, key, text,
                 [&](auto function) {
                     Require(function != nullptr);
