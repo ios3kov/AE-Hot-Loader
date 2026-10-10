@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Exact Match manifest review — 2026-10-10
+
+Fresh file verification covers all36 original ranges. Shared personality reference
+resolves to GOTcd578: chained import __gxx_personality_v0/libc++.1, ordinal35.
+Proposed runtime capture adds one8-byte slot:37 ranges/3340 bytes. Actual live
+binding and action/type interpretation remain unverified; no AE run/integration.
+[Exact rows, outgoing edges and assumptions](C1_MATCH_MANIFEST_REVIEW_2026-10-10.md).
+C1 PARTIAL; necessary runtime entry UNKNOWN; late append BLOCKED; C2 NOT RUN.
+
 ## Match snapshot preparation — 2026-10-10
 
 Exact FLT export flags0/f674 and absence of variant commands verified. Prepared
