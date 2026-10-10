@@ -1,4 +1,3 @@
-import copy
 import unittest
 from experiments.ordinary_discovery.standalone_review import verify_control
 
