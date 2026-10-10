@@ -147,6 +147,7 @@ def observe(debugger, profile, output):
         owned = native.common.process_identity(int(process.GetProcessID()))
         need(owned['executable'] == record['image']['path'], 'launch identity')
         report['owned_process'] = owned; report['lldb_version'] = lldb.SBDebugger.GetVersionString()
+        write_once(output/'owned-process.json', owned)
         deadline = time.monotonic() + 45; last = -1
 
         def wait_stop():
@@ -201,6 +202,8 @@ def observe(debugger, profile, output):
                     report['monitor_commands'].append(dict(command=text, success=reply.Succeeded(),
                                                            output=reply.GetOutput(), error=reply.GetError()))
                     need(reply.Succeeded(), 'server logging command refused')
+                    if ' monitor ' in text:
+                        need('response: OK' in reply.GetOutput().splitlines(), 'monitor operation not OK')
                 write_once(output/'server-identity.json', report['debugserver'])
                 write_once(output/'monitor-commands.json', report['monitor_commands'])
             snap = capture(process, lldb)
