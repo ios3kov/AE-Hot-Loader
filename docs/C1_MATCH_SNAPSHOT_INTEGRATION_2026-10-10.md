@@ -147,3 +147,16 @@ begin/size/protection/depth; decoder still requires READ|EXECUTE. No safety gate
 was removed and no personality-body payload is read or invoked. Actual owned
 ASan/UBSan system-function leaf/gap control and decoder tamper regression pass.
 A third fresh identified candidate is required for AE-specific confirmation.
+
+## Third build refusal: installed VM metadata version
+
+Source66f3c4b build7cd820dca617475a9ae346aa9b113879 refused in
+snapshot-region-test before manifest completion or AE launch. The earlier
+statement that this exact strict-count control passed is superseded by this
+reproduction. Public own-process diagnostics show requestV2/count21 returns
+KERN_SUCCESS/count19 on this installed kernel. This was an overly strict
+SDK-latest/kernel-version equality predicate, not a denied memory read.
+QueryLeaf now requests documented V0/count18; protection and is_submap lie
+within that prefix. Exact-count, bounds, depth and READ|EXECUTE checks remain.
+Actual owned ASan/UBSan V0 leaf/gap test and five decoder regressions PASS.
+Failed build artifacts and private logs remain preserved; no AE was launched.

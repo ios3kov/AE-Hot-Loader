@@ -46,10 +46,12 @@ inline LeafMapping QueryLeaf(std::uint64_t address) {
     for (unsigned step=0;step<8;++step) {
         mach_vm_address_t start=address; mach_vm_size_t size=0;
         vm_region_submap_info_data_64_t info{};
-        mach_msg_type_number_t count=VM_REGION_SUBMAP_INFO_COUNT_64;
+        // Request the oldest documented prefix: only protection/is_submap are used.
+        // SDK latest (V2) may exceed the installed kernel's returned version.
+        mach_msg_type_number_t count=VM_REGION_SUBMAP_INFO_V0_COUNT_64;
         const auto error=mach_vm_region_recurse(mach_task_self(),&start,&size,&depth,
             reinterpret_cast<vm_region_recurse_info_t>(&info),&count);
-        Require(error==KERN_SUCCESS && count==VM_REGION_SUBMAP_INFO_COUNT_64,
+        Require(error==KERN_SUCCESS && count==VM_REGION_SUBMAP_INFO_V0_COUNT_64,
             "leaf mapping query refused");
         Require(start<=address && address-start<size && depth<8,"leaf mapping bounds refused");
         if (!info.is_submap) return {{start,size,info.protection},depth};
