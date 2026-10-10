@@ -221,9 +221,11 @@ def main():
              ("backend", ROOT / "tests/startup_calibration_backend.cpp"), ("frame", ROOT / "tests/startup_frame_capture.cpp"),
              ("request", ROOT / "tests/startup_request_diagnostics.cpp"),
              ("recorded_match", ROOT / "tests/startup_recorded_match.cpp")]
+    if args.terminal_reader:
+        tests.append(("terminal_reader_gate", ROOT / "tests/terminal_reader_gate.cpp"))
     for label, test in tests:
         binary = output / (label + "-test")
-        test_common = [part for part in common if part not in ("-DAEHL_LEASED_MATCH=1", "-DAEHL_SNAPSHOT_MATCH=1")]
+        test_common = [part for part in common if part not in ("-DAEHL_LEASED_MATCH=1", "-DAEHL_SNAPSHOT_MATCH=1", "-DAEHL_TERMINAL_READER=1")]
         if label in ("backend", "request"):
             # Fake SDK adapters do not establish authenticated resident admission.
             # Resource-only marker/witness controls are exercised separately.
@@ -250,7 +252,7 @@ def main():
         if label in ("backend", "request"):
             test_control = output / (label + "-test-control"); test_control.mkdir(mode=0o700)
             test_args = [str(test_control)]
-        elif label in ("frame", "recorded_match"):
+        elif label in ("frame", "recorded_match", "terminal_reader_gate"):
             test_args = []
         else:
             test_args = [str(observer_module), token] if label == "inert" else [str(marker_binary), build, "AEHL Marker " + run_id[:12], match]
