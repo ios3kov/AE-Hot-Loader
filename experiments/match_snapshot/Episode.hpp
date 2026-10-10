@@ -30,10 +30,14 @@ class Episode {
     std::chrono::steady_clock::time_point stop_ = std::chrono::steady_clock::now()+std::chrono::seconds(10);
     std::function<bool()> allowed_;
     bool closed_=false;
+    std::size_t active_range_=37;
+    std::vector<unsigned char> last_sample_;
     void CheckTime() const {
         Require(allowed_() && std::chrono::steady_clock::now()<stop_, "snapshot deadline/reentry refused");
     }
 public:
+    std::size_t ActiveRange() const { return active_range_; }
+    std::string LastSampleHex() const { return Hex(last_sample_); }
     Episode(const ImageDefinition* definitions, std::function<bool()> allowed):
         definitions_(definitions), allowed_(std::move(allowed)) {
         for (unsigned i=0;i<2;++i) {
@@ -66,6 +70,7 @@ public:
         Observation out; std::ostringstream rows;
         std::uint64_t total=0;
         for (std::size_t i=0;i<count;++i) {
+            active_range_=i; last_sample_.clear();
             CheckTime(); const auto& r=ranges[i];
             Require(r.image<2 && r.extent && r.extent<=per_range_limit &&
                     r.extent<=32768-total && r.offset<=UINT64_MAX-bases_[r.image],"snapshot range refused");
@@ -77,6 +82,7 @@ public:
                 }
             Require(matches==1,"snapshot segment envelope refused");
             const auto sample=ReadDiagnosticSelf(envelope,address,r.extent);
+            last_sample_=sample.bytes;
             const auto hex=Hex(sample.bytes);
             Require(!r.expected_hex || hex==r.expected_hex,"snapshot file bytes differ");
             rows << "r" << i << "=" << r.image << ',' << r.offset << ',' << r.extent << ',' << hex

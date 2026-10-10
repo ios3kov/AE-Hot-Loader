@@ -86,3 +86,35 @@ validation, lease/suite destruction order, same-call PRE/POST pairing or refusal
 handling that would invalidate this bounded read-only episode. Distinguish
 source/owned-control evidence from AE runtime evidence. Do not request allocator,
 kernel, hardware-debug-state or full-unwinder proofs for this entry-only scope.
+
+## First exact candidate and admitted run
+
+Clean source6fc263085e68eafda535ef584f3e6cf44c8b3622 built run
+1981e607225b42e68d0d203518b3a19b with --leased-match --snapshot-match and pinned
+SDK. All mandatory offline build controls passed. File-only disassembly of the
+actual Invoke body13b3c–13b70 shows argument spill/reload and BLR x8 at13b60,
+without a suite-table reload. Both signed bundles and generated37-row manifest
+passed the separate pre-live review.
+
+Actual owned AE89935/birth1791667481993929 reported READY. Selected SDK Next
+returned703. Snapshot constructor acquired/validated image identities and saved
+snapshot-open; PRE refused, so lookup-end/PRE/POST are absent. Match intent is
+not Match execution. Native result REFUSED/stage snapshot-pre/cleanup PASS;
+snapshot-close reports YES and provider lease closes. Cause remains UNKNOWN
+because that source did not report the failing range.
+
+Snapshot-open additionally revealed a formatting defect: the caller's legacy
+schema line was retained under the snapshot schema. This would invalidate
+decoding but is not established as the cause of the earlier Capture refusal.
+Fixed via ContextFields, with actual ASan/UBSan positive/three-refusal control.
+Added typed fixed-message Refusal and failing range/sample receipts; no foreign
+exception text is logged. No retry of the original episode is allowed.
+
+Cua observed the owned empty Untitled Project, verified current89935 PID/birth/
+executable and exclusivity, requested normal quit, and independently confirmed
+absence. Exact own bundles were retained under live/retired-installation;
+foreign plugin entries match baseline. Supplemental normal-quit-retirement.json
+closes the runner's conservative manual-close boundary. No debugger was used.
+
+A fresh identified build/run is required for the corrected format/diagnostic
+source. Initial run and its incomplete receipts remain preserved.

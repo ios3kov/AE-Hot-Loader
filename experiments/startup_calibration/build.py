@@ -267,6 +267,11 @@ def main():
             "-fsanitize=address,undefined", str(ROOT / "tests/match_snapshot_self.cpp"),
             "-o", str(control_binary))
         results["snapshot_self_copy"] = run(str(control_binary))
+        context_binary = output / "snapshot-context-test"
+        run("clang++", "-std=c++17", "-arch", "arm64", "-Wall", "-Wextra", "-Werror",
+            "-fsanitize=address,undefined", str(ROOT / "tests/match_snapshot_context.cpp"),
+            "-o", str(context_binary))
+        results["snapshot_context"] = run(str(context_binary))
     if list(control.iterdir()):
         raise RuntimeError("inert test unexpectedly touched control journal")
     if checks.source_identity(ROOT, args.expected_commit) != source or sdk_files(sdk) != pins:

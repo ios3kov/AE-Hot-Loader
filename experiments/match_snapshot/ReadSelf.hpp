@@ -6,6 +6,11 @@
 #include <vector>
 
 namespace match_snapshot {
+class Refusal : public std::runtime_error {
+public:
+    const char* const reason; // Only fixed messages from this owned implementation.
+    explicit Refusal(const char* text):std::runtime_error(text),reason(text) {}
+};
 constexpr std::uint64_t per_range_limit = 16384;
 struct Envelope { std::uint64_t begin, end; };
 struct Mapping { std::uint64_t begin, size; vm_prot_t protection; };
@@ -16,7 +21,7 @@ struct Sample {
     static constexpr const char* claim = "UNSYNCHRONIZED_DIAGNOSTIC_SAMPLE";
 };
 inline void Require(bool okay, const char* reason) {
-    if (!okay) throw std::runtime_error(reason);
+    if (!okay) throw Refusal(reason);
 }
 inline Mapping Query(std::uint64_t address) {
     mach_vm_address_t start = address;

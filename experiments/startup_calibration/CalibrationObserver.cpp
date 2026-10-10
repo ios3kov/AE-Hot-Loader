@@ -19,6 +19,7 @@
 #error Snapshot Match requires leased Match
 #endif
 #include "MatchSnapshotConfig.hpp"
+#include "../match_snapshot/Context.hpp"
 #endif
 #include <memory>
 #include "CalibrationConfig.hpp" // Generated only by the offline builder.
@@ -306,7 +307,7 @@ class SnapshotScope {
     std::uintptr_t function_;
 public:
     SnapshotScope(const std::string& prefix, std::uintptr_t function, std::function<bool()> allowed):
-        prefix_(prefix), episode_(match_snapshot::pinned::images,std::move(allowed)), function_(function) {
+        prefix_(match_snapshot::ContextFields(prefix)), episode_(match_snapshot::pinned::images,std::move(allowed)), function_(function) {
         prefix_ += "manifest=" + std::string(match_snapshot::pinned::digest) +
             "\naddress=" + std::to_string(function_) +
             "\nbase0=" + std::to_string(episode_.Base(0)) + "\nbase1=" + std::to_string(episode_.Base(1)) +
@@ -314,15 +315,29 @@ public:
         Save("snapshot-open", "AEHL-CAL-SNAPSHOT-1\n" + prefix_ + "phase=ACQUIRED\n");
     }
     void Before() {
+        try {
         before_=episode_.Capture(match_snapshot::pinned::ranges,37,function_);
         Save("snapshot-pre", "AEHL-CAL-SNAPSHOT-1\n"+prefix_+"phase=PRE\nmonotonic_ms="+
             std::to_string(MonotonicMillis())+"\n"+before_.rows);
+        } catch (const match_snapshot::Refusal& refusal) {
+            Save("snapshot-refusal", "AEHL-CAL-SNAPSHOT-REFUSAL-1\n"+prefix_+
+                "phase=PRE\nrange="+std::to_string(episode_.ActiveRange())+
+                "\nreason_hex="+Hex(refusal.reason)+"\nsample_hex="+episode_.LastSampleHex()+"\n");
+            throw;
+        }
     }
     void After() {
+        try {
         const auto after=episode_.Capture(match_snapshot::pinned::ranges,37,function_);
         Save("snapshot-post", "AEHL-CAL-SNAPSHOT-1\n"+prefix_+"phase=POST\nmonotonic_ms="+
             std::to_string(MonotonicMillis())+"\n"+after.rows);
         Require(before_.bytes==after.bytes && before_.rows==after.rows);
+        } catch (const match_snapshot::Refusal& refusal) {
+            Save("snapshot-refusal", "AEHL-CAL-SNAPSHOT-REFUSAL-1\n"+prefix_+
+                "phase=POST\nrange="+std::to_string(episode_.ActiveRange())+
+                "\nreason_hex="+Hex(refusal.reason)+"\nsample_hex="+episode_.LastSampleHex()+"\n");
+            throw;
+        }
     }
     ~SnapshotScope() {
         try {
