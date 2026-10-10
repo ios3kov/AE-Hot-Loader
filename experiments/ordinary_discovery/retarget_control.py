@@ -1,5 +1,6 @@
 """Standalone two-slot control, fixture only; all-thread Continue across calls."""
 import json
+import signal
 from pathlib import Path
 import sys
 import time
@@ -113,8 +114,9 @@ def observe(debugger, manifest, output, lldb):
             if not journal.accept_stop(int(process.GetStopID())): continue
             need(native.common.process_identity(owned['pid']) == owned, 'PID generation changed')
             snapshot = capture(process, lldb)
+            journal.emit('STOP_METADATA', snapshot=snapshot)
             if not initial_seen:
-                initial(snapshot, lldb, 19)
+                initial(snapshot, lldb, int(signal.SIGSTOP))
                 initial_seen = True
             else:
                 roles = {breaks['H0'].GetID(): 'call', breaks['H1'].GetID(): active_role}
