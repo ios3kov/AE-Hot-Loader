@@ -14,6 +14,13 @@ from experiments.startup_trace.image import Image
 # Stops are BEFORE the listed instruction. An after-load/store candidate alone
 # cannot prove execution of its predecessor or uninterrupted memory history.
 SITES = (
+    ('routine-allocation-call', 'PLUG', 0x724c, 'ce280094', ('x0', 'x19')),
+    ('routine-allocation-return', 'PLUG', 0x7250, 'f40300aa', ('x0', 'x19')),
+    ('routine-constructor-call', 'PLUG', 0x72d4, '57170094', ('x0', 'x1', 'x2', 'x19', 'x20')),
+    ('routine-constructor-thunk', 'PLUG', 0xd030, '52ffff17', ('x0', 'x1', 'x2')),
+    ('routine-constructor-return', 'PLUG', 0x72d8, '16008052', ('x19', 'x20')),
+    ('routine-owner-call', 'PLUG', 0x72e4, '9bffff97', ('x0', 'x1', 'x19', 'x20')),
+    ('routine-owner-return', 'PLUG', 0x72e8, 'f41b40f9', ('x19', 'x20')),
     ('provider-unwrapped', 'PLUG', 0xce80, '970000b4', ('x19', 'x24', 'x23')),
     ('provider-query-call', 'PLUG', 0xceb4, '00013fd6', ('x19', 'x0', 'x8')),
     ('provider-query-return', 'PLUG', 0xceb8, '7f7e05a9', ('x19', 'x0', 'x24', 'x23')),
