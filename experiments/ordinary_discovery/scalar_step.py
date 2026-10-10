@@ -46,6 +46,9 @@ def validate_profile(path):
         end = im.symbol('_scalar_' + role + '_end')
         need(site['start'] == start and site['end'] == end and
              site['bytes'] == im.bytes(start, end-start).hex(), 'window differs')
+        expected = ('7f7e05a9602600f9' if role == 'plug' else
+                    '292040a9880000b40a2100912b0080524a012bb8136440f909200ca9')
+        need(site['bytes'] == expected, 'unreviewed instruction sequence')
     for relative, digest in record['sources'].items():
         need(hashlib.sha256((ROOT/relative).read_bytes()).hexdigest() == digest, 'source differs')
     return record
@@ -95,6 +98,7 @@ def observe(debugger, profile, output):
             launch.AddOpenFileAction(fd, str(p), False, True)
         write_once(output/'launch-intent.json', dict(executable=record['image']['path']))
         process = target.Launch(launch, err)
+        report['launch_error'] = None if err.Success() else str(err)
         need(err.Success() and process.IsValid(), 'launch refused')
         owned = native.common.process_identity(int(process.GetProcessID()))
         need(owned['executable'] == record['image']['path'], 'launch identity')
@@ -143,7 +147,8 @@ def observe(debugger, profile, output):
                     need(step_error.Success(), 'instruction step refused')
                     stop_id = wait_stop()
                     need(thread.GetThreadID() == tid and thread.GetIndexID() == index_id and
-                         thread.GetStopReason() == lldb.eStopReasonTrace, 'not isolated instruction trace')
+                         thread.GetStopReason() in (lldb.eStopReasonTrace, lldb.eStopReasonPlanComplete),
+                         'not isolated instruction trace')
                     frame = thread.GetFrameAtIndex(0); address = frame.GetPCAddress()
                     need(address.GetModule().GetUUIDString().lower() == record['image']['uuid'] and
                          address.GetFileAddress() == start + expected, 'unexpected successor')
@@ -151,7 +156,8 @@ def observe(debugger, profile, output):
                     need(all(t.IsSuspended() for t in suspended), 'worker suspension lost')
                     need(all(bp.IsHardware() and bp.IsEnabled() and bp.GetLocationAtIndex(0).IsEnabled()
                              for bp in breaks.values()), 'breakpoint restoration unknown')
-                    receipt['edges'].append(dict(offset=offset, successor=expected, pre=pre, post=post, stop_id=stop_id))
+                    receipt['edges'].append(dict(offset=offset, successor=expected, pre=pre, post=post,
+                                                 stop_id=stop_id, stop_reason=int(thread.GetStopReason())))
                     write_once(output/('edge-%d-%d.json' % (invocation, offset)), receipt['edges'][-1])
                     offset = expected
                 receipt['status'] = 'LOCAL_EXECUTED_TRANSFER'
