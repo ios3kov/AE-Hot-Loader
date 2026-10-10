@@ -1,5 +1,15 @@
 # AE Hot Loader — current development and release plan
 
+## Installed debugserver operation journal — 2026-10-10
+
+Actual Apple debugserver2103 monitor mask/logfile responses OK and ten zero
+SetDBGState results observed in two owned logs. Full control INCOMPLETE: LLDB
+crashed after six edges in WillPublicStop/DoOnRemoval/DefaultEventHandler.
+Owned processes verified absent. Seven new negative tests and four-file scanner
+PASS; all-thread physical restoration and fallback prevention UNKNOWN. No AE
+operation. C1 PARTIAL/append BLOCKED/C2 NOT_RUN.
+[SJ01–SJ12, attempts and next event-ownership control](C1_DEBUGSERVER_HW_LOG_2026-10-10.md).
+
 ## Owned hardware instruction windows — 2026-10-10
 
 Exact clean328d0c0 owned control:4 visits/15 executed edges, both branches and
