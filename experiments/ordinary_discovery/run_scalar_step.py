@@ -16,7 +16,38 @@ from experiments.startup_trace.image import Image, need
 from experiments.startup_trace.lldb_collector import write_once
 
 
-def run():
+def runtime_manifest():
+    xcode = Path('/Applications/Xcode.app/Contents')
+    binary = xcode/'Developer/usr/bin/lldb'
+    environment = {k: v for k, v in os.environ.items() if not k.startswith(('PYTHON', 'DYLD_', 'LLDB_')) and
+                   k not in ('TOOLCHAINS', 'SDKROOT')}
+    environment['DEVELOPER_DIR'] = str(xcode/'Developer')
+    def query(option):
+        return subprocess.check_output([str(binary), '--no-lldbinit', option], env=environment,
+                                       text=True, timeout=15).strip()
+    version = query('--version'); need(version.splitlines()[0] == 'lldb-2103.0.34.103', 'unexpected LLDB')
+    bindings = Path(query('-P')).resolve(strict=True)
+    info = json.loads(query('--print-script-interpreter-info'))
+    python = Path(info['executable']).resolve(strict=True)
+    framework = (xcode/'SharedFrameworks/LLDB.framework/Versions/A/LLDB').resolve(strict=True)
+    wrapper = (bindings/'lldb/__init__.py').resolve(strict=True)
+    server = (framework.parent/'Resources/debugserver').resolve(strict=True)
+    py_framework = (Path(info['prefix'])/'Python3').resolve(strict=True)
+    need(all(xcode in p.parents for p in (binary, bindings, python, framework, wrapper, server, py_framework)), 'runtime escaped selected Xcode')
+    need(Path(info['lldb-pythonpath']).resolve() == bindings, 'bindings metadata mismatch')
+    need('SBDebugger.Initialize()' in wrapper.read_text().splitlines(), 'installed import initialization unknown')
+    hashes = {}
+    for path in (binary, python, framework, wrapper, server, py_framework):
+        before = path.stat(); need(before.st_size < 256*1024*1024, 'runtime file budget')
+        digest = hashlib.sha256(path.read_bytes()).hexdigest(); after = path.stat()
+        need((before.st_ino, before.st_size, before.st_mtime_ns) == (after.st_ino, after.st_size, after.st_mtime_ns), 'runtime changed')
+        hashes[str(path)] = digest
+    return dict(python=str(python), bindings=str(bindings), framework=str(framework), wrapper=str(wrapper),
+                server=str(server), python_framework=str(py_framework), hashes=hashes, interpreter_info=info,
+                version=version), environment
+
+
+def run(standalone=False):
     need(platform.system() == 'Darwin' and platform.machine() == 'arm64', 'arm64 macOS required')
     need(not subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT), 'clean source required')
     head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
@@ -24,6 +55,7 @@ def run():
     sources += [ROOT/'experiments/startup_trace'/p for p in ('image.py', 'lldb_collector.py', 'lifecycle.py', 'stops.py', 'core.py', 'profile.py', 'timeline.py')]
     sources += [ROOT/'experiments/startup_calibration'/p for p in ('run.py', 'oracle.py', 'identity.py', 'png_frame.py')]
     sources += [ROOT/'experiments/ordinary_discovery/run_no_scan_directory_probe.py']
+    if standalone: sources += [Path(__file__).with_name('standalone_scalar.py')]
     hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
     directory = Path(tempfile.mkdtemp(prefix='scalar-step-', dir=ROOT/'build-ae-hot-loader'))
     directory.chmod(0o700)
@@ -44,20 +76,42 @@ def run():
     write_once(profile, dict(kind='owned-scalar-step', source_commit=head, sources=hashes,
                             image=dict(path=str(binary), sha256=im.sha256, uuid=im.uuid), sites=sites))
     output = directory/'capture'; output.mkdir(mode=0o700)
+    runtime = None
+    if standalone:
+        runtime, runtime_env = runtime_manifest()
+        runtime_path = directory/'runtime.json'; write_once(runtime_path, runtime)
+        smoke = directory/'smoke'; smoke.mkdir(mode=0o700)
+        bootstrap_script = Path(__file__).with_name('standalone_scalar.py')
+        probe = subprocess.run([runtime['python'], '-I', '-S', str(bootstrap_script), str(runtime_path), str(smoke)],
+                               env=runtime_env, capture_output=True, text=True, timeout=30)
+        write_once(directory/'smoke-result.json', dict(returncode=probe.returncode, stdout=probe.stdout, stderr=probe.stderr))
+        need(probe.returncode == 0 and 'PASS_BOOTSTRAP_NO_TARGET' in probe.stdout, 'standalone bootstrap refused')
     with (directory/'debugger.log').open('xb') as log:
         server_log = output/'debugserver-launch.log'
         need(not server_log.exists(), 'server log exists')
         environment = {k: v for k, v in os.environ.items() if not k.startswith(('LLDB_DEBUGSERVER_', 'AEHL_'))}
         environment.update(LLDB_DEBUGSERVER_LOG_FILE=str(server_log), LLDB_DEBUGSERVER_LOG_FLAGS='0x801a26')
-        child = subprocess.Popen(['lldb', '--no-lldbinit'], stdin=subprocess.PIPE, stdout=log, stderr=log,
+        argv = ['lldb', '--no-lldbinit']
+        if standalone:
+            environment = runtime_env.copy()
+            environment.update(LLDB_DEBUGSERVER_PATH=runtime['server'], LLDB_DEBUGSERVER_LOG_FILE=str(server_log),
+                               LLDB_DEBUGSERVER_LOG_FLAGS='0x801a26')
+            argv = [runtime['python'], '-I', '-S', str(bootstrap_script), str(runtime_path), str(output), str(profile)]
+        child = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=log, stderr=log,
                                  env=environment, umask=0o077)
         commands = ['command script import ' + shlex.quote(str(Path(__file__).with_name('scalar_step.py'))),
                     'aehl-scalar-step ' + shlex.quote(str(profile)) + ' ' + shlex.quote(str(output))]
-        child.stdin.write(('\n'.join(commands)+'\n').encode()); child.stdin.flush()
+        if not standalone:
+            child.stdin.write(('\n'.join(commands)+'\n').encode()); child.stdin.flush()
         print(json.dumps(dict(directory=str(directory), debugger_pid=child.pid)), flush=True)
         deadline = time.monotonic() + 65
         while not (output/'result.json').exists() and child.poll() is None and time.monotonic() < deadline:
             time.sleep(0.2)
+        if not (output/'result.json').exists() and child.poll() is not None:
+            write_once(directory/'supervisor.json', dict(status='DEBUGGER_EXITED_WITHOUT_RESULT',
+                       cleanup_safe=False, debugger_pid=child.pid, debugger_exit=child.returncode,
+                       detach='UNKNOWN', Adobe='NOT_RUN'))
+            raise ValueError('debugger exited without result; no automatic target action')
         if not (output/'result.json').exists():
             write_once(directory/'attention.json', dict(status='MANUAL_ATTENTION', debugger_pid=child.pid,
                                                        debugger_exit=child.poll(), cleanup_safe=False))
@@ -72,7 +126,8 @@ def run():
             print('MANUAL_ATTENTION: detach unproven; debugger retained', flush=True)
             while child.poll() is None: time.sleep(1)
             raise ValueError('debugger attention; cleanup not certified')
-        child.stdin.write(b'quit\n'); child.stdin.flush()
+        if not standalone:
+            child.stdin.write(b'quit\n'); child.stdin.flush()
         child.wait(timeout=10); child.stdin.close()
     owned = report.get('owned_process')
     if owned:
@@ -93,4 +148,5 @@ def run():
 
 
 if __name__ == '__main__':
-    print(run())
+    need(sys.argv[1:] in ([], ['--standalone']), 'unknown mode')
+    print(run(sys.argv[1:] == ['--standalone']))

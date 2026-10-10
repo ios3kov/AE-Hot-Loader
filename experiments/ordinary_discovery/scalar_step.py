@@ -6,6 +6,8 @@ import json
 import os
 import re
 import shlex
+import signal
+import threading
 import subprocess
 import sys
 import time
@@ -15,9 +17,41 @@ sys.path.insert(0, str(ROOT))
 from experiments.startup_trace.image import Image, need
 from experiments.startup_trace.lldb_collector import load_native, reg, write_once, finalize
 from experiments.startup_trace.lifecycle import stopped_event
-from experiments.startup_trace.stops import capture, select
+from experiments.startup_trace.stops import capture, select, initial
 
 REGS = ('x0', 'x1', 'x8', 'x9', 'x10', 'x11', 'x19')
+
+
+class ControlJournal:
+    """One public control owner and at most one pending execution request."""
+    def __init__(self, path):
+        self.file = Path(path).open('x')
+        self.owner = threading.get_ident()
+        self.pending = None
+        self.last_stop = -1
+        self.sequence = 0
+
+    def emit(self, operation, **fields):
+        need(threading.get_ident() == self.owner, 'control thread changed')
+        self.sequence += 1
+        self.file.write(json.dumps(dict(sequence=self.sequence, monotonic_ns=time.monotonic_ns(),
+                                       host_thread=self.owner, operation=operation, pending=self.pending, **fields)) + '\n')
+        self.file.flush(); os.fsync(self.file.fileno())
+
+    def begin(self, operation):
+        need(self.pending is None, 'execution request already pending')
+        self.pending = operation
+        self.emit(operation + '_BEGIN')
+
+    def accept_stop(self, stop_id):
+        need(type(stop_id) is int and stop_id >= 0, 'invalid stop ID')
+        if stop_id <= self.last_stop:
+            self.emit('STALE_STOP', stop_id=stop_id)
+            return False
+        need(self.pending is not None, 'stop without pending execution request')
+        self.emit('STOP_ACCEPT', stop_id=stop_id)
+        self.last_stop = stop_id; self.pending = None
+        return True
 
 
 def successor(role, offset, registers):
@@ -91,15 +125,16 @@ def validate_profile(path):
     scope |= {'experiments/startup_trace/' + n for n in
               ('image.py', 'lldb_collector.py', 'lifecycle.py', 'stops.py', 'core.py', 'profile.py', 'timeline.py')}
     scope |= {'experiments/startup_calibration/' + n for n in ('run.py', 'oracle.py', 'identity.py', 'png_frame.py')}
-    need(set(record['sources']) == scope, 'source scope differs')
+    need(set(record['sources']) in (scope, scope | {'experiments/ordinary_discovery/standalone_scalar.py'}), 'source scope differs')
     for relative, digest in record['sources'].items():
         need(hashlib.sha256((ROOT/relative).read_bytes()).hexdigest() == digest, 'source differs')
     return record
 
 
-def observe(debugger, profile, output):
+def observe(debugger, profile, output, standalone=False):
     import lldb
     record = validate_profile(profile)
+    need(standalone == ('experiments/ordinary_discovery/standalone_scalar.py' in record['sources']), 'observer mode/source mismatch')
     output = Path(output)
     need(output.is_absolute() and output.is_dir() and not any(output.iterdir()) and
          not any(p.is_symlink() for p in (output, *output.parents)) and
@@ -110,17 +145,22 @@ def observe(debugger, profile, output):
     target = debugger.CreateTarget(record['image']['path'], 'arm64-apple-macosx', None, False, err)
     need(err.Success() and target.IsValid(), 'target creation')
     native = load_native(); process = None; breaks = {}
+    journal = ControlJournal(output/'control.jsonl')
     report = dict(status='INCOMPLETE', cleanup_safe=False, receipts=[],
                   collector_explicit_data_reads=0, debugger_internal_reads='NOT_CLASSIFIED',
                   hardware_reinsertion='PROTOCOL_REVIEW_REQUIRED',
                   Adobe_observation='NOT_RUN', lineage='UNKNOWN', lifetime='UNKNOWN',
-                  source_commit=record['source_commit'])
+                  source_commit=record['source_commit'], standalone=standalone)
     try:
         interpreter = debugger.GetCommandInterpreter()
         command = lldb.SBCommandReturnObject()
         interpreter.HandleCommand('log enable -f ' + shlex.quote(str(output/'remote.log')) +
                                   ' gdb-remote packets', command)
         need(command.Succeeded(), 'remote logging unavailable')
+        event_log = lldb.SBCommandReturnObject()
+        interpreter.HandleCommand('log enable -f ' + shlex.quote(str(output/'events.log')) +
+                                  ' lldb events process state api', event_log)
+        need(event_log.Succeeded(), 'event logging unavailable')
         for role, site in record['sites'].items():
             command = lldb.SBCommandReturnObject()
             interpreter.HandleCommand('breakpoint set --hardware --address ' + hex(site['start']) +
@@ -134,14 +174,17 @@ def observe(debugger, profile, output):
         launch = target.GetLaunchInfo(); launch.SetListener(listener)
         launch.SetExecutableFile(lldb.SBFileSpec(record['image']['path']), True)
         launch.SetArguments([], False); launch.SetWorkingDirectory(str(output))
-        launch.SetDetachOnError(True); launch.SetLaunchFlags(lldb.eLaunchFlagDebug)
+        launch.SetDetachOnError(True)
+        launch.SetLaunchFlags(lldb.eLaunchFlagDebug | (lldb.eLaunchFlagStopAtEntry if standalone else 0))
         launch.AddOpenFileAction(0, '/dev/null', True, False)
         for fd, name in ((1, 'stdout.log'), (2, 'stderr.log')):
             p = output/name
             handle = os.open(p, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600); os.close(handle)
             launch.AddOpenFileAction(fd, str(p), False, True)
         write_once(output/'launch-intent.json', dict(executable=record['image']['path']))
+        journal.begin('LAUNCH')
         process = target.Launch(launch, err)
+        journal.emit('LAUNCH_RETURN', success=err.Success())
         report['launch_error'] = None if err.Success() else str(err)
         need(err.Success() and process.IsValid(), 'launch refused')
         owned = native.common.process_identity(int(process.GetProcessID()))
@@ -156,15 +199,27 @@ def observe(debugger, profile, output):
                 need((output/'remote.log').stat().st_size < 4*1024*1024, 'packet budget')
                 need(sum(p.stat().st_size for p in output.glob('debugserver-*.log')) < 16*1024*1024, 'server log budget')
                 event = lldb.SBEvent()
-                if listener.WaitForEvent(1, event) and stopped_event(event, process, lldb):
+                journal.emit('WAIT_BEGIN', process_unique_id=process.GetUniqueID())
+                got = listener.WaitForEvent(1, event)
+                journal.emit('WAIT_RETURN', got=got, event_type=int(event.GetType()) if got else None,
+                             stop_id=int(process.GetStopID()))
+                if got and stopped_event(event, process, lldb):
+                    journal.emit('STOP_EVENT', state=int(lldb.SBProcess.GetStateFromEvent(event)),
+                                 restarted=lldb.SBProcess.GetRestartedFromEvent(event))
                     stop = process.GetStopID()
-                    if stop != last:
+                    if stop != last and journal.accept_stop(stop):
                         last = stop
                         need(native.common.process_identity(owned['pid']) == owned, 'process changed')
                         return stop
                 need(process.GetState() != lldb.eStateExited, 'exit before completed windows')
             raise ValueError('window deadline')
 
+        if standalone:
+            wait_stop()
+            initial(capture(process, lldb), lldb, int(signal.SIGSTOP))
+            journal.begin('CONTINUE')
+            resumed = process.Continue(); journal.emit('CONTINUE_RETURN', success=resumed.Success())
+            need(resumed.Success(), 'initial continue refused')
         for invocation in range(4):
             wait_stop()
             if invocation == 0:
@@ -229,7 +284,10 @@ def observe(debugger, profile, output):
                     pre = {r: reg(frame, r, lldb) for r in REGS}
                     expected = successor(role, offset, pre)
                     log_start = (output/'remote.log').stat().st_size
+                    journal.begin('STEP')
+                    journal.emit('STEP_CONTEXT', tid=tid, stop_id=int(process.GetStopID()), role=role, offset=offset)
                     step_error = lldb.SBError(); thread.StepInstruction(False, step_error)
+                    journal.emit('STEP_RETURN', success=step_error.Success())
                     need(step_error.Success(), 'instruction step refused')
                     stop_id = wait_stop()
                     thread = process.GetThreadByID(tid)
@@ -261,14 +319,19 @@ def observe(debugger, profile, output):
                 for other in reversed(suspended):
                     need(other.Resume(), 'worker suspension restoration refused')
             if invocation != 3:
-                need(process.Continue().Success(), 'continue refused')
+                journal.begin('CONTINUE')
+                resumed = process.Continue(); journal.emit('CONTINUE_RETURN', success=resumed.Success())
+                need(resumed.Success(), 'continue refused')
         need([r['role'] for r in report['receipts']] == ['plug', 'flt', 'flt', 'plug'], 'fixture sequence')
         report['status'] = 'OWNED_WINDOWS_OBSERVED'
         validate_profile(profile)
     except Exception as exc:
         report.update(status='REFUSED_OR_INCOMPLETE', reason=str(exc))
     finally:
+        journal.emit('FINALIZE_BEGIN')
         finalize(target, process, breaks, report, output, lldb)
+        journal.emit('FINALIZE_RETURN', cleanup_safe=report['cleanup_safe'], detach=report.get('detach'))
+        journal.file.close()
     return report
 
 
