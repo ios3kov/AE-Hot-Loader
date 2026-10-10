@@ -272,6 +272,10 @@ def main():
             "-fsanitize=address,undefined", str(ROOT / "tests/match_snapshot_context.cpp"),
             "-o", str(context_binary))
         results["snapshot_context"] = run(str(context_binary))
+        selection_binary = output / "snapshot-selection-test"
+        run("clang++", "-std=c++17", "-arch", "arm64", "-Wall", "-Wextra", "-Werror",
+            "-fsanitize=address,undefined", str(ROOT / "tests/match_selection.cpp"), "-o", str(selection_binary))
+        results["snapshot_selection"] = run(str(selection_binary))
         region_binary = output / "snapshot-region-test"
         run("clang++", "-std=c++17", "-arch", "arm64", "-Wall", "-Wextra", "-Werror",
             "-fsanitize=address,undefined", str(ROOT / "tests/match_snapshot_region.cpp"),
@@ -281,7 +285,7 @@ def main():
         raise RuntimeError("inert test unexpectedly touched control journal")
     if checks.source_identity(ROOT, args.expected_commit) != source or sdk_files(sdk) != pins:
         raise RuntimeError("source/SDK changed during build")
-    record = {"schema": "AEHL-STARTUP-CALIBRATION-1", "recorded_match": True, "leased_match": args.leased_match, "snapshot_match": args.snapshot_match, "snapshot_manifest": snapshot_record, "trace_identity": args.trace_identity, "source": source, "build_id": build,
+    record = {"schema": "AEHL-STARTUP-CALIBRATION-1", "recorded_match": True, "leased_match": args.leased_match, "snapshot_match": args.snapshot_match, "selected_match": args.snapshot_match, "snapshot_manifest": snapshot_record, "trace_identity": args.trace_identity, "source": source, "build_id": build,
               "registration_route_discriminator": args.discriminate_registration_route, "resource_match_name": resource_match,
               "resource_only_marker": args.resource_only_marker,
               "sdk_files": pins, "compiler": run("clang++", "--version"), "system_sdk": run("xcrun", "--show-sdk-version"),

@@ -33,6 +33,48 @@ class MatchReceiptTests(unittest.TestCase):
             record('AEHL-CAL-PROVIDER-1',self.provider)]
         return decoder.verify('source:run',123,456,4096,*raws)
 
+    def selected_fixture(self):
+        self.key.update(input=795,key=796,monotonic_ms=98)
+        self.begin.update(key=796,key_origin='OwnMarker_Selected_Returned_Next')
+        self.end.update(key=796,key_origin='OwnMarker_Selected_Returned_Next',match_hex=b'marker'.hex())
+        row=dict(build='source:run',pid=123,birth=456,table=4096,suite='AEGP Effect Suite',version=5,
+            acquisition=90,enumeration=95,complete='YES',policy='EXACT_RUN_MARKER_V1',candidates=1,
+            next_event=187,input=795,key=796,next_error=0,next_ms=98,discovery_call=188,
+            discovery_error=0,discovery_ms=99,identity_hex=b'marker'.hex(),expected_hex=b'marker'.hex(),
+            captured_call=1,captured_episode=100,selection_ms=100,member_continuity='UNKNOWN')
+        return row
+
+    def verify_selected(self,row):
+        raws=[record('AEHL-CAL-MATCH-KEY-1',self.key),record('AEHL-CAL-MATCH-CALL-1',self.begin),
+            record('AEHL-CAL-MATCH-CALL-1',self.end),record('AEHL-CAL-PROVIDER-1',self.provider)]
+        return decoder.verify('source:run',123,456,4096,*raws,
+            selection=(record('AEHL-CAL-SELECTION-1',row),b'marker'))
+
+    def test_selected_own_key(self):
+        row=self.selected_fixture();self.assertEqual(self.verify_selected(row)['key'],796)
+        v=decoder.verify_selection(record('AEHL-CAL-SELECTION-1',row),b'marker',
+            {k:str(v) for k,v in self.key.items()},{k:str(v) for k,v in self.begin.items()},
+            {k:str(v) for k,v in self.end.items()})
+        self.assertEqual(v['derived_index'],94);self.assertEqual(v['member_continuity'],'UNKNOWN')
+
+    def test_selection_tampering(self):
+        for field,value in [('build','other'),('pid',124),('table',4097),('input',794),('key',797),
+            ('candidates',2),('complete','NO'),('next_error',1),('discovery_error',1),
+            ('next_event',188),('discovery_call',187),('enumeration',101),('selection_ms',103),
+            ('identity_hex',b'other'.hex()),('expected_hex',b'other'.hex()),('captured_call',2),
+            ('captured_episode',101),('member_continuity','PROVEN')]:
+            self.setUp();row=self.selected_fixture();row[field]=value
+            with self.subTest(field=field),self.assertRaises(ValueError):self.verify_selected(row)
+        self.setUp();row=self.selected_fixture();self.end['match_hex']=b'other'.hex()
+        with self.assertRaises(ValueError):self.verify_selected(row)
+
+    def test_selected_lane_boundaries(self):
+        for key,okay in [(703,True),(33469,True),(702,False),(33470,False),(65536+796,False)]:
+            self.setUp();row=self.selected_fixture();row['key']=self.key['key']=self.begin['key']=self.end['key']=key
+            if okay:self.assertEqual(self.verify_selected(row)['key'],key)
+            else:
+                with self.assertRaises(ValueError):self.verify_selected(row)
+
     def test_completed_receipt_preserves_unknowns(self):
         result = self.verify()
         self.assertEqual(result['status'],'RECORDED_LOCAL_MATCH_COMPLETED')

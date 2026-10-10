@@ -20,6 +20,7 @@
 #endif
 #include "MatchSnapshotConfig.hpp"
 #include "../match_snapshot/Context.hpp"
+#include "../match_snapshot/Selection.hpp"
 #endif
 #include <memory>
 #include "CalibrationConfig.hpp" // Generated only by the offline builder.
@@ -386,7 +387,11 @@ class Backend {
     AEGP_LayerH layer_ = nullptr;
     AEGP_EffectRefH reference_ = nullptr;
     std::string queue_snapshot_; // Exact post-render revision; user edits revoke shutdown proof.
-    bool match_receipt_consumed_ = false; // One ordinary enumeration lookup only.
+    bool match_receipt_consumed_ = false; // One separately identified capture; legacy profiles retain first lookup.
+#ifdef AEHL_SNAPSHOT_MATCH
+    match_snapshot::Selection selection_;
+    const std::uint64_t suite_acquisition_id_=MonotonicMillis();
+#endif
     bool SameProject() {
         if (pthread_main_np() != 1) return false;
         A_long count = 0; AEGP_ProjectH current = nullptr;
@@ -498,6 +503,10 @@ public:
         Require(effect_.value->AEGP_GetNumInstalledEffects(&value) == 0); return value; }
     std::int32_t Next(std::int32_t cursor) { diagnostic_stage="enumeration-sdk-next"; AEGP_InstalledEffectKey value = 0;
         Require(effect_.value->AEGP_GetNextInstalledEffect(cursor, &value) == 0);
+
+#ifdef AEHL_SNAPSHOT_MATCH
+        if (registry_observation) selection_.Next(cursor,value,MonotonicMillis());
+#else
         if (registry_observation && !match_receipt_consumed_) {
             Require(cursor == 0 && value != 0 && MainThread() && OperationAllowed());
             Save("lookup-key", std::string("AEHL-CAL-MATCH-KEY-1\nbuild=") + calibration_build +
@@ -506,22 +515,37 @@ public:
                 "\ninput=0\nkey=" + std::to_string(value) + "\nerror=0\nmonotonic_ms=" +
                 std::to_string(MonotonicMillis()) + "\n");
         }
+#endif
         return value; }
     std::string Match(std::int32_t key) { diagnostic_stage="enumeration-sdk-match"; char text[AEGP_MAX_EFFECT_MATCH_NAME_SIZE];
         std::memset(text, 0xff, sizeof(text));
         A_Err match_error = 0;
-        if (registry_observation && !match_receipt_consumed_) {
+        if (registry_observation && !match_receipt_consumed_
+#ifdef AEHL_SNAPSHOT_MATCH
+            && selection_.armed
+#endif
+        ) {
             Require(MainThread() && OperationAllowed() && !match_call_active);
             match_receipt_consumed_ = true; // Never repair an incomplete episode by retry.
             match_call_reentry = false;
+#ifdef AEHL_SNAPSHOT_MATCH
+            selection_.Consume(key);
+            const auto episode = selection_.capture_episode;
+#else
             const auto episode = MonotonicMillis();
+#endif
             const auto thread = reinterpret_cast<std::uintptr_t>(pthread_self());
             const auto prefix = std::string("AEHL-CAL-MATCH-CALL-1\nbuild=") + calibration_build +
                 "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
                 "\nepisode=" + std::to_string(episode) + "\ncall=1\nthread=" + std::to_string(thread) +
                 "\nsuite=AEGP Effect Suite\nversion=5\nkey=" + std::to_string(key) +
                 "\ntable=" + std::to_string(reinterpret_cast<std::uintptr_t>(effect_.value)) +
+
+#ifdef AEHL_SNAPSHOT_MATCH
+                "\nkey_origin=OwnMarker_Selected_Returned_Next\ncapacity=" + std::to_string(sizeof(text)) +
+#else
                 "\nkey_origin=NameProjection_Observe_returned_Next\ncapacity=" + std::to_string(sizeof(text)) +
+#endif
                 "\noutput=" + std::to_string(reinterpret_cast<std::uintptr_t>(text)) + "\n";
             match_call_active = true;
             struct MatchReset { ~MatchReset() { match_call_active = false; } } reset;
@@ -592,7 +616,32 @@ public:
             Require(same && OperationAllowed());
         }
 #endif
+#ifdef AEHL_SNAPSHOT_MATCH
+        if (registry_observation && !match_receipt_consumed_)
+            selection_.Discovery(key,std::string(text,length),calibration_match,MonotonicMillis());
+#endif
         return std::string(text, length); }
+#ifdef AEHL_SNAPSHOT_MATCH
+    void BeginDiscovery() { Require(ObservationAllowed());selection_.Begin(MonotonicMillis()); }
+    void CaptureSelected(std::int32_t key,const startup_names::Snapshot& snapshot) {
+        Require(MainThread() && OperationAllowed() && !match_call_active && snapshot.complete && snapshot.exact==1);
+        selection_.Arm(key,calibration_match,true,MonotonicMillis());
+        const auto prefix=std::string("build=")+calibration_build+"\npid="+std::to_string(getpid())+
+            "\nbirth="+std::to_string(Birth())+"\ntable="+std::to_string(reinterpret_cast<std::uintptr_t>(effect_.value))+"\n";
+        Save("lookup-key","AEHL-CAL-MATCH-KEY-1\n"+prefix+"input="+std::to_string(selection_.candidate_previous)+
+            "\nkey="+std::to_string(key)+"\nerror=0\nmonotonic_ms="+std::to_string(selection_.candidate_next_time)+"\n");
+        Save("lookup-selection","AEHL-CAL-SELECTION-1\n"+prefix+
+            "suite=AEGP Effect Suite\nversion=5\nacquisition="+std::to_string(suite_acquisition_id_)+
+            "\nenumeration="+std::to_string(selection_.enumeration)+"\ncomplete=YES\npolicy=EXACT_RUN_MARKER_V1\ncandidates=1\nnext_event="+
+            std::to_string(selection_.candidate_next)+"\ninput="+std::to_string(selection_.candidate_previous)+"\nkey="+std::to_string(key)+
+            "\nnext_error=0\nnext_ms="+std::to_string(selection_.candidate_next_time)+"\ndiscovery_call="+std::to_string(selection_.candidate_call)+
+            "\ndiscovery_error=0\ndiscovery_ms="+std::to_string(selection_.candidate_time)+"\nidentity_hex="+Hex(selection_.identity)+
+            "\nexpected_hex="+Hex(calibration_match)+"\ncaptured_call=1\ncaptured_episode="+std::to_string(selection_.capture_episode)+
+            "\nselection_ms="+std::to_string(MonotonicMillis())+"\nmember_continuity=UNKNOWN\n");
+        const auto actual=Match(key);
+        Require(actual==calibration_match); // Output equality is marker acceptance, not member continuity.
+    }
+#endif
     std::string Name(std::int32_t key) { diagnostic_stage="enumeration-sdk-name";
         char text[AEGP_MAX_EFFECT_NAME_SIZE]; std::memset(text, 0xff, sizeof(text));
         Require(effect_.value->AEGP_GetEffectName(key, text) == 0);
@@ -986,6 +1035,9 @@ bool PollNames() {
     const auto now=MonotonicMillis();
     if (!names->schedule.Due(now)) return true;
     const auto index=names->schedule.Index();
+#ifdef AEHL_SNAPSHOT_MATCH
+    if(registry_observation) names->backend->BeginDiscovery();
+#endif
     const auto snapshot=startup_names::Observe(*names->backend,calibration_name,calibration_match);
     std::ostringstream text;
     text << "AEHL-CAL-NAMES-1\nbuild=" << calibration_build << "\nsample=" << index
@@ -1021,6 +1073,9 @@ bool PollNames() {
         if (index == 0) { names->key = key; names->count = snapshot.count; names->selection = selected; }
         Require(selected.metadata == names->selection.metadata && selected.resource == names->selection.resource);
         Require(key == names->key && snapshot.count == names->count);
+#ifdef AEHL_SNAPSHOT_MATCH
+        if(index==0) names->backend->CaptureSelected(key,snapshot);
+#endif
     }
     names->schedule.Advance();
     if (names->schedule.Done()) {

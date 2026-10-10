@@ -37,7 +37,7 @@ COMMON = {'build', 'pid', 'birth', 'episode', 'call', 'thread', 'suite', 'versio
           'key', 'table', 'key_origin', 'capacity', 'output'}
 
 
-def verify(build, pid, birth, suite_table, raw_key, raw_begin, raw_end, raw_provider, lease=None):
+def verify(build, pid, birth, suite_table, raw_key, raw_begin, raw_end, raw_provider, lease=None, selection=None):
     key = fields(raw_key, 'AEHL-CAL-MATCH-KEY-1',
                  {'build','pid','birth','table','input','key','error','monotonic_ms'})
     begin = fields(raw_begin, 'AEHL-CAL-MATCH-CALL-1', COMMON |
@@ -53,10 +53,10 @@ def verify(build, pid, birth, suite_table, raw_key, raw_begin, raw_end, raw_prov
     for row in (key, begin):
         require(integer(row['table'],1) == suite_table, 'suite identity')
     selected = integer(key['key'], -(2**31), 2**31-1)
-    require(selected != 0 and key['input'] == '0' and key['error'] == '0' and
+    require(selected != 0 and (key['input'] == '0' if selection is None else integer(key['input'],0,2**31-1)>=0) and key['error'] == '0' and
             integer(begin['key'], -(2**31), 2**31-1) == selected, 'enumerated key')
     require(begin['suite'] == 'AEGP Effect Suite' and begin['version'] == '5' and
-            begin['call'] == '1' and begin['key_origin'] == 'NameProjection_Observe_returned_Next', 'call context')
+            begin['call'] == '1' and begin['key_origin'] == ('NameProjection_Observe_returned_Next' if selection is None else 'OwnMarker_Selected_Returned_Next'), 'call context')
     integer(begin['episode'],1); integer(begin['thread'],1); integer(begin['output'],1)
     # Exact SDK25.6_61 profile (AEGP_MAX_EFFECT_MATCH_NAME_SIZE), not caller input.
     capacity = integer(begin['capacity'],48,48)
@@ -84,6 +84,8 @@ def verify(build, pid, birth, suite_table, raw_key, raw_begin, raw_end, raw_prov
     require(path.startswith(b'/') and b'\0' not in path, 'provider path')
     if lease:
         verify_lease(build,pid,birth,lease,base,address,provider['path_hex'],begin,end)
+    if selection is not None:
+        verify_selection(selection[0],selection[1],key,begin,end)
     return {'status':'LEASED_LOCAL_MATCH_COMPLETED' if lease else 'RECORDED_LOCAL_MATCH_COMPLETED', 'key':selected,
             'function':address, 'provider_base':base, 'provider_offset':offset,
             'provider_path_hex':provider['path_hex'], 'match_hex':output.hex(),
@@ -111,3 +113,29 @@ def verify_lease(build,pid,birth,raw,base,address,path,begin,end):
     require(lower==base and upper-base==737280 and lower<=address<upper,'leased executable range')
     require(integer(start['monotonic_ms'])<=integer(begin['monotonic_ms'])<=
             integer(end['monotonic_ms'])<=integer(finish['monotonic_ms']),'lease call enclosure')
+
+
+def verify_selection(raw, expected_identity, key, begin, end):
+    expected={'build','pid','birth','table','suite','version','acquisition','enumeration','complete','policy',
+        'candidates','next_event','input','key','next_error','next_ms','discovery_call','discovery_error',
+        'discovery_ms','identity_hex','expected_hex','captured_call','captured_episode','selection_ms','member_continuity'}
+    row=fields(raw,'AEHL-CAL-SELECTION-1',expected)
+    for name in ('build','pid','birth','table','key'):
+        require(row[name]==key[name]==begin[name]==end[name],'selection context')
+    require(row['suite']==begin['suite'] and row['version']==begin['version'] and
+            row['captured_call']==begin['call'] and row['captured_episode']==begin['episode'],'selection call link')
+    require(row['complete']=='YES' and row['policy']=='EXACT_RUN_MARKER_V1' and row['candidates']=='1' and
+            row['next_error']==row['discovery_error']=='0' and row['member_continuity']=='UNKNOWN','selection scope')
+    require(row['input']==key['input'] and row['next_ms']==key['monotonic_ms'],'selection Next link')
+    require(integer(row['next_event'],1)<integer(row['discovery_call'],1),'selection event order')
+    require(integer(row['acquisition'],1)<=integer(row['enumeration'],1)<=integer(row['next_ms'])<=
+            integer(row['discovery_ms'])<=integer(row['captured_episode'])<=integer(row['selection_ms'])<=
+            integer(begin['monotonic_ms']),'selection time order')
+    require(isinstance(expected_identity,bytes) and 0<len(expected_identity)<48 and b'\0' not in expected_identity and
+            hex_bytes(row['identity_hex'],47)==hex_bytes(row['expected_hex'],47)==expected_identity and
+            hex_bytes(end['match_hex'],47)==expected_identity,'selection marker acceptance')
+    selected=integer(row['key'],703,33469)
+    # Pinned Match lane: 32-bit subtract702, then signed16, strictly positive without truncation.
+    index=selected-702;require(1<=index<=32767,'selection positive-index lane')
+    return {'status':'OWN_MARKER_KEY_SELECTED_AND_MATCHED','key':selected,'derived_index':index,
+            'index_scope':'PINNED_BUILD_ANALYSIS_NOT_PUBLIC_KEY_ENCODING','member_continuity':'UNKNOWN'}

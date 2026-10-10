@@ -55,6 +55,15 @@ class SnapshotReceiptTests(unittest.TestCase):
     def test_bounded_result(self):
         v=self.verify();self.assertEqual(v['status'],'PAIRED_EQUAL_DIAGNOSTIC_SNAPSHOTS')
         self.assertFalse(v['directly_observed_reader_entry']);self.assertEqual(v['retention'],'UNKNOWN')
+    def test_selected_key_implication(self):
+        self.begin['key']=self.end['key']='796'
+        for phase in (self.open,self.pre,self.post,self.close):phase['key']='796'
+        selected=dict(status='OWN_MARKER_KEY_SELECTED_AND_MATCHED',key=796,derived_index=94)
+        v=D.verify(self.record,*map(raw,(self.open,self.pre,self.post,self.close)),self.begin,self.end,selected)
+        self.assertEqual(v['necessary_reader_entry'],'CONDITIONAL_ON_VALIDATED_CFG_AND_EXECUTION_PREMISES')
+        selected['key']=797
+        with self.assertRaises(ValueError):D.verify(self.record,*map(raw,(self.open,self.pre,self.post,self.close)),self.begin,self.end,selected)
+
     def test_pairing_order_and_claim_tampering(self):
         for target,key,value in [('post','episode','101'),('close','close_ok','NO'),('pre','monotonic_ms','99'),
             ('post','claim','IMMUTABLE'),('end','key','704'),('end','error','1'),('begin','address','1')]:

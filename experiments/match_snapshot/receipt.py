@@ -32,7 +32,7 @@ def fields(raw, expected, schema='AEHL-CAL-SNAPSHOT-1'):
     return result
 
 
-def verify(record, raw_open, raw_pre, raw_post, raw_close, begin, end):
+def verify(record, raw_open, raw_pre, raw_post, raw_close, begin, end, selected=None):
     manifest=record['snapshot_manifest']; ranges=manifest['ranges']
     need(len(ranges)==37 and sum(r['extent'] for r in ranges)==3340,'snapshot manifest budget')
     identities=[(name,manifest['images'][name]['sha256'],manifest['images'][name]['uuid']) for name in ('AEGP','FLT')]
@@ -54,7 +54,9 @@ def verify(record, raw_open, raw_pre, raw_post, raw_close, begin, end):
          closed['close_ok']=='YES','snapshot closure')
     need(number(begin['monotonic_ms'])<=number(pre['monotonic_ms'])<=number(end['monotonic_ms'])<=number(post['monotonic_ms']),
          'snapshot ordering')
-    need(begin['key']=='703' and end['error']=='0' and end['reentry']=='NO','snapshot selected implication')
+    need((begin['key']=='703' if selected is None else
+          selected['status']=='OWN_MARKER_KEY_SELECTED_AND_MATCHED' and number(begin['key'])==selected['key'] and
+          703<=selected['key']<=33469) and end['error']=='0' and end['reentry']=='NO','snapshot selected implication')
     bases=[number(pre['base0'],1),number(pre['base1'],1)]
     need(number(pre['address'])==bases[0]+0x42554,'snapshot Match entry')
     bindings={}
