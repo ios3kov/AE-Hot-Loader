@@ -153,3 +153,11 @@ Notify8f708 episode, its normal return and argument-formation site in the same r
 If observer limits cannot capture this, retain the conditional static result and
 first specify the smallest observation window; do not pretend endpoint pointer
 matching proves a construction generation or resume kernel null preservation.
+
+## Private archive / closeout
+
+IC12 PASS bounded closeout. Source commit `a905462a28f7f701ad70c93045b7ff04ff47c245`.
+Local archive `/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/private-evidence-2026-10-10/AEHL-input-owner-a905462.zip`; SHA256
+`34ca639dfe2f5832fc2477bda2db8537b1ffb1a1c632e33748632e379412c2ac`, 288904 bytes, 31 members.
+CRC and all manifest member digests PASS; receipt retained separately.
+No whole binary, push or external publication. Product sources unchanged.
