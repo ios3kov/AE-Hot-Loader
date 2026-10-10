@@ -1,5 +1,15 @@
 # AE Hot Loader — current development status
 
+## Conditional allocator failure route — 2026-10-10
+
+Pinned files establish ordinary getter binding and a conditional malloc NULL →
+std::bad_alloc branch. AddEffect LSDA selects cleanup8cbbc: shared_ptr release
+then resume. Virtual disposal/system unlock/enclosing handler remain UNKNOWN;
+postfailure genuine SDK visibility is not established.
+[FW01–FW08 and evidence](C1_ALLOCATOR_FAILURE_WITNESS_2026-10-10.md).
+File-only; AE NOT RUN; C1 PARTIAL/ordinary append BLOCKED/C2 NOT RUN.
+
+
 ## First post-insertion exception edge — 2026-10-10
 
 Pinned FLT LSDA maps postinsert50a8/511c to cleanup51e8. Local cleanup releases
