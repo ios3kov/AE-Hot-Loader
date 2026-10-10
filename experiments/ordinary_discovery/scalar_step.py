@@ -100,8 +100,11 @@ def validate_profile(path):
          path.stat().st_uid == os.getuid() and path.stat().st_size <= 32768 and
          path.stat().st_mode & 0o777 == 0o600, 'profile path')
     record = json.loads(path.read_text())
-    need(set(record) == {'kind', 'source_commit', 'sources', 'image', 'sites'} and
+    base = {'kind', 'source_commit', 'sources', 'image', 'sites'}
+    need(set(record) in (base, base | {'breakpoint_mode', 'readback'}) and
          set(record['sites']) == {'plug', 'flt'}, 'profile fields')
+    eager = 'breakpoint_mode' in record
+    if eager: need(record['breakpoint_mode'] == 'eager', 'unknown breakpoint mode')
     need(not subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT) and
          record['source_commit'] == subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),
          'source identity changed')
@@ -126,7 +129,13 @@ def validate_profile(path):
     scope |= {'experiments/startup_trace/' + n for n in
               ('image.py', 'lldb_collector.py', 'lifecycle.py', 'stops.py', 'core.py', 'profile.py', 'timeline.py')}
     scope |= {'experiments/startup_calibration/' + n for n in ('run.py', 'oracle.py', 'identity.py', 'png_frame.py')}
-    need(set(record['sources']) in (scope, scope | {'experiments/ordinary_discovery/standalone_scalar.py'}), 'source scope differs')
+    standalone_scope = scope | {'experiments/ordinary_discovery/standalone_scalar.py'}
+    eager_scope = standalone_scope | {'experiments/ordinary_discovery/' + n for n in ('eager_control.py', 'debug_state_readback.cpp')}
+    need(set(record['sources']) in ((eager_scope,) if eager else (scope, standalone_scope)), 'source scope differs')
+    if eager:
+        helper = Path(record['readback']['path'])
+        need(helper.parent == binary.parent and helper.name == 'aehl-debug-readback' and not helper.is_symlink() and
+             hashlib.sha256(helper.read_bytes()).hexdigest() == record['readback']['sha256'], 'readback helper differs')
     for relative, digest in record['sources'].items():
         need(hashlib.sha256((ROOT/relative).read_bytes()).hexdigest() == digest, 'source differs')
     return record
@@ -152,8 +161,16 @@ def observe(debugger, profile, output, standalone=False):
                   hardware_reinsertion='PROTOCOL_REVIEW_REQUIRED',
                   Adobe_observation='NOT_RUN', lineage='UNKNOWN', lifetime='UNKNOWN',
                   source_commit=record['source_commit'], standalone=standalone)
+    eager = record.get('breakpoint_mode') == 'eager'
+    report['breakpoint_mode'] = 'eager' if eager else 'default'
     try:
         interpreter = debugger.GetCommandInterpreter()
+        if eager:
+            need(standalone, 'eager requires standalone')
+            from experiments.ordinary_discovery.eager_control import configure, readback_checkpoint
+            report['eager_configuration'] = configure(interpreter, lldb)
+            write_once(output/'eager-configuration.json', report['eager_configuration'])
+            need(report['eager_configuration']['status'] == 'EAGER_CONFIGURED', 'EAGER_MODE_UNAVAILABLE_OR_REFUSED')
         command = lldb.SBCommandReturnObject()
         interpreter.HandleCommand('log enable -f ' + shlex.quote(str(output/'remote.log')) +
                                   ' gdb-remote packets', command)
@@ -310,6 +327,13 @@ def observe(debugger, profile, output, standalone=False):
                     with (output/'remote.log').open('rb') as log:
                         log.seek(log_start); segment = log.read(log_end-log_start).decode()
                     protocol = step_packets(segment, tid)
+                    if eager and offset == 0:
+                        checkpoint = readback_checkpoint(process, target, breaks, owned, record, native, lldb)
+                        checkpoint.update(invocation=invocation, stop_id=int(stop_id), remote_end=log_end,
+                                          no_later_resume=True)
+                        write_once(output/('readback-%d.json' % invocation), checkpoint)
+                        journal.emit('EAGER_CHECKPOINT', invocation=invocation, stop_id=int(stop_id), remote_end=log_end,
+                                     readback_status=checkpoint['status'])
                     receipt['edges'].append(dict(offset=offset, successor=expected, pre=pre, post=post,
                                                  stop_id=stop_id, stop_reason=int(thread.GetStopReason()),
                                                  remote_extent=[log_start, log_end], protocol=protocol))

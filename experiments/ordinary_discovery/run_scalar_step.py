@@ -55,7 +55,8 @@ def runtime_manifest(discovery=None):
                 version=version), environment
 
 
-def run(standalone=False):
+def run(standalone=False, eager=False):
+    need(not eager or standalone, 'eager requires standalone control')
     need(platform.system() == 'Darwin' and platform.machine() == 'arm64', 'arm64 macOS required')
     need(not subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT), 'clean source required')
     head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
@@ -64,6 +65,7 @@ def run(standalone=False):
     sources += [ROOT/'experiments/startup_calibration'/p for p in ('run.py', 'oracle.py', 'identity.py', 'png_frame.py')]
     sources += [ROOT/'experiments/ordinary_discovery/run_no_scan_directory_probe.py']
     if standalone: sources += [Path(__file__).with_name('standalone_scalar.py')]
+    if eager: sources += [Path(__file__).with_name(n) for n in ('eager_control.py', 'debug_state_readback.cpp')]
     hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
     directory = Path(tempfile.mkdtemp(prefix='scalar-step-', dir=ROOT/'build-ae-hot-loader'))
     directory.chmod(0o700)
@@ -73,6 +75,14 @@ def run(standalone=False):
     with (directory/'build.log').open('xb') as log:
         subprocess.run(build, check=True, stdout=log, stderr=log, timeout=60)
     im = Image(binary)
+    readback = None
+    if eager:
+        helper = directory/'aehl-debug-readback'
+        with (directory/'readback-build.log').open('xb') as log:
+            subprocess.run(['clang++', '-std=c++17', '-arch', 'arm64', '-Wall', '-Wextra', '-Werror',
+                            str(Path(__file__).with_name('debug_state_readback.cpp')), '-o', str(helper)],
+                           check=True, stdout=log, stderr=log, timeout=60)
+        readback = dict(path=str(helper), sha256=hashlib.sha256(helper.read_bytes()).hexdigest())
     sites = {}
     for role in ('plug', 'flt'):
         start = im.symbol('_scalar_' + role + '_start'); end = im.symbol('_scalar_' + role + '_end')
@@ -81,8 +91,10 @@ def run(standalone=False):
     normal = subprocess.run([str(binary)], capture_output=True, text=True, timeout=10, check=True)
     write_once(directory/'normal.json', dict(stdout=normal.stdout, returncode=normal.returncode))
     profile = directory/'profile.json'
-    write_once(profile, dict(kind='owned-scalar-step', source_commit=head, sources=hashes,
-                            image=dict(path=str(binary), sha256=im.sha256, uuid=im.uuid), sites=sites))
+    fields = dict(kind='owned-scalar-step', source_commit=head, sources=hashes,
+                  image=dict(path=str(binary), sha256=im.sha256, uuid=im.uuid), sites=sites)
+    if eager: fields.update(breakpoint_mode='eager', readback=readback)
+    write_once(profile, fields)
     output = directory/'capture'; output.mkdir(mode=0o700)
     runtime = None
     if standalone:
@@ -157,5 +169,5 @@ def run(standalone=False):
 
 
 if __name__ == '__main__':
-    need(sys.argv[1:] in ([], ['--standalone']), 'unknown mode')
-    print(run(sys.argv[1:] == ['--standalone']))
+    need(sys.argv[1:] in ([], ['--standalone'], ['--standalone', '--eager']), 'unknown mode')
+    print(run('--standalone' in sys.argv[1:], '--eager' in sys.argv[1:]))
