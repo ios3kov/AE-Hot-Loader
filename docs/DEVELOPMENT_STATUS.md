@@ -1,5 +1,14 @@
 # AE Hot Loader — current development status
 
+## Selected SDK callback: stop decision — 2026-10-10
+
+Selected CalibrationObserver::Idle carries no demonstrated D/C pin; retained
+Backend owns suites/value state. One FindFilterIndex→FindFilterPtr local releases
+its owner before scalar return and is not joined to this callback. Stop this
+selected handoff search; map survival and full continuity remain UNKNOWN.
+[Scope and six-step outcome](C1_CALLBACK_SCOPE_DECISION_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN this block.
+
 ## Natural owner overlap frontier — 2026-10-10
 
 AddEffect internal local release guard precedes writer in the bounded normal CFG.

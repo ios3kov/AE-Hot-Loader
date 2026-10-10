@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Selected SDK callback: stop decision — 2026-10-10
+
+Finished the promised bounded callback/handoff search. Do not expand to every
+mutator or inject a pin. Next reassess admitted observation for separate natural
+writer/publication and genuine SDK reader receipts; partial receipts do not close
+the continuity gap. Existing observer gates remain open; allocator deferred.
+[Scope and six-step outcome](C1_CALLBACK_SCOPE_DECISION_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN this block.
+
 ## Natural owner overlap frontier — 2026-10-10
 
 Completed bounded natural-owner scope check. Do not use AddEffect internal copy
