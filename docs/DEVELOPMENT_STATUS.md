@@ -1,5 +1,17 @@
 # AE Hot Loader — current development status
 
+## Advertised registers and self read capability — 2026-10-10
+
+Owned Apple2103 metadata survey at515054d:164 advertised entries/165 paired
+queries, no BVR/BCR names;15 scalar edges and bounded exit0/oracle PASS.
+Two self-only TASK_READ_PORT probes return0 and capture unarmed thread/template
+state; observer transfer and access to AE NOT_RUN. Final30f82f4:196 tests and
+10-Python scoped scanner PASS; native helper separately built/reviewed.
+Refreshed25-site/3-image writer packet is file-only; next assess early cooperation
+from the existing owned AEGP before building a general IPC launcher.
+[RC01–RC12, exact receipts and limits](C1_REGISTER_CAPABILITY_2026-10-10.md).
+AE NOT_RUN; C1 PARTIAL/append BLOCKED/C2 NOT_RUN.
+
 ## Owned eager restoration — 2026-10-10
 
 Apple2103 accepts delayed-breakpoints=false. One clean a0f55d2 standalone control
