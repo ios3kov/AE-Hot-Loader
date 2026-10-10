@@ -51,5 +51,26 @@ class PinnedProtocolTests(unittest.TestCase):
     def test_missing_outer_return_refused(self):
         with self.assertRaises(ValueError):self.entered().complete()
 
+    def caught_receipts(self):
+        values=[('ENTER',1,0,1,0),('WORKER_PROGRESS',1,0,1,0),('ENTER',2,1,2,0),
+                ('WORKER_PROGRESS',2,1,2,0),('CHOICE',2,1,2,1),('BEFORE_THROW',2,1,2,0),
+                ('CLEANUP',2,1,2,0),('CHILD_CAUGHT',1,0,1,1),('OUTER_NORMAL',1,0,1,1),
+                ('CLEANUP',1,0,1,0),('DRIVER_RESULT',1,0,1,1)]
+        return [dict(zip(('kind','id','parent','depth','outcome'),v)) for v in values]
+
+    def test_receipts_retire_child_separately_from_outer(self):
+        p=self.entered();p.feed('return',7,(1,1,1000))
+        r=reconcile(p.complete(),'\n'.join(json.dumps(v) for v in self.caught_receipts()))
+        self.assertEqual(r['retired_child'],dict(id=2,exit='UNWOUND'))
+        self.assertEqual(r['outer_completion'],dict(id=1,exit='NORMAL',outcome=1))
+
+    def test_missing_cleanup_refused(self):
+        p=self.entered();p.feed('return',7,(1,1,1000));rows=self.caught_receipts();rows.pop(6)
+        with self.assertRaises(ValueError):reconcile(p.complete(),'\n'.join(json.dumps(v) for v in rows))
+
+    def test_missing_catch_refused(self):
+        p=self.entered();p.feed('return',7,(1,1,1000));rows=self.caught_receipts();rows.pop(7)
+        with self.assertRaises(ValueError):reconcile(p.complete(),'\n'.join(json.dumps(v) for v in rows))
+
 
 if __name__=='__main__':unittest.main()

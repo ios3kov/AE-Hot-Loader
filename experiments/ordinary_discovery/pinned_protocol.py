@@ -60,4 +60,6 @@ def reconcile(pairing, text):
          == prefix+middle+suffix, 'cleanup/catch/worker receipts contradict')
     need(pairing['child_pending'] == pairing['discontinuity'] == (outcome == 1), 'pending/outcome inconsistent')
     return dict(status='PASS_FIXTURE_DISTINCT_SITE_PAIRING', outcome=outcome,
-                child_exit='CHILD_UNWIND_CAUGHT_BY_OUTER' if outcome else 'NORMAL_RETURN_OBSERVED', events=rows)
+                child_exit='CHILD_UNWIND_CAUGHT_BY_OUTER' if outcome else 'NORMAL_RETURN_OBSERVED',
+                retired_child=dict(id=2,exit='UNWOUND' if outcome else 'NORMAL'),
+                outer_completion=dict(id=1,exit='NORMAL',outcome=outcome), events=rows)
