@@ -4,6 +4,7 @@ Registers/code locations only; no target data reads, expressions or getters.
 Symbol/backtrace hits are candidates, not continuous file or descriptor lineage.
 """
 import argparse
+import contextlib
 import hashlib
 import json
 import os
@@ -185,6 +186,7 @@ def observe(debugger, profile, digest, family, order, output):
                     locations = {}
                     for name in FAMILIES[family]:
                         contexts = target.FindFunctions(name, lldb.eFunctionNameTypeFull)
+                        need(contexts.GetSize() <= 16, 'symbol inventory budget')
                         for index in range(contexts.GetSize()):
                             context = contexts.GetContextAtIndex(index)
                             address = context.GetSymbol().GetStartAddress()
@@ -203,7 +205,7 @@ def observe(debugger, profile, digest, family, order, output):
             elif role.startswith('api'):
                 need(pending is None and invocation in (1, 2) and phase in range(1, 9), 'nested/outside API; lineage refused')
                 frames = []
-                for i in range(min(thread.GetNumFrames(), 16)):
+                for i in range(min(thread.GetNumFrames(), 32)):
                     f = thread.GetFrameAtIndex(i); frames.append(address_row(f.GetPCAddress(), target))
                 item['stack_context_only'] = frames
                 caller = thread.GetFrameAtIndex(1)
@@ -241,7 +243,7 @@ def command(debugger, arguments, result, _):
 def __lldb_init_module(debugger, _):
     debugger.HandleCommand('command script add -s asynchronous -f carbon_discovery.command aehl-carbon-discovery')
 
-def drive(profile, family, order):
+def _drive(profile, family, order):
     profile = Path(profile); digest = hashlib.sha256(profile.read_bytes()).hexdigest()
     admitted(profile, digest); output = profile.parent / ('capture-' + family + '-' + order); output.mkdir(mode=0o700)
     console = output.with_name('debugger-' + family + '-' + order + '.log')
@@ -279,6 +281,22 @@ def drive(profile, family, order):
             result['normal_completion'] = 'PASS'
     admitted(profile, digest); write_once(output / 'supervisor.json', result)
     return result
+
+def drive(profile, family, order):
+    # Independent controller identity only. These descriptors never enter the
+    # producer and their numbers are never equated with producer descriptors.
+    refs = []
+    with contextlib.ExitStack() as stack:
+        for name in ('A', 'B'):
+            fd = os.open(Path(profile).parent / (name + '.resource'), os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+            stack.callback(os.close, fd); st = os.fstat(fd)
+            need(st.st_size == 1024, 'controller file extent')
+            refs.append({'label': name, 'device': st.st_dev, 'inode': st.st_ino, 'size': st.st_size})
+        need((refs[0]['device'], refs[0]['inode']) != (refs[1]['device'], refs[1]['inode']), 'same inode twin')
+        write_once(Path(profile).parent / ('references-' + family + '-' + order + '.json'),
+                   {'kind': 'CONTROLLER_ONLY', 'fds_held_through_run': True, 'fields': refs,
+                    'producer_fd_binding': 'UNKNOWN'})
+        return _drive(profile, family, order)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
