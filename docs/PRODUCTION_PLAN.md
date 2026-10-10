@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Installed cache unlock backend — 2026-10-10
+
+Original cache image and five libc++ function windows are pinned; 71 instruction
+words independently verified. Incoming x19 is saved, then replaced by the mutex
+receiver; direct writes are frame/receiver fields. Pthread target closure,
+valid receiver separation and prior alias escape remain UNKNOWN.
+[UC01–UC14 and exact limits](C1_UNLOCK_CACHE_BACKEND_2026-10-10.md).
+File-only; AE NOT RUN; C1 PARTIAL/ordinary append BLOCKED/C2 NOT RUN.
+
 ## Null-preservation footprint ledger — 2026-10-10
 
 First explicit lookup-owner address, direct output uses and SP store ranges
