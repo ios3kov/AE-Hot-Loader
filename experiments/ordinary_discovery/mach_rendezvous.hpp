@@ -5,7 +5,7 @@
 
 namespace aehl_channel {
 constexpr mach_msg_id_t message_id=0x4145484c;
-constexpr uint32_t version=1, natural_init=1;
+constexpr uint32_t version=1, natural_init=1, transport_probe=2;
 struct Message {
     mach_msg_header_t header;
     mach_msg_body_t body;

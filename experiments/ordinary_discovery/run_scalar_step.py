@@ -189,5 +189,5 @@ def run(standalone=False, eager=False, register_survey=False, channel_mode=None)
 
 
 if __name__ == '__main__':
-    need(sys.argv[1:] in ([], ['--standalone'], ['--standalone', '--eager'], ['--standalone', '--eager', '--register-survey'], *[['--standalone', '--eager', '--channel', m] for m in ('positive','omitted','wrong-nonce')]), 'unknown mode')
+    need(sys.argv[1:] in ([], ['--standalone'], ['--standalone', '--eager'], ['--standalone', '--eager', '--register-survey'], *[['--standalone', '--eager', '--channel', m] for m in ('transport-positive','omitted','transport-wrong-nonce')]), 'unknown mode')
     print(run('--standalone' in sys.argv[1:], '--eager' in sys.argv[1:], '--register-survey' in sys.argv[1:], sys.argv[-1] if '--channel' in sys.argv else None))

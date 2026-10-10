@@ -15,7 +15,7 @@ using namespace aehl_channel;
 struct Context {
     mach_port_array_t saved=nullptr;mach_msg_type_number_t saved_count=0;
     mach_port_t inbox=MACH_PORT_NULL,name=MACH_PORT_NULL,read=MACH_PORT_NULL;
-    audit_token_t expected={},sender={},received={};bool inbox_send=false,bound=false,changed=false,accepted=false,closed=false,cleanup=true;
+    audit_token_t expected={},sender={};bool inbox_send=false,bound=false,changed=false,accepted=false,closed=false,cleanup=true;
     unsigned slot=3;std::string nonce,path,output;pid_t pid=0;uint64_t birth_sec=0,birth_usec=0;
     std::string emit(const char *status,int code=0) {
         std::ostringstream s;s<<"{\"status\":\""<<status<<"\",\"return\":"<<code<<",\"slot\":"<<slot
@@ -27,7 +27,7 @@ struct Context {
         }
         if(accepted) {
             s<<",\"sender_audit\":[";for(unsigned i=0;i<8;++i)s<<(i?",":"")<<sender.val[i];s<<"]";
-            s<<",\"received_audit\":[";for(unsigned i=0;i<8;++i)s<<(i?",":"")<<received.val[i];s<<"]";
+            s<<",\"payload\":\"OWN_INBOX_SEND_RIGHT\",\"task_read_transferred\":false";
         }
         s<<"}";return s.str();
     }
@@ -74,7 +74,7 @@ bool token(mach_port_t task,audit_token_t &value) {
 bool token_equal(const audit_token_t &a,const audit_token_t &b) {return std::memcmp(&a,&b,sizeof a)==0;}
 std::string init(const char *mode,const char *nonce,const char *path) {
     if (!nonce_valid(nonce) || !path || !mode || ctx.inbox!=MACH_PORT_NULL || ctx.closed) return ctx.emit("INIT_REFUSED");
-    const std::string m=mode; if (m!="positive" && m!="omitted" && m!="wrong-nonce") return ctx.emit("MODE_REFUSED");
+    const std::string m=mode; if (m!="transport-positive" && m!="omitted" && m!="transport-wrong-nonce") return ctx.emit("MODE_REFUSED");
     ctx.nonce=nonce;ctx.path=path;
     const auto lookup=mach_ports_lookup(mach_task_self(),&ctx.saved,&ctx.saved_count);
     if (lookup!=KERN_SUCCESS) return ctx.emit("LOOKUP_REFUSED",lookup);
@@ -132,23 +132,22 @@ std::string receive() {
         !(header->msgh_bits&MACH_MSGH_BITS_COMPLEX) || MACH_PORT_VALID(header->msgh_remote_port) ||
         header->msgh_voucher_port!=MACH_PORT_NULL || message->body.msgh_descriptor_count!=1 ||
         message->capability.type!=MACH_MSG_PORT_DESCRIPTOR || message->capability.disposition!=MACH_MSG_TYPE_PORT_SEND ||
-        !MACH_PORT_VALID(message->capability.name) || message->protocol!=version || message->phase!=natural_init)
+        !MACH_PORT_VALID(message->capability.name) || message->protocol!=version || message->phase!=transport_probe)
         refuse="MESSAGE_REFUSED";
     else if (std::memcmp(message->nonce,ctx.nonce.data(),64)!=0) refuse="NONCE_REJECTED";
     else if (trailer_offset>storage.size()-sizeof(mach_msg_audit_trailer_t)) refuse="TRAILER_BOUNDS_REFUSED";
     else {
         const auto *trailer=reinterpret_cast<const mach_msg_audit_trailer_t*>(storage.data()+trailer_offset);
-        audit_token_t current={},received={};
+        audit_token_t current={};
         if (trailer->msgh_trailer_type!=MACH_MSG_TRAILER_FORMAT_0 ||
             trailer->msgh_trailer_size<sizeof(*trailer) || trailer->msgh_trailer_size>storage.size()-trailer_offset)
             refuse="TRAILER_REFUSED";
         else if (!ctx.bound || !identity() || !token(ctx.name,current) || !token_equal(current,ctx.expected) ||
-                 !token_equal(trailer->msgh_audit,ctx.expected) || !token(message->capability.name,received) ||
-                 !token_equal(received,ctx.expected)) refuse="AUDIT_IDENTITY_REFUSED";
-        else {ctx.sender=trailer->msgh_audit;ctx.received=received;ctx.read=message->capability.name;message->capability.name=MACH_PORT_NULL;ctx.accepted=true;}
+                 !token_equal(trailer->msgh_audit,ctx.expected) || message->capability.name!=ctx.inbox) refuse="AUDIT_IDENTITY_REFUSED";
+        else {ctx.sender=trailer->msgh_audit;ctx.accepted=true;}
     }
     mach_msg_destroy(header);
-    return ctx.emit(refuse?refuse:"CAPABILITY_ACCEPTED");
+    return ctx.emit(refuse?refuse:"CHANNEL_RIGHT_ACCEPTED");
 }
 std::string topology(pid_t server,const char *expected_path) {
     proc_bsdinfo target={},helper={};char executable[PROC_PIDPATHINFO_MAXSIZE]={};

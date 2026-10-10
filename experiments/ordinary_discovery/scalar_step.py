@@ -143,7 +143,7 @@ def validate_profile(path):
              hashlib.sha256(helper.read_bytes()).hexdigest() == record['readback']['sha256'], 'readback helper differs')
     if channel_mode:
         channel = record['channel']
-        need(set(channel) == {'library','mode','nonce','headers'} and channel['mode'] in ('positive','omitted','wrong-nonce') and
+        need(set(channel) == {'library','mode','nonce','headers'} and channel['mode'] in ('transport-positive','omitted','transport-wrong-nonce') and
              re.fullmatch('[0-9a-f]{64}', channel['nonce']), 'channel profile')
         library = Path(channel['library']['path'])
         need(library.parent == binary.parent and library.name == 'libaehl-channel.dylib' and not library.is_symlink() and

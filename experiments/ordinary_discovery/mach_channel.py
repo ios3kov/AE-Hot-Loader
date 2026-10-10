@@ -44,7 +44,7 @@ def interpret_readback(receipt, expected, tids):
 class Channel:
     def __init__(self, config, binary, output):
         self.output = Path(output); self.owner = threading.get_ident(); self.sequence = 0
-        self.accepted = False; self.closed = False
+        self.accepted = False; self.delivered = False; self.closed = False
         path = Path(config['library']['path'])
         need(not path.is_symlink() and hashlib.sha256(path.read_bytes()).hexdigest() == config['library']['sha256'], 'channel library differs')
         self.library = ctypes.CDLL(str(path))
@@ -85,10 +85,13 @@ class Channel:
         guard = (process.GetUniqueID(), process.GetStopID())
         need(process.GetState() == lldb.eStateStopped, 'channel read requires public stop')
         receipt = dict(label=label, stop_id=guard[1], unique_id=guard[0])
-        if not self.accepted:
+        if not self.delivered:
             receipt['receive'] = self.call('receive')
             self.accepted = receipt['receive']['status'] == 'CAPABILITY_ACCEPTED'
+            self.delivered = receipt['receive']['status'] == 'CHANNEL_RIGHT_ACCEPTED'
         receipt['accepted'] = self.accepted
+        receipt['channel_delivered'] = self.delivered
+        receipt['task_read_transferred'] = False
         if self.accepted:
             expected = {role: bp.GetLocationAtIndex(0).GetLoadAddress() for role,bp in breaks.items()}
             before = sorted(t.GetThreadID() for t in process)
