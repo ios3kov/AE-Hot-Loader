@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Cached pthread targets and footprint — 2026-10-10
+
+Three libc++ authenticated slots match original cached pthread exports. Captured
+28 bounded bodies/1408 words, plus constructor and direct owner ledgers. Named
+external primitive frontier remains; no contract-only memory frame guarantee.
+Full null preservation UNKNOWN; bindings and object validity in AE NOT RUN.
+[PF01–PF18 and exact limits](C1_PTHREAD_FOOTPRINT_2026-10-10.md).
+C1 PARTIAL; ordinary append BLOCKED; C2 NOT RUN.
+
 ## Installed cache unlock backend — 2026-10-10
 
 Original cache image and five libc++ function windows are pinned; 71 instruction

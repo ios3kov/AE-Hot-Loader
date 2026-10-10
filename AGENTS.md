@@ -6,7 +6,8 @@ Adopted on 2026-10-09 at the user's explicit migration request:
 AE-Development-Rules **11.1.0**, tag `v11.1.0`, peeled source
 `04b606845e0f73ab28b9807bb45682eae4d6ce34`.
 See [current owned resource transport and reconciliation](docs/C1_EFFECT_SUITE_READER_BRIDGE_2026-10-04.md#owned-resource-debugger-transport--2026-10-10).
-Latest bounded block: [Installed cache unlock backend](docs/C1_UNLOCK_CACHE_BACKEND_2026-10-10.md).
+Latest bounded block: [Cached pthread targets and footprint](docs/C1_PTHREAD_FOOTPRINT_2026-10-10.md).
+Previous [Installed cache unlock backend](docs/C1_UNLOCK_CACHE_BACKEND_2026-10-10.md).
 Previous [Null-preservation footprint ledger](docs/C1_NULL_PRESERVATION_2026-10-10.md).
 Previous [Lookup owner and empty release](docs/C1_LOOKUP_OWNER_CLEANUP_2026-10-10.md).
 Previous [Conditional allocator failure route](docs/C1_ALLOCATOR_FAILURE_WITNESS_2026-10-10.md).
