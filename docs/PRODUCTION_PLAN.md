@@ -1,5 +1,13 @@
 # AE Hot Loader — current development and release plan
 
+## Distinct sites / pinned outer continuation — 2026-10-10
+
+Completed the requested distinct-site, logically pinned-RA, blind child-outcome
+control and previous runtime regression. Next: map one actual construction→writer
+episode to exact call/continuation sites and explicit refusal gaps; retain physical
+debug-state and internal-operation admission gates. [PO01–PO12](C1_PINNED_OUTER_CONTROL_2026-10-10.md).
+C1 PARTIAL; ordinary append BLOCKED; C2 NOT RUN.
+
 ## Owned two-slot retargeting control — 2026-10-10
 
 Completed owned normal/reentry/planned-unwind controls, two logical hardware

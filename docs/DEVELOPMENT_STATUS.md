@@ -1,5 +1,13 @@
 # AE Hot Loader — current development status
 
+## Distinct sites / pinned outer continuation — 2026-10-10
+
+Normal and collector-blind caught-throw runs passed with the same two-slot
+schedule and logically pinned RA. Cleanup/catch receipts classify the detected
+child discontinuity separately from outer completion. [PO01–PO12 and limits](C1_PINNED_OUTER_CONTROL_2026-10-10.md).
+Physical pin continuity and AE admission remain open. C1 PARTIAL; ordinary
+late append BLOCKED; C2 NOT RUN; AE NOT RUN this block.
+
 ## Owned two-slot retargeting control — 2026-10-10
 
 Three fresh fixture launches passed normal, one-level reentry and planned unwind,
