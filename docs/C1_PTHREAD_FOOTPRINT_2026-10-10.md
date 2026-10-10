@@ -190,3 +190,10 @@ Next bounded action: establish implementation-backed user-memory summaries
 for the selected wake/drop primitives and bound unfair-lock initialization
 paths; separately close the relevant retained-alias edge. Choose an explicit
 path only when justified by the preserved caller scenario, not for easy PASS.
+
+## Private archive receipt
+
+Source/document commit `643bf0aa904e9b4e98f49dba4a90820cec4b8c2e`. Archive `AEHL-pthread-footprint-643bf0a.zip` in
+`private-evidence-2026-10-10`, SHA256 `151b00772a6f14df17021a5c707421ae1b151e39b2715527a81ad40d8d254104`,
+277064 bytes and 104 members; CRC/inventory PASS. Archived
+documents exclude this later receipt paragraph. No whole cache files included; local only.
