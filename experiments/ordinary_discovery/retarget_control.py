@@ -100,12 +100,16 @@ def observe(debugger, manifest, output, lldb):
             need(journal.sequence < 256, 'event budget')
             need(not (output/'packets.log').exists() or (output/'packets.log').stat().st_size < 4*1024*1024,
                  'packet budget')
+            need(not (output.parent/'debugserver.log').exists() or
+                 (output.parent/'debugserver.log').stat().st_size < 16*1024*1024, 'server log budget')
             event = lldb.SBEvent()
             if not listener.WaitForEvent(1, event): continue
             if lldb.SBProcess.EventIsProcessEvent(event) and lldb.SBProcess.GetStateFromEvent(event) == lldb.eStateExited:
                 need(process.GetState() == lldb.eStateExited, 'exit state changed')
                 journal.emit('EXIT', status=process.GetExitStatus())
                 need(process.GetExitStatus() == 0, 'fixture exit failure')
+                need(journal.pending == 'CONTINUE_ALL', 'exit without active continuation')
+                journal.pending = None
                 pairing.complete()
                 report.update(status='OWNED_TWO_SLOT_EPISODES_OBSERVED', seen=pairing.seen,
                               completed=pairing.completed, unwound=pairing.unwound)
@@ -134,6 +138,8 @@ def observe(debugger, manifest, output, lldb):
                 else: values = (reg(frame, 'x0', lldb),)
                 journal.emit('CAPTURE', role=role, thread=int(thread.GetThreadID()),
                              stop_id=int(process.GetStopID()), values=values)
+                need(process.GetState() == lldb.eStateStopped and
+                     process.GetStopID() == snapshot['stop_id'], 'capture stop changed')
                 active_role = pairing.feed(role, int(thread.GetThreadID()), values)
                 arm('H1', active_role)
             # No thread suspension, stepping, expressions, Finish or run-to-address.

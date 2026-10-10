@@ -1,6 +1,7 @@
 import unittest
 from experiments.ordinary_discovery.retarget_protocol import Pairing
 from experiments.ordinary_discovery.run_retarget_control import oracle
+from experiments.ordinary_discovery.review_retarget import packets
 
 
 class PairingTests(unittest.TestCase):
@@ -45,6 +46,18 @@ class PairingTests(unittest.TestCase):
 
     def test_missing_worker_refused(self):
         with self.assertRaises(ValueError): oracle('normal', '')
+
+    def test_hardware_ack_and_internal_software_separated(self):
+        result = packets('send packet: $Z1,100,4#00\nread packet: $OK#00\n'
+                         'send packet: $Z0,200,4#00\nread packet: $OK#00\n')
+        self.assertEqual(result['counts']['Z1'], 1)
+        self.assertEqual(result['counts']['Z0'], 1)
+
+    def test_failed_hardware_ack_refused(self):
+        with self.assertRaises(ValueError): packets('send packet: $Z1,100,4#00\nread packet: $E01#00\n')
+
+    def test_missing_hardware_ack_refused(self):
+        with self.assertRaises(ValueError): packets('send packet: $Z1,100,4#00\n')
 
 
 if __name__ == '__main__': unittest.main()
