@@ -312,6 +312,13 @@ def prepare(manifest, expected_hash):
     raw = common.read(manifest, 4 * 1024 * 1024)
     need(hashlib.sha256(raw).hexdigest() == expected_hash, 'manifest hash changed')
     record = json.loads(raw); base = manifest.parent
+    need(type(record.get('leased_match', False)) is bool, 'leased Match mode invalid')
+    if record.get('leased_match'):
+        need(record.get('recorded_match') and not record.get('trace_identity') and
+             not record.get('registration_route_discriminator'), 'leased Match mode incompatible')
+        need('leased_provider' in record.get('offline_tests', {}), 'provider lease control missing')
+        lease_profile = load('lease_profile', ROOT / 'experiments/module_lease/collect.py')
+        lease_profile.provider_profile(lease_profile.PROVIDER.read_bytes())
     need(type(record.get('recorded_match', False)) is bool, 'recorded Match mode invalid')
     if record.get('recorded_match'):
         need('recorded_match' in record.get('offline_tests', {}), 'recorded Match native check missing')
@@ -377,6 +384,7 @@ def run(manifest, digest, execute, queue_mode=False, observation_mode=False):
     need(not (queue_mode and observation_mode), 'execution modes are mutually exclusive')
     need(platform.system() == 'Darwin' and platform.machine() == 'arm64', 'wrong execution platform')
     record, base, install = prepare(manifest, digest)
+    need(not record.get("leased_match") or observation_mode, "leased candidate requires read-only observation")
     need(not record.get('registration_route_discriminator', False) or observation_mode,
          'route discriminator permits read-only observation only')
     need(not processes(), 'AE/aerender already running; preserve user session')
@@ -455,7 +463,9 @@ def run(manifest, digest, execute, queue_mode=False, observation_mode=False):
                 comparison['recorded_match'] = match_receipt.verify(record['build_id'],
                     observed['pid'], birth(observed), int(suite['table']),
                     *(common.read(control / leaf,4096) for leaf in
-                      ('lookup-key','lookup-begin','lookup-end','lookup-provider')))
+                      ('lookup-key','lookup-begin','lookup-end','lookup-provider')),
+                    lease=tuple(common.read(control / leaf,4096) for leaf in ('lease-begin','lease-end'))
+                    if record.get('leased_match') else None)
             if record.get('resource_only_marker', False):
                 comparison['marker_witness'] = verify_resource_only_marker(record,
                     common.read(control / 'marker-startup', 8192))

@@ -37,7 +37,7 @@ COMMON = {'build', 'pid', 'birth', 'episode', 'call', 'thread', 'suite', 'versio
           'key', 'table', 'key_origin', 'capacity', 'output'}
 
 
-def verify(build, pid, birth, suite_table, raw_key, raw_begin, raw_end, raw_provider):
+def verify(build, pid, birth, suite_table, raw_key, raw_begin, raw_end, raw_provider, lease=None):
     key = fields(raw_key, 'AEHL-CAL-MATCH-KEY-1',
                  {'build','pid','birth','table','input','key','error','monotonic_ms'})
     begin = fields(raw_begin, 'AEHL-CAL-MATCH-CALL-1', COMMON |
@@ -67,8 +67,11 @@ def verify(build, pid, birth, suite_table, raw_key, raw_begin, raw_end, raw_prov
     output = hex_bytes(end['match_hex'], capacity-1)
     require(b'\0' not in output, 'output terminator')
     # Public buffer is preserved as bytes, without assuming UTF-8 encoding.
-    require(begin['attribution'] == 'DLADDR_METADATA_ONLY' and begin['loaded_uuid'] == 'UNKNOWN' and
-            begin['mapping_continuity'] == 'UNKNOWN', 'attribution scope')
+    require(begin['attribution'] == 'DLADDR_METADATA_ONLY', 'attribution source')
+    expected_uuid = 'a1e61d1111e031e580fc1a594c5d1f31' if lease else 'UNKNOWN'
+    expected_continuity = 'MODULE_LEASE_NORMAL_LOADER' if lease else 'UNKNOWN'
+    require(begin['loaded_uuid'] == expected_uuid and begin['mapping_continuity'] == expected_continuity,
+            'attribution scope')
     representation = hex_bytes(begin['function_hex'],8)
     require(len(representation) == 8, 'unsupported pointer ABI')
     address = integer(begin['address'],1)
@@ -79,10 +82,32 @@ def verify(build, pid, birth, suite_table, raw_key, raw_begin, raw_end, raw_prov
     require(address >= base and address-base == offset, 'provider arithmetic')
     path = hex_bytes(provider['path_hex'],1023)
     require(path.startswith(b'/') and b'\0' not in path, 'provider path')
-    return {'status':'RECORDED_LOCAL_MATCH_COMPLETED', 'key':selected,
+    if lease:
+        verify_lease(build,pid,birth,lease,base,address,provider['path_hex'],begin,end)
+    return {'status':'LEASED_LOCAL_MATCH_COMPLETED' if lease else 'RECORDED_LOCAL_MATCH_COMPLETED', 'key':selected,
             'function':address, 'provider_base':base, 'provider_offset':offset,
             'provider_path_hex':provider['path_hex'], 'match_hex':output.hex(),
             'scope':'owned caller receipt; callee entry not directly observed',
-            'loaded_uuid':'UNKNOWN', 'mapping_continuity':'UNKNOWN',
+            'loaded_uuid':expected_uuid, 'mapping_continuity':expected_continuity,
             'downstream_reader_execution':'UNKNOWN', 'descriptor_lifetime':'UNKNOWN',
             'published_member_identity':'UNKNOWN'}
+
+
+def verify_lease(build,pid,birth,raw,base,address,path,begin,end):
+    common = {'build','pid','birth','base','uuid_hex','path_hex','phase','monotonic_ms'}
+    start = fields(raw[0],'AEHL-CAL-LEASE-1',common |
+                   {'anchor','flags','header_extent','exec_begin','exec_end'})
+    finish = fields(raw[1],'AEHL-CAL-LEASE-1',common | {'close_error'})
+    for row in (start,finish):
+        require(row['build']==build and integer(row['pid'],1)==pid and integer(row['birth'],1)==birth,
+                'lease process identity')
+        require(integer(row['base'],1)==base and row['path_hex']==path and
+                row['uuid_hex']=='a1e61d1111e031e580fc1a594c5d1f31','lease provider identity')
+    require(start['phase']=='ACQUIRED' and finish['phase']=='RELEASED' and finish['close_error']=='0',
+            'lease lifecycle')
+    require(start['flags']=='NOLOAD_LAZY_LOCAL_FIRST' and start['header_extent']=='4920' and
+            integer(start['anchor'],1)==base+0x7fcc,'lease anchor/flags')
+    lower,upper=integer(start['exec_begin'],1),integer(start['exec_end'],1)
+    require(lower==base and upper-base==737280 and lower<=address<upper,'leased executable range')
+    require(integer(start['monotonic_ms'])<=integer(begin['monotonic_ms'])<=
+            integer(end['monotonic_ms'])<=integer(finish['monotonic_ms']),'lease call enclosure')

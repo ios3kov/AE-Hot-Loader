@@ -1,5 +1,12 @@
 # AE Hot Loader — current development status
 
+## Bounded provider lease — 2026-10-10
+
+Concrete regular provider export + owned NOLOAD retention/balance controls pass.
+Opt-in leased Match/loaded metadata mode prepared; exact live test pending.
+[LP01–LP08 and premises](C1_PROVIDER_LEASE_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN.
+
 ## Strict Match decoder and actual receipt — 2026-10-10
 
 One owned AE run passed genuine Next key703 → captured typed Match → paired

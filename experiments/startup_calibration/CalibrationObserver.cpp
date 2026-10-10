@@ -10,6 +10,10 @@
 #include "QueueControl.hpp"
 #include "ImageProvenance.hpp"
 #include "RecordedMatch.hpp"
+#ifdef AEHL_LEASED_MATCH
+#include "../module_lease/Lease.hpp"
+#include "../module_lease/Metadata.hpp"
+#endif
 #include <memory>
 #include "CalibrationConfig.hpp" // Generated only by the offline builder.
 #if defined(AEHL_RESOURCE_ONLY_MARKER) && !defined(AEHL_REGISTRATION_ROUTE_RESOURCE_MATCH)
@@ -237,6 +241,56 @@ public:
     Suite(const Suite&) = delete; Suite& operator=(const Suite&) = delete;
 };
 
+#ifdef AEHL_LEASED_MATCH
+class ProviderScope {
+    std::unique_ptr<module_lease::Lease> lease_;
+    module_lease::Metadata metadata_;
+    std::uintptr_t base_ = 0;
+    std::string prefix_;
+public:
+    static constexpr const char* path = "/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/Required/AEGPDriver.plugin/Contents/MacOS/AEGPDriver";
+    ProviderScope() {
+        if (!registry_observation) return;
+        Require(pthread_main_np() == 1 && !match_call_active);
+        lease_ = std::make_unique<module_lease::Lease>(path);
+        const auto symbol = lease_->Symbol("GPMain_AEGPDriver"); // Attribution only, never invoked.
+        Dl_info info{};
+        Require(dladdr(symbol,&info) && info.dli_fbase && info.dli_fname &&
+                std::strcmp(info.dli_fname,path) == 0);
+        base_ = reinterpret_cast<std::uintptr_t>(info.dli_fbase);
+        const auto address = reinterpret_cast<std::uintptr_t>(symbol);
+        Require(address >= base_ && address-base_ == 0x7fcc);
+        const auto bytes = module_lease::CopyPinnedHeader(base_);
+        metadata_ = module_lease::Parse(bytes.data(),bytes.size(),base_);
+        const auto uuid = Hex(std::string(reinterpret_cast<const char*>(metadata_.uuid.data()),16));
+        Require(uuid == "a1e61d1111e031e580fc1a594c5d1f31" && metadata_.executable.size() == 1 &&
+                metadata_.executable[0].begin == base_ && metadata_.executable[0].end-base_ == 737280);
+        prefix_ = std::string("AEHL-CAL-LEASE-1\nbuild=") + calibration_build +
+            "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
+            "\nbase=" + std::to_string(base_) + "\nuuid_hex=" + uuid +
+            "\npath_hex=" + Hex(path) + "\n";
+        Save("lease-begin",prefix_ + "phase=ACQUIRED\nanchor=" + std::to_string(address) +
+            "\nflags=NOLOAD_LAZY_LOCAL_FIRST\nheader_extent=4920\nexec_begin=" + std::to_string(base_) +
+            "\nexec_end=" + std::to_string(base_+737280) + "\nmonotonic_ms=" + std::to_string(MonotonicMillis()) + "\n");
+    }
+    void Validate(std::uintptr_t function) const {
+        Require(lease_ != nullptr && module_lease::Contains(metadata_,function));
+        Dl_info info{};
+        Require(dladdr(reinterpret_cast<const void*>(function),&info) && info.dli_fbase && info.dli_fname &&
+                reinterpret_cast<std::uintptr_t>(info.dli_fbase) == base_ && std::strcmp(info.dli_fname,path) == 0);
+    }
+    ~ProviderScope() {
+        if (!lease_) return;
+        try {
+            const auto status = lease_->Close(); // Members declared after this scope released their suites first.
+            if (status) cleanup_ok=false;
+            Save("lease-end",prefix_ + "phase=RELEASED\nclose_error=" + std::to_string(status) +
+                "\nmonotonic_ms=" + std::to_string(MonotonicMillis()) + "\n");
+        } catch (...) { cleanup_ok=false; }
+    }
+};
+#endif
+
 // Read-only scripting is only a safety check. It is not registry evidence.
 constexpr const char* blank_script = R"JS((function () {
     var p = app.project;
@@ -258,6 +312,9 @@ class Backend {
     }
     const std::uint64_t deadline_;
     const std::chrono::steady_clock::time_point monotonic_stop_;
+#ifdef AEHL_LEASED_MATCH
+    ProviderScope provider_scope_; // Destroyed after all acquired suites below.
+#endif
     Suite<AEGP_EffectSuite5> effect_{kAEGPEffectSuite, kAEGPEffectSuiteVersion5};
     Suite<AEGP_CompSuite12> comp_{kAEGPCompSuite, kAEGPCompSuiteVersion12};
     Suite<AEGP_UtilitySuite6> utility_{kAEGPUtilitySuite, kAEGPUtilitySuiteVersion6};
@@ -416,11 +473,19 @@ public:
                     std::string attribution = "attribution=UNKNOWN_PAC\n";
 #if !__has_feature(ptrauth_calls)
                     const auto address = reinterpret_cast<std::uintptr_t>(function);
+#ifdef AEHL_LEASED_MATCH
+                    provider_scope_.Validate(address);
+#endif
                     DescribeProvider("lookup-provider", address);
                     attribution = "address=" + std::to_string(address) + "\nattribution=DLADDR_METADATA_ONLY\n";
 #endif
                     Save("lookup-begin", prefix + "phase=CALL_INTENT\nfunction_hex=" + Hex(bytes) +
-                        "\n" + attribution + "loaded_uuid=UNKNOWN\nmapping_continuity=UNKNOWN\nmonotonic_ms=" +
+                        "\n" + attribution +
+#ifdef AEHL_LEASED_MATCH
+                        "loaded_uuid=a1e61d1111e031e580fc1a594c5d1f31\nmapping_continuity=MODULE_LEASE_NORMAL_LOADER\nmonotonic_ms=" +
+#else
+                        "loaded_uuid=UNKNOWN\nmapping_continuity=UNKNOWN\nmonotonic_ms=" +
+#endif
                         std::to_string(MonotonicMillis()) + "\n");
                     Require(!match_call_reentry && OperationAllowed());
                 }, [&](A_Err error) {

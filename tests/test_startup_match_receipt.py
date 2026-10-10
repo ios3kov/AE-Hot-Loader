@@ -71,5 +71,27 @@ class MatchReceiptTests(unittest.TestCase):
                     raws[2][:-1],b'x'*4097,b''):
             with self.assertRaises(ValueError):self.verify(raws[:2]+[bad]+raws[3:])
 
+    def test_lease_receipt_and_refusals(self):
+        self.begin['loaded_uuid']='a1e61d1111e031e580fc1a594c5d1f31'
+        self.begin['mapping_continuity']='MODULE_LEASE_NORMAL_LOADER'
+        common=dict(build='source:run',pid=123,birth=456,base=0x1000,
+            uuid_hex=self.begin['loaded_uuid'],path_hex=self.provider['path_hex'])
+        start=dict(common,phase='ACQUIRED',anchor=0x1000+0x7fcc,flags='NOLOAD_LAZY_LOCAL_FIRST',
+            header_extent=4920,exec_begin=0x1000,exec_end=0x1000+737280,monotonic_ms=98)
+        end=dict(common,phase='RELEASED',close_error=0,monotonic_ms=102)
+        def verify():
+            return decoder.verify('source:run',123,456,4096,
+                record('AEHL-CAL-MATCH-KEY-1',self.key),record('AEHL-CAL-MATCH-CALL-1',self.begin),
+                record('AEHL-CAL-MATCH-CALL-1',self.end),record('AEHL-CAL-PROVIDER-1',self.provider),
+                lease=(record('AEHL-CAL-LEASE-1',start),record('AEHL-CAL-LEASE-1',end)))
+        self.assertEqual(verify()['status'],'LEASED_LOCAL_MATCH_COMPLETED')
+        for row,field,value in [(start,'base',4097),(start,'anchor',4096),
+                (start,'uuid_hex','0'*32),(start,'monotonic_ms',101),(start,'exec_end',4352),
+                (end,'monotonic_ms',100),(end,'close_error',1),(end,'birth',457)]:
+            old=row[field]; row[field]=value
+            with self.assertRaises(ValueError):verify()
+            row[field]=old
+        with self.assertRaises(ValueError):self.verify() # A lease claim without its receipt refuses.
+
 
 if __name__ == '__main__':unittest.main()

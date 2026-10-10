@@ -77,10 +77,16 @@ def main():
                         help="give resource PiPL a distinct match name; read-only startup experiment, no trace/Apply/render")
     parser.add_argument("--resource-only-marker", action="store_true",
                         help="omit metadata entry implementation/export; requires read-only route discriminator")
+    parser.add_argument("--leased-match", action="store_true", help="one NOLOAD provider metadata/call lease; no debugger")
     parser.add_argument("--run-id", help="fresh 32-character lowercase hex identity for a concrete prospective installation")
     parser.add_argument("--prospective-host", type=Path, help="future authorized host executable; this argument performs no host operation")
     parser.add_argument("--prospective-module", type=Path, help="future exact observer executable location; no installation")
     args = parser.parse_args()
+    if args.leased_match and (args.trace_identity or args.discriminate_registration_route):
+        parser.error("leased Match requires the plain read-only, non-debugger profile")
+    if args.leased_match:
+        lease_profile = load("lease_profile", ROOT / "experiments/module_lease/collect.py")
+        lease_profile.provider_profile(lease_profile.PROVIDER.read_bytes())
     if args.discriminate_registration_route and args.trace_identity:
         parser.error("route discriminator must run without debugger trace sentinels")
     if args.resource_only_marker and not args.discriminate_registration_route:
@@ -128,6 +134,8 @@ def main():
     (output / "CalibrationConfig.hpp").chmod(0o600)
     common = ["clang++", "-std=c++17", "-arch", "arm64", "-mmacosx-version-min=12.0", "-Wall", "-Wextra", "-Werror",
               "-I" + str(headers), "-I" + str(headers / "SP"), "-I" + str(output)]
+    if args.leased_match:
+        common += ["-DAEHL_LEASED_MATCH=1"]
     if args.trace_identity:
         common += ["-DAEHL_TRACE_IDENTITY=1"]
     if args.discriminate_registration_route:
@@ -196,7 +204,7 @@ def main():
              ("recorded_match", ROOT / "tests/startup_recorded_match.cpp")]
     for label, test in tests:
         binary = output / (label + "-test")
-        test_common = common
+        test_common = [part for part in common if part != "-DAEHL_LEASED_MATCH=1"]
         if label in ("backend", "request"):
             # Fake SDK adapters do not establish authenticated resident admission.
             # Resource-only marker/witness controls are exercised separately.
@@ -234,11 +242,14 @@ def main():
             results["exact_marker_pixel_oracle"] = oracle.compare(frame, 5, 3, seed, stride=32)
             if results["exact_marker_pixel_oracle"]["pixel_status"] != "PASS":
                 raise RuntimeError("signed marker output does not match independent oracle")
+    if args.leased_match:
+        lease_folder = Path(run("python3", str(ROOT / "experiments/module_lease/collect.py")).strip())
+        results["leased_provider"] = json.loads((lease_folder / "manifest.json").read_text())
     if list(control.iterdir()):
         raise RuntimeError("inert test unexpectedly touched control journal")
     if checks.source_identity(ROOT, args.expected_commit) != source or sdk_files(sdk) != pins:
         raise RuntimeError("source/SDK changed during build")
-    record = {"schema": "AEHL-STARTUP-CALIBRATION-1", "recorded_match": True, "trace_identity": args.trace_identity, "source": source, "build_id": build,
+    record = {"schema": "AEHL-STARTUP-CALIBRATION-1", "recorded_match": True, "leased_match": args.leased_match, "trace_identity": args.trace_identity, "source": source, "build_id": build,
               "registration_route_discriminator": args.discriminate_registration_route, "resource_match_name": resource_match,
               "resource_only_marker": args.resource_only_marker,
               "sdk_files": pins, "compiler": run("clang++", "--version"), "system_sdk": run("xcrun", "--show-sdk-version"),
