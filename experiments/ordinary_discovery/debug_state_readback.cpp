@@ -19,7 +19,7 @@ static bool identity(pid_t pid, const std::string &birth, const std::string &pat
     if (proc_pidpath(pid, executable, sizeof executable) <= 0 || path != executable ||
         proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, sizeof info) != sizeof info) return false;
     char start[64];
-    std::snprintf(start, sizeof start, "%llu.%06llu", static_cast<unsigned long long>(info.pbi_start_tvsec),
+    std::snprintf(start, sizeof start, "%llu.%llu", static_cast<unsigned long long>(info.pbi_start_tvsec),
                   static_cast<unsigned long long>(info.pbi_start_tvusec));
     return birth == start && info.pbi_uid == static_cast<uint32_t>(getuid());
 }
