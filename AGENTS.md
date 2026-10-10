@@ -6,7 +6,8 @@ Adopted on 2026-10-09 at the user's explicit migration request:
 AE-Development-Rules **11.1.0**, tag `v11.1.0`, peeled source
 `04b606845e0f73ab28b9807bb45682eae4d6ce34`.
 See [current owned resource transport and reconciliation](docs/C1_EFFECT_SUITE_READER_BRIDGE_2026-10-04.md#owned-resource-debugger-transport--2026-10-10).
-Latest bounded block: [Module/provider binding](docs/C1_MODULE_BINDING_2026-10-10.md).
+Latest bounded block: [Minimal scalar handoff](docs/C1_SCALAR_HANDOFF_2026-10-10.md).
+[Module/provider binding](docs/C1_MODULE_BINDING_2026-10-10.md) retains its exact findings.
 [Natural Carbon candidate survey](docs/C1_CARBON_DISCOVERY_2026-10-10.md) remains the preserved fallback.
 Previous [FSRef initializer and cross-exec identity](docs/C1_FSREF_INITIALIZER_2026-10-10.md) remains historical; raw IPC source selection is blocked.
 Previous v11.0.1 and v11.0.0 adoptions remain historical.

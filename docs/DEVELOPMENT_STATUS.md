@@ -1,5 +1,15 @@
 # AE Hot Loader — current development status
 
+## Minimal scalar handoff preparation — 2026-10-10
+
+Selected arguments are owner wrappers, not direct provider/routine pointers.
+File review identifies natural unwrapping registers and104-byte routine allocation
+before constructor/Boost handoff. New25-site fixed word/register packet on3 pinned
+images PASS_FILE_BYTES_ONLY;88 tests and scoped2-file scanner PASS. No live capture:
+step/hardware/call-pairing and preselection scope need implementation/admission.
+Natural resolver absence must remain UNKNOWN. C1 PARTIAL/append BLOCKED/C2 NOT_RUN.
+[MS01–MS08 and next short same-process survey](C1_SCALAR_HANDOFF_2026-10-10.md).
+
 ## Module/provider binding — 2026-10-10
 
 Priority now shifts to provider/routine→ordinary writer; Carbon fd archaeology
