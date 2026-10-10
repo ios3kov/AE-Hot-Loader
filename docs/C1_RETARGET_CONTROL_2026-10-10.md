@@ -116,3 +116,15 @@ Keep physical state and debugger internal-operation admission separate; no
 automatic AE transfer follows from RT01–RT10. The missing product evidence is
 still one actual construction→writer→genuine SDK acquisition episode with a
 continuous owning lifetime, followed separately by safe late-add/render tests.
+
+## Private evidence preservation
+
+Archive: `/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/private-evidence-2026-10-10/AEHL-retarget-a2958c69.zip`.
+Report/source snapshot `a2958c69` and runtime771087b are distinguished in its
+manifest. It contains258 original files plus the manifest, including all five
+attempt directories, own fixture bytes, packet/server/control logs, reviews,
+regression output and supported-scope scanner receipt. No Adobe binary is included.
+Archive size1388987 bytes; SHA-256
+`2d3685b399ec6337d5cc51808528d8d385192b79aaaa44c2ed0c23028d134d38`.
+ZIP CRC and every manifest file size/SHA-256 were independently verified.
+This subsequent archive-receipt paragraph is outside the archived snapshot.
