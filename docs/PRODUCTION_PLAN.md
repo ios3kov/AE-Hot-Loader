@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## First post-insertion exception edge — 2026-10-10
+
+Pinned FLT LSDA maps postinsert50a8/511c to cleanup51e8. Local cleanup releases
+ScopedLock and resumes the exception, with no local vector rollback. Effective
+throwing target, allocator failure and transitive Unlock/caller compensation
+remain UNKNOWN; no postfailure reader reachability is claimed.
+[PF01–PF08 and exact failure-edge evidence](C1_PUBLICATION_FAILURE_EDGE_2026-10-10.md).
+File-only block; AE NOT_RUN; C1 PARTIAL/ordinary append BLOCKED/C2 NOT_RUN.
+
 ## Mach rendezvous closure — 2026-10-10
 
 Three clean9ffcb51 exact LLDB2103/debugserver controls validate ordinary channel
