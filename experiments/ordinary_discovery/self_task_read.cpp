@@ -23,7 +23,7 @@ int main(int argc, char **) {
         if (MACH_PORT_VALID(task)) mach_port_deallocate(mach_task_self(), task);
         std::cout << ",\"status\":\"SELF_RIGHT_BLOCKED\"}\n"; return 0;
     }
-    task_audit_token_data_t audit={}; mach_msg_type_number_t ac=TASK_AUDIT_TOKEN_COUNT;
+    audit_token_t audit={}; mach_msg_type_number_t ac=TASK_AUDIT_TOKEN_COUNT;
     const auto ar=task_info(task, TASK_AUDIT_TOKEN, reinterpret_cast<task_info_t>(&audit), &ac);
     std::cout << ",\"audit_return\":" << ar << ",\"audit_count\":" << ac;
     if (ar==KERN_SUCCESS && ac==TASK_AUDIT_TOKEN_COUNT) {
