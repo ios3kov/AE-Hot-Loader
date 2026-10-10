@@ -2,8 +2,9 @@
 
 ## Bounded provider lease — 2026-10-10
 
-Concrete regular provider export + owned NOLOAD retention/balance controls pass.
-Opt-in leased Match/loaded metadata mode prepared; exact live test pending.
+Actual AE run passed NOLOAD provider lease, loaded UUID/range and captured
+Match key703 → CINEMA 4D Effect. Suite/lease cleanup, ordinary quit and exact
+own installation retirement passed. Downstream FLT execution remains UNKNOWN.
 [LP01–LP08 and premises](C1_PROVIDER_LEASE_2026-10-10.md).
 C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN.
 
