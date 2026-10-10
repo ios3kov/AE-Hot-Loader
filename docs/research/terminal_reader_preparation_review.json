@@ -1,0 +1,54 @@
+{
+  "scope": "OFFLINE_AE_SW_PREPARATION",
+  "source_sha256": {
+    "experiments/startup_calibration/TerminalReaderGate.hpp": "4c7672afeb74194329a07a78022104fc866820b4573d870f83f6b12448cf4b28",
+    "experiments/startup_calibration/CalibrationObserver.cpp": "445dc34928bdf069aea251f9f5c9252fcffe5ff803078b7d53da5e2f634c238e",
+    "experiments/startup_calibration/RecordedMatch.hpp": "ea51c6a62f583d76dc0b85ce9f1d8eeba15646ec0658610f413ee1f866b48414",
+    "experiments/startup_calibration/build.py": "64a41be957ca8e6686868d7f41bf794378c92f8bcfe9c947b3d84629328acc55",
+    "experiments/startup_calibration/run.py": "2a648d7d8ce7724da044a1429b10c1ee4d1c8c55b51b4e91b15a9e97bac32b14",
+    "experiments/ordinary_discovery/prepare_terminal_ancestry.py": "99537a28cb6a63ce16f80e8f0433d285742e541558fb10c31ea9475a6049eb68",
+    "experiments/ordinary_discovery/terminal_reader_frames.py": "5c4bcdb81d73649b31ed66d65a2ef9bd6d21484bec737eb0225715293fdcdb8e",
+    "tests/terminal_reader_gate.cpp": "2e494f1ee8072de4e94aeb84c86d75e122e50c42d480ab74cf56103571c838ea",
+    "tests/test_terminal_reader_frames.py": "4353ee1af35509f11fbc3c227f5a6f43a7c6dd0ebbec7d9e9bb7266eb7381710",
+    "tests/test_terminal_reader_preparation.py": "23ce2106d6851c2621beaf39be8ed39bc5111110d3ab01e8053d288405f789ad"
+  },
+  "candidate_build_source": "37e0dd81c54a974e9685196fef4b385ab634efc5",
+  "candidate_binary_sha256": "a3b440e4aff6d71b1822efa9fd8c96ce6161699d4f382478cfb03614ea945684",
+  "candidate_uuid": "56dd2da7-c35e-41ec-98bb-85948148acca",
+  "candidate_build_manifest_sha256": "135bafbab33033e3a1296c0fc0c3b56493ad422e24dd16e02d1b5d9ace0c9665",
+  "acceptance": {
+    "AS01": "PASS_CODE_GATED_SELECTION; AE_NOT_RUN",
+    "AS02": "PASS_CANDIDATE_COMPILE_AND_CALL_EDGE; LIVE_NOT_CAPTURED",
+    "AS03": "PASS_OWNED_CONTROLS_AND_SANITIZERS",
+    "AS04": "PASS_FINAL_MANIFEST_REFUSAL",
+    "AS05": "PASS_EIGHT_FRAME_FILE_MANIFEST; LIVE_NOT_CAPTURED",
+    "AS06": "PREPARED_NOT_ADMITTED",
+    "AS07": "PASS_SCOPED_FINAL_REVIEW"
+  },
+  "checks": {
+    "full_builder_offline_checks": 14,
+    "focused_python_test_methods": 4,
+    "software_receipt_test_methods": 6,
+    "snapshot_receipt_test_methods": 6,
+    "native_gate": "PASS_STRICT_AND_ASAN_UBSAN",
+    "candidate_compile": "PASS",
+    "scanner_calibration": "PASS_NO_FINDINGS",
+    "scanner_observer": "PASS_NO_FINDINGS"
+  },
+  "corrected_defects": [
+    "Terminal define leaked into fake SDK tests; explicitly removed from their flags",
+    "Temporary-path test initially refused symlink before intended guard; canonical path used",
+    "Historical seven-frame own offsets replaced by fresh eight-frame prologues and continuations"
+  ],
+  "review_boundaries": {
+    "memory": "Const72-byte anchor plus128-byte frame-read arithmetic only; live access NOT_ADMITTED",
+    "ownership": "Context scope in producer; frozen anchor lives in Invoke; no host ownership inference",
+    "concurrency": "Thread-local gate; nested scope refused; no callback pumping; AE threads NOT_TESTED",
+    "numeric": "u64 address/extent overflow and16-byte alignment refusal; native key ABI remains int32",
+    "units": "byte extents and VM addresses; steady-clock duration30seconds; no stopped-target auto-timeout claim"
+  },
+  "AE": "NOT_RUN",
+  "install": "NOT_RUN",
+  "late_registration": "BLOCKED",
+  "C2": "NOT_RUN"
+}

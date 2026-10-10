@@ -1,5 +1,16 @@
 # AE Hot Loader — current development status
 
+## AE software observer preparation — 2026-10-11
+
+Prepared opt-in selected-Match terminal gate, complete native candidate and fresh
+8-frame ancestry. Full offline builder14 checks, strict/ASan/UBSan gate controls,
+frame/refusal regressions PASS. Normal launcher rejects the profile; candidate is
+UNCONFIGURED_INERT and uninstalled. AE NOT RUN / PREPARED_NOT_ADMITTED.
+[AS01–AS07, fresh candidate and remaining gates](C1_AE_SW_PREPARATION_2026-10-11.md).
+Next: dedicated controller with explicit backend operation scope, same-run identity,
+READY-before-site activation, fresh frames and safe disposable cleanup. Missing gate
+refuses before RELEASE. C1 PARTIAL; late registration BLOCKED; C2 NOT RUN.
+
 ## Owned terminal software observation — 2026-10-11
 
 **PASS (owned fixture, reconciled):** direct executed 128-bit q0 load, exact

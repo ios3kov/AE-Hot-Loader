@@ -1,0 +1,182 @@
+{
+  "status": "PASS_EXACT_CANDIDATE_ANCESTRY_FILE_ONLY",
+  "binary": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/startup-calibration-e530eb971d7c4ee996ceb5ec3af6388a/AEHLCalibratione530eb971d7c.plugin/Contents/MacOS/AEHLCalibratione530eb971d7c",
+  "sha256": "a3b440e4aff6d71b1822efa9fd8c96ce6161699d4f382478cfb03614ea945684",
+  "uuid": "56dd2da7-c35e-41ec-98bb-85948148acca",
+  "entries": {
+    "terminal": 145776,
+    "invoke": 93052,
+    "once": 84552,
+    "backend": 73496,
+    "capture": 64168
+  },
+  "continuations": {
+    "terminal": 147156,
+    "invoke": 93092,
+    "once": 84632,
+    "backend": 74876,
+    "capture": 66312
+  },
+  "own_prologue_words": {
+    "terminal": [
+      3506783231,
+      2836623356,
+      2836691965,
+      2433025021
+    ],
+    "invoke": [
+      3506488319,
+      2835512317,
+      2432730109
+    ],
+    "once": [
+      3506537471,
+      2835708925,
+      2432779261
+    ],
+    "backend": [
+      2847830012,
+      2835446781,
+      2432713725,
+      3507651583
+    ],
+    "capture": [
+      2847830012,
+      2835446781,
+      2432713725,
+      3508126719
+    ]
+  },
+  "external": {
+    "FLT": {
+      "sha256": "227f0688d4272b1c0be2b2066d53b702e2363fca6002f873ea0acdc6a4d01256",
+      "uuid": "c8786a71-e313-3b20-9494-359fb56d705a",
+      "verified_ranges": [
+        {
+          "image": "FLT",
+          "offset": 19356,
+          "extent": 104,
+          "expected_hex": "f657bda9f44f01a9fd7b02a9fd830091f60301aaf50300aaf40308aa13400191a205009042600591e00313aa010080d25e8802949f7e00a9df020071c856965a08050051c8017837083d0013083d4092a92a43a94a0109cb1f118aeb080100542079e83c083c184e"
+        },
+        {
+          "image": "FLT",
+          "offset": 622284,
+          "extent": 32,
+          "expected_hex": "ff0302d1fc6f02a9fa6703a9f85f04a9f65705a9f44f06a9fd7b07a9fdc30191"
+        },
+        {
+          "image": "FLT",
+          "offset": 622460,
+          "extent": 16,
+          "expected_hex": "84b1fd97a13e0013e843009105b3fd97"
+        },
+        {
+          "image": "FLT",
+          "offset": 63092,
+          "extent": 24,
+          "expected_hex": "ff0302d1f85f04a9f65705a9f44f06a9fd7b07a9fdc30191"
+        },
+        {
+          "image": "FLT",
+          "offset": 63164,
+          "extent": 28,
+          "expected_hex": "e76300912001805241008052030080d2040080d2050080d2fe210294"
+        }
+      ]
+    },
+    "AEGP": {
+      "sha256": "3d7a4a24505bb06d19509da4bacf963cf5e0b2b647a0791cbfdeccf6f496e778",
+      "uuid": "a1e61d11-11e0-31e5-80fc-1a594c5d1f31",
+      "verified_ranges": [
+        {
+          "image": "AEGP",
+          "offset": 271700,
+          "extent": 24,
+          "expected_hex": "ff0303d1f44f0aa9fd7b0ba9fdc30291f30301aaf40300aa"
+        },
+        {
+          "image": "AEGP",
+          "offset": 271888,
+          "extent": 20,
+          "expected_hex": "88fa0a51003d0013e2430091010080d288590194"
+        }
+      ]
+    }
+  },
+  "saved_frames": [
+    {
+      "frame": "reader",
+      "address_from_reader_sp": 32,
+      "parent_fp_from_reader_sp": 160,
+      "LR_image": "FLT",
+      "LR_vm": 622476,
+      "extent": 16
+    },
+    {
+      "frame": "checker",
+      "address_from_reader_sp": 160,
+      "parent_fp_from_reader_sp": 288,
+      "LR_image": "FLT",
+      "LR_vm": 63192,
+      "extent": 16
+    },
+    {
+      "frame": "wrapper",
+      "address_from_reader_sp": 288,
+      "parent_fp_from_reader_sp": 480,
+      "LR_image": "AEGP",
+      "LR_vm": 271908,
+      "extent": 16
+    },
+    {
+      "frame": "Match",
+      "address_from_reader_sp": 480,
+      "parent_fp_from_reader_sp": 816,
+      "LR_image": "OWN",
+      "LR_vm": 147156,
+      "extent": 16
+    },
+    {
+      "frame": "terminal",
+      "address_from_reader_sp": 816,
+      "parent_fp_from_reader_sp": 864,
+      "LR_image": "OWN",
+      "LR_vm": 93092,
+      "extent": 16
+    },
+    {
+      "frame": "Invoke",
+      "address_from_reader_sp": 864,
+      "parent_fp_from_reader_sp": 960,
+      "LR_image": "OWN",
+      "LR_vm": 84632,
+      "extent": 16
+    },
+    {
+      "frame": "Once",
+      "address_from_reader_sp": 960,
+      "parent_fp_from_reader_sp": 2176,
+      "LR_image": "OWN",
+      "LR_vm": 74876,
+      "extent": 16
+    },
+    {
+      "frame": "Backend",
+      "address_from_reader_sp": 2176,
+      "parent_fp_from_reader_sp": 3856,
+      "LR_image": "OWN",
+      "LR_vm": 66312,
+      "extent": 16
+    }
+  ],
+  "anchor_fp_from_reader_sp": 816,
+  "anchor_sp_from_reader_sp": 496,
+  "collector_bytes": {
+    "anchor": 72,
+    "frames": 128
+  },
+  "external_reference": "reader_load_reference_manifest.json: external first four frames; independently pinned FLT/AEGP images still required",
+  "AE": "NOT_RUN",
+  "live_ancestry": "NOT_CAPTURED",
+  "execution": "conditional on validated normal frames, code/bindings and no fabricated PC"
+}

@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "decision": "AE_SW_TERMINAL_PREPARED_NOT_ADMITTED",
+  "runtime_allowed": false,
+  "AE_allowed": false,
+  "hardware_route": "STOP_CURRENT_HW_OBSERVER_ROUTE",
+  "candidate_source": "37e0dd81c54a974e9685196fef4b385ab634efc5",
+  "candidate_manifest": "docs/research/terminal_reader_candidate_manifest.json",
+  "candidate_host_binding": "UNCONFIGURED_INERT",
+  "selected_site": {
+    "image": "FLT",
+    "offset": 19456,
+    "mechanism": "intentional software four-byte breakpoint",
+    "activation": "only after selected own-marker terminal READY and verified all-stop context"
+  },
+  "claim": "Executed local reader-load words under exact attribution; no paired normal Match completion required for terminal claim",
+  "registers": [
+    "pc",
+    "sp",
+    "x29",
+    "x8",
+    "x9",
+    "x10",
+    "x20",
+    "x21",
+    "x22",
+    "q0_raw16"
+  ],
+  "collector_owned_reads": {
+    "immutable_anchor": 72,
+    "saved_frames": 128,
+    "slot_D_C_dereference": false
+  },
+  "backend_reads": "separate process-wide debugger service traffic; not included in200-byte collector extent",
+  "pre_release_required": [
+    "fresh configured build and exact host/process/birth, no foreign session",
+    "independent loaded FLT/AEGP/OWN mapping and exact bytes",
+    "private READY identity and bounded deadline",
+    "actual debugger slice and selected thread identity",
+    "raw trap write/cache/protection evidence at selected site",
+    "complete defined allowance for debugger service points/reads/writes"
+  ],
+  "refuse": [
+    "unexpected reader hit or thread",
+    "ambiguous/missing ancestry",
+    "anchor mismatch or expired episode",
+    "unexplained code/binding/site change",
+    "partial raw installation/removal or cache/protection failure",
+    "unsafe project/termination context",
+    "deadline or journal budget exceeded"
+  ],
+  "terminal_cleanup": "No normal resume/step/PC rewrite; restore selected and service sites while stopped, then only separately authorized owned disposable closure",
+  "open_gates": [
+    "Dedicated AE launcher/controller not implemented",
+    "Fresh configured plugin ancestry must be revalidated after build",
+    "AE debugger service-operation envelope remains unadmitted",
+    "Independent proof of disposable blank-project closure context missing",
+    "Corrected online restoration ACK runtime not verified",
+    "Stack read/lifetime and loaded-binding applicability need same-run receipts"
+  ],
+  "excluded_claims": [
+    "normal Match completion",
+    "live vector membership",
+    "C manages D or retain completion",
+    "D generation",
+    "startup writer correspondence",
+    "late registration safety"
+  ],
+  "evidence": "docs/C1_AE_SW_PREPARATION_2026-10-11.md"
+}
