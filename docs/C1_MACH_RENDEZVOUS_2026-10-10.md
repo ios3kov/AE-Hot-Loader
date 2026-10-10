@@ -52,7 +52,7 @@ forced process termination. C1 PARTIAL; ordinary append BLOCKED; C2 NOT_RUN.
 | MR08 wrong nonce | Send succeeds, first message NONCE_REJECTED and destroyed; later queues empty; no accepted right; 15 edges and cleanup | PASS |
 | MR09 independent review | 34 separate receipt checks across 3 controls, source digest checks, ABI/ownership/bounds/cleanup review | PASS scoped review; hardware state NOT_RUN |
 | MR10 regression/scanner | 719 repository tests150.932s/exit0; 18-file Python scanner zero findings/omissions | PASS scoped checks |
-| MR11 preservation | Exact per-commit sources, failed attempts, native logs, profiles and reviews retained in private archive | See archive receipt below |
+| MR11 preservation | Exact per-commit sources, failed attempts, native logs, profiles and reviews; ZIP CRC and member hashes verified | PASS preservation |
 | MR12 status/next step | Linked current status and production plan; task-read failure retained as blocker | Bounded block closed; original capability objective BLOCKED |
 
 ### Exact successful controls
@@ -117,3 +117,27 @@ Next: decode the exact EXC_GUARD against applicable Apple definitions, then asse
 a supported read-capability route without repeating the guarded send, weakening
 security, or inventing private APIs. Keep the writer→genuine Effect Suite bridge
 UNKNOWN and return to it only with an admitted observation method.
+
+## Private archive receipt
+
+`private-evidence-2026-10-10/AEHL-mach-rendezvous-9ffcb51.zip` (outside repo),
+SHA-256 `170781a2d50d7e6ae6b4361193ff74275c44d42831b1821051bd32fd3bb66b29`.
+2271273 bytes,508 members; CRC and individual member SHA-256 checks PASS.
+Includes all five runtime attempts, exact sources for5480dff/3c93502/8907751/
+9ffcb51/6f2803c, native logs, source/SDK profiles, scanner, manual final review
+and regression summary. Earlier archives untouched. This final archive-pointer
+edit is documentation only and is committed separately; archived closure docs
+are6f2803c. No push, merge, release or publication was performed.
+
+### Compact next consultation (English)
+
+On macOS arm64, our fixture can acquire its self TASK_READ_PORT, but sending it
+with COPY_SEND through an inherited Mach rendezvous produced EXC_GUARD:
+`metype:c; medata:2000002000000c03; medata:1200000013`.
+An ordinary send-right succeeds through the same exact LLDB2103/debugserver
+launch; wrong nonce and omitted registration refuse correctly. What minimum
+read-only evidence distinguishes an immovable-port guard from right/type misuse,
+and what supported read-capability route could permit ARM_DEBUG_STATE64 readback?
+Use installed SDK declarations and version-matched Apple XNU/LLVM sources. No
+root, security changes, guessed private APIs or injected target calls. If no
+supported route is established, say UNKNOWN rather than retrying the guarded send.
