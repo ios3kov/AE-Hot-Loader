@@ -120,4 +120,3 @@ Next: use the validated loaded provider/captured-call anchors to select the
 smallest admitted observation of actual Match→FLT reader execution. Do not repeat
 an enumeration-only run or restart allocator/kernel detours. A second module
 lease/UUID record alone cannot prove that its function executed.
-
