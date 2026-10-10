@@ -1,5 +1,13 @@
 # AE Hot Loader — current development status
 
+## Exact Match import slot — 2026-10-10
+
+Pinned stub98c40 loads slotb4500. Raw chain traversal establishes format6 bind,
+import160 → FLT_InqPFInfo/library18, consistent with the indirect table and
+independent dyld_info output. Runtime target/later-writer interval remains UNKNOWN.
+[BS01–BS07 and bounded extract](C1_MATCH_IMPORT_SLOT_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN.
+
 ## Selected Match control-flow frontier — 2026-10-10
 
 File-only analysis confirms the selected ordinary Match → checker → indexed
