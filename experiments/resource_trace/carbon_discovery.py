@@ -113,10 +113,12 @@ def hardware(debugger, target, command):
     import lldb
     before = {b.GetID() for b in target.breakpoint_iter()}
     result = lldb.SBCommandReturnObject()
-    debugger.GetCommandInterpreter().HandleCommand('breakpoint set -H -K false ' + command, result)
+    options = '-H -K false ' if command.startswith('-n ') else '-H '
+    debugger.GetCommandInterpreter().HandleCommand('breakpoint set ' + options + command, result)
     created = [b for b in target.breakpoint_iter() if b.GetID() not in before]
-    need(result.Succeeded() and len(created) == 1 and created[0].IsHardware() and
-         created[0].GetNumLocations() == 1, 'hardware breakpoint unresolved/ambiguous')
+    if not result.Succeeded() or len(created) != 1 or not created[0].IsHardware() or created[0].GetNumLocations() != 1:
+        for bp in created: target.BreakpointDelete(bp.GetID())
+        raise ValueError('hardware breakpoint unresolved/ambiguous: ' + (result.GetError() or result.GetOutput() or ''))
     return created[0]
 
 def observe(debugger, profile, digest, family, order, output):
