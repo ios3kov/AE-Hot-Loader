@@ -1,5 +1,13 @@
 # AE Hot Loader — current development and release plan
 
+## Vector-owner lifetime frontier — 2026-10-10
+
+Concrete vector slot replacement, missing-instance pop/replacement and registry
+teardown routes identified; successful relocation has a conditional pair-move
+route. Actual incoming control ownership and uninterrupted writer→SDK-reader
+survival remain UNKNOWN. [VO01–VO12 and exact coverage](C1_VECTOR_OWNER_LIFETIME_2026-10-10.md).
+File-only; C1 PARTIAL; ordinary append BLOCKED; C2 NOT RUN.
+
 ## Conditional normal completion bridge — 2026-10-10
 
 Fast append and normal writer operations now join the selected indexed reader
