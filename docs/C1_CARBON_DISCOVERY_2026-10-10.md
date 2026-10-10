@@ -204,3 +204,10 @@ never admits file identity. Origin and file identity remain separate gates.
 Scoped scanner: seven supported files, one unsupported C++ file, no omissions
 or findings. C++ compile/source and actual owned results are separate evidence.
 Continuation source commits and report are local; push/CI NOT_RUN in this block.
+
+## Priority update: module/provider first
+
+The later [module binding block](C1_MODULE_BINDING_2026-10-10.md) prioritizes a
+load-independent provider or retrospective scalar provenance graph. This supersedes
+fd-origin as the immediate next experiment, not its evidence or unresolved identity
+gates. All ND observations above retain their original source and limits.

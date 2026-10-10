@@ -1,5 +1,17 @@
 # AE Hot Loader — current development status
 
+## Module/provider binding — 2026-10-10
+
+Priority now shifts to provider/routine→ordinary writer; Carbon fd archaeology
+remains a preserved fallback. Exact file review10 bodies/1722 instructions and
+refreshed handoff17 bodies/4707 instructions PASS_FILE_ONLY. Routine constructor
+can retain its provider with entry slot0; normal ASL lookup uses CFBundle and
+PluginImpl has a competing shared entry table. Actual first-resolution order and
+own live identity remain UNKNOWN. New pinned offline packet, stdin transport fix,
+80+3 tests PASS and scoped scanner0 findings/omissions. No AE operation;
+C1 PARTIAL/private append BLOCKED/C2 NOT_RUN.
+[MB01–MB08, hypotheses and next continuous trace](C1_MODULE_BINDING_2026-10-10.md).
+
 ## Natural Carbon candidate survey — 2026-10-10
 
 Four own surveys completed after event-gated launch repair: natural pread
