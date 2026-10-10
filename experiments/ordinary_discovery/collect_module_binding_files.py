@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 
@@ -44,10 +45,12 @@ def collect():
         abi.write_exclusive(script_path, script)
         raw, errors = abi.run_tool(
             ['/usr/bin/lldb', '--no-lldbinit', '--batch', '--source', str(script_path)])
-        abi.require('error:' not in (raw + errors).lower(), 'LLDB inspection error')
-        count = abi.validate_disassembly(raw, start, end)
         abi.write_exclusive(folder / (label + '.txt'), raw)
         abi.write_exclusive(folder / (label + '.stderr'), errors)
+        # A symbol such as std::runtime_error::runtime_error is not a diagnostic.
+        abi.require(not re.search(r'^\s*error:', raw + '\n' + errors, re.M | re.I),
+                    'LLDB inspection error')
+        count = abi.validate_disassembly(raw, start, end)
         records.append(dict(label=label, image=image, start=hex(start), end=hex(end),
                             instructions=count, output_sha256=hashlib.sha256(raw.encode()).hexdigest()))
     for name in names:
