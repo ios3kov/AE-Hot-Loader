@@ -1,0 +1,80 @@
+{
+  "status": "PASS_OWNED_TERMINAL_SW_LOAD_RECONCILED",
+  "AE": "NOT_RUN",
+  "online_restoration_ACK": "NOT_PASSED_IN_CAPTURE_RUN",
+  "source_adapter_fix_runtime": "NOT_RUN",
+  "process": {
+    "pid": 14109,
+    "executable": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/sw-terminal-_d4n6erq/aehl-sw-terminal",
+    "start": "1791674698.525088"
+  },
+  "capture": {
+    "site": 4368598260,
+    "stop_id": 14,
+    "thread": 12401503,
+    "q0_hex": "887766554433221100ffeeddccbbaa99",
+    "fp": 6098281104,
+    "sp": 6098281104,
+    "saved_frame": [
+      6098281296,
+      4368598552
+    ]
+  },
+  "restoration": {
+    "status": "RAW_SW_RESTORATION_RECEIPT",
+    "log_lines": [
+      2,
+      17
+    ],
+    "raw_reads": [
+      {
+        "line": 3,
+        "buffer": "0x16d7851d0",
+        "value": "000020d4"
+      },
+      {
+        "line": 14,
+        "buffer": "0x16d7851c0",
+        "value": "023c084e"
+      }
+    ],
+    "operations": [
+      [
+        8,
+        "4810 +0.000019 sec [371e/0103]: ::mach_vm_write ( task = 0x280b, addr = 0x1046384f4, data = 0xae70008a0, dataCnt = 4 ) err = 0x00000000"
+      ],
+      [
+        9,
+        "4811 +0.000012 sec [371e/0103]: ::vm_machine_attribute ( task = 0x280b, addr = 0x1046384f4, size = 4, attr = MATTR_CACHE, mattr_value => MATTR_VAL_CACHE_FLUSH ) err = 0x00000000"
+      ]
+    ],
+    "protection": {
+      "rows": [
+        "4809 +0.000014 sec [371e/0103]: ::mach_vm_protect ( task = 0x280b, addr = 0x1046384f4, size = 4, set_max = 0, prot = 3 ) err = 0x00000000",
+        "4812 +0.000008 sec [371e/0103]: ::mach_vm_protect ( task = 0x280b, addr = 0x1046384f4, size = 4, set_max = 0, prot = 5 ) err = 0x00000000"
+      ],
+      "attempts": [
+        [
+          3,
+          "ok"
+        ],
+        [
+          5,
+          "ok"
+        ]
+      ]
+    }
+  },
+  "stop_line": 6990,
+  "request_line": 7063,
+  "kill_line": 7113,
+  "no_resume_after_capture": true,
+  "evidence_sha256": {
+    "profile.json": "fef52a217d55eca913dbe71ef1f480fd6545415a5f53175401580222daf4f0f1",
+    "activation.json": "19d5fa76ded453d4555ef4d629e7213ed2e992e257710e194515216141ecbe81",
+    "capture.json": "7fff964e03fd3e36b9954ff93a801355eca67eb2af99dccdb01369ae38f4b157",
+    "closure.json": "1fa7cb55d61a120d37de17daa1dfbb278d3f277a46a9b6f685e4a96bec94684d",
+    "debugserver.log": "42fc4fc8c6bbcb489920e6e97e1ad67f7ee2a86b7a73f8abc144e4562e291df6",
+    "aehl-sw-terminal": "ebac4a4a6daaee54c08fd7b2f4ffad5857b9d51a1cefe3637b49cc58981ef2f5"
+  }
+}

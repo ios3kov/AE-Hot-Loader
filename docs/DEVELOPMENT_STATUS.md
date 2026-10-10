@@ -1,5 +1,19 @@
 # AE Hot Loader — current development status
 
+## Owned terminal software observation — 2026-10-11
+
+**PASS (owned fixture, reconciled):** direct executed 128-bit q0 load, exact
+Invoke/thread attribution, raw trap installation and original restoration before
+terminal Kill. Target/backend absence confirmed. Actual server slice: arm64e.
+The online restoration checker read the asynchronous journal too early; preserved
+full-log reconciliation closes this run, without rewriting its refusal receipt.
+Corrected waiting adapter passes offline checks; its runtime is NOT RUN.
+[ST01–ST07 and evidence](C1_OWNED_SW_TERMINAL_2026-10-11.md).
+AE NOT RUN / NOT ADMITTED; historical HW route remains stopped. C1 PARTIAL,
+late registration BLOCKED, C2 NOT RUN. Next: bounded AE-specific software observer
+admission and fresh gate/ancestry preparation, before any AE capture. No repeat
+owned fixture merely to restate the demonstrated q0 capability.
+
 ## Software observer backend and candidate profile — 2026-10-11
 
 Reviewed32 exact installed-file excerpts across two slices. Confirmed on-file SW

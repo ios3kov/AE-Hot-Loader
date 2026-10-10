@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "profile": "OWNED_TERMINAL_SW_LOAD_CANDIDATE",
-  "decision": "PREPARED_NOT_ADMITTED",
-  "runtime_allowed": false,
+  "decision": "OWNED_TERMINAL_DEMONSTRATED_RECONCILED",
+  "runtime_allowed": true,
   "AE_allowed": false,
   "prior_HW_decision": "STOP_CURRENT_HW_OBSERVER_ROUTE",
   "purpose": "One owned LDR q0 result before its consumer; terminal capture only, not paired normal Match completion",
@@ -13,7 +13,7 @@
       "arm64",
       "arm64e"
     ],
-    "actual_runtime_slice": "REQUIRED_FRESH"
+    "actual_runtime_slice": "arm64e observed in final owned run via proc_pidinfo; historical slice unchanged"
   },
   "code_change": {
     "site_count": 1,
@@ -33,7 +33,7 @@
       "owned immutable anchor and correct thread correspondence",
       "declared backend service writes/reads separately inventoried"
     ],
-    "raw_candidate": "MachTask::ReadMemory logging before MachProcess::RemoveTrapsFromBuffer; output format/transport still unvalidated",
+    "raw_candidate": "Validated lower MachTask::ReadMemory immediate four-byte journal dump; ordinary SB readback is not accepted",
     "ACK_basis": "backend request OK alone insufficient"
   },
   "capture": [
@@ -59,12 +59,19 @@
     "ownership/generation/startup-writer identity"
   ],
   "missing": [
-    "fresh owned terminal binary and frame manifest",
-    "raw lower-read receipt adapter",
-    "live cache/protection lifecycle receipts",
-    "runtime architecture and thread mapping",
-    "exact raw-q0 adapter and stop semantics"
+    "runtime verification of corrected asynchronous restoration ACK",
+    "fresh AE gate integration and exact ancestry",
+    "AE-specific backend service-operation admission",
+    "AE executed D/C receipt and startup publication identity"
   ],
   "refusal_policy": "Refuse before RELEASE if activation evidence missing. After release, preserve failure/capture state and perform only verified owned cleanup; no retry with weaker predicates.",
-  "evidence": "docs/C1_SW_BACKEND_PROFILE_2026-10-11.md"
+  "evidence": "docs/C1_OWNED_SW_TERMINAL_2026-10-11.md",
+  "runtime_allowed_scope": "Exact owned disposable fixture profile only; corrected online restoration adapter still NOT_RUN",
+  "observed_owned": {
+    "status": "PASS_OWNED_TERMINAL_SW_LOAD_RECONCILED",
+    "receipt": "docs/research/owned_sw_terminal_reconciliation.json",
+    "online_restoration_ACK": "NOT_PASSED_IN_CAPTURE_RUN",
+    "corrected_adapter_runtime": "NOT_RUN",
+    "AE": "NOT_RUN"
+  }
 }

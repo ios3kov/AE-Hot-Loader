@@ -1,0 +1,44 @@
+{
+  "scope": "OWNED_TERMINAL_ONLY",
+  "baseline": "e5ce07d3f0c33652adb7aa892425cb9df4574f7e",
+  "source_sha256": {
+    "experiments/ordinary_discovery/sw_terminal_fixture.cpp": "bb124b006c5db6de2f2967948c94efb5883758b063258b21368a4eb7af417ad9",
+    "experiments/ordinary_discovery/run_sw_terminal.py": "f71435600ac2d4de0ba4549e6d641d8840826506eb997e7e62724760147c5316",
+    "experiments/ordinary_discovery/sw_terminal_worker.py": "a00e5c05d33691971aa37d68d2bebd2e4a07fd6e38b47fca2ba22b9780720f56",
+    "experiments/ordinary_discovery/sw_terminal_receipt.py": "d8ccd77ef725fca41d6dc72486383e4691a6fdc274cd019e63b87791a6aa7b56",
+    "experiments/ordinary_discovery/review_sw_terminal.py": "6ea9eb2b669dca2b7f53814a04fa3d846ede3366f4ba905d3a9e93d2cb7554c4",
+    "tests/test_sw_terminal_receipt.py": "673892a483c833d644bfa08c46a3fc6759a9475b5e2bd0a0b3900f7f44605a9e"
+  },
+  "criteria": {
+    "ST01": "PASS_CAPTURED_PROFILE",
+    "ST02": "PASS_CAPTURED_PROFILE",
+    "ST03": "PASS_RAW_BACKEND",
+    "ST04": "PASS_EXECUTED_OWNED_Q0",
+    "ST05": "PASS_COMPLETE_JOURNAL_RECONCILIATION",
+    "ST06": "PASS_CLOSURE",
+    "ST07": "PASS_OFFLINE_FINAL_REVIEW"
+  },
+  "tests": {
+    "receipt_regression_methods": 6,
+    "syntax": "PASS",
+    "complete_journal_replay": "PASS",
+    "resume_negative_packet_forms": 3,
+    "scoped_scanner_findings": 0,
+    "diff_whitespace": "PASS"
+  },
+  "critical_review": [
+    "Kept actual run profile and revised source hashes separate",
+    "Restoration required before kill; no resume inferred from complete selected-stop interval",
+    "Raw q0 and frame are owned fixture only, not real AE owner evidence",
+    "Old hardware path remains stopped",
+    "Original refusal and asynchronous journal timing preserved",
+    "Corrected online waiting runtime explicitly NOT_RUN"
+  ],
+  "not_run": [
+    "corrected online ACK runtime",
+    "AE integration",
+    "AE capture",
+    "C2"
+  ],
+  "release": "NOT_ASSESSED"
+}
