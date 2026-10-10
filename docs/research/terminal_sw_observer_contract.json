@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "profile": "OWNED_TERMINAL_SW_LOAD_CANDIDATE",
+  "decision": "PREPARED_NOT_ADMITTED",
+  "runtime_allowed": false,
+  "AE_allowed": false,
+  "prior_HW_decision": "STOP_CURRENT_HW_OBSERVER_ROUTE",
+  "purpose": "One owned LDR q0 result before its consumer; terminal capture only, not paired normal Match completion",
+  "backend": {
+    "version": "lldb-2103.0.34.103",
+    "universal_server_sha256": "6e8ab0f0a30c30834d61ab8dd21ea54e48731903d4bca1a789d09d52dadc58e9",
+    "accepted_file_slices": [
+      "arm64",
+      "arm64e"
+    ],
+    "actual_runtime_slice": "REQUIRED_FRESH"
+  },
+  "code_change": {
+    "site_count": 1,
+    "width_bytes": 4,
+    "trap_hex": "000020d4",
+    "original_hex": "REQUIRED_FROM_FRESH_OWNED_BINARY",
+    "allowed_target": "fresh owned disposable fixture only",
+    "unannounced_changes": "REFUSE",
+    "debugger_readback_with_trap_substitution": "NOT_ACCEPTED_AS_RAW"
+  },
+  "activation": {
+    "must_precede_RELEASE": [
+      "PID/birth/executable and active backend identity",
+      "original instruction and sole selected site verified",
+      "lower raw readback proves trap at exact site",
+      "mach_vm_write and cache-operation success for same address/extent",
+      "owned immutable anchor and correct thread correspondence",
+      "declared backend service writes/reads separately inventoried"
+    ],
+    "raw_candidate": "MachTask::ReadMemory logging before MachProcess::RemoveTrapsFromBuffer; output format/transport still unvalidated",
+    "ACK_basis": "backend request OK alone insufficient"
+  },
+  "capture": [
+    "paired exact Invoke context",
+    "stop PC and breakpoint reason",
+    "validated preceding executed LDR edge",
+    "q0 as exactly16 raw bytes with distinct low/high oracle",
+    "fresh owned frame manifest and immutable anchor",
+    "no dereference of observed D/C words"
+  ],
+  "cleanup": [
+    "remain stopped at consumer",
+    "remove site without skip/PC+4",
+    "lower raw readback equals original",
+    "restoration cache operation and VM-protection result checked separately",
+    "end only identified disposable process; verify target/backend absence"
+  ],
+  "exclusions": [
+    "AE",
+    "implicit SW admission from hardware fallback",
+    "rearm/step-over or normal completion claim",
+    "total backend budget inferred from72+112 bytes",
+    "ownership/generation/startup-writer identity"
+  ],
+  "missing": [
+    "fresh owned terminal binary and frame manifest",
+    "raw lower-read receipt adapter",
+    "live cache/protection lifecycle receipts",
+    "runtime architecture and thread mapping",
+    "exact raw-q0 adapter and stop semantics"
+  ],
+  "refusal_policy": "Refuse before RELEASE if activation evidence missing. After release, preserve failure/capture state and perform only verified owned cleanup; no retry with weaker predicates.",
+  "evidence": "docs/C1_SW_BACKEND_PROFILE_2026-10-11.md"
+}

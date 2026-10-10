@@ -1,5 +1,17 @@
 # AE Hot Loader — current development status
 
+## Software observer backend and candidate profile — 2026-10-11
+
+Reviewed32 exact installed-file excerpts across two slices. Confirmed on-file SW
+opcode, ordinary readback substitution, lower raw-read candidate, separate VM/cache
+errors and restoration comparisons. Reused12 historical service-Z0 sequences;
+no new capture. Prepared an independent owned-terminal contract, **PREPARED_NOT_ADMITTED**;
+raw receipt/register/identity/frame adapters remain open. Test and AE NOT RUN.
+[SW01–SW07 and exact candidate boundary](C1_SW_BACKEND_PROFILE_2026-10-11.md).
+HW route remains STOP_CURRENT_HW_OBSERVER_ROUTE. C1 PARTIAL; late registration
+BLOCKED; C2 NOT RUN. Next: prepare one owned terminal collector with lower raw
+receipts; refuse it if activation/cleanup cannot be verified, then change backend.
+
 ## Exact debugger path: stop decision — 2026-10-11
 
 Completed the finite installed-file/log review. Historical runtime slice remains
