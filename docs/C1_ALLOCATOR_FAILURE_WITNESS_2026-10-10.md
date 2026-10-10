@@ -113,3 +113,10 @@ Artifacts: `build-ae-hot-loader/failure-witness-70663ac/` (ignored).
 Next bounded question: close the actual shared_ptr control-block provenance
 and the first enclosing catch/continuation before asserting no compensation;
 keep runtime phase-two and SDK reader acceptance separate.
+
+## Immutable private archive
+
+Source/document commit `d73d048073ba48e7f5a5c3e78478703bce8731c4`. Archive `AEHL-allocator-failure-d73d048.zip` in
+`private-evidence-2026-10-10`, SHA256 `f1304375843020d980b41b88412e6b842f62d026a5960c56f8d8362a68608b80`,
+980657 bytes, 36 members; CRC and inventory PASS. The archive excludes
+this later receipt paragraph, avoiding a self-referential digest. Local only.
