@@ -101,8 +101,10 @@ def validate_profile(path):
          path.stat().st_mode & 0o777 == 0o600, 'profile path')
     record = json.loads(path.read_text())
     base = {'kind', 'source_commit', 'sources', 'image', 'sites'}
-    need(set(record) in (base, base | {'breakpoint_mode', 'readback'}) and
+    need(set(record) in (base, base | {'breakpoint_mode', 'readback'}, base | {'breakpoint_mode', 'readback', 'register_survey'}) and
          set(record['sites']) == {'plug', 'flt'}, 'profile fields')
+    survey = 'register_survey' in record
+    if survey: need(record['register_survey'] is True, 'unknown survey mode')
     eager = 'breakpoint_mode' in record
     if eager: need(record['breakpoint_mode'] == 'eager', 'unknown breakpoint mode')
     need(not subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT) and
@@ -131,6 +133,7 @@ def validate_profile(path):
     scope |= {'experiments/startup_calibration/' + n for n in ('run.py', 'oracle.py', 'identity.py', 'png_frame.py')}
     standalone_scope = scope | {'experiments/ordinary_discovery/standalone_scalar.py'}
     eager_scope = standalone_scope | {'experiments/ordinary_discovery/' + n for n in ('eager_control.py', 'debug_state_readback.cpp')}
+    if survey: eager_scope |= {'experiments/ordinary_discovery/register_metadata.py'}
     need(set(record['sources']) in ((eager_scope,) if eager else (scope, standalone_scope)), 'source scope differs')
     if eager:
         helper = Path(record['readback']['path'])
@@ -279,6 +282,10 @@ def observe(debugger, profile, output, standalone=False):
                         need('response: OK' in reply.GetOutput().splitlines(), 'monitor operation not OK')
                 write_once(output/'server-identity.json', report['debugserver'])
                 write_once(output/'monitor-commands.json', report['monitor_commands'])
+                if record.get('register_survey'):
+                    from experiments.ordinary_discovery.register_metadata import survey
+                    report['register_metadata'] = survey(interpreter, lldb, process)
+                    write_once(output/'register-metadata.json', report['register_metadata'])
             snap = capture(process, lldb)
             index, role = select(snap, lldb.eStateStopped, {bp.GetID(): r for r, bp in breaks.items()})
             thread = process.GetThreadAtIndex(index)

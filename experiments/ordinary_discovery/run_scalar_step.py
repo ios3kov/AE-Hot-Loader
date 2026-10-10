@@ -55,7 +55,8 @@ def runtime_manifest(discovery=None):
                 version=version), environment
 
 
-def run(standalone=False, eager=False):
+def run(standalone=False, eager=False, register_survey=False):
+    need(not register_survey or (standalone and eager), "register survey requires eager standalone")
     need(not eager or standalone, 'eager requires standalone control')
     need(platform.system() == 'Darwin' and platform.machine() == 'arm64', 'arm64 macOS required')
     need(not subprocess.check_output(['git', 'status', '--porcelain'], cwd=ROOT), 'clean source required')
@@ -66,6 +67,7 @@ def run(standalone=False, eager=False):
     sources += [ROOT/'experiments/ordinary_discovery/run_no_scan_directory_probe.py']
     if standalone: sources += [Path(__file__).with_name('standalone_scalar.py')]
     if eager: sources += [Path(__file__).with_name(n) for n in ('eager_control.py', 'debug_state_readback.cpp')]
+    if register_survey: sources += [Path(__file__).with_name('register_metadata.py')]
     hashes = {str(p.relative_to(ROOT)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
     directory = Path(tempfile.mkdtemp(prefix='scalar-step-', dir=ROOT/'build-ae-hot-loader'))
     directory.chmod(0o700)
@@ -94,6 +96,7 @@ def run(standalone=False, eager=False):
     fields = dict(kind='owned-scalar-step', source_commit=head, sources=hashes,
                   image=dict(path=str(binary), sha256=im.sha256, uuid=im.uuid), sites=sites)
     if eager: fields.update(breakpoint_mode='eager', readback=readback)
+    if register_survey: fields['register_survey'] = True
     write_once(profile, fields)
     output = directory/'capture'; output.mkdir(mode=0o700)
     runtime = None
@@ -169,5 +172,5 @@ def run(standalone=False, eager=False):
 
 
 if __name__ == '__main__':
-    need(sys.argv[1:] in ([], ['--standalone'], ['--standalone', '--eager']), 'unknown mode')
-    print(run('--standalone' in sys.argv[1:], '--eager' in sys.argv[1:]))
+    need(sys.argv[1:] in ([], ['--standalone'], ['--standalone', '--eager'], ['--standalone', '--eager', '--register-survey']), 'unknown mode')
+    print(run('--standalone' in sys.argv[1:], '--eager' in sys.argv[1:], '--register-survey' in sys.argv[1:]))
