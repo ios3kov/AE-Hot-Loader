@@ -1,5 +1,14 @@
 # AE Hot Loader — current development status
 
+## Natural owner overlap frontier — 2026-10-10
+
+AddEffect internal local release guard precedes writer in the bounded normal CFG.
+FiltSetup argument/main release boundaries are identified; no local owner is
+bound across the later SDK lookup. Name-map owner is a conditional independent
+container candidate; spanning ownership NOT_ESTABLISHED.
+[OO01–OO12 and limits](C1_OWNER_OVERLAP_FRONTIER_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN this block.
+
 ## Writer input → indexed reader — 2026-10-10
 
 Prepared12 numeric windows for completed writer owner, owning append/publication,

@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Natural owner overlap frontier — 2026-10-10
+
+Completed bounded natural-owner scope check. Do not use AddEffect internal copy
+as a post-writer pin. Next examine the existing map contribution and its bounded
+lifecycle interval to the genuine SDK lookup; preserve generation, member identity
+and descriptor-state obligations separately. Allocator remains deferred.
+[OO01–OO12 and limits](C1_OWNER_OVERLAP_FRONTIER_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN this block.
+
 ## Writer input → indexed reader — 2026-10-10
 
 Current target supersedes allocator-first capture: completed writer owner → owning
