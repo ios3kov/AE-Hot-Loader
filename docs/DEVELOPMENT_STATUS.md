@@ -1,5 +1,14 @@
 # AE Hot Loader — current development status
 
+## Strict Match decoder and actual receipt — 2026-10-10
+
+One owned AE run passed genuine Next key703 → captured typed Match → paired
+result, plus three own-marker samples key796/count787. These selections are
+separate. Normal quit and exact own installation retirement passed.
+[ML01–ML08 and exact limits](C1_RECORDED_MATCH_LIVE_2026-10-10.md).
+Loaded UUID/continuity and private reader/lifetime remain UNKNOWN.
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN.
+
 ## Captured typed Match receipt — 2026-10-10
 
 Implemented one finite captured-pointer Match journal; exact own binary uses the
