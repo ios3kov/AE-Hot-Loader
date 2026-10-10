@@ -42,11 +42,13 @@ inline Selection Select(const Snapshot& s, const std::string& name,
 }
 // Read-only evidence, never an Apply decision. Only our identifiable names are
 // retained; all other names are transient. Keys remain opaque cursor values.
-template<class Backend>
-Snapshot Observe(Backend& b, const std::string& own_name, const std::string& target) {
+struct BeginDiscovery { void operator()() const {} };
+template<class Backend, class Begin = BeginDiscovery>
+Snapshot Observe(Backend& b, const std::string& own_name, const std::string& target, Begin begin = {}) {
     Snapshot s;
     s.revision = b.BlankProjectRevision();
     if (s.revision <= 0 || !b.ObservationAllowed()) return s;
+    begin(); // Project/context established before optional discovery instrumentation.
     s.count = b.Count();
     s.stage = "name-observation-count";
     if (s.count < 1 || s.count > 8192) return s;

@@ -1035,10 +1035,11 @@ bool PollNames() {
     const auto now=MonotonicMillis();
     if (!names->schedule.Due(now)) return true;
     const auto index=names->schedule.Index();
+    const auto snapshot=startup_names::Observe(*names->backend,calibration_name,calibration_match
 #ifdef AEHL_SNAPSHOT_MATCH
-    if(registry_observation) names->backend->BeginDiscovery();
+        ,[&]() {if(registry_observation) names->backend->BeginDiscovery();}
 #endif
-    const auto snapshot=startup_names::Observe(*names->backend,calibration_name,calibration_match);
+    );
     std::ostringstream text;
     text << "AEHL-CAL-NAMES-1\nbuild=" << calibration_build << "\nsample=" << index
         << "\nelapsed_ms=" << now-names->start << "\ncount=" << snapshot.count

@@ -34,3 +34,23 @@ compares same37 ranges, but applicability/ordinary execution remain premises.
 Unsupported narrowing/special/signed lane refuses. Index is analysis only.
 
 Implementation/check/live outcomes to follow, with exact identities.
+
+## First candidate: context-order refusal, no captured call
+
+Sourcea3e8784/run2c47709b054642259f78948ac7eb9b62 built all13 controls PASS.
+Actual AE95443/start1791669205.154989 reached READY but refused at
+name-observation-deadline before names0/selection/PRE/Match. The label was not
+a measured deadline exhaustion: request and refusal are25ms apart, with106s
+wall budget remaining at request. Source review establishes BeginDiscovery
+called ObservationAllowed before BlankProjectRevision initialized project_.
+SameProject therefore rejected the null local project handle.
+
+Correction: optional Observe begin-hook now runs after the existing blank-project
+and context checks, before enumeration. No safety predicate is removed or
+extra host call added. Owned fixture explicitly verifies context→begin→Next
+ordering; plain callers retain the default no-op hook. New fresh candidate
+required; failed episode and original journals remain unchanged.
+
+Fresh PID/birth/executable/exclusivity and visual empty Untitled verified.
+Normal quit requested; independent absence PASS, exact own bundles retained
+outside discovery and foreign entries unchanged (supplemental closure receipt).
