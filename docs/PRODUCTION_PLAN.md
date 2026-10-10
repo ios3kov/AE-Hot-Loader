@@ -1,5 +1,16 @@
 # AE Hot Loader — current development and release plan
 
+## Mach rendezvous closure — 2026-10-10
+
+Three clean9ffcb51 exact LLDB2103/debugserver controls validate ordinary channel
+inheritance, omitted registration refusal and wrong-nonce rejection; each has
+15 scalar edges, exit0/oracle/absence and native cleanup PASS. The original self
+TASK_READ send hit EXC_GUARD and remains BLOCKED; channel success is not a read
+capability or physical hardware-state proof. No AE launch or security change.
+[MR01–MR12, exact attempts, final verification and remaining gate](C1_MACH_RENDEZVOUS_2026-10-10.md).
+C1 PARTIAL; ordinary append BLOCKED; C2 NOT_RUN. Next: establish the exact guard
+cause and a supported observation route; writer→Effect Suite remains UNKNOWN.
+
 ## Advertised registers and self read capability — 2026-10-10
 
 Owned Apple2103 metadata survey at515054d:164 advertised entries/165 paired
