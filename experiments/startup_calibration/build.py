@@ -208,7 +208,7 @@ def main():
         if label in ("backend", "request"):
             # Fake SDK adapters do not establish authenticated resident admission.
             # Resource-only marker/witness controls are exercised separately.
-            test_common = [part for part in common if part != "-DAEHL_RESOURCE_ONLY_MARKER=1"]
+            test_common = [part for part in test_common if part != "-DAEHL_RESOURCE_ONLY_MARKER=1"]
             # The actual SDK adapter calls only our fake callbacks here. Its separate
             # test configuration cannot activate the signed observer or its journal.
             test_config = output / (label + "-test-config"); test_config.mkdir(mode=0o700)
