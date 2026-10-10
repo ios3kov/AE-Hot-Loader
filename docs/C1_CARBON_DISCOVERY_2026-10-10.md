@@ -112,3 +112,95 @@ breakpoint removal or detach. Existing generic collectors remain unchanged.
 Twenty-seven focused marker, event, stop-metadata and cleanup tests PASS. Actual
 corrected launch and natural fgetattrlist survey remain NOT_RUN until fresh clean
 source is built and observed. No automatic retry or kill; no AE execution.
+
+## Verified continuation results
+
+The event-gated observer completed three independent A→B surveys on clean
+`0e9104d0400ba21e7c5c2342b3b92d21e6ce9c52` and a fresh B→A pread survey on
+`093774fc7976b8c3e4a741b5f468e8bef2c08052`. Initial isolated SIGSTOP metadata,
+17 ordered ground-truth markers, breakpoint removal, detach, owned normal
+completion, independent process absence and debugger exit 0 were confirmed in
+all four. This verifies these bounded launches, not universal debugger safety
+or the exact cause of the previous LLDB crash.
+
+| Run / own PID | Natural observations | Interpretation |
+| --- | --- | --- |
+| bd0cb3227d50463a96db8112ded11184 / 79419 / fgetattrlist AB | One entry and normal return 0; two resolved locations | `rootless_check_trusted_internal` → XPC bundle/log initialization. Auxiliary candidate; not admitted as resource identity |
+| 8ddbd31531e04e05a90197f247f0a81f / 79569 / pread AB | Two entries, each fd 3, request 1024, offset 0, return 1024 | Stack context `BasicRead` → `PBReadForkSync` → `FSReadFork`; concrete read candidate in each own invocation |
+| 5e86b6055f694d7fad63ff0b8d27ff95 / 79658 / getattrlist AB | Ten entries/returns 0; two entries specifically during FSOpenFork | `getattrlist_retry` → `GetVolFSAttributes` → `FSMount::_getattrs/getattrs` → `GetFSRefAttributes` → `PBOpenForkSync` → `FSOpenFork`; concrete pathname-metadata candidate |
+| 1e1049fada034b84b3fb6916819f474f / 79880 / pread BA | Two entries, same request/offset/return as AB | Reverse producer order repeats the read candidate. No file identity classification or four-order identity matrix claimed |
+
+Target libsystem_kernel UUID: `C6A4A4CB-92E6-3BAF-AAE0-E8306259209A`;
+pread file offset 9800, getattrlist offset 5684, fgetattrlist offset 18060.
+Raw loaded addresses, scalar arguments, normalized continuation/SP and image
+identities are retained privately. No metadata buffers, FSRef, pathname or
+payload were read by the debugger; target calls remain zero. Named entrypoints
+and stack context do not prove instruction-level lineage. Independent runs
+cannot establish a shared descriptor generation.
+
+An attempted reuse with a relative profile was refused before debugger launch;
+a second attempt refused overwrite of its controller reference journal. Both
+attempt logs remain preserved. Review found references were opened before
+profile admission; `093774f` now admits the profile and family/order first.
+The refusal regression verifies no controller open or debugger start. The fresh
+BA runtime exercises this corrected path.
+
+### Final acceptance review
+
+- ND01 PASS: old startup/FSRef collectors byte-identical to `0c91226`;
+  ten unchanged initializer tests PASS alongside the new tests.
+- ND02 PASS for these own lifetimes: distinct byte-identical controller objects
+  held open; both Carbon reads complete; source contains no extra identity calls.
+- ND03 PASS only for bounded named entry/paired-return capture. Exact executed
+  edges, file identity, fd generations and metadata output remain UNKNOWN.
+- ND04 PASS within the selected refusal checks: 38 focused tests, no skips;
+  preserved the real debugger crash and refused two pre-launch attempts.
+- ND05 PASS for the four completed surveys. Historical failed detach/absence
+  receipts are not relabelled; their subsequent independent absence is separate.
+- ND06 PASS: no source-selector admission, no merged cross-run lifetime, no AE
+  or late-registration claim. CI for this local block remains NOT_RUN.
+
+Next experiment: in one fresh own lifetime, trace the selected FSOpenFork
+metadata/open path into the specific pread descriptor. First establish whether
+it comes from local open, descriptor duplication/transfer, or a preexisting
+slot. Then admit only documented requested metadata fields with proven output
+storage. A pathname result alone leaves open-binding/TOCTOU unresolved; repeated
+fd 3 alone proves no identity. No extra fstat in producer and no raw FSRef IPC.
+
+A focused research-only question about these alternatives was submitted in the
+existing OpenCode session at the user's authorization; its reply is advisory,
+not evidence or permission to execute its suggestions. User also authorizes
+application buttons within this development; unrelated projects, destructive
+operations, security settings and publication remain outside this block.
+
+Private continuation evidence: parent workspace
+`private-evidence-2026-10-10/AEHL-carbon-continuation-093774f`.
+C1 remains PARTIAL; private append BLOCKED; C2 and AE execution NOT_RUN.
+
+### OpenCode answer reconciliation
+
+The existing research session returned an analysis-only answer. Adopt the narrow
+next question: locate the executed definition of `pread.w0` in the actual
+`BasicRead` implementation, identify its scalar storage/writer, then observe
+that writer and the read forward in one fresh lifetime. Do not expand the named
+metadata survey indefinitely or read an entire `FileRecord` from its name.
+
+Three hypotheses remain open: local open; duplication/IPC materialization;
+preexisting descriptor at the chosen window. The Apple XNU
+[fileport manual](https://github.com/apple-oss-distributions/xnu/blob/main/bsd/man/man2/fileport_makeport.2)
+was independently read: fileport_makefd can create a descriptor from a received
+Mach fileport. This makes it a legitimate alternative search target, not proof
+that the selected Carbon branch uses it. Published main is not an identity pin
+for the installed OS. A wrapper result can describe the same underlying
+acquisition; do not count XPC plus nested fileport returns twice.
+
+Observation window starts before CFURLGetFSRef and includes the selected
+FSOpenFork/FSReadFork/FSCloseFork. No filtering by fd 3; process-wide
+close/replacement coverage is needed before accepting descriptor lifetime.
+No acquisition hits with incomplete coverage means ORIGIN_UNRESOLVED, not
+PREEXISTING. A pathname metadata result, stack, ordinal or same fd number alone
+never admits file identity. Origin and file identity remain separate gates.
+
+Scoped scanner: seven supported files, one unsupported C++ file, no omissions
+or findings. C++ compile/source and actual owned results are separate evidence.
+Continuation source commits and report are local; push/CI NOT_RUN in this block.

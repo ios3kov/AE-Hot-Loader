@@ -2,13 +2,13 @@
 
 ## Natural Carbon candidate survey — 2026-10-10
 
-Owned db5ba50 A→B survey completed with one successful natural fstat, but its
-stack is XPC/system logging initialization; resource identity is NOT established.
-Own reads/normal detach/completion/absence PASS. Subsequent acb87f9 survey stopped
-before events; owned PID 75452 closure pending, cause UNKNOWN. Initial-stop and
-receipt fixes compiled at f5ce11d; corrected runtime NOT_RUN. Fifteen focused
-tests PASS, source selector BLOCKED; no AE run or hot-add claim.
-[ND01–ND06 checkpoint](C1_CARBON_DISCOVERY_2026-10-10.md).
+Four own surveys completed after event-gated launch repair: natural pread
+found in FSReadFork for both files and reverse order; pathname getattrlist found
+inside FSOpenFork. The fgetattrlist candidate belongs to XPC/log initialization.
+No file identity or continuous metadata→open→read lineage established. Cleanup
+and completion PASS for these four runs; historical LLDB crash preserved, cause
+UNKNOWN. 38 focused tests PASS. AE/C2 NOT_RUN, C1 PARTIAL, append BLOCKED.
+[Exact sources, ND01–ND06 and next experiment](C1_CARBON_DISCOVERY_2026-10-10.md).
 
 ## FSRef initializer and cross-exec identity — 2026-10-10
 
