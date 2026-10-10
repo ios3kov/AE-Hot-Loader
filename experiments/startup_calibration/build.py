@@ -192,7 +192,8 @@ def main():
     results = {}
     tests = [("adapter", ROOT / "tests/startup_marker_adapter.cpp"), ("inert", ROOT / "tests/startup_calibration_inert.cpp"),
              ("backend", ROOT / "tests/startup_calibration_backend.cpp"), ("frame", ROOT / "tests/startup_frame_capture.cpp"),
-             ("request", ROOT / "tests/startup_request_diagnostics.cpp")]
+             ("request", ROOT / "tests/startup_request_diagnostics.cpp"),
+             ("recorded_match", ROOT / "tests/startup_recorded_match.cpp")]
     for label, test in tests:
         binary = output / (label + "-test")
         test_common = common
@@ -222,7 +223,7 @@ def main():
         if label in ("backend", "request"):
             test_control = output / (label + "-test-control"); test_control.mkdir(mode=0o700)
             test_args = [str(test_control)]
-        elif label == "frame":
+        elif label in ("frame", "recorded_match"):
             test_args = []
         else:
             test_args = [str(observer_module), token] if label == "inert" else [str(marker_binary), build, "AEHL Marker " + run_id[:12], match]

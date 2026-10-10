@@ -9,6 +9,7 @@
 #include "AsyncFrameCapture.hpp"
 #include "QueueControl.hpp"
 #include "ImageProvenance.hpp"
+#include "RecordedMatch.hpp"
 #include <memory>
 #include "CalibrationConfig.hpp" // Generated only by the offline builder.
 #if defined(AEHL_RESOURCE_ONLY_MARKER) && !defined(AEHL_REGISTRATION_ROUTE_RESOURCE_MATCH)
@@ -50,6 +51,8 @@ bool idle_active = false;
 bool cleanup_ok = true;
 bool queue_control = false; // Explicit separate request; never an async fallback.
 bool registry_observation = false; // Read-only; cannot fall through to Apply/frame.
+bool match_call_active = false;
+bool match_call_reentry = false;
 const char* diagnostic_stage = "authorization";
 const char* diagnostic_suite = nullptr;
 A_long diagnostic_suite_version = 0;
@@ -267,6 +270,7 @@ class Backend {
     AEGP_LayerH layer_ = nullptr;
     AEGP_EffectRefH reference_ = nullptr;
     std::string queue_snapshot_; // Exact post-render revision; user edits revoke shutdown proof.
+    bool match_receipt_consumed_ = false; // One ordinary enumeration lookup only.
     bool SameProject() {
         if (pthread_main_np() != 1) return false;
         A_long count = 0; AEGP_ProjectH current = nullptr;
@@ -380,7 +384,47 @@ public:
         Require(effect_.value->AEGP_GetNextInstalledEffect(cursor, &value) == 0); return value; }
     std::string Match(std::int32_t key) { diagnostic_stage="enumeration-sdk-match"; char text[AEGP_MAX_EFFECT_MATCH_NAME_SIZE];
         std::memset(text, 0xff, sizeof(text));
-        Require(effect_.value->AEGP_GetEffectMatchName(key, text) == 0);
+        A_Err match_error = 0;
+        if (registry_observation && !match_receipt_consumed_) {
+            Require(MainThread() && OperationAllowed() && !match_call_active);
+            match_receipt_consumed_ = true; // Never repair an incomplete episode by retry.
+            match_call_reentry = false;
+            const auto episode = MonotonicMillis();
+            const auto thread = reinterpret_cast<std::uintptr_t>(pthread_self());
+            const auto prefix = std::string("AEHL-CAL-MATCH-CALL-1\nbuild=") + calibration_build +
+                "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
+                "\nepisode=" + std::to_string(episode) + "\ncall=1\nthread=" + std::to_string(thread) +
+                "\nsuite=AEGP Effect Suite\nversion=5\nkey=" + std::to_string(key) +
+                "\nkey_origin=NameProjection_Observe_returned_Next\ncapacity=" + std::to_string(sizeof(text)) +
+                "\noutput=" + std::to_string(reinterpret_cast<std::uintptr_t>(text)) + "\n";
+            match_call_active = true;
+            struct MatchReset { ~MatchReset() { match_call_active = false; } } reset;
+            match_error = startup_match::Once(effect_.value->AEGP_GetEffectMatchName, key, text,
+                [&](auto function) {
+                    Require(function != nullptr);
+                    const auto bytes = std::string(reinterpret_cast<const char*>(&function), sizeof(function));
+                    std::string attribution = "attribution=UNKNOWN_PAC\n";
+#if !__has_feature(ptrauth_calls)
+                    const auto address = reinterpret_cast<std::uintptr_t>(function);
+                    DescribeProvider("lookup-provider", address);
+                    attribution = "address=" + std::to_string(address) + "\nattribution=DLADDR_METADATA_ONLY\n";
+#endif
+                    Save("lookup-begin", prefix + "phase=CALL_INTENT\nfunction_hex=" + Hex(bytes) +
+                        "\n" + attribution + "loaded_uuid=UNKNOWN\nmapping_continuity=UNKNOWN\n");
+                    Require(!match_call_reentry && OperationAllowed());
+                }, [&](A_Err error) {
+                    const auto n = error == 0 ? strnlen(text, sizeof(text)) : 0;
+                    const bool valid = error == 0 && n > 0 && n < sizeof(text);
+                    Save("lookup-end", prefix + "phase=RETURN\nerror=" + std::to_string(error) +
+                        "\nreentry=" + (match_call_reentry ? "YES" : "NO") +
+                        "\noutput_valid=" + (valid ? "YES" : "NO") + "\nmatch_hex=" +
+                        (valid ? Hex(std::string(text, n)) : std::string()) + "\n");
+                    Require(!match_call_reentry && valid && OperationAllowed());
+                });
+        } else {
+            match_error = effect_.value->AEGP_GetEffectMatchName(key, text);
+        }
+        Require(match_error == 0);
         const auto length = strnlen(text, sizeof(text)); Require(length > 0 && length < sizeof(text));
 #ifdef AEHL_TRACE_IDENTITY
         if (registry_observation && std::string(text, length) == calibration_match) {
@@ -846,7 +890,8 @@ bool PollNames() {
 }
 
 A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
-    if (pthread_main_np() != 1 || idle_active) return 0;
+    if (pthread_main_np() != 1) return 0;
+    if (idle_active) { if (match_call_active) match_call_reentry = true; return 0; }
     idle_active=true;
     struct IdleReset { ~IdleReset() { idle_active=false; } } reset;
     try {
