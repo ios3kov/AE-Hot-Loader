@@ -3,6 +3,7 @@ from pathlib import Path
 import hashlib
 import json
 import os
+import re
 import shlex
 import sys
 import time
@@ -27,6 +28,33 @@ def successor(role, offset, registers):
         need(type(value) is int and 0 <= value < 2**64, 'invalid branch register')
         return 20 if value == 0 else 8
     return offset + 4
+
+
+def verify_edge(role, offset, actual_successor, pre, post):
+    need(set(pre) == set(REGS) and set(post) == set(REGS) and
+         all(type(v) is int and 0 <= v < 2**64 for v in (*pre.values(), *post.values())), 'register scope/type')
+    need(actual_successor == successor(role, offset, pre), 'unexpected successor')
+    changed = {'flt': {0: {'x8', 'x9'}, 8: {'x10'}, 12: {'x11'}, 16: {'x10'}, 20: {'x19'}}, 'plug': {}}
+    allowed = changed[role].get(offset, set())
+    need(all(pre[r] == post[r] for r in REGS if r not in allowed), 'unexpected register definition')
+    if role == 'flt' and offset == 8:
+        need(post['x10'] == (pre['x8'] + 8) % 2**64, 'owner-address addition differs')
+    if role == 'flt' and offset == 12:
+        need(post['x11'] == 1, 'atomic addend differs')
+    if role == 'flt' and offset == 16:
+        need(post['x10'] < 2**32, 'atomic old value not zero extended')
+
+
+def step_packets(text, tid):
+    """Protocol observations, not a proof of absence of backend memory reads."""
+    packets = re.findall(r'send packet: \$(.*?)#[0-9a-fA-F]{2}', text)
+    resumes = [p for p in packets if p.startswith(('vCont;', 'c', 's')) and
+               (p.startswith('vCont;') or re.fullmatch('[cs][0-9a-fA-F]*', p))]
+    need(resumes == ['vCont;s:' + format(tid, 'x')], 'not one isolated thread step packet')
+    return dict(resume=resumes[0], memory_requests=sum(bool(re.match(r'[mx][0-9a-fA-F]+,', p)) for p in packets),
+                unsolicited_memory=text.count('memory:') + text.count('"memory":'),
+                software_requests=sum('Z0,' in p for p in packets),
+                hardware_requests=sum('Z1,' in p for p in packets))
 
 
 def validate_profile(path):
@@ -143,6 +171,7 @@ def observe(debugger, profile, output):
                     frame = thread.GetFrameAtIndex(0)
                     pre = {r: reg(frame, r, lldb) for r in REGS}
                     expected = successor(role, offset, pre)
+                    log_start = (output/'remote.log').stat().st_size
                     step_error = lldb.SBError(); thread.StepInstruction(False, step_error)
                     need(step_error.Success(), 'instruction step refused')
                     stop_id = wait_stop()
@@ -153,11 +182,17 @@ def observe(debugger, profile, output):
                     need(address.GetModule().GetUUIDString().lower() == record['image']['uuid'] and
                          address.GetFileAddress() == start + expected, 'unexpected successor')
                     post = {r: reg(frame, r, lldb) for r in REGS}
+                    verify_edge(role, offset, address.GetFileAddress() - start, pre, post)
                     need(all(t.IsSuspended() for t in suspended), 'worker suspension lost')
                     need(all(bp.IsHardware() and bp.IsEnabled() and bp.GetLocationAtIndex(0).IsEnabled()
                              for bp in breaks.values()), 'breakpoint restoration unknown')
+                    log_end = (output/'remote.log').stat().st_size
+                    with (output/'remote.log').open('rb') as log:
+                        log.seek(log_start); segment = log.read(log_end-log_start).decode()
+                    protocol = step_packets(segment, tid)
                     receipt['edges'].append(dict(offset=offset, successor=expected, pre=pre, post=post,
-                                                 stop_id=stop_id, stop_reason=int(thread.GetStopReason())))
+                                                 stop_id=stop_id, stop_reason=int(thread.GetStopReason()),
+                                                 remote_extent=[log_start, log_end], protocol=protocol))
                     write_once(output/('edge-%d-%d.json' % (invocation, offset)), receipt['edges'][-1])
                     offset = expected
                 receipt['status'] = 'LOCAL_EXECUTED_TRANSFER'

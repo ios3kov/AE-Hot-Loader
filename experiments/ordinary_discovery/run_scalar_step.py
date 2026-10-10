@@ -76,6 +76,9 @@ def run():
     report['debugger_exit'] = child.returncode
     need(all(hashlib.sha256((ROOT/p).read_bytes()).hexdigest() == h for p, h in hashes.items()), 'source changed')
     write_once(directory/'supervisor.json', report)
+    need(report['status'] == 'OWNED_WINDOWS_OBSERVED' and report['cleanup_safe'] and
+         report.get('process_absence') == 'PASS' and report.get('fixture_values') == 'PASS' and
+         report['debugger_exit'] == 0, 'control incomplete; see preserved supervisor.json')
     return directory
 
 
