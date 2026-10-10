@@ -35,6 +35,9 @@ def run():
                                              stdout=build.stdout, stderr=build.stderr), indent=2)+'\n')
     need(build.returncode == 0, 'self probe build failed: ' + str(directory))
     observed = subprocess.run([str(binary)], env=env, capture_output=True, text=True, timeout=10)
+    (directory/'run.json').write_text(json.dumps(dict(returncode=observed.returncode,
+                                          stdout=observed.stdout, stderr=observed.stderr), indent=2)+'\n')
+    need(len(observed.stdout) <= 65536 and len(observed.stderr) <= 65536, 'self output bounds')
     result = json.loads(observed.stdout)
     need(observed.returncode == 0 and result['scope'] == 'SELF_ONLY', 'self probe run refused')
     try:

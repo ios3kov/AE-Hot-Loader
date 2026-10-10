@@ -1,6 +1,7 @@
 import unittest
 
 from experiments.ordinary_discovery.register_metadata import classify, parse_response
+from experiments.ordinary_discovery.register_metadata_review import verify_pairs
 
 
 class MetadataTests(unittest.TestCase):
@@ -24,6 +25,18 @@ class MetadataTests(unittest.TestCase):
         self.assertEqual(classify(entries, True)['physical_state'], 'NOT_READ')
         self.assertEqual(classify(entries, False)['status'], 'SURVEY_INCOMPLETE')
         self.assertEqual(classify([dict(fields=dict(name='x0'))], True)['status'], 'NO_DEBUG_NAMES_ADVERTISED')
+
+    def test_packet_pairing_rejects_mismatch_missing_and_duplicate(self):
+        metadata='name:x0;bitsize:64;offset:0;encoding:uint;format:hex;'
+        raw='send packet: $qRegisterInfo0#00\nread packet: $'+metadata+'#00\nsend packet: $qRegisterInfo1#00\nread packet: $E45#00\n'
+        commands=[dict(index=i, command='process plugin packet send qRegisterInfo'+str(i),
+                       success=True, error='', output='response: '+reply)
+                  for i,reply in enumerate((metadata, 'E45'))]
+        self.assertEqual(verify_pairs(raw, commands)['packet_pairs'], 2)
+        for bad in (raw+raw, raw.replace('qRegisterInfo1', 'qRegisterInfo2'),
+                    raw.replace('name:x0', 'name:x1'), raw.replace('read packet: $E45#00', '')):
+            with self.subTest(raw=bad), self.assertRaises(ValueError):
+                verify_pairs(bad, commands)
 
 
 if __name__ == '__main__':
