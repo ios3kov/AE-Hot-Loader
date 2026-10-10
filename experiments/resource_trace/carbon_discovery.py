@@ -156,13 +156,21 @@ def observe(debugger, profile, digest, family, order, output):
         report['owned_process'] = identity; write_once(output / 'launch.json', identity)
         unique = process.GetUniqueID(); last_stop = None; thread_id = None; native = load_native()
         deadline = time.monotonic() + 45; phase = 0; invocation = 0; pending = None; complete = False
+        initial_stop = process.GetState() == lldb.eStateStopped
+        inventoried = False
         while not complete:
             need(time.monotonic() < deadline and len(report['events']) < 128 and not (output / 'cancel').exists(), 'budget/cancel')
             need(process.GetUniqueID() == unique and native.common.process_identity(identity['pid']) == identity,
                  'process identity changed')
-            event = lldb.SBEvent()
-            if not listener.WaitForEvent(1, event) or not stopped_event(event, process, lldb):
-                need(process.GetState() != lldb.eStateExited, 'early process exit'); continue
+            if initial_stop:
+                # Launch can return already stopped and its first event can
+                # have been consumed synchronously. Still require the exact
+                # isolated owned breakpoint and stable epoch below.
+                initial_stop = False
+            else:
+                event = lldb.SBEvent()
+                if not listener.WaitForEvent(1, event) or not stopped_event(event, process, lldb):
+                    need(process.GetState() != lldb.eStateExited, 'early process exit'); continue
             stop = int(process.GetStopID())
             if stop == last_stop: continue
             last_stop = stop
@@ -174,6 +182,7 @@ def observe(debugger, profile, digest, family, order, output):
             item = {'sequence': len(report['events']), 'stop': stop, 'thread': thread_id, 'role': role,
                     'invocation': invocation, 'phase_before': phase, 'location': address_row(frame.GetPCAddress(), target),
                     'registers': registers}
+            write_once(output / ('stop-%03d.json' % item['sequence']), item)
             if role == 'probe':
                 need(pending is None, 'lost API normal return')
                 need(item['location']['uuid'].lower() == row['image']['uuid'] and
@@ -182,7 +191,8 @@ def observe(debugger, profile, digest, family, order, output):
                 inv, new_phase, status, actual = [registers[f'x{i}'] for i in range(4)]
                 invocation, phase = marker(invocation, phase, inv, new_phase, status, actual)
                 item['ground_truth'] = {'invocation': inv, 'phase': new_phase, 'status': status, 'actual': actual}
-                if phase == 1 and not report['candidates']:
+                if phase == 1 and not inventoried:
+                    inventoried = True
                     locations = {}
                     for name in FAMILIES[family]:
                         contexts = target.FindFunctions(name, lldb.eFunctionNameTypeFull)
@@ -272,7 +282,12 @@ def _drive(profile, family, order):
         while True:
             try: os.kill(result['owned_process']['pid'], 0)
             except ProcessLookupError: break
-            need(time.monotonic() < deadline, 'owned process remains; no kill'); time.sleep(0.1)
+            if time.monotonic() >= deadline:
+                result.update(cleanup_safe=False, process_absence='BLOCKED', status='ATTENTION',
+                              reason='owned process remains after detach; no kill')
+                write_once(output / 'supervisor.json', result)
+                return result
+            time.sleep(0.1)
         result['process_absence'] = 'PASS'
         if result['status'] == 'BOUNDED_CANDIDATE_SURVEY_COMPLETE':
             need((output / 'fixture.stderr').read_bytes() == b'' and
