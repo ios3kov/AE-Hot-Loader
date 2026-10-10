@@ -381,7 +381,16 @@ public:
     std::int32_t Count() { diagnostic_stage="enumeration-sdk-count"; A_long value = -1;
         Require(effect_.value->AEGP_GetNumInstalledEffects(&value) == 0); return value; }
     std::int32_t Next(std::int32_t cursor) { diagnostic_stage="enumeration-sdk-next"; AEGP_InstalledEffectKey value = 0;
-        Require(effect_.value->AEGP_GetNextInstalledEffect(cursor, &value) == 0); return value; }
+        Require(effect_.value->AEGP_GetNextInstalledEffect(cursor, &value) == 0);
+        if (registry_observation && !match_receipt_consumed_) {
+            Require(cursor == 0 && value != 0 && MainThread() && OperationAllowed());
+            Save("lookup-key", std::string("AEHL-CAL-MATCH-KEY-1\nbuild=") + calibration_build +
+                "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
+                "\ntable=" + std::to_string(reinterpret_cast<std::uintptr_t>(effect_.value)) +
+                "\ninput=0\nkey=" + std::to_string(value) + "\nerror=0\nmonotonic_ms=" +
+                std::to_string(MonotonicMillis()) + "\n");
+        }
+        return value; }
     std::string Match(std::int32_t key) { diagnostic_stage="enumeration-sdk-match"; char text[AEGP_MAX_EFFECT_MATCH_NAME_SIZE];
         std::memset(text, 0xff, sizeof(text));
         A_Err match_error = 0;
@@ -395,6 +404,7 @@ public:
                 "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
                 "\nepisode=" + std::to_string(episode) + "\ncall=1\nthread=" + std::to_string(thread) +
                 "\nsuite=AEGP Effect Suite\nversion=5\nkey=" + std::to_string(key) +
+                "\ntable=" + std::to_string(reinterpret_cast<std::uintptr_t>(effect_.value)) +
                 "\nkey_origin=NameProjection_Observe_returned_Next\ncapacity=" + std::to_string(sizeof(text)) +
                 "\noutput=" + std::to_string(reinterpret_cast<std::uintptr_t>(text)) + "\n";
             match_call_active = true;
@@ -410,7 +420,8 @@ public:
                     attribution = "address=" + std::to_string(address) + "\nattribution=DLADDR_METADATA_ONLY\n";
 #endif
                     Save("lookup-begin", prefix + "phase=CALL_INTENT\nfunction_hex=" + Hex(bytes) +
-                        "\n" + attribution + "loaded_uuid=UNKNOWN\nmapping_continuity=UNKNOWN\n");
+                        "\n" + attribution + "loaded_uuid=UNKNOWN\nmapping_continuity=UNKNOWN\nmonotonic_ms=" +
+                        std::to_string(MonotonicMillis()) + "\n");
                     Require(!match_call_reentry && OperationAllowed());
                 }, [&](A_Err error) {
                     const auto n = error == 0 ? strnlen(text, sizeof(text)) : 0;
@@ -418,7 +429,8 @@ public:
                     Save("lookup-end", prefix + "phase=RETURN\nerror=" + std::to_string(error) +
                         "\nreentry=" + (match_call_reentry ? "YES" : "NO") +
                         "\noutput_valid=" + (valid ? "YES" : "NO") + "\nmatch_hex=" +
-                        (valid ? Hex(std::string(text, n)) : std::string()) + "\n");
+                        (valid ? Hex(std::string(text, n)) : std::string()) + "\nmonotonic_ms=" +
+                        std::to_string(MonotonicMillis()) + "\n");
                     Require(!match_call_reentry && valid && OperationAllowed());
                 });
         } else {

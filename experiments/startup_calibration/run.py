@@ -32,6 +32,7 @@ common = load('startup_live_io', ROOT / 'experiments/ordinary_discovery/run_no_s
 oracle = load('startup_live_oracle', Path(__file__).with_name('oracle.py'))
 identity = load('startup_live_identity', Path(__file__).with_name('identity.py'))
 png = load('startup_live_png', Path(__file__).with_name('png_frame.py'))
+match_receipt = load('startup_match_receipt', Path(__file__).with_name('match_receipt.py'))
 
 
 def need(value, reason):
@@ -311,6 +312,9 @@ def prepare(manifest, expected_hash):
     raw = common.read(manifest, 4 * 1024 * 1024)
     need(hashlib.sha256(raw).hexdigest() == expected_hash, 'manifest hash changed')
     record = json.loads(raw); base = manifest.parent
+    need(type(record.get('recorded_match', False)) is bool, 'recorded Match mode invalid')
+    if record.get('recorded_match'):
+        need('recorded_match' in record.get('offline_tests', {}), 'recorded Match native check missing')
     need(record['schema'] == 'AEHL-STARTUP-CALIBRATION-1' and record['source']['clean'] is True and
          record['observer_host_binding'] == 'PROSPECTIVE_ONLY_NOT_AUTHORIZATION' and
          record['install'] == record['AE_load'] == record['AE_render'] == record['late_registration'] == 'NOT RUN',
@@ -386,6 +390,8 @@ def run(manifest, digest, execute, queue_mode=False, observation_mode=False):
                        'one owned normal startup/public-SDK apply/asynchronous frame', 'result': 'UNKNOWN',
               'installation': 'NOT RUN', 'launch': 'NOT RUN', 'publication': 'NOT SENT', 'cleanup': 'NOT RUN',
               'late_registration': 'NOT RUN', 'private_calls': 'NOT RUN', 'user_authority':
+              'user authorized bounded recorded Match decoding and one read-only AE run' if
+              observation_mode and record.get('recorded_match') else
               'user authorized the fourteen-step conditional reader/publication packet' if observation_mode else
               'user authorized the ten-step separate control-render packet' if queue_mode else
               'user said делай after the proposed separate controlled AE startup/apply/frame run'}
@@ -442,6 +448,14 @@ def run(manifest, digest, execute, queue_mode=False, observation_mode=False):
                  'read-only request unexpectedly entered mutation/render')
             comparison = verify_observation(record, raw_result,
                 [common.read(control / f'names-{i}', 8192) for i in range(3)])
+            if record.get('recorded_match') is True:
+                suite = fields(common.read(control / 'suite', 4096), 'AEHL-CAL-SUITE-1')
+                need(suite.get('name') == 'AEGP Effect Suite' and suite.get('version') == '5',
+                     'recorded Match suite differs')
+                comparison['recorded_match'] = match_receipt.verify(record['build_id'],
+                    observed['pid'], birth(observed), int(suite['table']),
+                    *(common.read(control / leaf,4096) for leaf in
+                      ('lookup-key','lookup-begin','lookup-end','lookup-provider')))
             if record.get('resource_only_marker', False):
                 comparison['marker_witness'] = verify_resource_only_marker(record,
                     common.read(control / 'marker-startup', 8192))
