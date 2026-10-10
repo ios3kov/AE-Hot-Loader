@@ -45,7 +45,12 @@ def run():
                             image=dict(path=str(binary), sha256=im.sha256, uuid=im.uuid), sites=sites))
     output = directory/'capture'; output.mkdir(mode=0o700)
     with (directory/'debugger.log').open('xb') as log:
-        child = subprocess.Popen(['lldb', '--no-lldbinit'], stdin=subprocess.PIPE, stdout=log, stderr=log)
+        server_log = output/'debugserver-launch.log'
+        need(not server_log.exists(), 'server log exists')
+        environment = {k: v for k, v in os.environ.items() if not k.startswith(('LLDB_DEBUGSERVER_', 'AEHL_'))}
+        environment.update(LLDB_DEBUGSERVER_LOG_FILE=str(server_log), LLDB_DEBUGSERVER_LOG_FLAGS='0x801a26')
+        child = subprocess.Popen(['lldb', '--no-lldbinit'], stdin=subprocess.PIPE, stdout=log, stderr=log,
+                                 env=environment, umask=0o077)
         commands = ['command script import ' + shlex.quote(str(Path(__file__).with_name('scalar_step.py'))),
                     'aehl-scalar-step ' + shlex.quote(str(profile)) + ' ' + shlex.quote(str(output))]
         child.stdin.write(('\n'.join(commands)+'\n').encode()); child.stdin.flush()

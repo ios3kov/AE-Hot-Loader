@@ -164,6 +164,30 @@ def observe(debugger, profile, output):
 
         for invocation in range(4):
             wait_stop()
+            if invocation == 0:
+                # Query only this LLDB's own debugserver child metadata; no attach.
+                children = subprocess.check_output(['/bin/ps', '-axo', 'pid=,ppid=,comm='], text=True, timeout=5)
+                candidates = []
+                for line in children.splitlines():
+                    fields = line.split(None, 2)
+                    if len(fields) == 3 and fields[1] == str(os.getpid()) and fields[2].endswith('/debugserver'):
+                        candidates.append(int(fields[0]))
+                need(len(candidates) == 1, 'own debugserver child identity unavailable')
+                server_identity = native.common.process_identity(candidates[0])
+                server_image = Image(Path(server_identity['executable']).resolve())
+                report['debugserver'] = dict(process=server_identity, sha256=server_image.sha256, uuid=server_image.uuid)
+                server_log = output/'debugserver-monitor.log'
+                need(not server_log.exists() and not any(c.isspace() for c in str(server_log)), 'fresh literal server log path')
+                report['monitor_commands'] = []
+                for text in ('process plugin packet send qGDBServerVersion',
+                             'process plugin packet monitor set logmask = 0x801a26',
+                             'process plugin packet monitor set logfile = ' + str(server_log)):
+                    reply = lldb.SBCommandReturnObject(); interpreter.HandleCommand(text, reply)
+                    report['monitor_commands'].append(dict(command=text, success=reply.Succeeded(),
+                                                           output=reply.GetOutput(), error=reply.GetError()))
+                    need(reply.Succeeded(), 'server logging command refused')
+                write_once(output/'server-identity.json', report['debugserver'])
+                write_once(output/'monitor-commands.json', report['monitor_commands'])
             snap = capture(process, lldb)
             index, role = select(snap, lldb.eStateStopped, {bp.GetID(): r for r, bp in breaks.items()})
             thread = process.GetThreadAtIndex(index)
