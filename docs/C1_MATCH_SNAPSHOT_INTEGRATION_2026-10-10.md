@@ -160,3 +160,85 @@ QueryLeaf now requests documented V0/count18; protection and is_submap lie
 within that prefix. Exact-count, bounds, depth and READ|EXECUTE checks remain.
 Actual owned ASan/UBSan V0 leaf/gap test and five decoder regressions PASS.
 Failed build artifacts and private logs remain preserved; no AE was launched.
+
+## Completed same-run capture and corrected offline decode
+
+Native clean source dd47c616e06b98906392aed969b03af7f1147465 built run
+90746d0b57d44cd6a7e31bbf2f41de3a. Manifest SHA256
+be93df0b111ef3e44a64d232308da44cceca4e123e4dc6540dc686021b3203da.
+All12 mandatory offline control entries PASS, including V0 leaf/gap sanitizer
+control. Fresh exact Invoke machine code13b3c–13b6c again uses captured pointer
+x8/BLR13b60, keyw0/outputx1; no suite-table reload on that call edge.
+
+Actual owned AE PID93088/start1791668421.408691 completed READY, acquired
+Effect Suite5 and genuine Next-returned key703. PRE and POST each retain all37
+manifest ranges/3340 bytes and all3 binding rows. Paired typed Match returned
+error0/reentryNO with CINEMA4D Effect. Snapshot closeYES and provider leases
+close; no Apply/render/private calls/debugger. Own marker796 is separately
+listed but is not this selected Match or an identified writer member.
+
+Original runner result remains FAIL_OR_UNKNOWN/reason address: the new decoder
+incorrectly required CALL_INTENT-only address from RETURN. Native capture had
+already completed successfully. Decoder source 6678a2385c2f68bbfc52eeea9d6f6ef87b96cf12
+compares phase fields separately; synthetic fixture now matches actual phase
+asymmetry. Five snapshot, five existing Match and seven startup tests PASS. An
+initial wrong test filename selected zero tests and is NOT_RUN, superseded by
+the actual five-test suite; it is not counted as verification.
+
+Offline re-decode of the untouched raw same-run receipts yields
+PAIRED_EQUAL_DIAGNOSTIC_SNAPSHOTS. Runtime FLT targets agree with base+f674/fe30,
+leaf protection5/depth0. Personality target6704849240 is attributed to
+/usr/lib/libc++abi.dylib/__gxx_personality_v0, leaf protection5/depth1.
+Receipt equality is unsynchronized and never establishes interval stability.
+
+Original manifest, failed runner result, raw private journals and all prior
+refusals are preserved. Supplement snapshot-redecode.json records native versus
+decoder revisions, every receipt hash/size and exact claims. Following fresh
+PID/birth/executable/exclusivity plus blank-project visual verification, CUA
+requested normal quit. Independent process absence PASS, exact own bundles
+retained under live/retired-installation, original plugin entries unchanged.
+normal-quit-retirement.json is supplemental; no historical result was rewritten.
+
+### Final acceptance review
+
+| Criterion | Final bounded result |
+|---|---|
+| SI01 | PASS: opt-in/read-only candidate; all original profiles retained |
+| SI02 | PASS sampled identities and NOLOAD leases; no immutable interval claim |
+| SI03 | PASS actual37/3340 bounded PRE/POST; public header/segment/mapping checks |
+| SI04 | PASS same typed key703/error0 invocation and full phase pairing |
+| SI05 | PASS sampled3 live targets/provider metadata/leaf protection |
+| SI06 | PASS strict corrected decode and refusal/tamper regressions; originals retained |
+| SI07 | PASS source destruction-order review plus closeYES; no global host-lifetime claim |
+| SI08 | PASS exact build/offline controls and actual capture; strengthened claims excluded |
+| SI09 | PASS separate final review, current status/plan reconciliation and own cleanup |
+
+Conditional necessary reader entry is now supported by actual SDK receipt plus
+validated selected CFG/dataflow and explicit applicability premises. It is
+DERIVED, not directly observed. Code/binding continuous stability, ordinary
+helper/unwinder semantics, valid storage and no fabricated/nonlocal completion
+remain explicit premises. Retain completion4c14, D/C and C→D lifetime, vector
+membership, writer identity, safe late registration and C2 remain unproved.
+
+Evidence folder: build-ae-hot-loader/startup-calibration-90746d0b57d44cd6a7e31bbf2f41de3a;
+companion build/review/scanner evidence: match-integration-e0de1fe. Scoped Python
+scanner has no findings; native headers unsupported, manually reviewed/compiled.
+No push, merge, release or main change.
+
+### Finite next boundary and English consultation
+
+Next choose the genuine own marker returned key (796 in this run; not a fixed
+public encoding), and establish the selected key's argument/status dataflow
+using this same manifest if sufficient. This is a reader-side bridge only;
+startup writer correspondence still needs a positive identity/lifetime witness.
+Do not substitute CINEMA4D entry for own-effect publication identity.
+
+Question: We now have a same-run 37-range/3340-byte PRE → typed acquired-suite
+Match(key703,status0) → POST receipt, all3 runtime bindings attributed and equal,
+leases closed. Conditional necessary FLT+4b9c entry is supported; continuity is
+an explicit premise, retention/publication identity remain UNKNOWN. Own ordinary
+marker was separately enumerated as key796. What is the smallest bounded
+argument/status proof and SDK receipt change to select that returned own key
+instead, without hard-coding its number or adding descriptor reads? Determine
+whether the existing manifest covers it, name any concrete bypass/new range,
+and keep own reader execution separate from startup-writer/D-C identity.

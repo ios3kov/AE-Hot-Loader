@@ -17,6 +17,14 @@ Earlier rules and Evidence remain historical.
 
 ## Current Stage C
 
+Latest bounded result: [same-run Match PRE/POST capture](docs/C1_MATCH_SNAPSHOT_INTEGRATION_2026-10-10.md)
+validates37 ranges/3340 bytes and3 live bindings around genuine key703/status0.
+Conditional indexed-reader entry is derived under explicit execution/stability
+premises. It concerns CINEMA4D; own marker and startup writer remain unjoined.
+C1 PARTIAL; ordinary late registration BLOCKED; C2 NOT RUN.
+
+Historical route context follows.
+
 The core unresolved problem is ordinary-effect late registration.
 The current [PiPL route and stop-classification packet](docs/C1_EFFECT_SUITE_READER_BRIDGE_2026-10-04.md#pipl-route-and-stop-classification--2026-10-09)
 reconciles the partial passive trace with two distinct PiPL creation paths.

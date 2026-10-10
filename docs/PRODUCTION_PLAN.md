@@ -2,11 +2,15 @@
 
 ## Opt-in Match PRE/POST integration — 2026-10-10
 
-Implemented bounded dual-image/self-copy PRE/POST around the existing typed Match
-call, with shared invocation receipts and strict decoder. Personality attribution
-uses a held NOLOAD libc++ handle. Owned/syntax controls pass; exact full build and
-AE runtime remain pending. [SI01–SI09 and next admission](C1_MATCH_SNAPSHOT_INTEGRATION_2026-10-10.md).
-C1 PARTIAL; necessary runtime entry UNKNOWN; late append BLOCKED; C2 NOT RUN.
+Implemented and exercised bounded PRE/typed-Match/POST in owned AE93088/run90746d0.
+All37 ranges/3340 bytes and three runtime bindings validate against unchanged
+receipts with the corrected phase-aware decoder. Selected key703/status0 is
+CINEMA4D Effect; own marker796 remains separate. Conditional necessary reader
+entry is DERIVED under explicit CFG/applicability premises; retention and own
+startup-writer identity remain UNKNOWN. Own session normally closed and exact
+bundles retained; other plugins unchanged. [SI01–SI09 and exact Evidence](C1_MATCH_SNAPSHOT_INTEGRATION_2026-10-10.md).
+C1 PARTIAL; late append BLOCKED; C2 NOT RUN. Next: bounded selection of the
+SDK-returned own key, then a positive writer/member identity witness.
 
 ## Exact Match manifest review — 2026-10-10
 
