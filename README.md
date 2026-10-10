@@ -17,11 +17,11 @@ Earlier rules and Evidence remain historical.
 
 ## Current Stage C
 
-Latest bounded result: [same-run Match PRE/POST capture](docs/C1_MATCH_SNAPSHOT_INTEGRATION_2026-10-10.md)
-validates37 ranges/3340 bytes and3 live bindings around genuine key703/status0.
-Conditional indexed-reader entry is derived under explicit execution/stability
-premises. It concerns CINEMA4D; own marker and startup writer remain unjoined.
-C1 PARTIAL; ordinary late registration BLOCKED; C2 NOT RUN.
+Latest bounded result: [selected own marker Match](docs/C1_SELECTED_MARKER_MATCH_2026-10-10.md)
+validates37 ranges/3340 bytes and3 bindings around a genuine SDK-returned own
+marker key/status0 call. Conditional indexed-reader entry is derived under
+explicit execution/stability premises. Retention, stable member identity and
+startup writer remain unproved. C1 PARTIAL; late registration BLOCKED; C2 NOT RUN.
 
 Historical route context follows.
 

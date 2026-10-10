@@ -1,5 +1,17 @@
 # AE Hot Loader — current development and release plan
 
+## Selected own marker Match — 2026-10-10
+
+Actual owned AE96270/run d6bad373 completed discovery and separate typed Match
+of the SDK-returned own marker key796: status0, expected run-specific identity,
+complete37/3340 PRE/POST and3 bindings validate. Conditional indexed-reader entry
+is DERIVED for that selected key under explicit execution/applicability premises.
+Own session normally closed, exact bundles retained, other plugins unchanged.
+[SM01–SM09, source/bundle/runtime identities and remaining frontier](C1_SELECTED_MARKER_MATCH_2026-10-10.md).
+C1 PARTIAL; retention/member continuity/startup writer identity UNKNOWN; late
+append BLOCKED; C2 NOT RUN. Next: bounded successful-output→selected slot-load
+analysis, then the smallest positive writer/member identity witness.
+
 ## Opt-in Match PRE/POST integration — 2026-10-10
 
 Implemented and exercised bounded PRE/typed-Match/POST in owned AE93088/run90746d0.
