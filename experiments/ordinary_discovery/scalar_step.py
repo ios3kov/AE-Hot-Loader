@@ -153,6 +153,7 @@ def observe(debugger, profile, output):
             nonlocal last
             while time.monotonic() < deadline:
                 need((output/'remote.log').stat().st_size < 4*1024*1024, 'packet budget')
+                need(sum(p.stat().st_size for p in output.glob('debugserver-*.log')) < 16*1024*1024, 'server log budget')
                 event = lldb.SBEvent()
                 if listener.WaitForEvent(1, event) and stopped_event(event, process, lldb):
                     stop = process.GetStopID()
@@ -180,8 +181,16 @@ def observe(debugger, profile, output):
                         candidates.append(pid)
                 need(len(candidates) == 1, 'own debugserver child identity unavailable')
                 server_identity = native.common.process_identity(candidates[0])
-                server_image = Image(Path(server_identity['executable']).resolve())
-                report['debugserver'] = dict(process=server_identity, sha256=server_image.sha256, uuid=server_image.uuid)
+                server_path = Path(server_identity['executable']).resolve()
+                before = server_path.stat()
+                need(server_path.is_file() and before.st_size < 64*1024*1024, 'server file bounds')
+                server_bytes = server_path.read_bytes(); after = server_path.stat()
+                need((before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns) ==
+                     (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns), 'server image changed')
+                # Service identity is the whole executable hash, not a guessed
+                # arm64 slice from a universal arm64/arm64e service binary.
+                report['debugserver'] = dict(process=server_identity, sha256=hashlib.sha256(server_bytes).hexdigest(),
+                                            uuid='NOT_CAPTURED', slice='NOT_SELECTED')
                 server_log = output/'debugserver-monitor.log'
                 need(not server_log.exists() and not any(c.isspace() for c in str(server_log)), 'fresh literal server log path')
                 report['monitor_commands'] = []
