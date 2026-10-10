@@ -89,3 +89,26 @@ continuous descriptor/read lineage. Do not join independent survey runs into
 one proven lifetime, and do not launch AE on this evidence.
 
 Product status unchanged: C1 PARTIAL, private append BLOCKED, C2 NOT_RUN.
+
+## Continuation: launch-stop repair
+
+PID 75452 was independently absent before the continuation; no termination or
+signal was issued. `closure-authorized.json` supersedes its pending disposition,
+without changing its historical failed absence check.
+
+A fresh clean `369d1d8` fgetattrlist A→B run (`d7fee133da6c46eabce4fc457d575451`,
+owned PID 78302) failed before any probe/API event. Launch reported stopped, but
+thread inventory was incomplete; LLDB exited with signal 11 during its own
+`ThreadList::WillResume` / private resume path. This is a debugger incident,
+not a Carbon or AE result. Exact cause remains UNKNOWN. Independent subsequent
+absence of the helper and debugger was confirmed; detach and normal completion
+were NOT_PROVEN. Original crash output is preserved.
+
+Correction under ND04/ND05: require explicit StopAtEntry and a process-owned
+public stop event; validate isolated exec/SIGSTOP metadata before the first
+continue. Never inspect frames based on Launch's state alone. If a verified
+stop epoch is unavailable, preserve the debugger/result without attempting
+breakpoint removal or detach. Existing generic collectors remain unchanged.
+Twenty-seven focused marker, event, stop-metadata and cleanup tests PASS. Actual
+corrected launch and natural fgetattrlist survey remain NOT_RUN until fresh clean
+source is built and observed. No automatic retry or kill; no AE execution.

@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import platform
 import shlex
+import signal
 import subprocess
 import sys
 import time
@@ -23,7 +24,7 @@ from experiments.resource_trace.transport_profile import clean_source
 from experiments.resource_trace.fsref_debug import preserve_debugger
 from experiments.startup_trace.image import Image
 from experiments.startup_trace.lldb_collector import finalize, load_native, reg, write_once
-from experiments.startup_trace.stops import capture, select
+from experiments.startup_trace.stops import capture, select, initial as initial_stop
 from experiments.startup_trace.lifecycle import same_stop, stopped_event
 
 FAMILIES = {
@@ -131,7 +132,8 @@ def observe(debugger, profile, digest, family, order, output):
     debugger.SetAsync(True); error = lldb.SBError()
     target = debugger.CreateTarget(row['image']['path'], 'arm64-apple-macosx', None, False, error)
     need(error.Success() and target.IsValid(), 'target creation')
-    process = None; breaks = {}; report = {'status': 'UNKNOWN', 'cleanup_safe': False, 'family': family,
+    process = None; breaks = {}; verified_stop = None
+    report = {'status': 'UNKNOWN', 'cleanup_safe': False, 'family': family,
         'order': order, 'source_commit': row['source_commit'], 'image': row['image'], 'events': [],
         'candidates': [], 'data_reads': 0, 'target_calls': 0, 'AE_run': 'NOT_RUN', 'source_selector': 'BLOCKED',
         'coverage': 'Named candidate locations and stack context only; hidden paths, fd generations and executed dataflow UNKNOWN',
@@ -142,7 +144,8 @@ def observe(debugger, profile, digest, family, order, output):
         files = {c: str(Path(profile).parent / (c + '.resource')) for c in 'AB'}
         launch.SetArguments([files[c] for c in order], False)
         launch.SetExecutableFile(lldb.SBFileSpec(row['image']['path']), True); launch.SetDetachOnError(True)
-        launch.SetWorkingDirectory(str(output)); launch.SetLaunchFlags(lldb.eLaunchFlagDebug)
+        launch.SetWorkingDirectory(str(output))
+        launch.SetLaunchFlags(lldb.eLaunchFlagDebug | lldb.eLaunchFlagStopAtEntry)
         launch.AddOpenFileAction(0, '/dev/null', True, False)
         for fd, leaf in ((1, 'fixture.stdout'), (2, 'fixture.stderr')):
             descriptor = os.open(output / leaf, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
@@ -156,26 +159,32 @@ def observe(debugger, profile, digest, family, order, output):
         report['owned_process'] = identity; write_once(output / 'launch.json', identity)
         unique = process.GetUniqueID(); last_stop = None; thread_id = None; native = load_native()
         deadline = time.monotonic() + 45; phase = 0; invocation = 0; pending = None; complete = False
-        initial_stop = process.GetState() == lldb.eStateStopped
+        entry_stop = True
         inventoried = False
         while not complete:
             need(time.monotonic() < deadline and len(report['events']) < 128 and not (output / 'cancel').exists(), 'budget/cancel')
             need(process.GetUniqueID() == unique and native.common.process_identity(identity['pid']) == identity,
                  'process identity changed')
-            if initial_stop:
-                # Launch can return already stopped and its first event can
-                # have been consumed synchronously. Still require the exact
-                # isolated owned breakpoint and stable epoch below.
-                initial_stop = False
-            else:
-                event = lldb.SBEvent()
-                if not listener.WaitForEvent(1, event) or not stopped_event(event, process, lldb):
-                    need(process.GetState() != lldb.eStateExited, 'early process exit'); continue
+            # State alone can precede a complete public stop. Consume the
+            # process-owned event before inspecting threads or resuming.
+            event = lldb.SBEvent()
+            if not listener.WaitForEvent(1, event) or not stopped_event(event, process, lldb):
+                need(process.GetState() != lldb.eStateExited, 'early process exit'); continue
             stop = int(process.GetStopID())
             if stop == last_stop: continue
             last_stop = stop
+            if entry_stop:
+                snapshot = capture(process, lldb)
+                write_once(output / 'initial-stop.json', snapshot)
+                initial_stop(snapshot, lldb, int(signal.SIGSTOP))
+                same_stop(process, stop, lldb)
+                entry_stop = False
+                verified_stop = None
+                need(process.Continue().Success(), 'initial continue refused')
+                continue
             roles = {b.GetID(): key for key, b in breaks.items()}
             selected, role = select(capture(process, lldb), lldb.eStateStopped, roles, thread_id)
+            verified_stop = stop
             thread = process.GetThreadAtIndex(selected); thread_id = int(thread.GetThreadID())
             frame = thread.GetFrameAtIndex(0); same_stop(process, stop, lldb)
             registers = {name: reg(frame, name, lldb) for name in ('pc', 'sp', 'fp', 'lr', *(f'x{i}' for i in range(8)))}
@@ -233,7 +242,9 @@ def observe(debugger, profile, digest, family, order, output):
                 pending = None
             same_stop(process, stop, lldb); report['events'].append(item)
             write_once(output / ('event-%03d.json' % item['sequence']), item)
-            if not complete: need(process.Continue().Success(), 'continue refused')
+            if not complete:
+                verified_stop = None
+                need(process.Continue().Success(), 'continue refused')
         admitted(profile, digest)
         report['status'] = 'BOUNDED_CANDIDATE_SURVEY_COMPLETE'
         report['api_entries'] = sum(e['role'].startswith('api') for e in report['events'])
@@ -241,8 +252,22 @@ def observe(debugger, profile, digest, family, order, output):
     except Exception as exc:
         report.update(status='UNKNOWN', reason=str(exc))
     finally:
-        finalize(target, process, breaks, report, output, lldb)
+        finish(target, process, breaks, report, output, lldb, verified_stop)
     return report
+
+def finish(target, process, breaks, report, output, api, verified_stop):
+    # A launch-transition state without verified public stop metadata is not
+    # a safe detach point. Preserve it for explicit reconciliation.
+    live = (process is not None and process.IsValid() and
+            process.GetProcessID() > 0 and process.GetState() != api.eStateExited)
+    if live and (verified_stop is None or process.GetState() != api.eStateStopped or
+                 int(process.GetStopID()) != verified_stop):
+        report.update(cleanup_safe=False, detach='BLOCKED_UNVERIFIED_STOP')
+        write_once(output / 'observation.json', report)
+        write_once(output / 'result.json', report)
+    else:
+        finalize(target, process, breaks, report, output, api)
+
 
 def command(debugger, arguments, result, _):
     args = shlex.split(arguments)
