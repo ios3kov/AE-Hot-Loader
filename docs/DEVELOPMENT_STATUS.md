@@ -1,5 +1,14 @@
 # AE Hot Loader — current development status
 
+## Match snapshot preparation — 2026-10-10
+
+Exact FLT export flags0/f674 and absence of variant commands verified. Prepared
+36 ranges/3332 bytes and bounded self-copy utility. Clean source14a41c1 passed
+native ASan/UBSan copy/change/8 refusals and11 Python tests. Dyld disk1387 recorded;
+loaded identity/correspondence UNKNOWN. AE integration NOT IMPLEMENTED.
+[SP01–SP10 and next integration](C1_MATCH_SNAPSHOT_PREPARATION_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN.
+
 ## Exact Match import slot — 2026-10-10
 
 Pinned stub98c40 loads slotb4500. Raw chain traversal establishes format6 bind,
