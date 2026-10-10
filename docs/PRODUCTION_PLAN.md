@@ -1,5 +1,16 @@
 # AE Hot Loader — current development and release plan
 
+## Reader observer activation decision — 2026-10-11
+
+Current LLDB observer activation is BLOCKED under the existing profile. Rechecked
+installed2103 stack and historical packet/backend evidence; software Z0/internal
+memory are present, four physical-readback requests refused. Selected installed
+arm64 slice shows SetDBGState log reports thread result separately from conditional
+task-state failure. No runtime implication from this file-only finding.
+[OA01–OA06, traffic inventory, ACK contract and finite alternative](C1_ACTIVATION_DECISION_2026-10-11.md).
+Next: exact installed debugger slice/enable/resume analysis, not more gate fixtures.
+AE NOT RUN; C1 PARTIAL; late registration BLOCKED; C2 NOT RUN.
+
 ## Owned Invoke gate — 2026-10-11
 
 Implemented a fixture-only READY/RELEASE gate inside exact Invoke with immutable

@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "profile": "READER_LOAD_FIXED_SITE_HW",
+  "site": "FLT+0x4c00",
+  "decision": "BLOCKED_CURRENT_PROFILE",
+  "release_allowed": false,
+  "required_evidence": {
+    "identity": "same process/birth; active image mapping; exact runtime debugger slice",
+    "thread": "anchor thread_id mapped to selected SBThread with supported correspondence",
+    "hardware": "selected BVR/BCR and installation mechanism; no selected-site fallback",
+    "coverage": "preservation on actual resume for selected thread; applicable implementation contract",
+    "registers": "raw128-bit q0 and scalar adapter",
+    "reads": "anchor72 + frame112 bytes admitted independently of complete backend traffic",
+    "lifecycle": "unexpected hits, one-shot deadline, normal completion, disarm and closure"
+  },
+  "missing": [
+    "runtime thread correspondence",
+    "physical installation/coverage",
+    "prospective full backend admission",
+    "register adapter",
+    "complete prospective ancestry"
+  ],
+  "alternative": "bounded installed-debugserver arm64/arm64e implementation review; not a newly admitted observer"
+}
