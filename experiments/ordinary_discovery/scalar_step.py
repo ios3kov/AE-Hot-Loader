@@ -154,7 +154,7 @@ def observe(debugger, profile, output):
             thread = process.GetThreadAtIndex(index)
             tid = thread.GetThreadID(); index_id = thread.GetIndexID()
             frame = thread.GetFrameAtIndex(0)
-            pc = frame.GetPCAddress(); start = record['sites'][role]['start']
+            pc = target.ResolveLoadAddress(reg(frame, 'pc', lldb)); start = record['sites'][role]['start']
             need(pc.GetFileAddress() == start and pc.GetModule().GetUUIDString().lower() == record['image']['uuid'], 'entry mapping')
             receipt = dict(invocation=invocation, role=role, thread=tid, index_id=index_id,
                            edges=[], status='UNKNOWN', object_generation='UNKNOWN')
@@ -175,10 +175,14 @@ def observe(debugger, profile, output):
                     step_error = lldb.SBError(); thread.StepInstruction(False, step_error)
                     need(step_error.Success(), 'instruction step refused')
                     stop_id = wait_stop()
+                    thread = process.GetThreadByID(tid)
                     need(thread.GetThreadID() == tid and thread.GetIndexID() == index_id and
                          thread.GetStopReason() in (lldb.eStopReasonTrace, lldb.eStopReasonPlanComplete),
                          'not isolated instruction trace')
-                    frame = thread.GetFrameAtIndex(0); address = frame.GetPCAddress()
+                    frame = thread.GetFrameAtIndex(0)
+                    address = target.ResolveLoadAddress(reg(frame, 'pc', lldb))
+                    report['last_step'] = dict(role=role, offset=offset, expected=expected,
+                                              actual=address.GetFileAddress()-start, stop_id=stop_id)
                     need(address.GetModule().GetUUIDString().lower() == record['image']['uuid'] and
                          address.GetFileAddress() == start + expected, 'unexpected successor')
                     post = {r: reg(frame, r, lldb) for r in REGS}

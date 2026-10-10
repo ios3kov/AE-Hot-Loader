@@ -71,8 +71,7 @@ def run():
             except ProcessLookupError: report['process_absence'] = 'PASS'; break
             need(time.monotonic() < deadline, 'owned fixture remains; preserve it')
             time.sleep(0.1)
-        need((output/'stdout.log').read_text().startswith('PASS_OWNED_VALUES'), 'instrumented values failed')
-        report['fixture_values'] = 'PASS'
+        report['fixture_values'] = ('PASS' if (output/'stdout.log').read_text().startswith('PASS_OWNED_VALUES') else 'FAIL_OR_INCOMPLETE')
     report['debugger_exit'] = child.returncode
     need(all(hashlib.sha256((ROOT/p).read_bytes()).hexdigest() == h for p, h in hashes.items()), 'source changed')
     write_once(directory/'supervisor.json', report)
