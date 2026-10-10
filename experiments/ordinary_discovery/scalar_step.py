@@ -348,6 +348,35 @@ def observe(debugger, profile, output, standalone=False):
                 resumed = process.Continue(); journal.emit('CONTINUE_RETURN', success=resumed.Success())
                 need(resumed.Success(), 'continue refused')
         need([r['role'] for r in report['receipts']] == ['plug', 'flt', 'flt', 'plug'], 'fixture sequence')
+        if eager:
+            # Complete the owned oracle while still connected. Detaching at an
+            # instruction stop does not certify the fixture's eventual exit.
+            journal.begin('CONTINUE')
+            resumed = process.Continue(); journal.emit('CONTINUE_RETURN', success=resumed.Success())
+            need(resumed.Success(), 'completion continue refused')
+            completion_deadline = time.monotonic() + 10
+            completed = False
+            while time.monotonic() < completion_deadline:
+                event = lldb.SBEvent()
+                journal.emit('WAIT_BEGIN', process_unique_id=process.GetUniqueID())
+                got = listener.WaitForEvent(1, event)
+                journal.emit('WAIT_RETURN', got=got, event_type=int(event.GetType()) if got else None,
+                             stop_id=int(process.GetStopID()))
+                if got and lldb.SBProcess.EventIsProcessEvent(event):
+                    owner = lldb.SBProcess.GetProcessFromEvent(event)
+                    need(owner.GetUniqueID() == process.GetUniqueID(), 'completion event owner')
+                    state = lldb.SBProcess.GetStateFromEvent(event)
+                    if state == lldb.eStateExited:
+                        report['fixture_exit_status'] = process.GetExitStatus()
+                        report['fixture_exit_description'] = process.GetExitDescription()
+                        journal.emit('EXIT_ACCEPT', state=int(state), exit_status=process.GetExitStatus())
+                        journal.pending = None
+                        need(process.GetState() == lldb.eStateExited and process.GetExitStatus() == 0,
+                             'fixture completion failed')
+                        completed = True; break
+                    need(state != lldb.eStateStopped or lldb.SBProcess.GetRestartedFromEvent(event),
+                         'unexpected stop during fixture completion')
+            need(completed, 'fixture completion timeout')
         report['status'] = 'OWNED_WINDOWS_OBSERVED'
         validate_profile(profile)
     except Exception as exc:

@@ -10,11 +10,11 @@ def need(value, reason):
         raise ValueError(reason)
 
 
-def verify_control(rows):
+def verify_control(rows, completion_exit=False):
     need(0 < len(rows) < 4096, 'control journal size')
     owner = rows[0]['host_thread']; pending = None; returned = False
     last_stop = -1; timestamp = -1; stops = 0; counts = dict(LAUNCH=0, STEP=0, CONTINUE=0)
-    stop_event = False; finalized = False
+    stop_event = False; finalized = False; exited = False
     for sequence, row in enumerate(rows, 1):
         need(row['sequence'] == sequence and row['host_thread'] == owner, 'sequence/owner mismatch')
         need(type(row['monotonic_ns']) is int and row['monotonic_ns'] >= timestamp, 'timestamp order')
@@ -33,12 +33,17 @@ def verify_control(rows):
             need(pending is not None and returned and stop_event, 'stop lacks completed request/event')
             need(type(row['stop_id']) is int and row['stop_id'] > last_stop, 'old stop accepted')
             last_stop = row['stop_id']; pending = None; returned = False; stop_event = False; stops += 1
+        elif operation == 'EXIT_ACCEPT':
+            need(completion_exit and pending == 'CONTINUE' and returned and stops == 20 and
+                 row['state'] == 10 and row['exit_status'] == 0, 'unexpected/failed completion exit')
+            pending = None; returned = False; exited = True
         elif operation == 'FINALIZE_BEGIN':
             need(pending is None, 'finalize while execution pending')
         elif operation == 'FINALIZE_RETURN':
-            need(row['cleanup_safe'] is True and row['detach'] == 'PASS', 'cleanup not proven')
+            need(row['cleanup_safe'] is True and row['detach'] == ('ALREADY_EXITED' if completion_exit else 'PASS'), 'cleanup not proven')
             finalized = True
-    need(counts == dict(LAUNCH=1, STEP=15, CONTINUE=4) and stops == 20 and finalized and
+    need(counts == dict(LAUNCH=1, STEP=15, CONTINUE=5 if completion_exit else 4) and
+         exited == completion_exit and stops == 20 and finalized and
          rows[-1]['operation'] == 'FINALIZE_RETURN', 'complete owned windows missing')
     return dict(status='PASS_OWNED_CONTROL_JOURNAL', owner=owner, counts=counts, accepted_stops=stops,
                 physical_restoration='UNKNOWN', AE_admission='NOT_ESTABLISHED')
@@ -53,13 +58,15 @@ def review(directory):
     directory = Path(directory).resolve()
     capture = directory/'capture'; path = capture/'control.jsonl'
     need(path.stat().st_size < 4*1024*1024, 'journal byte budget')
-    raw = path.read_bytes(); control = verify_control([json.loads(s) for s in raw.splitlines()])
+    profile = read_json(directory/'profile.json'); eager = profile.get('breakpoint_mode') == 'eager'
+    raw = path.read_bytes(); control = verify_control([json.loads(s) for s in raw.splitlines()], eager)
     result = read_json(directory/'supervisor.json'); runtime = read_json(directory/'runtime.json')
     cleanup = read_json(capture/'standalone-cleanup.json'); bootstrap = read_json(directory/'bootstrap.json')
-    profile = read_json(directory/'profile.json')
     need(result['status'] == 'OWNED_WINDOWS_OBSERVED' and result['standalone'] is True and result['cleanup_safe'] is True and
          result['process_absence'] == 'PASS' and result['fixture_values'] == 'PASS' and result['debugger_exit'] == 0, 'control result incomplete')
-    need(cleanup == dict(safe=True, process_state=9, detach='PASS'), 'not detached before debugger destruction')
+    need(cleanup == (dict(safe=True, process_state=10, detach='ALREADY_EXITED') if eager else
+                     dict(safe=True, process_state=9, detach='PASS')), 'not safely retired before debugger destruction')
+    if eager: need(result['fixture_exit_status'] == 0, 'fixture exit not observed')
     need(result['source_commit'] == profile['source_commit'], 'source receipt mismatch')
     need([(r['role'], len(r['edges'])) for r in result['receipts']] == [('plug',2),('flt',4),('flt',7),('plug',2)], 'edge counts')
     need(result['debugserver']['process']['executable'] == runtime['server'] and
