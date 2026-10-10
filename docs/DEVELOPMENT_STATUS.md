@@ -1,5 +1,15 @@
 # AE Hot Loader — current development status
 
+## Conditional normal completion bridge — 2026-10-10
+
+Fast append and normal writer operations now join the selected indexed reader
+through the same slot/owner pair, under explicit state/lifetime premises.
+Descriptor index is zero-based; reader input is one-based. Duplicate name-map
+replacement and the reader's B.HI boundary are retained, not generalized away.
+[NC01–NC10, 950 verified words and exact limits](C1_NORMAL_COMPLETION_BRIDGE_2026-10-10.md).
+Live writer→acquired Effect Suite remains NOT RUN; exceptional compensation
+UNKNOWN. C1 PARTIAL; ordinary append BLOCKED; C2 NOT RUN.
+
 ## Cached pthread targets and footprint — 2026-10-10
 
 Three libc++ authenticated slots match original cached pthread exports. Captured
