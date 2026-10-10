@@ -1,5 +1,15 @@
 # AE Hot Loader — current development status
 
+## Reader-load reference manifest — 2026-10-11
+
+Prepared one fixed4c00-site reference manifest: q0 D/C, exact7-frame saved FP/LR
+chain (112 bytes), and a proposed72-byte own Invoke anchor. Reference machine
+code and offline arithmetic/refusals verified. Actual anchor/activation rendezvous
+are unimplemented; physical/backend/read-admission gates remain open. No AE run.
+[RL01–RL07, numeric ranges and exact remaining gates](C1_READER_LOAD_MANIFEST_2026-10-11.md).
+C1 PARTIAL; observer NOT ADMITTED; generation/retention UNKNOWN; C2 NOT RUN.
+Next: review exact attribution and choose an admissible PRE_CALL activation mechanism.
+
 ## Vector-owner bridge feasibility — 2026-10-11
 
 Revalidated71 selected original words and current callback source. Candidate
