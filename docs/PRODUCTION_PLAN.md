@@ -1,5 +1,15 @@
 # AE Hot Loader — current development and release plan
 
+## Lookup owner and empty release — 2026-10-10
+
+Cleanup8cbbc destroys the earlier FindFilterPtr output, whereas RegisterNewFilter
+receives AddEffect's incoming owner. Successful lookup miss writes two zeros;
+zero-control destructor branch excludes both callbacks. Preservation through
+intervening calls/unwind remains UNKNOWN; no global rollback conclusion.
+[W1–W7 and bounded checks](C1_LOOKUP_OWNER_CLEANUP_2026-10-10.md).
+File-only; AE NOT RUN; C1 PARTIAL/ordinary append BLOCKED/C2 NOT RUN.
+
+
 ## Conditional allocator failure route — 2026-10-10
 
 Pinned files establish ordinary getter binding and a conditional malloc NULL →
