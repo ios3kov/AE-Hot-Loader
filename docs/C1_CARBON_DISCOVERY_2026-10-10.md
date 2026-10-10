@@ -45,5 +45,47 @@ read destination/count/offset lineage and AE admission remain BLOCKED/NOT_RUN.
 
 ## Results
 
-NOT_RUN at preparation. Actual receipts and independent final review follow.
+| Check / exact source | Result and limit |
+| --- | --- |
+| db5ba50 / PID 75301, own A→B chain | BOUNDED_CANDIDATE_SURVEY_COMPLETE: 17 ground-truth markers, one fstat entry and one normal return; both 1024-byte reads completed |
+| fstat location | libsystem_kernel UUID C6A4A4CB-92E6-3BAF-AAE0-E8306259209A, file offset 62080; fd scalar 3, normal C return 0 |
+| fstat context | `_resolve_and_stat_path` → XPC bundle resolution → system trace initialization → `os_log_create` → Carbon's daemon-log initialization; auxiliary candidate, NOT an admitted resource identity |
+| db5ba50 lifecycle | Hardware breakpoints removed, detach PASS, independent process absence PASS, owned normal completion PASS |
+| acb87f9 / fgetattrlist profile / PID 75452 | UNKNOWN: no probe/API events, timeout; detach PASS but process absence BLOCKED. No inference about fgetattrlist's presence or absence |
+| Owned PID 75452 sampling | One-second stack remained in dyld's startup open, before own Carbon invocation. Cause UNKNOWN; no target data/payload captured |
+| f5ce11d fixes | Handle already-stopped synchronous Launch, initialize even an empty candidate inventory only once, preserve pre-action stop and failed closure receipts |
+| f5ce11d candidate | Compiled; actual corrected LLDB rerun NOT_RUN pending closure of the prior owned process |
+| Focused checks | Five new marker refusal tests and ten unchanged FSRef initializer tests PASS; these are NOT a corrected observer runtime test |
+| Old collectors | Byte-identical to 0c91226; historical counterexample and receipts unchanged |
+| Scoped scanner | Three supported files, one C++ unsupported, zero omissions/findings. C++ reviewed and compiled separately; no readiness inference |
+
+Initial eafe80a default-sandbox launch failed before observations; a subsequent
+authorized own run rejected an incompatible `-K false` option for address
+breakpoints. Both raw attempts retained; neither establishes file-API absence.
+db5ba50 corrected that option. The later acb87f9 timeout is a different problem,
+not a repetition of a successful file survey. PID 75452 remained live after the
+old supervisor raised its absence failure; f5ce11d now persists that failure.
+The cause of the startup wait remains UNKNOWN; the synchronous-stop fix is a
+candidate to verify, not a demonstrated crash/hang fix.
+
+## Independent final review and handoff
+
+The one observed successful fstat is rejected as a source anchor: it can belong
+to logging initialization. No stat buffer, fd identity, open generation or
+resource-bound read lineage was captured. No source-selected status is emitted.
+Explicit hardware breakpoint metadata does not certify debugserver internals.
+The patched observer's actual runtime, natural fgetattrlist/getattrlist/read/
+pread coverage and four-order identity matrix remain NOT_RUN.
+
+Private receipts: `private-evidence-2026-10-10/AEHL-carbon-discovery-f5ce11d`
+in the parent task workspace. Contains both AI inputs, all four owned attempts,
+the one-second sample, original journals/binaries and scoped scanner. Pending
+disposition: user authorization to terminate only PID 75452; no automatic kill.
+
+Next: establish prior owned process absence, build a fresh clean profile, verify
+the corrected initial-stop path, then survey fgetattrlist and pread. Only after
+a useful natural target may the second pass define ABI/output extent and
+continuous descriptor/read lineage. Do not join independent survey runs into
+one proven lifetime, and do not launch AE on this evidence.
+
 Product status unchanged: C1 PARTIAL, private append BLOCKED, C2 NOT_RUN.

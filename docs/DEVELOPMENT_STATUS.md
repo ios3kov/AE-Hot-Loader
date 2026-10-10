@@ -1,5 +1,15 @@
 # AE Hot Loader — current development status
 
+## Natural Carbon candidate survey — 2026-10-10
+
+Owned db5ba50 A→B survey completed with one successful natural fstat, but its
+stack is XPC/system logging initialization; resource identity is NOT established.
+Own reads/normal detach/completion/absence PASS. Subsequent acb87f9 survey stopped
+before events; owned PID 75452 closure pending, cause UNKNOWN. Initial-stop and
+receipt fixes compiled at f5ce11d; corrected runtime NOT_RUN. Fifteen focused
+tests PASS, source selector BLOCKED; no AE run or hot-add claim.
+[ND01–ND06 checkpoint](C1_CARBON_DISCOVERY_2026-10-10.md).
+
 ## FSRef initializer and cross-exec identity — 2026-10-10
 
 Own initialized prefill/reuse observation implemented; cross-exec comparison

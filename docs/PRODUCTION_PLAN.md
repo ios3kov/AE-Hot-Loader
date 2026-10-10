@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Natural Carbon candidate survey — 2026-10-10
+
+One successful fstat candidate comes from XPC/logging; it cannot select the own
+resource. Owned natural chain completed, old collectors unchanged. Next safely
+retire the earlier owned startup-wait process, verify the corrected initial-stop
+observer, then inspect natural fd metadata/read candidates. Output ABI/lifetime,
+fd generation/dataflow and AE admission remain open. C1 PARTIAL, private append
+BLOCKED, C2 NOT_RUN. [ND01–ND06](C1_CARBON_DISCOVERY_2026-10-10.md).
+
 ## FSRef initializer and cross-exec identity — 2026-10-10
 
 Own initialized prefill/reuse observation implemented; cross-exec comparison

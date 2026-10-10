@@ -134,3 +134,15 @@ same object type at exactly the same address, preserving name/routine/owner
 tokens but changing generation. Both must refuse before joining the reader.
 Generation is instrumented fixture evidence, not an inferred Adobe lifetime.
 Old schema1 receipts remain historical and are not reinterpreted as schema2.
+# Natural Carbon candidate survey
+
+`carbon_discovery.cpp` / `carbon_discovery.py` are an explicit own-executable
+hardware-breakpoint survey. Run only from clean source on macOS arm64:
+`python3 experiments/resource_trace/carbon_discovery.py --family fstat`.
+One family per fresh process; output is retained under `build-ae-hot-loader`.
+Requires local debugger permission. Does not launch AE, read target data,
+transfer FSRef, call target getters or establish file identity. Success means
+the bounded named-candidate survey completed, not full instruction coverage.
+Before repeating, require prior owned process closure. Current initial-stop
+fix is compiled but its runtime is NOT_RUN; see
+[ND checkpoint](../../docs/C1_CARBON_DISCOVERY_2026-10-10.md).
