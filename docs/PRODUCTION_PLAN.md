@@ -1,5 +1,15 @@
 # AE Hot Loader — current development and release plan
 
+## Owned Invoke gate — 2026-10-11
+
+Implemented a fixture-only READY/RELEASE gate inside exact Invoke with immutable
+72-byte anchor, thread/FP/SP and deadline recheck. Strict compile,17 native cases,
+ASan/UBSan, retained Match C++ and14 Python receipt regressions PASS. New fixture
+frame/call verified; prospective AE ancestry NOT REBUILT. AE/debugger NOT RUN.
+[IG01–IG07, protocol limits and exact evidence](C1_INVOKE_GATE_2026-10-11.md).
+C1 PARTIAL; observer NOT ADMITTED; generation/retention UNKNOWN; C2 NOT RUN.
+Next: admissible hardware activation/read/attribution contract, not another gate run.
+
 ## Reader-load reference manifest — 2026-10-11
 
 Prepared one fixed4c00-site reference manifest: q0 D/C, exact7-frame saved FP/LR
