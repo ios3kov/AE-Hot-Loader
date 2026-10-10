@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Vector-owner bridge feasibility — 2026-10-11
+
+Revalidated71 selected original words and current callback source. Candidate
+C→D owning family is conditional; actual own writer binding and a natural scope
+spanning publication→SDK remain UNKNOWN. The existing Match snapshot profile
+cannot capture those missing facts. Selected search stopped; no repeated AE run.
+[VB01–VB06 and next bounded observation-capability decision](C1_VECTOR_BRIDGE_FEASIBILITY_2026-10-11.md).
+C1 PARTIAL; late registration BLOCKED; C2 NOT RUN; AE NOT RUN in this block.
+
 ## Selected nonempty-slot dataflow — 2026-10-11
 
 Reused and revalidated own-marker run d6bad373/Match796,status0. Bounded reader,
