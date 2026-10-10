@@ -46,7 +46,8 @@ class SnapshotReceiptTests(unittest.TestCase):
                 data=ptr.to_bytes(8,'little').hex()
                 path=b'/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/Frameworks/FLT.dylib' if index in (10,11) else b'/usr/lib/libc++abi.dylib'
                 symbol=b'flt_fixture' if index in (10,11) else b'__gxx_personality_v0'
-                self.pre[f'b{index}']=f'{ptr},{bases[1] if index in (10,11) else 0x300000000},{path.hex()},{symbol.hex()}'
+                binding_base=bases[1] if index in (10,11) else 0x300000000
+                self.pre[f'b{index}']=f'{ptr},{binding_base},{path.hex()},{symbol.hex()},{binding_base},2000000,5,1'
             self.pre[f'r{index}']=f"{image},{r['offset']},{r['extent']},{data},{base},2000000,5,{base},2000000,5"
         self.post=dict(self.pre,phase='POST',monotonic_ms='103')
     def verify(self):return D.verify(self.record,*map(raw,(self.open,self.pre,self.post,self.close)),self.begin,self.end)
@@ -73,6 +74,9 @@ class SnapshotReceiptTests(unittest.TestCase):
             self.setUp();parts=self.pre[f'r{index}'].split(',');parts[3]='00'*int(parts[2])
             self.pre[f'r{index}']=self.post[f'r{index}']=','.join(parts)
             with self.assertRaises(ValueError):self.verify()
+        self.setUp();v=self.pre['b36'].split(',');v[6]='1'
+        self.pre['b36']=self.post['b36']=','.join(v)
+        with self.assertRaises(ValueError):self.verify()
     def test_missing_duplicate_and_extra(self):
         for bad in (raw(self.pre)+b'r0=0\n',raw(self.pre)+b'extra=1\n',raw(self.pre).replace(b'phase=PRE\n',b'')):
             with self.assertRaises(ValueError):D.verify(self.record,raw(self.open),bad,raw(self.post),raw(self.close),self.begin,self.end)

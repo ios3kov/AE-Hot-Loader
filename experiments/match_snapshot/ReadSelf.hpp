@@ -38,6 +38,25 @@ inline Mapping Query(std::uint64_t address) {
             "mapping query failed");
     return {start, size, info.protection};
 }
+struct LeafMapping { Mapping mapping; natural_t depth; };
+// A basic region may describe a read-only shared-cache submap, not the leaf.
+// Public VM metadata only; bounded descent, no target payload access.
+inline LeafMapping QueryLeaf(std::uint64_t address) {
+    natural_t depth=0;
+    for (unsigned step=0;step<8;++step) {
+        mach_vm_address_t start=address; mach_vm_size_t size=0;
+        vm_region_submap_info_data_64_t info{};
+        mach_msg_type_number_t count=VM_REGION_SUBMAP_INFO_COUNT_64;
+        const auto error=mach_vm_region_recurse(mach_task_self(),&start,&size,&depth,
+            reinterpret_cast<vm_region_recurse_info_t>(&info),&count);
+        Require(error==KERN_SUCCESS && count==VM_REGION_SUBMAP_INFO_COUNT_64,
+            "leaf mapping query refused");
+        Require(start<=address && address-start<size && depth<8,"leaf mapping bounds refused");
+        if (!info.is_submap) return {{start,size,info.protection},depth};
+        ++depth;
+    }
+    throw Refusal("leaf mapping depth exhausted");
+}
 inline bool Covers(const Mapping& mapping, std::uint64_t address, std::uint64_t extent) {
     return mapping.begin <= address && address - mapping.begin <= mapping.size &&
            extent <= mapping.size - (address - mapping.begin) &&

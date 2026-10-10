@@ -102,7 +102,8 @@ public:
                 Dl_info info{};
                 Require(dladdr(reinterpret_cast<const void*>(pointer),&info) && info.dli_fbase &&
                         info.dli_fname && info.dli_sname,"snapshot target attribution refused");
-                const auto mapping=Query(pointer);
+                const auto leaf=QueryLeaf(pointer);
+                const auto mapping=leaf.mapping;
                 Require(Covers(mapping,pointer,1) && (mapping.protection&VM_PROT_EXECUTE),
                         "snapshot target mapping refused");
                 if (r.image==0) Require(reinterpret_cast<std::uintptr_t>(info.dli_fbase)==bases_[1] &&
@@ -115,7 +116,9 @@ public:
                     "snapshot attribution length refused");
                 rows << "b" << i << "=" << pointer << ',' << reinterpret_cast<std::uintptr_t>(info.dli_fbase)
                      << ',' << Hex(std::vector<unsigned char>(info.dli_fname,info.dli_fname+path_length))
-                     << ',' << Hex(std::vector<unsigned char>(info.dli_sname,info.dli_sname+symbol_length)) << '\n';
+                     << ',' << Hex(std::vector<unsigned char>(info.dli_sname,info.dli_sname+symbol_length))
+                     << ',' << mapping.begin << ',' << mapping.size << ',' << mapping.protection
+                     << ',' << leaf.depth << '\n';
             }
             out.bytes.push_back(sample.bytes);
         }

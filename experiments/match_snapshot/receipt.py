@@ -71,10 +71,13 @@ def verify(record, raw_open, raw_pre, raw_post, raw_close, begin, end):
             need(i not in SLOTS and hexdata==r['expected_hex'],'snapshot immutable bytes')
         else:
             need(i in SLOTS and extent==8 and pre[f'b{i}']==post[f'b{i}'],'snapshot binding sample')
-            values=pre[f'b{i}'].split(',');need(len(values)==4,'snapshot binding tuple')
+            values=pre[f'b{i}'].split(',');need(len(values)==8,'snapshot binding tuple')
             target,base=map(number,values[:2]);need(target>=base>0,'snapshot target base')
             need(target==int.from_bytes(bytes.fromhex(hexdata),'little'),'snapshot slot pointer')
-            need(all(0<len(v)<=8192 and len(v)%2==0 and re.fullmatch('[0-9a-f]+',v) for v in values[2:]),'snapshot attribution encoding')
+            need(all(0<len(v)<=8192 and len(v)%2==0 and re.fullmatch('[0-9a-f]+',v) for v in values[2:4]),'snapshot attribution encoding')
+            mapping_begin,mapping_size,protection,depth=map(number,values[4:])
+            need(mapping_begin<=target and target-mapping_begin<mapping_size and protection&1 and protection&4 and depth<8,
+                 'snapshot executable leaf mapping')
             path=bytes.fromhex(values[2]);symbol=bytes.fromhex(values[3])
             need(path.startswith(b'/') and b'\0' not in path and b'\0' not in symbol,'snapshot attribution')
             if i in (10,11):
@@ -82,7 +85,8 @@ def verify(record, raw_open, raw_pre, raw_post, raw_close, begin, end):
                      path==b'/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/Frameworks/FLT.dylib','snapshot FLT target')
             else:
                 need(symbol==b'__gxx_personality_v0','snapshot personality attribution')
-            bindings[str(i)]=dict(target=target,base=base,path_hex=values[2],symbol_hex=values[3])
+            bindings[str(i)]=dict(target=target,base=base,path_hex=values[2],symbol_hex=values[3],
+                                 mapping_begin=mapping_begin,mapping_size=mapping_size,protection=protection,depth=depth)
     return dict(status='PAIRED_EQUAL_DIAGNOSTIC_SNAPSHOTS',range_count=37,bytes_per_snapshot=3340,
                 bindings=bindings,continuous_stability='EXPLICIT_PREMISE_NOT_ESTABLISHED',
                 necessary_reader_entry='CONDITIONAL_ON_VALIDATED_CFG_AND_EXECUTION_PREMISES',

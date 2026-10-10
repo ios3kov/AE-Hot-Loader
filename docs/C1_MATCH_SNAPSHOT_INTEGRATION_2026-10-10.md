@@ -118,3 +118,32 @@ closes the runner's conservative manual-close boundary. No debugger was used.
 
 A fresh identified build/run is required for the corrected format/diagnostic
 source. Initial run and its incomplete receipts remain preserved.
+
+## Second source-bound refusal and owned submap control
+
+Clean sourceefd23ee83ebdae3c68c2dcf9fc481ae472eb1759 built run
+ab4680c522d34c0797f413161711b05e; all exact-build controls including context
+regression pass. Owned AE91477/birth1791667849184434 reached703 and refused PRE
+at zero-based range36/personality slotcd578: snapshot target mapping refused.
+The8-byte slot sample0x18fa3e158 is preserved; Capture had already matched its
+value to the held libc++ dlsym result and obtained dladdr attribution before
+the failing mapping predicate. Prior36 checks completed by the owned source's
+loop path, but their raw samples are not preserved; label this derived coverage,
+not a complete PRE receipt. Match/end/POST still absent.
+
+After PID/birth/executable/exclusivity and visual blank-project verification,
+normal quit was requested and absence independently confirmed; exact own bundles
+retained outside discovery; original plugin entries unchanged.
+
+Owned native control on the same installed system reproduces basic VM region
+protection1 for the shared-cache container, while public mach_vm_region_recurse
+reports submap at depth0 and leaf protection5 at depth1. Apple installed
+mach/vm_region.h documents depth/is_submap descent. This supports the query-level
+hypothesis; it does not retroactively prove AE's uncaptured basic mapping fields.
+
+QueryLeaf now performs bounded eight-step task-self metadata descent; gaps,
+wrong result counts and exhausted depth refuse. Binding rows include actual leaf
+begin/size/protection/depth; decoder still requires READ|EXECUTE. No safety gate
+was removed and no personality-body payload is read or invoked. Actual owned
+ASan/UBSan system-function leaf/gap control and decoder tamper regression pass.
+A third fresh identified candidate is required for AE-specific confirmation.

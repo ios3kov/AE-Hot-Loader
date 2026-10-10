@@ -317,7 +317,8 @@ def prepare(manifest, expected_hash):
         need(record.get('leased_match') is True and record.get('snapshot_manifest') and
              'snapshot_decoder' in record.get('offline_tests', {}) and
              'snapshot_self_copy' in record.get('offline_tests', {}) and
-             'snapshot_context' in record.get('offline_tests', {}), 'snapshot preparation missing')
+             'snapshot_context' in record.get('offline_tests', {}) and
+             'snapshot_region' in record.get('offline_tests', {}), 'snapshot preparation missing')
         need(hashlib.sha256(common.read(base / 'MatchSnapshotConfig.hpp',32768)).hexdigest()==
              record['snapshot_manifest']['header_sha256'], 'snapshot generated header changed')
     need(type(record.get('leased_match', False)) is bool, 'leased Match mode invalid')
