@@ -40,17 +40,18 @@ def runtime_manifest(discovery=None):
     wrapper = (bindings/'lldb/__init__.py').resolve(strict=True)
     server = (framework.parent/'Resources/debugserver').resolve(strict=True)
     py_framework = (Path(info['prefix'])/'Python3').resolve(strict=True)
-    need(all(xcode in p.parents for p in (binary, bindings, python, framework, wrapper, server, py_framework)), 'runtime escaped selected Xcode')
+    py_launcher = (Path(info['prefix'])/'Resources/Python.app/Contents/MacOS/Python').resolve(strict=True)
+    need(all(xcode in p.parents for p in (binary, bindings, python, framework, wrapper, server, py_framework, py_launcher)), 'runtime escaped selected Xcode')
     need(Path(info['lldb-pythonpath']).resolve() == bindings, 'bindings metadata mismatch')
     need('SBDebugger.Initialize()' in wrapper.read_text().splitlines(), 'installed import initialization unknown')
     hashes = {}
-    for path in (binary, python, framework, wrapper, server, py_framework):
+    for path in (binary, python, framework, wrapper, server, py_framework, py_launcher):
         before = path.stat(); need(before.st_size < 256*1024*1024, 'runtime file budget')
         digest = hashlib.sha256(path.read_bytes()).hexdigest(); after = path.stat()
         need((before.st_ino, before.st_size, before.st_mtime_ns) == (after.st_ino, after.st_size, after.st_mtime_ns), 'runtime changed')
         hashes[str(path)] = digest
     return dict(python=str(python), bindings=str(bindings), framework=str(framework), wrapper=str(wrapper),
-                server=str(server), python_framework=str(py_framework), hashes=hashes, interpreter_info=info,
+                server=str(server), python_framework=str(py_framework), python_launcher=str(py_launcher), hashes=hashes, interpreter_info=info,
                 version=version), environment
 
 

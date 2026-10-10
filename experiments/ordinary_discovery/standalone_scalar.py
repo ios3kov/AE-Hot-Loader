@@ -34,6 +34,17 @@ def mapped_images():
     return sorted(set(images))
 
 
+def verify_runtime_images(images, manifest):
+    loaded_lldb = [p for p in images if Path(p).name == 'LLDB' or Path(p).name.startswith('liblldb')]
+    loaded_python = [p for p in images if Path(p).name in ('Python3', 'Python') or
+                     Path(p).name.startswith('libpython')]
+    require(loaded_lldb == [manifest['framework']], 'wrong mapped LLDB')
+    # Xcode's Python.app is MH_EXECUTE, not a second Python runtime DYLIB.
+    require(set(loaded_python) == {manifest['python_framework'], manifest['python_launcher']} and
+            len(loaded_python) == 2, 'different/second Python runtime: ' + repr(loaded_python))
+    return loaded_lldb, [manifest['python_framework']]
+
+
 def bootstrap(manifest):
     require(sys.implementation.name == 'cpython' and platform.machine() == 'arm64' and
             ctypes.sizeof(ctypes.c_void_p) == 8, 'native CPython arm64 required')
@@ -51,15 +62,11 @@ def bootstrap(manifest):
     version = lldb.SBDebugger.GetVersionString()
     require(version.splitlines()[0] == 'lldb-2103.0.34.103', 'wrong LLDB build')
     images = mapped_images()
-    loaded_lldb = [p for p in images if Path(p).name == 'LLDB' or Path(p).name.startswith('liblldb')]
-    loaded_python = [p for p in images if Path(p).name in ('Python3', 'Python') or
-                     Path(p).name.startswith('libpython')]
-    require(loaded_lldb == [manifest['framework']], 'wrong mapped LLDB')
-    require(loaded_python == [manifest['python_framework']], 'different/second Python runtime: ' + repr(loaded_python))
+    loaded_lldb, loaded_python = verify_runtime_images(images, manifest)
     return lldb, dict(status='BOOTSTRAP_VERIFIED', python=manifest['python'], version=sys.version,
                       machine=platform.machine(), soabi=sysconfig.get_config_var('SOABI'),
                       py_debug=sysconfig.get_config_var('Py_DEBUG'),
-                      mapped_lldb=loaded_lldb, mapped_python=loaded_python, native_binding=list(native),
+                      mapped_lldb=loaded_lldb, mapped_python=loaded_python, python_launcher=manifest['python_launcher'], native_binding=list(native),
                       lldb_version=version, init='installed wrapper calls Initialize on import',
                       cli_loop='NOT_STARTED', default_event_handler='NOT_OBSERVED')
 
