@@ -2,7 +2,7 @@
   "schema": 1,
   "profile": "READER_LOAD_FIXED_SITE_HW",
   "site": "FLT+0x4c00",
-  "decision": "BLOCKED_CURRENT_PROFILE",
+  "decision": "STOP_CURRENT_HW_OBSERVER_ROUTE",
   "release_allowed": false,
   "required_evidence": {
     "identity": "same process/birth; active image mapping; exact runtime debugger slice",
@@ -18,7 +18,10 @@
     "physical installation/coverage",
     "prospective full backend admission",
     "register adapter",
-    "complete prospective ancestry"
+    "complete prospective ancestry",
+    "historical runtime debugger slice",
+    "implementation-backed resume coverage and applicable live bindings"
   ],
-  "alternative": "bounded installed-debugserver arm64/arm64e implementation review; not a newly admitted observer"
+  "alternative": "No observer admitted. A different mechanism/profile requires separate acceptance and backend-operation admission; do not repeat equivalent controls.",
+  "closed_review": "docs/C1_DEBUGGER_PATH_STOP_2026-10-11.md"
 }

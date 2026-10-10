@@ -1,5 +1,17 @@
 # AE Hot Loader — current development and release plan
 
+## Exact debugger path: stop decision — 2026-10-11
+
+Completed the finite installed-file/log review. Historical runtime slice remains
+UNKNOWN;32 excerpts from both slices verified. arm64 file trace shows hardware
+failure can enter a software-patch success path, including for Z1; historical
+fallback was not demonstrated. Thread-result zero and protocol restoration do
+not close selected-thread coverage through resume. **STOP_CURRENT_HW_OBSERVER_ROUTE**;
+RELEASE false, no repeat fixture, no AE gate integration or reader capture.
+[DP01–DP05 and reviewed evidence](C1_DEBUGGER_PATH_STOP_2026-10-11.md).
+C1 PARTIAL; late registration BLOCKED; C2 NOT RUN. Future runtime work requires
+separate admission of another mechanism/profile; none admitted in this block.
+
 ## Reader observer activation decision — 2026-10-11
 
 Current LLDB observer activation is BLOCKED under the existing profile. Rechecked

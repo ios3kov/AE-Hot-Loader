@@ -6,7 +6,8 @@ Adopted on 2026-10-09 at the user's explicit migration request:
 AE-Development-Rules **11.1.0**, tag `v11.1.0`, peeled source
 `04b606845e0f73ab28b9807bb45682eae4d6ce34`.
 See [current owned resource transport and reconciliation](docs/C1_EFFECT_SUITE_READER_BRIDGE_2026-10-04.md#owned-resource-debugger-transport--2026-10-10).
-Latest bounded block: [Reader observer activation decision](docs/C1_ACTIVATION_DECISION_2026-10-11.md).
+Latest bounded block: [Exact debugger path stop decision](docs/C1_DEBUGGER_PATH_STOP_2026-10-11.md).
+Previous bounded block: [Reader observer activation decision](docs/C1_ACTIVATION_DECISION_2026-10-11.md).
 Previous bounded block: [Owned Invoke gate](docs/C1_INVOKE_GATE_2026-10-11.md).
 Previous bounded block: [Reader-load reference manifest](docs/C1_READER_LOAD_MANIFEST_2026-10-11.md).
 Previous bounded block: [Vector-owner bridge feasibility](docs/C1_VECTOR_BRIDGE_FEASIBILITY_2026-10-11.md).
