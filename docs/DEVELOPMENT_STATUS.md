@@ -1,5 +1,13 @@
 # AE Hot Loader — current development status
 
+## Writer input → indexed reader — 2026-10-10
+
+Prepared12 numeric windows for completed writer owner, owning append/publication,
+normal completion and indexed-reader acquisition. Revalidated FLT/provider files.
+C→D binding and publication→lookup continuity remain UNKNOWN; allocator deferred.
+[WR01–WR12 and limits](C1_WRITER_READER_CAPTURE_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN this block.
+
 ## Enclosing construction capture preparation — 2026-10-10
 
 Selected resource caller8d084→FiltSetup8d250 and pinned RA8d088 are revalidated.

@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Writer input → indexed reader — 2026-10-10
+
+Current target supersedes allocator-first capture: completed writer owner → owning
+vector publication → genuine SDK-driven indexed acquisition. Next close selected
+owner binding and the bounded publication/lookup mutation interval; construction
+history and own-module identity remain separate. No AE observer admission yet.
+[WR01–WR12 and limits](C1_WRITER_READER_CAPTURE_2026-10-10.md).
+C1 PARTIAL; ordinary late append BLOCKED; C2 NOT RUN; AE NOT RUN this block.
+
 ## Enclosing construction capture preparation — 2026-10-10
 
 Completed bounded caller/frame mapping. Next: close the selected allocator
