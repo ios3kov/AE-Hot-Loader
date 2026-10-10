@@ -73,7 +73,10 @@ def observe(debugger, manifest, output, lldb):
         launch = target.GetLaunchInfo()
         launch.SetListener(listener)
         launch.SetExecutableFile(lldb.SBFileSpec(str(image.path)), True)
-        launch.SetArguments([manifest['mode']], False)
+        arguments = [str(image.path), manifest['mode']]
+        launch.SetArguments(arguments, False)
+        need([launch.GetArgumentAtIndex(i) for i in range(launch.GetNumArguments())] == arguments,
+             'launch argument contract')
         launch.SetWorkingDirectory(str(output))
         launch.SetDetachOnError(True)
         launch.SetLaunchFlags(lldb.eLaunchFlagDebug | lldb.eLaunchFlagStopAtEntry)
