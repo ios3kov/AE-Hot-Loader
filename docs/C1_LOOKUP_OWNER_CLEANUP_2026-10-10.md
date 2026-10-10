@@ -134,3 +134,10 @@ Close preservation of the successful miss's null control field through the
 selected calls and unwind, using concrete output/alias footprints. Do not try
 to prove a redundant-local-owner invariant for an owner supplied by a different
 producer. Enclosing handlers and postfailure SDK reader acceptance stay separate.
+
+## Private archive receipt
+
+Source/document commit `c1a931a53ca6f27cd74c2849227bbd36289c17af`; `AEHL-lookup-owner-c1a931a.zip` in
+`private-evidence-2026-10-10`. SHA256 `dbdd7e693e84f35c8f4f6900d5c501aa2a1680ec351cf81c940c50820879f902`;
+235561 bytes, 22 members, CRC/inventory PASS. This receipt is
+added after archive creation; archived documents exclude this paragraph. Local only.
