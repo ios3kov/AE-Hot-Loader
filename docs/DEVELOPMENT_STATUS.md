@@ -1,5 +1,13 @@
 # AE Hot Loader — current development status
 
+## Finite construction capture windows — 2026-10-10
+
+Eighteen local windows have exact conditional instruction counts; three AddEffect
+alternatives and first unresolved PiPL target8d300 are separated. Full skipped
+interval contracts and revised observer admission remain open.
+[NW01–NW12 and limits](C1_NUMERIC_CAPTURE_WINDOWS_2026-10-10.md).
+File-only; C1 PARTIAL; ordinary append BLOCKED; C2 NOT RUN.
+
 ## Writer-input construction candidates — 2026-10-10
 
 Fresh FiltSetup and Notify construction branches now bind candidate managed D
