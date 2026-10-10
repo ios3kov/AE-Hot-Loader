@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
-from experiments.resource_trace.carbon_discovery import marker, finish
+from experiments.resource_trace.carbon_discovery import marker, finish, drive
 
 
 class CarbonDiscoveryTests(unittest.TestCase):
@@ -63,3 +63,15 @@ class CarbonDiscoveryTests(unittest.TestCase):
             with patch('experiments.resource_trace.carbon_discovery.finalize') as cleanup:
                 finish(None, process, {}, {}, None, api, verified)
                 cleanup.assert_called_once()
+
+    def test_unadmitted_profile_never_opens_reference_or_starts_debugger(self):
+        with tempfile.TemporaryDirectory() as d:
+            profile = Path(d) / 'build.json'
+            profile.write_text('{}')
+            with patch('experiments.resource_trace.carbon_discovery.admitted', side_effect=ValueError('refused')), \
+                 patch('experiments.resource_trace.carbon_discovery.os.open') as opened, \
+                 patch('experiments.resource_trace.carbon_discovery._drive') as started:
+                with self.assertRaisesRegex(ValueError, 'refused'):
+                    drive(profile, 'pread', 'AB')
+                opened.assert_not_called()
+                started.assert_not_called()

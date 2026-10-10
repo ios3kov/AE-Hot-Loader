@@ -325,6 +325,9 @@ def _drive(profile, family, order):
 def drive(profile, family, order):
     # Independent controller identity only. These descriptors never enter the
     # producer and their numbers are never equated with producer descriptors.
+    profile = Path(profile)
+    admitted(profile, hashlib.sha256(profile.read_bytes()).hexdigest())
+    need(family in FAMILIES and order in ('AB', 'BA'), 'controller family/order')
     refs = []
     with contextlib.ExitStack() as stack:
         for name in ('A', 'B'):
