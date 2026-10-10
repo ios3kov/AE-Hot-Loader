@@ -53,6 +53,11 @@ def review(rows, report, fixture):
                 'reentry': ['call','entry','call','entry','return','return','call','entry','return'],
                 'unwind': ['call','entry','call','entry','catch','call','entry','return']}[mode]
     need([r['role'] for r in captures] == expected and len({r['thread'] for r in captures}) == 1, 'capture schedule')
+    from experiments.ordinary_discovery.retarget_protocol import Pairing
+    pairing = Pairing(mode)
+    for capture in captures:
+        pairing.feed(capture['role'], capture['thread'], tuple(capture['values']))
+    pairing.complete()
     entered = [e['id'] for e in fixture if e['kind'] == 'ENTER']
     progressed = [e['id'] for e in fixture if e['kind'] == 'WORKER_PROGRESS']
     need(entered == ([1,3] if mode == 'normal' else [1,2,3]) and progressed == entered, 'worker evidence')
