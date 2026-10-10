@@ -39,6 +39,7 @@ class ControlJournal:
         self.file.flush(); os.fsync(self.file.fileno())
 
     def begin(self, operation):
+        need(threading.get_ident() == self.owner, 'control thread changed')
         need(self.pending is None, 'execution request already pending')
         self.pending = operation
         self.emit(operation + '_BEGIN')

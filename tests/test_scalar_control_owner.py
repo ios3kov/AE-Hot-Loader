@@ -39,11 +39,12 @@ class ControlOwner(unittest.TestCase):
     def test_other_host_thread_cannot_issue_control(self):
         errors = []
         def work():
-            try: self.control.emit('STEP_BEGIN')
+            try: self.control.begin('STEP')
             except ValueError as e: errors.append(str(e))
         thread = threading.Thread(target=work); thread.start(); thread.join()
         self.assertEqual(errors, ['control thread changed'])
         self.assertEqual(self.path.read_text(), '')
+        self.assertIsNone(self.control.pending)
 
     def test_begin_is_durable_before_return(self):
         self.control.begin('STEP')

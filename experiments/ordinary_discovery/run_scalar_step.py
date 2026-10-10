@@ -16,15 +16,22 @@ from experiments.startup_trace.image import Image, need
 from experiments.startup_trace.lldb_collector import write_once
 
 
-def runtime_manifest():
+def runtime_manifest(discovery=None):
     xcode = Path('/Applications/Xcode.app/Contents')
     binary = xcode/'Developer/usr/bin/lldb'
     environment = {k: v for k, v in os.environ.items() if not k.startswith(('PYTHON', 'DYLD_', 'LLDB_')) and
                    k not in ('TOOLCHAINS', 'SDKROOT')}
     environment['DEVELOPER_DIR'] = str(xcode/'Developer')
     def query(option):
-        return subprocess.check_output([str(binary), '--no-lldbinit', option], env=environment,
-                                       text=True, timeout=15).strip()
+        if discovery: discovery.write(json.dumps(dict(operation=option, phase='BEGIN')) + '\n'); discovery.flush()
+        try:
+            value = subprocess.check_output([str(binary), '--no-lldbinit', option], env=environment,
+                                             text=True, timeout=15).strip()
+        except Exception as exc:
+            if discovery: discovery.write(json.dumps(dict(operation=option, phase='ERROR', reason=str(exc))) + '\n'); discovery.flush()
+            raise
+        if discovery: discovery.write(json.dumps(dict(operation=option, phase='RETURN', output=value)) + '\n'); discovery.flush()
+        return value
     version = query('--version'); need(version.splitlines()[0] == 'lldb-2103.0.34.103', 'unexpected LLDB')
     bindings = Path(query('-P')).resolve(strict=True)
     info = json.loads(query('--print-script-interpreter-info'))
@@ -78,7 +85,8 @@ def run(standalone=False):
     output = directory/'capture'; output.mkdir(mode=0o700)
     runtime = None
     if standalone:
-        runtime, runtime_env = runtime_manifest()
+        with (directory/'runtime-discovery.jsonl').open('x') as discovery:
+            runtime, runtime_env = runtime_manifest(discovery)
         runtime_path = directory/'runtime.json'; write_once(runtime_path, runtime)
         smoke = directory/'smoke'; smoke.mkdir(mode=0o700)
         bootstrap_script = Path(__file__).with_name('standalone_scalar.py')
