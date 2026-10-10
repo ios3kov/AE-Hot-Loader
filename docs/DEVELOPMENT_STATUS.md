@@ -1,5 +1,15 @@
 # AE Hot Loader — current development status
 
+## Standalone single-owner control — 2026-10-10
+
+Two independent exact-Xcode standalone controls at9bedb28 passed15 edges each,
+both branches/atomic41→42, detach and process absence. Mapped Python3.9.6/LLDB
+and actual debugserver identities verified; complete journals have one public
+owner and zero observed DefaultEventHandler records.183 tests and7-file scanner
+PASS at06e62b1. Earlier CLI crash cause remains UNKNOWN; all-thread hardware
+restoration/fallback prevention still open. AE NOT_RUN; C1 PARTIAL/append BLOCKED/C2 NOT_RUN.
+[SC01–SC14, setup refusals and bounded next step](C1_STANDALONE_CONTROL_2026-10-10.md).
+
 ## Installed debugserver operation journal — 2026-10-10
 
 Actual Apple debugserver2103 monitor mask/logfile responses OK and ten zero
