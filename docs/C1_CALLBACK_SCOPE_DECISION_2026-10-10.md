@@ -114,3 +114,6 @@ exit0. Separate review checks: suite ownership ≠ descriptor ownership; copied
 strings/keys ≠ pin; our reentry guard ≠ host stability; historical enumeration ≠
 current live proof; unconnected FindFilterPtr result ≠ callback input. Product
 source unchanged; build/fixture/AE regressions NOT RUN for this source-only block.
+
+Private archive `/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/private-evidence-2026-10-10/AEHL-callback-scope-c76c835.zip`; SHA256 `1a2295e10750f53eca3033251633491d6c65f009e056d86c4682e1f5034e8184`.
+Ten files plus digest manifest; CRC and every member digest verified PASS.
