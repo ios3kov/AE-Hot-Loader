@@ -80,10 +80,13 @@ def main():
     parser.add_argument("--leased-match", action="store_true", help="one NOLOAD provider metadata/call lease; no debugger")
     parser.add_argument("--snapshot-match", action="store_true", help="opt-in bounded PRE/POST self-copy; requires --leased-match")
     parser.add_argument("--terminal-reader", action="store_true", help="prepare SIGSTOP-gated selected Match; requires snapshots; AE runner refuses this profile")
+    parser.add_argument("--guarded-idle", action="store_true", help="prepare guarded restore/continue Idle; requires terminal reader; AE runtime NOT ADMITTED")
     parser.add_argument("--run-id", help="fresh 32-character lowercase hex identity for a concrete prospective installation")
     parser.add_argument("--prospective-host", type=Path, help="future authorized host executable; this argument performs no host operation")
     parser.add_argument("--prospective-module", type=Path, help="future exact observer executable location; no installation")
     args = parser.parse_args()
+    if args.guarded_idle and not args.terminal_reader:
+        parser.error("guarded Idle requires terminal reader")
     if args.terminal_reader and not args.snapshot_match:
         parser.error("terminal reader requires selected snapshot Match")
     if args.snapshot_match and not args.leased_match:
@@ -153,6 +156,8 @@ def main():
         common += ["-DAEHL_SNAPSHOT_MATCH=1", "-I" + str(ROOT / "experiments/match_snapshot")]
     if args.terminal_reader:
         common += ["-DAEHL_TERMINAL_READER=1", "-O0", "-fno-omit-frame-pointer", "-fno-optimize-sibling-calls"]
+    if args.guarded_idle:
+        common += ["-DAEHL_GUARDED_IDLE=1"]
     if args.leased_match:
         common += ["-DAEHL_LEASED_MATCH=1"]
     if args.trace_identity:
@@ -223,10 +228,15 @@ def main():
              ("recorded_match", ROOT / "tests/startup_recorded_match.cpp")]
     if args.terminal_reader:
         tests.append(("terminal_reader_gate", ROOT / "tests/terminal_reader_gate.cpp"))
+    if args.guarded_idle:
+        tests.append(("idle_completion", ROOT / "tests/idle_completion.cpp"))
+        tests.append(("guarded_idle", ROOT / "tests/guarded_idle.cpp"))
     for label, test in tests:
         binary = output / (label + "-test")
-        test_common = [part for part in common if part not in ("-DAEHL_LEASED_MATCH=1", "-DAEHL_SNAPSHOT_MATCH=1", "-DAEHL_TERMINAL_READER=1")]
-        if label in ("backend", "request"):
+        test_common = [part for part in common if part not in ("-DAEHL_LEASED_MATCH=1", "-DAEHL_SNAPSHOT_MATCH=1", "-DAEHL_TERMINAL_READER=1", "-DAEHL_GUARDED_IDLE=1")]
+        if label=="guarded_idle":
+            test_common += ["-DAEHL_LEASED_MATCH=1","-DAEHL_SNAPSHOT_MATCH=1","-DAEHL_TERMINAL_READER=1","-DAEHL_GUARDED_IDLE=1"]
+        if label in ("backend", "request", "guarded_idle"):
             # Fake SDK adapters do not establish authenticated resident admission.
             # Resource-only marker/witness controls are exercised separately.
             test_common = [part for part in test_common if part != "-DAEHL_RESOURCE_ONLY_MARKER=1"]
@@ -249,10 +259,10 @@ def main():
             command += [str(Path(__file__).with_name("MarkerEffect.cpp"))]
         run(*(command + ["-o", str(binary)]))
         marker_binary = output / (marker + ".plugin") / "Contents/MacOS" / marker
-        if label in ("backend", "request"):
+        if label in ("backend", "request", "guarded_idle"):
             test_control = output / (label + "-test-control"); test_control.mkdir(mode=0o700)
             test_args = [str(test_control)]
-        elif label in ("frame", "recorded_match", "terminal_reader_gate"):
+        elif label in ("frame", "recorded_match", "terminal_reader_gate", "idle_completion"):
             test_args = []
         else:
             test_args = [str(observer_module), token] if label == "inert" else [str(marker_binary), build, "AEHL Marker " + run_id[:12], match]
@@ -292,7 +302,7 @@ def main():
         raise RuntimeError("inert test unexpectedly touched control journal")
     if checks.source_identity(ROOT, args.expected_commit) != source or sdk_files(sdk) != pins:
         raise RuntimeError("source/SDK changed during build")
-    record = {"schema": "AEHL-STARTUP-CALIBRATION-1", "recorded_match": True, "leased_match": args.leased_match, "snapshot_match": args.snapshot_match, "selected_match": args.snapshot_match, "terminal_reader": args.terminal_reader, "terminal_reader_runtime": "NOT_ADMITTED" if args.terminal_reader else "NOT_APPLICABLE", "snapshot_manifest": snapshot_record, "trace_identity": args.trace_identity, "source": source, "build_id": build,
+    record = {"schema": "AEHL-STARTUP-CALIBRATION-1", "recorded_match": True, "leased_match": args.leased_match, "snapshot_match": args.snapshot_match, "selected_match": args.snapshot_match, "terminal_reader": args.terminal_reader, "guarded_idle": args.guarded_idle, "terminal_reader_runtime": "NOT_ADMITTED" if args.terminal_reader else "NOT_APPLICABLE", "snapshot_manifest": snapshot_record, "trace_identity": args.trace_identity, "source": source, "build_id": build,
               "registration_route_discriminator": args.discriminate_registration_route, "resource_match_name": resource_match,
               "resource_only_marker": args.resource_only_marker,
               "sdk_files": pins, "compiler": run("clang++", "--version"), "system_sdk": run("xcrun", "--show-sdk-version"),

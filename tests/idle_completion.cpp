@@ -2,6 +2,12 @@
 #include <cassert>
 using namespace idle_completion;
 int main() {
+    { Protocol p(42,7);Receipt r;assert(p.Enter(7,r)==Entry::ObserveOnly);auto id=p.active();
+      assert(p.SelectCurrent(id,99,101));assert(!p.MatchReturned(id,100,0));assert(p.failed()); }
+    { Protocol p(42,7);Receipt r;assert(p.Enter(7,r)==Entry::ObserveOnly);auto id=p.active();
+      assert(p.SelectCurrent(id,99,101));assert(p.MatchReturned(id,99,0));assert(p.ReadyForReturn(id,true));assert(p.FinalLeave(id));
+      assert(p.Enter(7,r)==Entry::Witness);assert(r.call==99 && r.episode==101); }
+
     { Protocol p(42,7);Receipt r;assert(p.Enter(7,r)==Entry::ObserveOnly);assert(p.FinalLeave(p.active()));
       assert(p.Enter(7,r)==Entry::ObserveOnly);auto selected=p.active();assert(selected==2);assert(p.SelectCurrent(selected));
       assert(p.MatchReturned(selected,99,0));assert(p.ReadyForReturn(selected,true));assert(p.FinalLeave(selected));

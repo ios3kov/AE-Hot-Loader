@@ -37,12 +37,12 @@ public:
     }
     // Select inside the guarded invocation immediately before the actual
     // one-shot Match, not at the first unrelated startup Idle entry.
-    bool SelectCurrent(std::uint64_t invocation) noexcept {
+    bool SelectCurrent(std::uint64_t invocation,std::uint64_t call=0,std::uint64_t episode=0) noexcept {
         if(failed_ || !active_ || invocation!=active_ || selected_) { failed_=true;return false; }
-        selected_=invocation;return true;
+        selected_=invocation;call_=call;if(episode) episode_=episode;return true;
     }
     bool MatchReturned(std::uint64_t invocation,std::uint64_t call,int status) noexcept {
-        if(failed_ || invocation!=active_ || invocation!=selected_ || !call || matched_) { failed_=true;return false; }
+        if(failed_ || invocation!=active_ || invocation!=selected_ || !call || matched_ || (call_ && call_!=call)) { failed_=true;return false; }
         matched_=true;call_=call;status_=status;return true;
     }
     bool ReadyForReturn(std::uint64_t invocation,bool cleanup_ok) noexcept {

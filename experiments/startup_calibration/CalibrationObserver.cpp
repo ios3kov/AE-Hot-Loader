@@ -23,6 +23,12 @@
 #include "../match_snapshot/Selection.hpp"
 #endif
 #include <memory>
+#ifdef AEHL_GUARDED_IDLE
+#ifndef AEHL_TERMINAL_READER
+#error Guarded Idle requires the prepared terminal reader profile
+#endif
+#include "IdleCompletion.hpp"
+#endif
 #include "CalibrationConfig.hpp" // Generated only by the offline builder.
 #if defined(AEHL_RESOURCE_ONLY_MARKER) && !defined(AEHL_REGISTRATION_ROUTE_RESOURCE_MATCH)
 #error Resource-only observer requires an explicit read-only resource discriminator
@@ -65,6 +71,10 @@ bool queue_control = false; // Explicit separate request; never an async fallbac
 bool registry_observation = false; // Read-only; cannot fall through to Apply/frame.
 bool match_call_active = false;
 bool match_call_reentry = false;
+#ifdef AEHL_GUARDED_IDLE
+std::unique_ptr<idle_completion::Protocol> idle_protocol;
+startup_terminal::Clock::time_point idle_completion_deadline;
+#endif
 const char* diagnostic_stage = "authorization";
 const char* diagnostic_suite = nullptr;
 A_long diagnostic_suite_version = 0;
@@ -534,7 +544,11 @@ public:
 #else
             const auto episode = MonotonicMillis();
 #endif
+#ifdef AEHL_GUARDED_IDLE
+            std::uint64_t thread=0;Require(pthread_threadid_np(nullptr,&thread)==0 && thread);
+#else
             const auto thread = reinterpret_cast<std::uintptr_t>(pthread_self());
+#endif
             const auto prefix = std::string("AEHL-CAL-MATCH-CALL-1\nbuild=") + calibration_build +
                 "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
                 "\nepisode=" + std::to_string(episode) + "\ncall=1\nthread=" + std::to_string(thread) +
@@ -604,6 +618,9 @@ public:
                         (valid ? Hex(std::string(text, n)) : std::string()) + "\nmonotonic_ms=" +
                         std::to_string(MonotonicMillis()) + "\n");
                     Require(!match_call_reentry && valid && OperationAllowed());
+#ifdef AEHL_GUARDED_IDLE
+                    Require(idle_protocol && idle_protocol->MatchReturned(idle_protocol->active(),1,error));
+#endif
 #ifdef AEHL_SNAPSHOT_MATCH
                     diagnostic_stage="snapshot-post";
                     snapshot_scope_->After();
@@ -651,6 +668,10 @@ public:
             "\ndiscovery_error=0\ndiscovery_ms="+std::to_string(selection_.candidate_time)+"\nidentity_hex="+Hex(selection_.identity)+
             "\nexpected_hex="+Hex(calibration_match)+"\ncaptured_call=1\ncaptured_episode="+std::to_string(selection_.capture_episode)+
             "\nselection_ms="+std::to_string(MonotonicMillis())+"\nmember_continuity=UNKNOWN\n");
+#ifdef AEHL_GUARDED_IDLE
+        Require(idle_protocol && idle_protocol->SelectCurrent(idle_protocol->active(),1,selection_.capture_episode));
+        idle_completion_deadline=startup_terminal::Clock::now()+std::chrono::seconds(40); // Fixed once at selection.
+#endif
         const auto actual=Match(key);
         Require(actual==calibration_match); // Output equality is marker acceptance, not member continuity.
     }
@@ -1110,7 +1131,12 @@ bool PollNames() {
     return true;
 }
 
+#ifdef AEHL_GUARDED_IDLE
+__attribute__((noinline,disable_tail_calls))
+A_Err IdleBody(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
+#else
 A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
+#endif
     if (pthread_main_np() != 1) return 0;
     if (idle_active) { if (match_call_active) match_call_reentry = true; return 0; }
     idle_active=true;
@@ -1132,6 +1158,9 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" &&
             (ownership == "OWNED-STARTUP-APPLY-RENDER" || ownership == "OWNED-STARTUP-QUEUE-CONTROL" ||
              ownership == "OWNED-STARTUP-REGISTRY-OBSERVATION"));
+#ifdef AEHL_GUARDED_IDLE
+        Require(ownership=="OWNED-STARTUP-REGISTRY-OBSERVATION");
+#endif
         queue_control=ownership == "OWNED-STARTUP-QUEUE-CONTROL";
         registry_observation=ownership == "OWNED-STARTUP-REGISTRY-OBSERVATION";
 #ifdef AEHL_REGISTRATION_ROUTE_RESOURCE_MATCH
@@ -1167,6 +1196,9 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         names->backend=std::make_unique<Backend>(request.deadline);
         PollNames();
     } catch (...) {
+#ifdef AEHL_GUARDED_IDLE
+        if(idle_protocol) idle_protocol->Fail();
+#endif
         consumed = true;
         names.reset();
         ObserveMarkerStartup();
@@ -1179,6 +1211,53 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
     }
     return 0;
 }
+#ifdef AEHL_GUARDED_IDLE
+struct IdleLeave { idle_completion::Protocol* protocol=nullptr;std::uint64_t token=0; };
+__attribute__((noinline,disable_tail_calls))
+A_Err GuardedIdleDispatch(AEGP_GlobalRefcon global,AEGP_IdleRefcon refcon,A_long* sleep,IdleLeave& leave) noexcept {
+    try {
+        if(pthread_main_np()!=1) return 0; // Never touch producer state from a worker.
+        std::uint64_t thread=0;Require(pthread_threadid_np(nullptr,&thread)==0 && thread);
+        if(!idle_protocol) idle_protocol=std::make_unique<idle_completion::Protocol>(MonotonicMillis()+1,thread);
+        idle_completion::Receipt receipt;
+        const auto entry=idle_protocol->Enter(thread,receipt);
+        if(entry==idle_completion::Entry::Refused) { if(match_call_active) match_call_reentry=true;return 0; }
+        leave={idle_protocol.get(),idle_protocol->active()}; // Only this owner can leave.
+        if(entry==idle_completion::Entry::Witness) {
+            Require(startup_terminal::Clock::now()<idle_completion_deadline);
+            Save("idle-completed",std::string("AEHL-IDLE-COMPLETED-1\nbuild=")+calibration_build+
+                "\npid="+std::to_string(getpid())+"\nbirth="+std::to_string(Birth())+
+                "\nepisode="+std::to_string(receipt.episode)+"\nprevious_idle="+std::to_string(receipt.previous)+
+                "\ncurrent_idle="+std::to_string(receipt.current)+"\nthread="+std::to_string(receipt.thread)+
+                "\ncall="+std::to_string(receipt.call)+"\nstatus="+std::to_string(receipt.status)+
+                "\ncleanup=PASS\nreentry=NO\n");
+            Require(!idle_protocol->failed());
+            return 0; // No PollFrame/PollNames/discovery/Match on witness entry.
+        }
+        if(idle_protocol->selected()) return 0; // Consumed episode: never resume polling.
+        const auto result=IdleBody(global,refcon,sleep);
+        if(idle_protocol->selected()==leave.token) {
+            names.reset(); // Suites/snapshot/provider cleanup while whole callback guarded.
+            Require(cleanup_ok && !idle_protocol->failed() && startup_terminal::Clock::now()<idle_completion_deadline);
+            Save("idle-return-ready",std::string("AEHL-IDLE-RETURN-READY-1\nbuild=")+calibration_build+
+                "\nidle="+std::to_string(leave.token)+"\ncleanup=PASS\n");
+            Require(idle_protocol->ReadyForReturn(leave.token,cleanup_ok));
+        }
+        return result;
+    } catch(...) {
+        if(idle_protocol) idle_protocol->Fail();
+        if(leave.token) names.reset(); // Only the owner releases resources; nested refusal owns no token.
+        return 0;
+    }
+}
+__attribute__((noinline,disable_tail_calls))
+A_Err Idle(AEGP_GlobalRefcon global,AEGP_IdleRefcon refcon,A_long* sleep) noexcept {
+    IdleLeave leave;A_Err result=0;
+    { result=GuardedIdleDispatch(global,refcon,sleep,leave); }
+    if(leave.protocol) leave.protocol->FinalLeave(leave.token);
+    return result; // Only scalar state and ordinary epilogue after FinalLeave.
+}
+#endif
 } // namespace
 
 extern "C" __attribute__((visibility("default")))
