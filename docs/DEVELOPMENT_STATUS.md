@@ -1,5 +1,18 @@
 # AE Hot Loader — current development status
 
+## Selected wait hand-back — 2026-10-11
+
+[Bounded installed-byte result](C1_SELECTED_WAIT_HANDBACK_2026-10-11.md): PASS
+three complete ranges/4184 bytes/1046 words,109 annotations and four exact symbols.
+Selected wrapper/wait/hand-back route, optional status copyout before hand-back,
+saved-PID resolution and conditional reparent/local cleanup bypass attributed.
+STOP_BEFORE_CONTINUOUS_CHILD_RETENTION: original supervisor generation, continuous
+child retention and exclusive eventual final reap UNKNOWN. Operational topology
+STOP retained; eight controller/profile artifacts and ECHILD unchanged. Preflight
+still refuses with nine blockers; v2 not adopted, approval unconsumed.
+AE_allowed=false/runtime_allowed=false; native/runtime/CI NOT_RUN.
+DP07 PARTIAL/DP08 NOT_RUN; C1 PARTIAL/C2 NOT_RUN; direct D/C and writer bridge unchanged.
+
 ## Installed attach relationship update — 2026-10-11
 
 [Bounded metadata/byte result](C1_INSTALLED_ATTACH_ROUTE_2026-10-11.md): PASS

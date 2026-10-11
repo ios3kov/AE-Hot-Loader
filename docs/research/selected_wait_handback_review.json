@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "baseline": "3af11c61a427a46a3c668a8474dc16718a7cd9f4",
+  "decision": "CONDITIONAL_SELECTED_WAIT_HANDBACK_AND_LOCAL_CLEANUP_BYPASS",
+  "finite_stop": "STOP_BEFORE_CONTINUOUS_CHILD_RETENTION",
+  "operational_stop": "STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_consumed": false,
+  "implementation_change": false,
+  "checks": [
+    {
+      "id": "WH01",
+      "result": "PASS_FILE_ONLY",
+      "scope": "Fresh kernel/hash/UUID; three complete ranges/4184bytes/1046words; four exact symbols"
+    },
+    {
+      "id": "WH02",
+      "result": "PASS_CONDITIONAL_STATIC",
+      "scope": "109 word annotations; nine decoded direct edges and six field-address checks; selected args/flags/copyout ordering"
+    },
+    {
+      "id": "WH03",
+      "result": "PASS_LOCAL_CFG_CONDITIONAL",
+      "scope": "Pinned reused parent helper/row7; all selected local suffix branch outcomes under flags0or2; normal callee return/locality premises"
+    },
+    {
+      "id": "WH04",
+      "result": "UNKNOWN_FINITE_STOP",
+      "scope": "Continuous child retention, same original parent generation, exclusive eventual final reap not established"
+    },
+    {
+      "id": "WH05",
+      "result": "PASS_REVIEW_AND_PRESERVATION",
+      "scope": "Eight protected files unchanged; preflight still refuses with nine blockers"
+    }
+  ],
+  "local_cfg": {
+    "entry": "0xfffffe00078c24a0",
+    "visited_instruction_count": 110,
+    "visited": [
+      "0xfffffe00078c24a0",
+      "0xfffffe00078c24a4",
+      "0xfffffe00078c24a8",
+      "0xfffffe00078c24ac",
+      "0xfffffe00078c24b0",
+      "0xfffffe00078c24b4",
+      "0xfffffe00078c24b8",
+      "0xfffffe00078c24bc",
+      "0xfffffe00078c24c0",
+      "0xfffffe00078c24c4",
+      "0xfffffe00078c24c8",
+      "0xfffffe00078c24cc",
+      "0xfffffe00078c24d0",
+      "0xfffffe00078c24d4",
+      "0xfffffe00078c24d8",
+      "0xfffffe00078c24dc",
+      "0xfffffe00078c24e0",
+      "0xfffffe00078c24e4",
+      "0xfffffe00078c24e8",
+      "0xfffffe00078c24ec",
+      "0xfffffe00078c24f0",
+      "0xfffffe00078c24f4",
+      "0xfffffe00078c24f8",
+      "0xfffffe00078c24fc",
+      "0xfffffe00078c2500",
+      "0xfffffe00078c2504",
+      "0xfffffe00078c2508",
+      "0xfffffe00078c250c",
+      "0xfffffe00078c2510",
+      "0xfffffe00078c2514",
+      "0xfffffe00078c2518",
+      "0xfffffe00078c251c",
+      "0xfffffe00078c2520",
+      "0xfffffe00078c2524",
+      "0xfffffe00078c2528",
+      "0xfffffe00078c252c",
+      "0xfffffe00078c2530",
+      "0xfffffe00078c2534",
+      "0xfffffe00078c2538",
+      "0xfffffe00078c253c",
+      "0xfffffe00078c2540",
+      "0xfffffe00078c2544",
+      "0xfffffe00078c2548",
+      "0xfffffe00078c254c",
+      "0xfffffe00078c2550",
+      "0xfffffe00078c2554",
+      "0xfffffe00078c2558",
+      "0xfffffe00078c255c",
+      "0xfffffe00078c2560",
+      "0xfffffe00078c2564",
+      "0xfffffe00078c2568",
+      "0xfffffe00078c256c",
+      "0xfffffe00078c2570",
+      "0xfffffe00078c2574",
+      "0xfffffe00078c2578",
+      "0xfffffe00078c257c",
+      "0xfffffe00078c2580",
+      "0xfffffe00078c2584",
+      "0xfffffe00078c2588",
+      "0xfffffe00078c258c",
+      "0xfffffe00078c2590",
+      "0xfffffe00078c2594",
+      "0xfffffe00078c2598",
+      "0xfffffe00078c259c",
+      "0xfffffe00078c25a0",
+      "0xfffffe00078c25a4",
+      "0xfffffe00078c25a8",
+      "0xfffffe00078c25ac",
+      "0xfffffe00078c25b0",
+      "0xfffffe00078c25b4",
+      "0xfffffe00078c25b8",
+      "0xfffffe00078c25bc",
+      "0xfffffe00078c25c0",
+      "0xfffffe00078c25c4",
+      "0xfffffe00078c25c8",
+      "0xfffffe00078c25cc",
+      "0xfffffe00078c25d0",
+      "0xfffffe00078c25d4",
+      "0xfffffe00078c25d8",
+      "0xfffffe00078c25dc",
+      "0xfffffe00078c25e0",
+      "0xfffffe00078c25e4",
+      "0xfffffe00078c25e8",
+      "0xfffffe00078c25ec",
+      "0xfffffe00078c25f0",
+      "0xfffffe00078c25f4",
+      "0xfffffe00078c25f8",
+      "0xfffffe00078c25fc",
+      "0xfffffe00078c2600",
+      "0xfffffe00078c2604",
+      "0xfffffe00078c2608",
+      "0xfffffe00078c2624",
+      "0xfffffe00078c2628",
+      "0xfffffe00078c262c",
+      "0xfffffe00078c2630",
+      "0xfffffe00078c2634",
+      "0xfffffe00078c2638",
+      "0xfffffe00078c263c",
+      "0xfffffe00078c2640",
+      "0xfffffe00078c2744",
+      "0xfffffe00078c2748",
+      "0xfffffe00078c274c",
+      "0xfffffe00078c2750",
+      "0xfffffe00078c2754",
+      "0xfffffe00078c2784",
+      "0xfffffe00078c2788",
+      "0xfffffe00078c278c",
+      "0xfffffe00078c2790",
+      "0xfffffe00078c2794",
+      "0xfffffe00078c2798"
+    ],
+    "branches": [
+      {
+        "site": "0xfffffe00078c24f0",
+        "successors": [
+          "0xfffffe00078c24f4",
+          "0xfffffe00078c2784"
+        ],
+        "constraint": "both local outcomes"
+      },
+      {
+        "site": "0xfffffe00078c2798",
+        "successors": [
+          "0xfffffe00078c24f4"
+        ],
+        "constraint": "both local outcomes"
+      },
+      {
+        "site": "0xfffffe00078c25f0",
+        "successors": [
+          "0xfffffe00078c25f4",
+          "0xfffffe00078c2744"
+        ],
+        "constraint": "both local outcomes"
+      },
+      {
+        "site": "0xfffffe00078c2754",
+        "successors": [
+          "0xfffffe00078c25f8"
+        ],
+        "constraint": "both local outcomes"
+      },
+      {
+        "site": "0xfffffe00078c2608",
+        "successors": [
+          "0xfffffe00078c2624"
+        ],
+        "constraint": "flags0or2 => (flags&0xc)!=4"
+      },
+      {
+        "site": "0xfffffe00078c25f4",
+        "successors": [
+          "0xfffffe00078c25f8",
+          "0xfffffe00078c2744"
+        ],
+        "constraint": "both local outcomes"
+      }
+    ],
+    "calls": [
+      {
+        "site": "0xfffffe00078c24b0",
+        "target": "0xfffffe00078c27b0",
+        "summary": "NORMAL_RETURN_PREMISE"
+      },
+      {
+        "site": "0xfffffe00078c24bc",
+        "target": "0xfffffe00078d7320",
+        "summary": "NORMAL_RETURN_PREMISE"
+      },
+      {
+        "site": "0xfffffe00078c24d8",
+        "target": "0xfffffe00078e5ad4",
+        "summary": "NORMAL_RETURN_PREMISE"
+      },
+      {
+        "site": "0xfffffe00078c2794",
+        "target": "0xfffffe0007348cbc",
+        "summary": "NORMAL_RETURN_PREMISE"
+      },
+      {
+        "site": "0xfffffe00078c2570",
+        "target": "0xfffffe00073af5a0",
+        "summary": "NORMAL_RETURN_PREMISE"
+      },
+      {
+        "site": "0xfffffe00078c25d0",
+        "target": "0xfffffe00073af5a0",
+        "summary": "NORMAL_RETURN_PREMISE"
+      },
+      {
+        "site": "0xfffffe00078c2750",
+        "target": "0xfffffe000734a0e4",
+        "summary": "NORMAL_RETURN_PREMISE"
+      },
+      {
+        "site": "0xfffffe00078c25fc",
+        "target": "0xfffffe00078cdc24",
+        "summary": "NORMAL_RETURN_PREMISE"
+      }
+    ],
+    "normal_returns": [
+      "0xfffffe00078c2640"
+    ],
+    "excluded_local_cleanup_sites": [
+      "0xfffffe00078c1fe8",
+      "0xfffffe00078c2068",
+      "0xfffffe00078c2078",
+      "0xfffffe00078c2414"
+    ],
+    "limitation": "Calls have normal-return summaries, not transitive preservation or actual runtime selection; flags0or2 and no relevant external mutation are premises"
+  },
+  "candidate_pins": [
+    {
+      "path": "docs/C1_SELECTED_WAIT_HANDBACK_2026-10-11.md",
+      "sha256": "013df823d9c23fe117acbeb6a37ddc8c92ad7ecd1ecea08b3d58b48b76d58437"
+    },
+    {
+      "path": "docs/research/selected_wait_handback.json",
+      "sha256": "d77cccf3b47e276718e6383b41c6415ee5788455ca4feb58948f910cd63ae0ee"
+    }
+  ],
+  "protected_files": [
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    }
+  ],
+  "active_preflight": {
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false,
+    "scope": "offline applicability and inventory only",
+    "blocker_count": 9
+  },
+  "separate_final_review": [
+    "Corrected ambiguous bit11 wording to bit17 (0x11) for wait flags.",
+    "Wrapper and hand-back global/flag predicates explicit; no universal wait-status-zero inference.",
+    "Kernel status copyout distinguished from later user-space consumption.",
+    "Saved PID lookup does not establish original parent generation.",
+    "Local cleanup bypass does not close unexpanded callee or asynchronous effects.",
+    "Unknown LLVM opcode2734 is outside selected CFG; no whole-body semantics certified.",
+    "Parent release call distinguished from child disposal; flags0or2 exclude optional final relock.",
+    "Runtime/collection addresses and whole-source correspondence not claimed.",
+    "Finite retention stop preserved; no generic fixture or runtime admission."
+  ],
+  "tests": "NOT_RUN (documentation/file-only; no behavior change)",
+  "scanner": "NOT_APPLICABLE (no deliverable executable source change)",
+  "native_build": "NOT_RUN",
+  "runtime": "NOT_RUN",
+  "CI": "NOT_RUN"
+}

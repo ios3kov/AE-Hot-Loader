@@ -1,5 +1,18 @@
 # AE Hot Loader — current development and release plan
 
+## Selected wait witness — finite retention stop — 2026-10-11
+
+[Completed bounded pass](C1_SELECTED_WAIT_HANDBACK_2026-10-11.md) adds a positive
+conditional hand-back and local cleanup-bypass witness. It does not establish
+continuous child retention or same-original-parent identity across saved-PID lookup.
+STOP_BEFORE_CONTINUOUS_CHILD_RETENTION and STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY
+remain. Do not automatically expand detach/tracer-death/competing-reaper routes,
+repeat attach fixtures, relax ECHILD, or interpret endpoint PID equality as a
+spanning owner. Reopen only with a concrete new bounded continuity/callee-effect
+witness or a permitted identity-bound alternative; no such candidate is admitted
+by this block. Controller/live adapters and profile v2 unchanged; disposable
+episode unconsumed. DP07 PARTIAL/DP08 NOT_RUN, C1 PARTIAL/C2 NOT_RUN; AE_allowed=false.
+
 ## Installed attach entry attributed — next retention contract — 2026-10-11
 
 [Finite installed-byte pass](C1_INSTALLED_ATTACH_ROUTE_2026-10-11.md) supersedes
