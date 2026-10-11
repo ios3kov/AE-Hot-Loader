@@ -1,0 +1,646 @@
+{
+  "baseline": "9b82f04ea9bd16c2ebc4e601c8b1b5b193f12d7a",
+  "scope": "Read-only file attribution of two table roots; no AE/debugger/Mach/kernel-memory operations",
+  "file": "/System/Library/Kernels/kernel.release.t6000",
+  "sha256": "df5ee19fa7eb6713593549f61b337ab0852b5b9c3c224f63c95feaec11b9f301",
+  "uuid": "12a0d395-dbb9-3050-b357-f0f9f3185660",
+  "architecture": "arm64e",
+  "address_domain": "Preferred file VM; not live mapping",
+  "running_kernel_uuid": "USER_REPORTED_NOT_REVERIFIED",
+  "decision": "REGISTRATION_ROOT_WRITERS_ATTRIBUTED_PROVIDERS_UNKNOWN",
+  "frontier": "STOP_AT_REGISTRATION_ARGUMENTS_AND_PROVIDER_ARCHITECTURE",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_episode_consumed": false,
+  "symbols": [
+    {
+      "name": "_amfi_core_entitlements_register",
+      "address": "0xfffffe0007aa9d00",
+      "nlist_fileoffset": 16460008,
+      "raw_hex": "f57402000f120000009daa0700feffff",
+      "string_index": 161013,
+      "type": "0xf",
+      "section_index": 18
+    },
+    {
+      "name": "_amfi_interface_register",
+      "address": "0xfffffe0007aa9cc0",
+      "nlist_fileoffset": 16460024,
+      "raw_hex": "167502000f120000c09caa0700feffff",
+      "string_index": 161046,
+      "type": "0xf",
+      "section_index": 18
+    },
+    {
+      "name": "_mac_policy_register",
+      "address": "0xfffffe0007bf68b8",
+      "nlist_fileoffset": 16481592,
+      "raw_hex": "0ee602000f120000b868bf0700feffff",
+      "string_index": 189966,
+      "type": "0xf",
+      "section_index": 18
+    }
+  ],
+  "roots": [
+    {
+      "address": "0xfffffe000726e2e0",
+      "section": "__const",
+      "segment": "__DATA_CONST",
+      "zero_fill": false,
+      "file_hex": "0000000000000000",
+      "section_type": "0x0",
+      "fileoffset": 2532064
+    },
+    {
+      "address": "0xfffffe0007d5c418",
+      "section": "__common",
+      "segment": "__DATA",
+      "zero_fill": true,
+      "file_hex": null,
+      "section_type": "0x1"
+    },
+    {
+      "address": "0xfffffe0007d5c41c",
+      "section": "__common",
+      "segment": "__DATA",
+      "zero_fill": true,
+      "file_hex": null,
+      "section_type": "0x1"
+    },
+    {
+      "address": "0xfffffe0007d5c428",
+      "section": "__common",
+      "segment": "__DATA",
+      "zero_fill": true,
+      "file_hex": null,
+      "section_type": "0x1"
+    }
+  ],
+  "ranges": [
+    {
+      "start": "0xfffffe0007aa9cc0",
+      "end": "0xfffffe0007aa9d00",
+      "fileoffset": 11164864,
+      "size": 64,
+      "raw_hex": "28beffb0097141f9690000b5007101f9c0035fd67f2303d5ff8300d1fd7b01a9fd430091e8b0fff008951d9189018052e82700a9e0b0fff000bc1c911f360694",
+      "sha256": "68ec0585792ff71ade907874300511a5144932a35c98c69cf572b12814edcb69",
+      "direct_edges": [
+        {
+          "site": "0xfffffe0007aa9cfc",
+          "target": "0xfffffe0007c37578",
+          "link": true
+        }
+      ]
+    },
+    {
+      "start": "0xfffffe0007aa9d00",
+      "end": "0xfffffe0007aa9d40",
+      "fileoffset": 11164928,
+      "size": 64,
+      "raw_hex": "c8bbff90092145f9690000b5002105f9c0035fd67f2303d5ff8300d1fd7b01a9fd430091e8b0fff008951d91a9028052e82700a9e0b0fff000b01d910f360694",
+      "sha256": "563ef47ea64ca552ae8bbe9fae3774ff62de36a042e00fb8c83efdb61773970e",
+      "direct_edges": [
+        {
+          "site": "0xfffffe0007aa9d3c",
+          "target": "0xfffffe0007c37578",
+          "link": true
+        }
+      ]
+    },
+    {
+      "start": "0xfffffe0007bf68b8",
+      "end": "0xfffffe0007bf746c",
+      "fileoffset": 12527800,
+      "size": 2996,
+      "raw_hex": "7f2303d5ffc301d1fc6f01a9fa6702a9f85f03a9f65704a9f44f05a9fd7b06a9fd830191f50302aaf40301aaf30300aa160440f921a7ff9021b43791e00316aa77fde19720550034680240f9a85700b4765800b4691a40b93f150071e2580054691240f9895900b4390b00d029e342b92905003469a24039a93b0037020080d296d038d5c80245b9ba0800d0491349b96a0d00b04aa11891487de2c8480009aac85300b57b0d00b0683346b948030034770d00b0f7821891780d00b018c31891e00317aa21008052e20318aa030080528a6add97020080d2c80245b9491349b9ea220091487de2c8480009aa880000b5683346b968feff3507000014e00317aae10316aa03008052bf48dd97683346b988fdff35280b00d00841109109214029380b00d03f01086b62000054161742f9260000143a0b00d0482344b908711d5308210011177d7dd348b4fff008c12491000140b2e10317aa82008052030080d29030dd97482344b902e57ad3ff0202eb03520054f60300aa370b00d0f7521091e14241f86588db97e80e40b908711d53e14241f8ff4201f8027d7dd348b4fff008012691000140b22132dd97f64201f8e80240b908210011e80200b9e80e40b908050011e80e00b91a008052370b00d006000014161742f95a070011e81a44b95f03086b28020054487f7dd31fc128ebc9c2288bd002088bb075e5f22901909a280140f9a8feffb4000140f9610240f903fde19700feff352002805228e342b96831003531020014681a40f9680100b4490500d02a7944b94a3000344b01c05a6b11c05a2c0080528c21cb1a4a012c0a2a7904b90b0100b9683a40b908010032683a00b9352d00b4b60a40b900b4ffd000802691e10316aa02008052030080d24830dd97602600f9002c00b4a20a40b9df02026be3480054e10315aa1f88db97682640f90f0d40b9ef2a0034090080d2ea0308aa4c0541f8eb030ccb0d010ccbac010291ad810091050000140f0d40b9290500913f010feb622900542ee97bd351010e8b500111ca1f264af2400000545114f9f22e0a40f98e0100b4c0010b8bd00100ca1f264af2400000544014f9f20e00088b10000eca1f264af2400000544e14f9f22e0a00f92e0e40f9c0010b8bd00100ca1f264af2400000544014f9f20e00088b10000eca1f264af2400000544e14f9f22e0e00f9300a40b91f06007181fbff54c20140b942fbff340f0080d2d121009105000014c20140b9ef050091ff0102eb42faff54f0e97bd32102108b300201ca1f264af2400000544114f9f2300840f9900100b400020b8b100200ca1f264af2400000544014f9f20300088b100003ca1f264af2400000544314f9f2230800f9200c40f904000b8b100004ca1f264af2400000544414f9f28300088b900003ca1f264af2400000544314f9f2230c00f9d00540b91f0a007181fbff54610040b941fbff343f20007162040054020080d22108409281faffb410000d8b0016028b0f000014100040f902020b8b100202ca1f264af2400000544214f9f24300088b500003ca1f264af2400000544314f9f2030402f8210400f160f8ff5410805ff830feffb402020b8b100202ca1f264af2400000544214f9f24300088b500003ca1f264af2400000544314f9f203801ff8e5ffff17020080d223707d9204000c8b11000014904040f905020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f2864000f942200091840004917f0002eb80f9ff54908059f8900100b405020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f2868019f890005af805020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f286001af890805bf8900100b405020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f286801bf890005cf805020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f286001cf890805df8900100b405020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f286801df890005ef805020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f286001ef890805ff8900100b405020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f286801ff8900040f905020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f2860000f9900c40f9900100b405020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f2860c00f9901040f905020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f2861000f9901c40f9900100b405020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f2861c00f9902040f905020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f2862000f9902c40f9900100b405020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f2862c00f9903040f905020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f2863000f9903c40f910e8ffb405020b8b100205ca1f264af2400000544514f9f2a600088bb00006ca1f264af2400000544614f9f2863c00f934ffff17e80300f900a7fff000c03a91308cdd9720008052ba000014080100f9290b00b029511091281140b9290140b91f01096be20700540a1742f94b0d088b6b0140f9eb0600b4080500913f0108eb61ffff54370000148001805228e342b908150034f30300aa81d038d5a80800b0081149b9290045b96a0d00904aa11891e20309aa5ffda2885f00096b0009407a81140054e8aafff0086946f9610d009021c01891297c41caaa3094d2ca51aef22a65daf2aaf6eff2297d0a9b296d49caaa899ad2aa85b7f28adedbf24a3bf0f2297d0a9b2afd61d34901094aeaaafff04ad94cb94a0500514901090a0a038052297daa9b3fc129eb00c1298b1001098bb075e5f20000909a020080520300805204008012fbe0de97e00313aa79000014880200b908050011290b00b0282504b928e342b9290b00b02801003415008052880240b96aa240394a0108372a1d44b91f010a6b6000005406000014281d44b908050011281d04b9880240b935008052290b00b0296110912a0940f9087d7dd31fc128eb4bc1288b5001088bb075e5f26b01909a730100f9880240b9290140b91f01096b49000054e81a04b9280b00b0091144b929050011091104b9680240f9e80300f900a7fff000683b91c18bdd97681240f908cd41f9880000b4e00313aad15785d211093fd728e342b988070034681240f908d141f9a80100b4680240f9e80300f900a7fff000e83b91b18bdd97681240f908d141f9e00313aad15785d211093fd728e342b9a805003481d038d5a80800b0081149b9290045b96a0d00904aa11891e20309aa5ffda2885f00096bc1070054a8070035e8aafff0086946f9610d009021c01891297c41caaa3094d2ca51aef22a65daf2aaf6eff2297d0a9b296d49caaa899ad2aa85b7f28adedbf24a3bf0f2297d0a9b2afd61d34901094aeaaafff04ad94cb94a0500514901090a0a038052297daa9b3fc129eb00c1298b1001098bb075e5f20000909a0200805203008052040080128ae0de97800240b9e10315aa56fcff97692240a9e82700a900a7fff000743c91768bdd9700008052fd7b46a9f44f45a9f65744a9f85f43a9fa6742a9fc6f41a9ffc30191ff0f5fd6600d009000801891474bdd975affff17600d009000801891e10316aa030080523746dd975efdff17600d0090008018913d4bdd97c1ffff1708a7fff008953891c94e8052e82700a900a7fff0001438915a00019408a7fff008953891494f8052e82700a900a7fff000c038915300019408a7fff008953891c94f8052e82700a900a7fff0005439914c00019408a7fff00895389149508052e82700a900a7fff000383a9145000194c0ff37d4",
+      "sha256": "8708a352d9b2f71acc75d4e178a8fbe8cf2fb8119fec43a3d5aca50b01ba5cd1",
+      "direct_edges": [
+        {
+          "site": "0xfffffe0007bf68f8",
+          "target": "0xfffffe0007475ed4",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf6988",
+          "target": "0xfffffe00073513b0",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf69b0",
+          "target": "0xfffffe0007bf69cc",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf69c0",
+          "target": "0xfffffe0007348cbc",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf69e8",
+          "target": "0xfffffe0007bf6a80",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf6a18",
+          "target": "0xfffffe0007342c58",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf6a3c",
+          "target": "0xfffffe00072d8bd0",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf6a60",
+          "target": "0xfffffe00073432e4",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf6a88",
+          "target": "0xfffffe0007bf6aa0",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf6ac8",
+          "target": "0xfffffe0007475ed4",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf6adc",
+          "target": "0xfffffe0007bf73a0",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf6b38",
+          "target": "0xfffffe0007342c58",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf6b54",
+          "target": "0xfffffe00072d8bd0",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf6b80",
+          "target": "0xfffffe0007bf6b94",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf6c2c",
+          "target": "0xfffffe0007bf6c40",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf6cec",
+          "target": "0xfffffe0007bf6d28",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf6d5c",
+          "target": "0xfffffe0007bf6cf0",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf6d6c",
+          "target": "0xfffffe0007bf6db0",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf70a0",
+          "target": "0xfffffe0007bf6d70",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf70b0",
+          "target": "0xfffffe000735a170",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf70b8",
+          "target": "0xfffffe0007bf73a0",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf70f4",
+          "target": "0xfffffe0007bf71d0",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf71b4",
+          "target": "0xfffffe00073af5a0",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf71bc",
+          "target": "0xfffffe0007bf73a0",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf71f8",
+          "target": "0xfffffe0007bf7210",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf726c",
+          "target": "0xfffffe000735a170",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf72ac",
+          "target": "0xfffffe000735a170",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf7378",
+          "target": "0xfffffe00073af5a0",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf7384",
+          "target": "0xfffffe0007bf64dc",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf7398",
+          "target": "0xfffffe000735a170",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf73c8",
+          "target": "0xfffffe000734a0e4",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf73cc",
+          "target": "0xfffffe0007bf7134",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf73e0",
+          "target": "0xfffffe0007348cbc",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf73e4",
+          "target": "0xfffffe0007bf695c",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf73f0",
+          "target": "0xfffffe000734a0e4",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf73f4",
+          "target": "0xfffffe0007bf72f8",
+          "link": false
+        },
+        {
+          "site": "0xfffffe0007bf7410",
+          "target": "0xfffffe0007c37578",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf742c",
+          "target": "0xfffffe0007c37578",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf7448",
+          "target": "0xfffffe0007c37578",
+          "link": true
+        },
+        {
+          "site": "0xfffffe0007bf7464",
+          "target": "0xfffffe0007c37578",
+          "link": true
+        }
+      ]
+    }
+  ],
+  "range_words": 781,
+  "checks": [
+    {
+      "address": "0xfffffe0007aa9cc0",
+      "fileoffset": 11164864,
+      "raw_hex": "28beffb0",
+      "word": "0xb0ffbe28",
+      "finding": "AMFI root page"
+    },
+    {
+      "address": "0xfffffe0007aa9cc4",
+      "fileoffset": 11164868,
+      "raw_hex": "097141f9",
+      "word": "0xf9417109",
+      "finding": "AMFI previous root load"
+    },
+    {
+      "address": "0xfffffe0007aa9cc8",
+      "fileoffset": 11164872,
+      "raw_hex": "690000b5",
+      "word": "0xb5000069",
+      "finding": "AMFI nonzero branch"
+    },
+    {
+      "address": "0xfffffe0007aa9ccc",
+      "fileoffset": 11164876,
+      "raw_hex": "007101f9",
+      "word": "0xf9017100",
+      "finding": "AMFI incoming x0 root store"
+    },
+    {
+      "address": "0xfffffe0007aa9cd0",
+      "fileoffset": 11164880,
+      "raw_hex": "c0035fd6",
+      "word": "0xd65f03c0",
+      "finding": "AMFI local return"
+    },
+    {
+      "address": "0xfffffe0007aa9cfc",
+      "fileoffset": 11164924,
+      "raw_hex": "1f360694",
+      "word": "0x9406361f",
+      "finding": "AMFI second registration panic edge"
+    },
+    {
+      "address": "0xfffffe0007aa9d0c",
+      "fileoffset": 11164940,
+      "raw_hex": "002105f9",
+      "word": "0xf9052100",
+      "finding": "Other registration writes different root"
+    },
+    {
+      "address": "0xfffffe0007bf68e4",
+      "fileoffset": 12527844,
+      "raw_hex": "f30300aa",
+      "word": "0xaa0003f3",
+      "finding": "MAC input x0 saved in x19"
+    },
+    {
+      "address": "0xfffffe0007bf6918",
+      "fileoffset": 12527896,
+      "raw_hex": "691240f9",
+      "word": "0xf9401269",
+      "finding": "MAC input ops field +0x20"
+    },
+    {
+      "address": "0xfffffe0007bf6a34",
+      "fileoffset": 12528180,
+      "raw_hex": "f7521091",
+      "word": "0x911052f7",
+      "finding": "MAC array root anchor +0x414"
+    },
+    {
+      "address": "0xfffffe0007bf6a4c",
+      "fileoffset": 12528204,
+      "raw_hex": "ff4201f8",
+      "word": "0xf80142ff",
+      "finding": "MAC clears old root at +0x14"
+    },
+    {
+      "address": "0xfffffe0007bf6a64",
+      "fileoffset": 12528228,
+      "raw_hex": "f64201f8",
+      "word": "0xf80142f6",
+      "finding": "MAC stores new array root at +0x14"
+    },
+    {
+      "address": "0xfffffe0007bf71d4",
+      "fileoffset": 12530132,
+      "raw_hex": "290b00b0",
+      "word": "0xb0000b29",
+      "finding": "MAC list page"
+    },
+    {
+      "address": "0xfffffe0007bf7204",
+      "fileoffset": 12530180,
+      "raw_hex": "281d04b9",
+      "word": "0xb9041d28",
+      "finding": "MAC +0x41c boundary store"
+    },
+    {
+      "address": "0xfffffe0007bf7210",
+      "fileoffset": 12530192,
+      "raw_hex": "290b00b0",
+      "word": "0xb0000b29",
+      "finding": "MAC list page"
+    },
+    {
+      "address": "0xfffffe0007bf7214",
+      "fileoffset": 12530196,
+      "raw_hex": "29611091",
+      "word": "0x91106129",
+      "finding": "MAC list anchor +0x418"
+    },
+    {
+      "address": "0xfffffe0007bf7218",
+      "fileoffset": 12530200,
+      "raw_hex": "2a0940f9",
+      "word": "0xf940092a",
+      "finding": "MAC entries root load +0x10"
+    },
+    {
+      "address": "0xfffffe0007bf721c",
+      "fileoffset": 12530204,
+      "raw_hex": "087d7dd3",
+      "word": "0xd37d7d08",
+      "finding": "MAC index scale"
+    },
+    {
+      "address": "0xfffffe0007bf7234",
+      "fileoffset": 12530228,
+      "raw_hex": "730100f9",
+      "word": "0xf9000173",
+      "finding": "MAC selected member receives input descriptor"
+    },
+    {
+      "address": "0xfffffe0007bf7248",
+      "fileoffset": 12530248,
+      "raw_hex": "e81a04b9",
+      "word": "0xb9041ae8",
+      "finding": "MAC +0x418 boundary store"
+    },
+    {
+      "address": "0xfffffe0007340300",
+      "fileoffset": 3392256,
+      "raw_hex": "087141f9",
+      "word": "0xf9417108",
+      "finding": "Reused entitlement root load"
+    },
+    {
+      "address": "0xfffffe0007340304",
+      "fileoffset": 3392260,
+      "raw_hex": "08e140f9",
+      "word": "0xf940e108",
+      "finding": "Reused entitlement slot +0x1c0"
+    },
+    {
+      "address": "0xfffffe0007340348",
+      "fileoffset": 3392328,
+      "raw_hex": "087141f9",
+      "word": "0xf9417108",
+      "finding": "Reused second entitlement root load"
+    },
+    {
+      "address": "0xfffffe000734034c",
+      "fileoffset": 3392332,
+      "raw_hex": "08e140f9",
+      "word": "0xf940e108",
+      "finding": "Reused second entitlement slot +0x1c0"
+    },
+    {
+      "address": "0xfffffe0007c243a8",
+      "fileoffset": 12714920,
+      "raw_hex": "0a1340f9",
+      "word": "0xf940130a",
+      "finding": "Reused descriptor ops +0x20"
+    },
+    {
+      "address": "0xfffffe0007c243ac",
+      "fileoffset": 12714924,
+      "raw_hex": "4ab940f9",
+      "word": "0xf940b94a",
+      "finding": "Reused hook +0x170"
+    },
+    {
+      "address": "0xfffffe0007c244c0",
+      "fileoffset": 12715200,
+      "raw_hex": "ea1240f9",
+      "word": "0xf94012ea",
+      "finding": "Reused second descriptor ops +0x20"
+    },
+    {
+      "address": "0xfffffe0007c244c4",
+      "fileoffset": 12715204,
+      "raw_hex": "4ab940f9",
+      "word": "0xf940b94a",
+      "finding": "Reused second hook +0x170"
+    }
+  ],
+  "direct_caller_census": {
+    "targets": {
+      "0xfffffe0007aa9cc0": "amfi_interface_register",
+      "0xfffffe0007bf68b8": "mac_policy_register"
+    },
+    "coverage": [
+      {
+        "segment": "__TEXT_EXEC",
+        "section": "__hib_text",
+        "start": "0xfffffe00072d8000",
+        "size": 6076,
+        "fileoffset": 2965504
+      },
+      {
+        "segment": "__TEXT_EXEC",
+        "section": "__text",
+        "start": "0xfffffe00072da000",
+        "size": 9926552,
+        "fileoffset": 2973696
+      },
+      {
+        "segment": "__TEXT_EXEC",
+        "section": "__commpage_text",
+        "start": "0xfffffe0007c51798",
+        "size": 820,
+        "fileoffset": 12900248
+      },
+      {
+        "segment": "__TEXT_BOOT_EXEC",
+        "section": "__bootcode",
+        "start": "0xfffffe0007c54000",
+        "size": 21312,
+        "fileoffset": 12910592
+      },
+      {
+        "segment": "__KLD",
+        "section": "__text",
+        "start": "0xfffffe0007c5c000",
+        "size": 45088,
+        "fileoffset": 12943360
+      }
+    ],
+    "direct_edges": [],
+    "limits": "Aligned B/BL census in instruction sections of this kernel file only; excludes indirect and external callers, not provider absence."
+  },
+  "collection_identity": [
+    {
+      "file": "/System/Library/KernelCollections/BootKernelExtensions.kc",
+      "size": 67584000,
+      "cpu_type": "0x1000007",
+      "cpu_subtype": "0x3",
+      "filetype": 12,
+      "uuid": "721186a7-4a96-8910-1921-93ea8e8e169f",
+      "header_commands_sha256": "f5d4ae5d73515dd008d9ccda2cdc985352570b5e45c012a6764e41979498311d",
+      "selected": [
+        {
+          "name": "com.apple.kernel",
+          "vm": "0xffffff80002e8000",
+          "fileoffset": 950272,
+          "cpu_type": "0x1000007",
+          "cpu_subtype": "0x3",
+          "uuid": "39cc2c26-3f72-3565-89c4-94dfe36dfdf2",
+          "header_commands_sha256": "66cadce22703c79366d606af2b8b6b3b86c191f7998ee51eb5d8654a7253036b"
+        },
+        {
+          "name": "com.apple.driver.AppleMobileFileIntegrity",
+          "vm": "0xffffff8001b6e000",
+          "fileoffset": 27713536,
+          "cpu_type": "0x1000007",
+          "cpu_subtype": "0x3",
+          "uuid": "34556cfd-5bac-3a0b-b8ed-79508481d13f",
+          "header_commands_sha256": "63d045869f52c5ce6dc3d7990c86a8e25204b3c3cadac1e9064bd481a2fba0ba"
+        },
+        {
+          "name": "com.apple.security.sandbox",
+          "vm": "0xffffff8003020000",
+          "fileoffset": 49414144,
+          "cpu_type": "0x1000007",
+          "cpu_subtype": "0x3",
+          "uuid": "583be817-4a3e-3b6f-91ed-0b25e545d7d2",
+          "header_commands_sha256": "c595697e135aba61e57150f92a00c6832c66a9afeef1e02ee8cf71ac5e461cf8"
+        }
+      ]
+    },
+    {
+      "file": "/System/Library/KernelCollections/SystemKernelExtensions.kc",
+      "size": 361922560,
+      "cpu_type": "0x1000007",
+      "cpu_subtype": "0x3",
+      "filetype": 12,
+      "uuid": "61ec06ff-acfe-7790-6ebf-1b02d2335c5a",
+      "header_commands_sha256": "97c76fd6bdebda1764d2bd4ab62a9b7fe730ef4c010e0ef9b17d54f789eb5dc6",
+      "selected": []
+    }
+  ],
+  "preserved_prior_sha256": {
+    "docs/C1_INSTALLED_EXCEPTION_POLICY_2026-10-11.md": "7991294432984ebdad5fb3ab68e2e89aef652433d2365aa508cf6a42be01dfdd",
+    "docs/research/kernel_exception_policy.json": "703028ea150c337af0c22d07399d53a916cbe057f295623b2e57e7e138af4ae4",
+    "docs/C1_MACH_SOLE_OWNER_FEASIBILITY_2026-10-11.md": "f0c173284335096093c08a0ebc96e66dc12bbda52de98fb809293b13f67a60a6"
+  },
+  "limits": [
+    "AMFI x0 and MAC x0 sources remain registration arguments; no concrete installed provider caller/table attributed.",
+    "No direct B/BL census hits is only a result for declared instruction sections of this standalone file; no indirect/external absence claim.",
+    "Selected MAC stores are local dataflow; no full registration completion, callback noninterference or complete registered-set proof.",
+    "The two checked collections are x86_64; BootKC kernel UUID differs; reject for selected arm64e provider attribution.",
+    "No initializer uniqueness, root immutability, live provider contents, effective AE inputs or policy eligibility established."
+  ],
+  "sources": [
+    {
+      "url": "https://github.com/apple-oss-distributions/xnu/blob/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/security/mac_base.c",
+      "role": "Navigation/context only; not installed-source correspondence"
+    }
+  ],
+  "final_review": {
+    "result": "PASS_SCOPED_FILE_REVIEW",
+    "range_count": 3,
+    "words": 781,
+    "fixed_words": 28,
+    "symbol_records": 3,
+    "collection_headers": 5,
+    "preserved_artifacts": 3,
+    "direct_caller_absence_claim": "SCOPED_ONLY",
+    "full_function_semantics": "NOT_CERTIFIED",
+    "runtime": "NOT_RUN",
+    "criterion": "Separate raw-byte, selected-store, metadata, history, link and boundary review"
+  }
+}

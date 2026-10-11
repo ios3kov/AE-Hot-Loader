@@ -1,5 +1,15 @@
 # AE Hot Loader — current development and release plan
 
+## Policy-table roots — finite provider boundary — 2026-10-11
+
+[File-only result](C1_POLICY_TABLE_ROOTS_2026-10-11.md) identifies the two
+registration publication mechanisms. Stop at concrete provider arguments:
+the checked local collections are x86_64, not applicable arm64e providers.
+Reopen only for an applicable provider artifact plus its actual registration
+caller/table/slot fixup; no automatic broad policy scan or registration trial.
+AE_allowed=false; eligibility and observer lifecycle remain open. C1 PARTIAL,
+C2 NOT_RUN; startup-writer/lifetime goals unchanged.
+
 ## Installed exception-registration route — finite boundary — 2026-10-11
 
 [File-only result](C1_INSTALLED_EXCEPTION_POLICY_2026-10-11.md) establishes the

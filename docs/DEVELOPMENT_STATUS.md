@@ -1,5 +1,16 @@
 # AE Hot Loader — current development status
 
+## Policy-table publication roots — 2026-10-11
+
+[Bounded installed-file continuation](C1_POLICY_TABLE_ROOTS_2026-10-11.md):
+PASS three ranges/781 words, 28 selected words, exact registration symbols and
+AMFI input-to-root / MAC input-to-member stores. No direct B/BL callers in the
+five scanned standalone-kernel instruction sections; indirect/external callers
+not excluded. Checked Boot/System collections are x86_64 and rejected for the
+selected arm64e kernel. Concrete providers, registered set and AE eligibility
+UNKNOWN. STOP_AT_REGISTRATION_ARGUMENTS_AND_PROVIDER_ARCHITECTURE. AE/Mach/debugger
+NOT RUN; approval unconsumed. C1 PARTIAL/C2 NOT_RUN; D/C/writer bridge unchanged.
+
 ## Installed exception-registration route — 2026-10-11
 
 [Installed-file attribution](C1_INSTALLED_EXCEPTION_POLICY_2026-10-11.md):
