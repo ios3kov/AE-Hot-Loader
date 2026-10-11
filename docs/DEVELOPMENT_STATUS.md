@@ -1,5 +1,18 @@
 # AE Hot Loader — current development status
 
+## Sole-owner Mach exception candidate — API feasibility — 2026-10-11
+
+[Bounded candidate review](C1_MACH_SOLE_OWNER_FEASIBILITY_2026-10-11.md): local SDK
+PASS: 14 compile-only type/count/size assertions; no executable or Mach operation.
+Owned AEGP self-thread handler swap is an API-level access hypothesis requiring
+no pre-capture task-right export. AE success, message/reply ownership, global trap
+safety and race-safe routing closure remain unestablished. API_FEASIBLE_CANDIDATE_NOT_ADMITTED;
+STOP_BEFORE_LIVE_RIGHTS_DELIVERY_AND_REPLY_LIFECYCLE. Prior RSP profile remains stopped.
+No collector implementation, fixture, AE/debugger launch or installation; approval
+unconsumed. C1 PARTIAL/C2 NOT_RUN; D/C/generation/startup-writer bridge unchanged.
+Next consultation: bound self-thread routing, MIG reply ownership and restoration
+before any implementation, without repeating prior guarded capability transfers.
+
 ## Stopped publication to register read — finite profile stop — 2026-10-11
 
 [Installed ordering review](C1_RSP_PUBLICATION_READ_2026-10-11.md): PASS: 18 new +
