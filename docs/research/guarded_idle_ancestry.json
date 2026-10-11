@@ -1,0 +1,319 @@
+{
+  "status": "PASS_GUARDED_ANCESTRY_FILE_ONLY",
+  "binary": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/startup-calibration-8b1e6c6887a8400a9a0fa607e7d2cad7/AEHLCalibration8b1e6c6887a8.plugin/Contents/MacOS/AEHLCalibration8b1e6c6887a8",
+  "sha256": "1bd55542f59fe0d5b304cefa4f8195f58b49474cbfd98fa8744642a6d241fa1b",
+  "uuid": "240d87a0-d772-4163-93cc-55c867122496",
+  "entries": {
+    "terminal": 151052,
+    "Invoke": 98224,
+    "Once": 89724,
+    "Backend": 78608,
+    "CaptureSelected": 69096,
+    "PollNames": 29104,
+    "IdleBody": 21576,
+    "Dispatch": 17588,
+    "Idle": 5928
+  },
+  "prologues": {
+    "terminal": {
+      "entry": 151052,
+      "frame_bytes": 336,
+      "fp_from_sp": 320,
+      "words": [
+        3506783231,
+        2836623356,
+        2836691965,
+        2433025021
+      ]
+    },
+    "Invoke": {
+      "entry": 98224,
+      "frame_bytes": 48,
+      "fp_from_sp": 32,
+      "words": [
+        3506488319,
+        2835512317,
+        2432730109
+      ]
+    },
+    "Once": {
+      "entry": 89724,
+      "frame_bytes": 96,
+      "fp_from_sp": 80,
+      "words": [
+        3506537471,
+        2835708925,
+        2432779261
+      ]
+    },
+    "Backend": {
+      "entry": 78608,
+      "frame_bytes": 1200,
+      "fp_from_sp": 1184,
+      "words": [
+        2847830012,
+        2835446781,
+        2432713725,
+        3507635199
+      ]
+    },
+    "CaptureSelected": {
+      "entry": 69096,
+      "frame_bytes": 1744,
+      "fp_from_sp": 1728,
+      "words": [
+        2847830012,
+        2835446781,
+        2432713725,
+        3508192255
+      ]
+    },
+    "PollNames": {
+      "entry": 29104,
+      "frame_bytes": 1504,
+      "fp_from_sp": 1488,
+      "words": [
+        2847830012,
+        2835446781,
+        2432713725,
+        3507946495
+      ]
+    },
+    "IdleBody": {
+      "entry": 21576,
+      "frame_bytes": 1760,
+      "fp_from_sp": 1744,
+      "words": [
+        2847830012,
+        2835446781,
+        2432713725,
+        3508208639
+      ]
+    },
+    "Dispatch": {
+      "entry": 17588,
+      "frame_bytes": 1072,
+      "fp_from_sp": 1056,
+      "words": [
+        2847830012,
+        2835446781,
+        2432713725,
+        3507504127
+      ]
+    },
+    "Idle": {
+      "entry": 5928,
+      "frame_bytes": 80,
+      "fp_from_sp": 64,
+      "words": [
+        3506521087,
+        2835643389,
+        2432762877
+      ]
+    }
+  },
+  "edges": {
+    "terminal": {
+      "call": 98260,
+      "continuation": 98264
+    },
+    "Invoke": {
+      "call": 89800,
+      "continuation": 89804
+    },
+    "Once": {
+      "call": 80044,
+      "continuation": 80048
+    },
+    "Backend": {
+      "call": 71420,
+      "continuation": 71424
+    },
+    "CaptureSelected": {
+      "call": 31468,
+      "continuation": 31472
+    },
+    "PollNames": {
+      "alternatives": [
+        {
+          "call": 21748,
+          "continuation": 21752
+        },
+        {
+          "call": 23348,
+          "continuation": 23352
+        }
+      ]
+    },
+    "IdleBody": {
+      "call": 19696,
+      "continuation": 19700
+    },
+    "Dispatch": {
+      "call": 5984,
+      "continuation": 5988
+    }
+  },
+  "typed_call": {
+    "call": 152428,
+    "continuation": 152432,
+    "word": 3594453248
+  },
+  "final_leave": {
+    "entry": 20424,
+    "call": {
+      "call": 6012,
+      "continuation": 6016
+    },
+    "active_clear": 20572,
+    "callee_tail": {
+      "start": 20572,
+      "end": 20620,
+      "words": [
+        4177530143,
+        960552200,
+        1384120361,
+        1375731976,
+        301990152,
+        168362248,
+        956334056,
+        335544321,
+        960528360,
+        301990144,
+        2432730111,
+        3596551104
+      ]
+    },
+    "wrapper_tail": {
+      "start": 6016,
+      "end": 6036,
+      "words": [
+        335544321,
+        3107985376,
+        2839837693,
+        2432779263,
+        3596551104
+      ]
+    }
+  },
+  "external": {
+    "FLT": {
+      "sha256": "227f0688d4272b1c0be2b2066d53b702e2363fca6002f873ea0acdc6a4d01256",
+      "uuid": "c8786a71-e313-3b20-9494-359fb56d705a"
+    },
+    "AEGP": {
+      "sha256": "3d7a4a24505bb06d19509da4bacf963cf5e0b2b647a0791cbfdeccf6f496e778",
+      "uuid": "a1e61d11-11e0-31e5-80fc-1a594c5d1f31"
+    }
+  },
+  "saved_frames": [
+    {
+      "frame": "reader",
+      "address_from_reader_sp": 32,
+      "parent_fp_from_reader_sp": 160,
+      "LR_image": "FLT",
+      "LR_vm": 622476,
+      "extent": 16
+    },
+    {
+      "frame": "checker",
+      "address_from_reader_sp": 160,
+      "parent_fp_from_reader_sp": 288,
+      "LR_image": "FLT",
+      "LR_vm": 63192,
+      "extent": 16
+    },
+    {
+      "frame": "wrapper",
+      "address_from_reader_sp": 288,
+      "parent_fp_from_reader_sp": 480,
+      "LR_image": "AEGP",
+      "LR_vm": 271908,
+      "extent": 16
+    },
+    {
+      "frame": "Match",
+      "address_from_reader_sp": 480,
+      "parent_fp_from_reader_sp": 816,
+      "LR_image": "OWN",
+      "LR_vm": 152432,
+      "extent": 16
+    },
+    {
+      "frame": "terminal",
+      "address_from_reader_sp": 816,
+      "parent_fp_from_reader_sp": 864,
+      "LR_image": "OWN",
+      "LR_vm": 98264,
+      "extent": 16
+    },
+    {
+      "frame": "Invoke",
+      "address_from_reader_sp": 864,
+      "parent_fp_from_reader_sp": 960,
+      "LR_image": "OWN",
+      "LR_vm": 89804,
+      "extent": 16
+    },
+    {
+      "frame": "Once",
+      "address_from_reader_sp": 960,
+      "parent_fp_from_reader_sp": 2160,
+      "LR_image": "OWN",
+      "LR_vm": 80048,
+      "extent": 16
+    },
+    {
+      "frame": "Backend",
+      "address_from_reader_sp": 2160,
+      "parent_fp_from_reader_sp": 3904,
+      "LR_image": "OWN",
+      "LR_vm": 71424,
+      "extent": 16
+    },
+    {
+      "frame": "CaptureSelected",
+      "address_from_reader_sp": 3904,
+      "parent_fp_from_reader_sp": 5408,
+      "LR_image": "OWN",
+      "LR_vm": 31472,
+      "extent": 16
+    },
+    {
+      "frame": "PollNames",
+      "address_from_reader_sp": 5408,
+      "parent_fp_from_reader_sp": 7168,
+      "LR_image": "OWN",
+      "LR_vm": [
+        21752,
+        23352
+      ],
+      "extent": 16
+    },
+    {
+      "frame": "IdleBody",
+      "address_from_reader_sp": 7168,
+      "parent_fp_from_reader_sp": 8240,
+      "LR_image": "OWN",
+      "LR_vm": 19700,
+      "extent": 16
+    },
+    {
+      "frame": "Dispatch",
+      "address_from_reader_sp": 8240,
+      "parent_fp_from_reader_sp": 8320,
+      "LR_image": "OWN",
+      "LR_vm": 5988,
+      "extent": 16
+    }
+  ],
+  "anchor_fp_from_reader_sp": 816,
+  "anchor_sp_from_reader_sp": 496,
+  "collector_bytes": {
+    "anchor": 72,
+    "frames": 192
+  },
+  "registered_wrapper": "FILE_CODE_REVIEW_REQUIRED; no live registration receipt",
+  "AE": "NOT_RUN",
+  "live_access_and_ancestry": "NOT_ADMITTED_NOT_CAPTURED"
+}

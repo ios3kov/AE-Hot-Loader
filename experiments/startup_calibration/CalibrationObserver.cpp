@@ -73,7 +73,7 @@ bool match_call_active = false;
 bool match_call_reentry = false;
 #ifdef AEHL_GUARDED_IDLE
 std::unique_ptr<idle_completion::Protocol> idle_protocol;
-startup_terminal::Clock::time_point idle_completion_deadline;
+startup_terminal::Clock::time_point idle_completion_deadline,idle_scope_deadline,idle_return_deadline;
 #endif
 const char* diagnostic_stage = "authorization";
 const char* diagnostic_suite = nullptr;
@@ -620,6 +620,7 @@ public:
                     Require(!match_call_reentry && valid && OperationAllowed());
 #ifdef AEHL_GUARDED_IDLE
                     Require(idle_protocol && idle_protocol->MatchReturned(idle_protocol->active(),1,error));
+                    idle_return_deadline=startup_terminal::Clock::now()+std::chrono::seconds(10); // Fixed return→cleanup phase.
 #endif
 #ifdef AEHL_SNAPSHOT_MATCH
                     diagnostic_stage="snapshot-post";
@@ -670,7 +671,7 @@ public:
             "\nselection_ms="+std::to_string(MonotonicMillis())+"\nmember_continuity=UNKNOWN\n");
 #ifdef AEHL_GUARDED_IDLE
         Require(idle_protocol && idle_protocol->SelectCurrent(idle_protocol->active(),1,selection_.capture_episode));
-        idle_completion_deadline=startup_terminal::Clock::now()+std::chrono::seconds(40); // Fixed once at selection.
+        idle_scope_deadline=startup_terminal::Clock::now()+std::chrono::seconds(40); // Fixed once at selection.
 #endif
         const auto actual=Match(key);
         Require(actual==calibration_match); // Output equality is marker acceptance, not member continuity.
@@ -1238,10 +1239,12 @@ A_Err GuardedIdleDispatch(AEGP_GlobalRefcon global,AEGP_IdleRefcon refcon,A_long
         const auto result=IdleBody(global,refcon,sleep);
         if(idle_protocol->selected()==leave.token) {
             names.reset(); // Suites/snapshot/provider cleanup while whole callback guarded.
-            Require(cleanup_ok && !idle_protocol->failed() && startup_terminal::Clock::now()<idle_completion_deadline);
+            Require(cleanup_ok && !idle_protocol->failed() && startup_terminal::Clock::now()<idle_scope_deadline && startup_terminal::Clock::now()<idle_return_deadline);
             Save("idle-return-ready",std::string("AEHL-IDLE-RETURN-READY-1\nbuild=")+calibration_build+
                 "\nidle="+std::to_string(leave.token)+"\ncleanup=PASS\n");
+            Require(startup_terminal::Clock::now()<idle_scope_deadline && startup_terminal::Clock::now()<idle_return_deadline);
             Require(idle_protocol->ReadyForReturn(leave.token,cleanup_ok));
+            idle_completion_deadline=startup_terminal::Clock::now()+std::chrono::seconds(10); // New natural-Idle phase, set once.
         }
         return result;
     } catch(...) {
