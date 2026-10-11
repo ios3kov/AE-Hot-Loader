@@ -1,5 +1,20 @@
 # AE Hot Loader — current development status
 
+## Installed Dyld methods and suspend/resume fallback identified — 2026-10-11
+
+[File-only method review](C1_DYLD_METHOD_SCOPE_2026-10-11.md): installed `_DYProcess`
+class and both selected own IMPs identified. Init takes a task-port reference and
+immediately creates a snapshot; its returned receiver supplies the next message.
+PASS26 bounded ranges /2965 instruction words, 80 distinct v5 pointer records,
+9 fixed-word/7 branch/9 direct-call/11 service-import checks. SDK compile-only
+checks correct the fallback predicates to timestamp/compact-info size, not image count.
+The fallback includes task_suspend/task_resume for a foreign task and thread
+suspend/resume for self. Normal cleanup does not prove all-error restoration.
+STOP_AT_SNAPSHOT_FALLBACK_EFFECTS; transitive service summary PARTIAL_NOT_ADMITTED.
+AE/debugger NOT_RUN; approval unconsumed; C1 PARTIAL/C2 NOT_RUN; direct D/C,
+ownership/generation and startup-writer correspondence unchanged. Next: finite
+fallback builder/cleanup and service-role decision, not another attach fixture.
+
 ## Installed providers and raw patch verifier identified — 2026-10-11
 
 [File-only provider/patch review](C1_RSP_PROVIDER_PATCH_2026-10-11.md): both dyld API

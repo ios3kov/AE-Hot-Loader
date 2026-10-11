@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "baseline": "b626f79b63640cc4d5a0c4ce2a3b012b1d197ab1",
+  "scope": "FILE_ONLY",
+  "status": "PASS_SCOPED_RECONCILIATION",
+  "final_critical_review": {
+    "checked_actual_result": true,
+    "corrected": [
+      "relative selector base decoded from installed optimization header",
+      "import attribution verifies complete authenticated stubs",
+      "unexpanded NSObject list explicitly not absence",
+      "fallback predicates corrected from image-list wording to timestamp and compact-info size",
+      "initial SDK-header lookup failure repaired with explicit sysroot",
+      "two immediate builder bodies included before fixing the remaining callee frontier",
+      "whitespace review scoped to changed lines and new files; historical trailing spaces preserved"
+    ],
+    "refused_inferences": [
+      "file IMP or export target equals live binding",
+      "init necessarily returns original self",
+      "nil queue rules out all async work",
+      "snapshot creation only retains a task port",
+      "100 outer retries bound all provider work",
+      "normal cleanup proves all-failure resume",
+      "metadata accessors prove file IO",
+      "no own category section proves no runtime categories",
+      "raw file verification certifies AE observer admission"
+    ],
+    "residual_defects": [
+      "not a complete service summary: three builder callees and other parser/once routes unresolved",
+      "superclass/category/live method selection and interval applicability unresolved",
+      "normal suspend/resume sites do not establish abnormal cleanup or successful call results"
+    ]
+  },
+  "checks": {
+    "original_range_sha256": "PASS",
+    "independent_llvm_decode": "PASS_26_RANGES_2965_WORDS",
+    "unique_v5_pointer_records": 80,
+    "raw_fixed_words": 9,
+    "raw_branch_targets": 7,
+    "raw_direct_call_targets": 9,
+    "validated_service_imports": 11,
+    "local_sdk_layout": "PASS_COMPILE_ONLY_EXPLICIT_SYSROOT",
+    "runtime": "NOT_RUN",
+    "prior_evidence_unchanged": "PASS_3_FILES",
+    "native_product_tests": "NOT_RUN_NO_IMPLEMENTATION_CHANGE",
+    "scanner": "NOT_RUN_FILE_ONLY",
+    "CI": "NOT_RUN",
+    "local_links": "PASS_366",
+    "whitespace": "PASS_CHANGED_LINES_AND_NEW_FILES",
+    "packet_internal_hashes": "PASS_204_RANGES"
+  },
+  "decision": "STOP_AT_SNAPSHOT_FALLBACK_EFFECTS",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_episode_consumed": false,
+  "C1": "PARTIAL",
+  "C2": "NOT_RUN",
+  "hot_registration": "BLOCKED",
+  "file_sha256": {
+    "AGENTS.md": "b913915227ef254dffaa60e50f7908f9888c29974e7f56ca10e906a0568e6ff6",
+    "docs/DEVELOPMENT_STATUS.md": "d43fdd4d320b60f723e321d74c4e6a18e9849def2dfe7fdea4b856bb3267c8f8",
+    "docs/PRODUCTION_PLAN.md": "2d01d3d34d6da0977deaf72ef1ef465e7d1eac5d4e4ac41a08953e3afe315e85",
+    "docs/C1_DYLD_METHOD_SCOPE_2026-10-11.md": "5e3291f2fd55c47ab970140221e1a19f4413e23882df56a5de4add8afb5b3568",
+    "docs/research/dyld_method_scope_profile.json": "f211fec5fef85ee98bc1da9f62f5d841e40c5f5adc22885e6be9d16f98b1b59d"
+  }
+}
