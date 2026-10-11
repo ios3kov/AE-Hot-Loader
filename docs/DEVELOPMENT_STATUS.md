@@ -1,5 +1,18 @@
 # AE Hot Loader — current development status
 
+## Installed attach relationship update — 2026-10-11
+
+[Bounded metadata/byte result](C1_INSTALLED_ATTACH_ROUTE_2026-10-11.md): PASS
+file attribution of enosys/fixup/table, selected request14 and concrete parent/list
+replacement. Eight code ranges/8308 bytes/2077 words, seven exact symbols,55 word
+annotations and198 chain nodes. Conditional selector/ABI attribution; current
+runtime applicability UNKNOWN. STOP_BEFORE_CONTINUOUS_CHILD_RETENTION: saved old
+parent PID and immediate reparent do not establish final-disposal/reuse exclusion
+or original-parent final reap. Operational topology STOP retained; controller/ECHILD/
+profile/approval unchanged. AE_allowed=false/runtime_allowed=false; approval
+unconsumed; no runtime/build/CI. DP07 PARTIAL/C1 PARTIAL/C2 NOT_RUN; directD/C and
+writer/member/generation bridge unchanged.
+
 ## Original-parent retention and final-wait frontier — 2026-10-11
 
 [Bounded file/log result](C1_ORIGINAL_PARENT_HANDBACK_2026-10-11.md): PASS backend

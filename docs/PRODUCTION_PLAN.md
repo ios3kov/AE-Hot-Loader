@@ -1,5 +1,18 @@
 # AE Hot Loader — current development and release plan
 
+## Installed attach entry attributed — next retention contract — 2026-10-11
+
+[Finite installed-byte pass](C1_INSTALLED_ATTACH_ROUTE_2026-10-11.md) supersedes
+the missing-handler-attribution frontier only. Selected request14 saves the old
+parent PID and conditionally replaces the parent/list relationship.
+STOP_BEFORE_CONTINUOUS_CHILD_RETENTION; do not infer generation protection from numeric PID,
+list membership or a counter. Any next bounded continuation must identify a concrete
+installed terminal-status/reap edge that prevents final disposal before original-
+parent final wait. No automatic wider kernel expansion or repeated fixture.
+STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY remains; ECHILD/controller/live adapters
+unchanged, v2 not adopted, episode unconsumed. DP07 PARTIAL/DP08 NOT_RUN;
+C1 PARTIAL/C2 NOT_RUN; no runtime admission or direct AE D/C.
+
 ## Original-parent hand-back — finite analysis stopped — 2026-10-11
 
 [Backend roles and first missing contract](C1_ORIGINAL_PARENT_HANDBACK_2026-10-11.md):

@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "baseline": "974bdb880b4fdc20fa632ad40ad80bf1e8763fee",
+  "decision": "INSTALLED_ATTACH_RELATIONSHIP_UPDATE_ATTRIBUTED_RETENTION_UNKNOWN",
+  "finite_stop": "STOP_BEFORE_CONTINUOUS_CHILD_RETENTION",
+  "operational_stop": "STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_consumed": false,
+  "implementation_change": false,
+  "checks": [
+    {
+      "id": "AR01",
+      "result": "PASS_FILE_ONLY",
+      "scope": "Independent Mach-O mapping, kernel hash/UUID,7 symbols,198-node chain prefix and12 anchor refs"
+    },
+    {
+      "id": "AR02",
+      "result": "PASS_CONDITIONAL_STATIC",
+      "scope": "Eight raw ranges/8308bytes/2077words, function-start endpoints, exact selected table and caller cell; prospective runtime ABI not certified"
+    },
+    {
+      "id": "AR03",
+      "result": "PASS_CONDITIONAL_STATIC",
+      "scope": "55 word checks;5 separately decoded BL edges,6 effective-address checks and selected scalar/table arithmetic; actual invocation not observed"
+    },
+    {
+      "id": "AR04",
+      "result": "BLOCKED",
+      "scope": "Immediate parent/list replacement and saved PID do not prove continuous child retention or eventual final reap"
+    },
+    {
+      "id": "AR05",
+      "result": "PASS_REVIEW_AND_PRESERVATION",
+      "scope": "Eight protected artifacts unchanged; preflight still refuses with9 blockers; docs/history preserved"
+    }
+  ],
+  "candidate_pins": [
+    {
+      "path": "docs/C1_INSTALLED_ATTACH_ROUTE_2026-10-11.md",
+      "sha256": "e30593206806d69a86bec3508072cc1911b5b020ab901846dcccc12d2864a3bf"
+    },
+    {
+      "path": "docs/research/installed_attach_route.json",
+      "sha256": "a68af003820d2be066dcd71fc06a9d333de15f56631dd6bcb9c4c1f1fa964aa6"
+    }
+  ],
+  "protected_files": [
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    }
+  ],
+  "active_preflight": {
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false,
+    "scope": "offline applicability and inventory only",
+    "blocker_count": 9
+  },
+  "separate_final_review": [
+    "Fixed helper-output scratch placement before retention; no unknown material deleted.",
+    "Extended attribution only from new concrete symbol/fixup edge; no repeat target run.",
+    "Encoded authenticated pointers decoded from verified chain membership; no live masking.",
+    "Exact retained accessors, not nearest-symbol labels, establish selected parent/PID fields.",
+    "Public saved-state/dispatch sources retained as contextual ABI premises, not whole installed-source correspondence.",
+    "Old-parent PID and list counters are not spanning owners or disposal/reuse exclusions.",
+    "Helper returns and authorization are conditional; no prospective AE operational success asserted.",
+    "First continuous-retention gap stops this pass; no wait/reap/detach/death expansion."
+  ],
+  "tests": "NOT_RUN (documentation/file-only; no behavior change)",
+  "scanner": "NOT_APPLICABLE (evidence/documentation only; no deliverable executable source change)",
+  "native_build": "NOT_RUN",
+  "runtime": "NOT_RUN",
+  "CI": "NOT_RUN"
+}
