@@ -1,5 +1,18 @@
 # AE Hot Loader — current development status
 
+## Preboot policy providers — 2026-10-11
+
+[Bounded file continuation](C1_PREBOOT_POLICY_PROVIDERS_2026-10-11.md): PASS
+local IMG4 decode, arm64e collection and embedded kernel UUID correspondence,
+three direct registration callers, table arguments, nine symbol records,
+ten ranges/738 words and three selected chain memberships. Callback file targets
+are conditional on the primary-cache base convention; live binding not captured.
+Sandbox hook is a trampoline to checks/dispatcher, not unconditional allow.
+Registered-set completeness, boot correspondence and AE callback inputs/results
+UNKNOWN. STOP_AT_REGISTERED_SET_AND_CALLBACK_INPUT_RESULTS. No AE/debugger/Mach
+run, product implementation or installation; approval unconsumed.
+C1 PARTIAL/C2 NOT_RUN; D/C/generation/startup-writer goals unchanged.
+
 ## Policy-table publication roots — 2026-10-11
 
 [Bounded installed-file continuation](C1_POLICY_TABLE_ROOTS_2026-10-11.md):

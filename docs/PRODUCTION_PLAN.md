@@ -1,5 +1,18 @@
 # AE Hot Loader — current development and release plan
 
+## Preboot provider arguments — next bounded decision — 2026-10-11
+
+[File-only result](C1_PREBOOT_POLICY_PROVIDERS_2026-10-11.md) closes the
+prior concrete-provider frontier with a separate arm64e Preboot artifact,
+registration arguments and conditional file targets. Historical x86_64
+collection rejection remains valid. Stop at the applicable registered set and
+selected callback input/result: a subsequent bounded proof must address one
+concrete callback and its actual request inputs, with provider applicability.
+No automatic all-policy expansion or registration trial. Observer message/reply,
+restoration and closure remain independent gates. AE_allowed=false;
+runtime_allowed=false; disposable approval unconsumed. C1 PARTIAL/C2 NOT_RUN;
+hot registration BLOCKED; D/C and writer/lifetime obligations unchanged.
+
 ## Policy-table roots — finite provider boundary — 2026-10-11
 
 [File-only result](C1_POLICY_TABLE_ROOTS_2026-10-11.md) identifies the two
