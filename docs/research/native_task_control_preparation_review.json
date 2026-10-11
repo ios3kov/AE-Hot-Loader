@@ -1,0 +1,419 @@
+{
+  "schema": 1,
+  "baseline": "de0223667e58eb328374b1cd4eda3c809331c52e",
+  "timestamp_utc": "2026-10-11T19:14:36.100157+00:00",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "scope": "SEPARATE_NATIVE_PREPARATION_WITHOUT_AE",
+  "decision": "PASS_PREPARATION_CHECKS_ACQUISITION_NOT_ADMITTED",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_consumed": false,
+  "profile_v2_adopted": false,
+  "project_stage": {
+    "C1": "PARTIAL",
+    "C2": "NOT_RUN",
+    "DP07": "PARTIAL",
+    "DP08": "NOT_RUN"
+  },
+  "operational_stop": "STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY",
+  "prior_route_stop": "STOP_NO_NEW_SPANNING_RETENTION_EDGE",
+  "environment": {
+    "platform": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "mac_ver": "26.6.2"
+  },
+  "build": {
+    "schema": 1,
+    "baseline": "de0223667e58eb328374b1cd4eda3c809331c52e",
+    "scope": "NATIVE_PREPARATION_OFFLINE_ONLY",
+    "source_pins": [
+      {
+        "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+        "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038"
+      },
+      {
+        "path": "experiments/ordinary_discovery/NativeTaskControl.hpp",
+        "sha256": "53742cc039700fc28974c8d069ed918e5eaf1a552603ea42cca13701ac4573b4"
+      },
+      {
+        "path": "experiments/ordinary_discovery/NativeTaskControl.cpp",
+        "sha256": "312fe9f7db04b17a9e0763fe33d0869c5c536dc727a8bf524038eecf6234a025"
+      },
+      {
+        "path": "experiments/ordinary_discovery/task_control_supervisor.cpp",
+        "sha256": "506459418a96b881481f5a7e8ae797a066c5cc364bbcdeb2fe81d02198f3c5c1"
+      },
+      {
+        "path": "experiments/ordinary_discovery/build_task_control_supervisor.py",
+        "sha256": "cdbfd50bca67d16420269c7b85c2e4b0a058e8b635b58d1c58577bd127a76cb5"
+      },
+      {
+        "path": "tests/task_control_supervisor.cpp",
+        "sha256": "06299ae7e34359736b34269c733cd569183aed22bdc8b59319f5c808fc1ac5fa"
+      }
+    ],
+    "api_header_pins": [
+      {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/mach_traps.h",
+        "sha256": "270fe48d24a67253f6917183b52bc159b84f5159dcaa2712c2f72d15f77df31a"
+      },
+      {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/mach_port.h",
+        "sha256": "c088bfd374e15020d6c0eadc43031d06a8fb05bfa5d1b1828d65d28618717a0f"
+      },
+      {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/task.h",
+        "sha256": "9c9681b124d2bd26f896de2d138ec47b12897b9d775c8a7308d007cf5e15a82b"
+      },
+      {
+        "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/mach_time.h",
+        "sha256": "d690e304ea595ca216ed51e20aa9747e0b3bcb07446d996abe0080a231c7065f"
+      }
+    ],
+    "compiler": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang++",
+    "compiler_version": "Apple clang version 21.0.0 (clang-2100.3.34.2)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+    "flags": [
+      "-std=c++17",
+      "-arch",
+      "arm64",
+      "-O0",
+      "-g",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-Werror",
+      "-isysroot",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+    ],
+    "artifact": {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation",
+      "sha256": "9c34e8a977501f61c47a4a94995b4a71cdbee65739711e5058c70a899eb72b77",
+      "file": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation: Mach-O 64-bit executable arm64\n",
+      "uuid": "UUID: 74D68F6C-3D1F-4C9D-8EA8-D1AE6B434B26 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation\n",
+      "imports": "__Unwind_Resume\n__ZSt9terminatev\n__ZTVN10__cxxabiv117__class_type_infoE\n__ZTVN10__cxxabiv120__si_class_type_infoE\n__ZdlPv\n___cxa_begin_catch\n___cxa_end_catch\n___cxa_pure_virtual\n___gxx_personality_v0\n___stack_chk_fail\n___stack_chk_guard\n___stderrp\n_bzero\n_fputs\n_mach_continuous_time\n_mach_port_deallocate\n_mach_task_self_\n_memcpy\n_pid_for_task\n_pthread_self\n_puts\n_strcmp\n_task_for_pid\n_task_terminate\n",
+      "signing_stdout": "",
+      "signing_stderr": "Executable=/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation\nIdentifier=aehl-task-control-preparation\nFormat=Mach-O thin (arm64)\nCodeDirectory v=20400 size=470 flags=0x20002(adhoc,linker-signed) hashes=11+0 location=embedded\nVersionPlatform=1\nVersionMin=1703936\nVersionSDK=1769472\nHash type=sha256 size=32\nCandidateCDHash sha256=28913bb4c8e20f426c2be675b1d0970cd37aef08\nCandidateCDHashFull sha256=28913bb4c8e20f426c2be675b1d0970cd37aef08e132f969df7fbafd1dbdba6a\nHash choices=sha256\nCMSDigest=28913bb4c8e20f426c2be675b1d0970cd37aef08e132f969df7fbafd1dbdba6a\nCMSDigestType=2\nExecutable Segment base=0\nExecutable Segment limit=4936\nExecutable Segment flags=0x1\nPage size=4096\nCDHash=28913bb4c8e20f426c2be675b1d0970cd37aef08\nSignature=adhoc\nInfo.plist=not bound\nTeamIdentifier=not set\nSealed Resources=none\nInternal requirements=none\n",
+      "verification_returncode": 0,
+      "entitlements_stdout": "",
+      "entitlements_stderr": "Executable=/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation\n"
+    },
+    "tests_artifacts": [
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/task-control-tests",
+        "sha256": "0b82155717b0bf1a59dd6ebb83cc87beba69dce550b5bf639818c1bf9dbb48b6"
+      },
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/task-control-tests-sanitized",
+        "sha256": "4697b605d0a1031b061005b69ebdaeb92bf8056a66c9928e0ba5307def89e4aa"
+      }
+    ],
+    "description": {
+      "schema": 1,
+      "status": "NATIVE_PREPARATION_ONLY",
+      "AE_allowed": false,
+      "runtime_allowed": false,
+      "approval_consumed": false,
+      "acquisition": "NOT_RUN",
+      "child_lifecycle": "NOT_IMPLEMENTED",
+      "final_reap": "NOT_PROVED",
+      "task_api_adapter": "COMPILED_UNADMITTED"
+    },
+    "native_tests": {
+      "count": 26,
+      "result": "PASS"
+    },
+    "sanitizers": {
+      "address": "PASS_EXERCISED_OFFLINE_PATHS",
+      "undefined": "PASS_EXERCISED_OFFLINE_PATHS"
+    },
+    "cli_refusals": {
+      "count": 5,
+      "result": "PASS"
+    },
+    "env_cannot_enable_runtime": "PASS",
+    "acquisition": "NOT_RUN",
+    "eligibility": "UNKNOWN",
+    "child_lifecycle": "NOT_IMPLEMENTED",
+    "final_reap": "NOT_PROVED",
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false,
+    "CI": "NOT_RUN"
+  },
+  "retained_outputs": [
+    {
+      "path": "build-ae-hot-loader/task-control-preparation-_gg6sw4v/build-receipt.json",
+      "sha256": "ea564046f6a54f3722b018c5305c38e9cbb31dc778e93a47811d18c3085da375"
+    },
+    {
+      "path": "build-ae-hot-loader/task-control-preparation-_gg6sw4v/commands.json",
+      "sha256": "94aaa04c86eb4e2e3b5c7ab1047829a7e405b2b995355e63ac98ee79e949b4b5"
+    },
+    {
+      "path": "build-ae-hot-loader/task-control-preparation-_gg6sw4v/native-tests.json",
+      "sha256": "52d24227b0594b98c099173555281d7a93165c82d87171e710b081b610371382"
+    }
+  ],
+  "candidate_report": {
+    "path": "docs/C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md",
+    "sha256": "389b51cfb69b65013474fcace11c86521f376e01d45d201d4ccc909c87829131"
+  },
+  "checks": [
+    {
+      "id": "NS01",
+      "result": "PASS",
+      "scope": "Native core/adapter/inert CLI built; exact source/header/artifact pins retained"
+    },
+    {
+      "id": "NS02",
+      "result": "PASS_INSPECTION_ELIGIBILITY_UNKNOWN",
+      "scope": "Strict signature valid; flags0x20002; no entitlement payload; no permission inferred"
+    },
+    {
+      "id": "NS03",
+      "result": "PASS_OFFLINE_ONLY",
+      "scope": "26 native injected-operation tests, same26 under ASan/UBSan; five CLI refusals; env gate non-enablement"
+    },
+    {
+      "id": "NS04",
+      "result": "PASS",
+      "scope": "37 existing targeted regressions; eight baseline artifacts byte-identical; preflight nine blockers unchanged"
+    },
+    {
+      "id": "NS05",
+      "result": "PASS_SCOPE_PRESERVED",
+      "scope": "Only own inert/test binaries run; native adapters refuse before task APIs; no process fixture/AE/debugger/install/security/authority change"
+    },
+    {
+      "id": "NS06",
+      "result": "PASS_PREPARATION_REVIEW",
+      "scope": "Separate requirements and native quality review; three refusal gaps corrected and affected checks repeated"
+    }
+  ],
+  "regression": {
+    "result": "PASS",
+    "count": 37,
+    "exit_code": 0,
+    "command": "python3 -m unittest tests.test_disposable_controller tests.test_disposable_preparation.PreparationTests.test_real_preflight_refuses tests.test_disposable_preparation.PreparationTests.test_status_labels_never_admit_runtime tests.test_disposable_preparation.PreparationTests.test_parent_end_flags_and_single_child tests.test_disposable_preparation.PreparationTests.test_failed_or_partial_write_consumes_channel tests.test_disposable_preparation.PreparationTests.test_refusal_closes_writer_without_release -v",
+    "source": "executed tool result chunk29d092; summary retained, no raw-log-file claim",
+    "excluded": "test_direct_child_inherits_read_only_and_receives_eof (actual process launch)"
+  },
+  "scanner": {
+    "status": "PASS_PYTHON_ONLY_NATIVE_UNSUPPORTED",
+    "scope": {
+      "scope_digest": "322b9773502a4a5730ad0a87f39da085db092f9cb4e9ce8bc5e039adc06d19fb",
+      "files": 1,
+      "bytes": 7111,
+      "excluded_directories": 0,
+      "unsupported_files": 5,
+      "omissions": []
+    },
+    "exit_code": 0,
+    "verdict": "no_findings_in_scanned_scope",
+    "release_readiness": "not_assessed",
+    "retained_report": {
+      "path": "/private/tmp/aehl-task-control-final-scoped-audit-20261011.json",
+      "sha256": "a272ef496fed9bb7d3a215d05b63e2eec8cb24c72ef8ad33ded456135a346d97"
+    },
+    "initial_whole_repo": {
+      "result": "INCOMPLETE",
+      "exit_code": 2,
+      "inventory": {
+        "scope_digest": "a318119ac481dde60ed128bd9fa341b5692a9bcd55c0298209315c25de4f7fdc",
+        "files": 4639,
+        "bytes": 66977909,
+        "excluded_directories": 10,
+        "unsupported_files": 3180,
+        "omissions": [
+          {
+            "path": "build-ae-hot-loader/activation-decision-0527be6/hardware-enable-arm64-range-options-ignored.txt",
+            "reason": "file size limit"
+          },
+          {
+            "path": "build-ae-hot-loader/activation-decision-0527be6/thread-resume-arm64-range-options-ignored.txt",
+            "reason": "file size limit"
+          },
+          {
+            "path": "build-ae-hot-loader/ae-sw-preparation-929c91c/owned-disassembly.txt",
+            "reason": "file size limit"
+          },
+          {
+            "path": "build-ae-hot-loader/debugger-path-939738f/arm64-full-file.txt",
+            "reason": "file size limit"
+          },
+          {
+            "path": "build-ae-hot-loader/debugger-path-939738f/arm64e-full-file.txt",
+            "reason": "file size limit"
+          },
+          {
+            "path": "build-ae-hot-loader/failure-witness-70663ac/dvacore-symbols.txt",
+            "reason": "file size limit"
+          },
+          {
+            "path": "build-ae-hot-loader/match-integration-e0de1fe/fourth-invoke-disassembly.txt",
+            "reason": "file size limit"
+          },
+          {
+            "path": "build-ae-hot-loader/passive-trace-a4ed9e8/tracked-source/experiments/ordinary_discovery/collect_resource_search_abi.py",
+            "reason": "total budget limit"
+          }
+        ]
+      },
+      "finding_count": 1,
+      "scope_note": "Oversized/generated historical research material; not current-native-source coverage or readiness",
+      "path": "/private/tmp/aehl-task-control-preparation-audit-20261011.json",
+      "sha256": "9a5d6d5c0425508be180b6888ab606d71cd91d269befc4fc0f989a4af2bc8528"
+    }
+  },
+  "protected_files": [
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    }
+  ],
+  "active_preflight": {
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false,
+    "blockers": [
+      "service unresolved: async_attach_initial_stop",
+      "service unresolved: loader_runtime_stop_services",
+      "service unresolved: backend_memory_and_unwind",
+      "service unresolved: internal_breakpoints_and_resume",
+      "service unresolved: selected_site_install_restore",
+      "service unresolved: signal_and_unexpected_stop",
+      "service unresolved: normal_quit_exit",
+      "service unresolved: failure_identity_bound_disposition",
+      "live disposable launcher/controller not implemented or reviewed"
+    ],
+    "scope": "offline applicability and inventory only"
+  },
+  "spec_review": {
+    "result": "PASS_PREPARATION_BOUNDARY",
+    "scope": "TC01 actual caller artifact partially prepared; TC02 native lifecycle absent, TC03 actual acquisition NOT_RUN; TC04/05/07 core behavior implemented offline; TC06 closure axes not supplied; TC08 existing acceptance preserved"
+  },
+  "quality_review": {
+    "result": "PASS_REVIEWED_OFFLINE_SCOPE",
+    "inventory": [
+      {
+        "scope": "TaskControlSupervisor.hpp",
+        "status": "REVIEWED",
+        "areas": [
+          "fixed storage bounds",
+          "integer/name widths",
+          "one-shot ownership/disposal",
+          "thread affinity/reentry",
+          "exceptions and retired commands",
+          "continuous tick units and sticky expiry"
+        ]
+      },
+      {
+        "scope": "NativeTaskControl.hpp/cpp",
+        "status": "REVIEWED_SOURCE_ONLY_RUNTIME_BLOCKED",
+        "areas": [
+          "exact local SDK FFI declarations",
+          "permanent admission guard",
+          "native clock declaration",
+          "no task operations executed"
+        ]
+      },
+      {
+        "scope": "task_control_supervisor.cpp",
+        "status": "REVIEWED",
+        "areas": [
+          "strict CLI",
+          "guarded description without clock/task operation",
+          "no PID/path/runtime input route"
+        ]
+      },
+      {
+        "scope": "build_task_control_supervisor.py",
+        "status": "REVIEWED",
+        "areas": [
+          "fresh retained output",
+          "explicit argument arrays",
+          "own binary/metadata operations only",
+          "source/header pins",
+          "no signing mutation command"
+        ]
+      },
+      {
+        "scope": "tests/task_control_supervisor.cpp",
+        "status": "REVIEWED",
+        "areas": [
+          "independent contract outcomes",
+          "effect counters",
+          "fault injection",
+          "cross-thread/reentry",
+          "native methods refuse before Mach calls"
+        ]
+      }
+    ],
+    "corrected_findings": [
+      "Scope loss during acquire could still permit corroboration: now stops query and retains disposal obligation",
+      "Observed expiry could appear valid after clock reset: sticky expiry added",
+      "Admission loss during acquire could permit later query: rechecked before/after corroboration"
+    ],
+    "limitations": [
+      "Trusted child-binding premises are not a native spawn/reap proof",
+      "Owner-thread-only inspection and borrowed operations/clock lifetime",
+      "No durable live resource journal or crash recovery",
+      "Deadline blocks new effects, cannot cancel blocking OS calls",
+      "Actual Mach user-reference/resource behavior not exercised"
+    ]
+  },
+  "not_run": [
+    "AE",
+    "debugger",
+    "process_fixture",
+    "task_for_pid",
+    "pid_for_task",
+    "task_terminate",
+    "mach_port_deallocate",
+    "attach",
+    "install",
+    "security_or_entitlement_change",
+    "CI",
+    "push",
+    "merge",
+    "release"
+  ],
+  "next_gap": "Concrete caller eligibility/service admission plus exclusive direct-child lifecycle; independent final status/reap/normal closure remains required",
+  "question_for_other_AI": "Our standalone arm64 supervisor is linker-ad-hoc signed, flags0x20002, with no entitlement payload. Is there a documented noninteractive task_for_pid route to its own direct child without changing AE or system security? Separate caller eligibility from child identity and final reap. Cite primary Apple sources; if UNKNOWN, name one concrete missing eligibility artifact, not another generic trial."
+}

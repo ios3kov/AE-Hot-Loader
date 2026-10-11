@@ -1,5 +1,18 @@
 # AE Hot Loader — current development status
 
+## Native task-control preparation built — 2026-10-11
+
+[Implementation and review](C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md):
+separate C++17 core, permanently unadmitted Mach adapter and inert arm64 executable
+now built/pinned. PASS26 native tests plus ASan/UBSan, five CLI refusals and37 prior
+regressions. Signature flags0x20002, no entitlement payload returned; acquisition
+eligibility UNKNOWN, no actual task-right call. Core separates reference disposition
+from BSD wait authority and prevents replay after ambiguity/scope/deadline loss.
+Real direct-child lifecycle/final-reap integration absent. Eight protected files
+unchanged; preflight retains nine blockers. AE_allowed=false/runtime_allowed=false,
+profile v2 not adopted, disposable approval unconsumed. C1 PARTIAL/C2 NOT_RUN;
+DP07 PARTIAL/DP08 NOT_RUN; direct D/C and startup-writer bridge unchanged.
+
 ## Task-control acquisition candidate — 2026-10-11
 
 [Candidate contract](C1_TASK_CONTROL_CONTRACT_2026-10-11.md): eight obligations

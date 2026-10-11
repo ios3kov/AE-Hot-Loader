@@ -1,5 +1,18 @@
 # AE Hot Loader — current development and release plan
 
+## Native caller prepared; acquisition remains unadmitted — 2026-10-11
+
+[Bounded implementation](C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md) closes
+the missing native source/binary artifact as offline preparation. Next gate is a
+concrete caller eligibility/service route under unchanged security and an actual
+exclusive direct-child lifecycle adapter; no switch enables the current executable.
+Task identity must remain separate from independent target/backend terminal and
+final-wait evidence. Stop this candidate if a concrete admission route cannot be
+established; do not repeat generic rights trials or reopen broad retention analysis.
+Normal-success/capture/quit criteria remain intact; CLOSURE_UNKNOWN reports failure.
+No existing live adapter/profile changed; preflight still refuses with nine blockers.
+DP07 PARTIAL/DP08 NOT_RUN; AE_allowed=false/runtime_allowed=false; episode unconsumed.
+
 ## Task-control candidate — actual caller artifact next — 2026-10-11
 
 [Finite acquisition contract](C1_TASK_CONTROL_CONTRACT_2026-10-11.md) is design
