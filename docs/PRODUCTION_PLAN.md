@@ -1,13 +1,27 @@
 # AE Hot Loader — current development and release plan
 
+## AE launcher/service specification prepared — 2026-10-11
+
+PASS source-bound episode/access/failure-handoff specification; exact AE25.6.0.101
+and retained LLDB files rechecked. Journal exposes13 Z0,9 c,5 internal step occurrences;
+three controller Continues must be distinguished from backend transitions. Collector
+264 capture bytes imply480 planned anchor/frame full-path requests, not all service
+traffic. Existing fixture sleep/closure cannot be reused as AE handoff/quit.
+[LE01–LE08](C1_AE_LAUNCHER_ENVELOPE_2026-10-11.md). Next: bounded service-role attribution
+and controllable supervisor handoff. AE admission BLOCKED; no AE run; C1 PARTIAL,
+C2 NOT_RUN; late registration BLOCKED.
+
+
 ## Guarded Idle integrated; fresh ancestry prepared — 2026-10-11
 
 PASS opt-in guarded callback implementation, native own controls and exact inert build
 at a22da12. Fresh file-only final-return proof and12-record/264-byte ancestry replace
 historical8-record profile; two PollNames callers retained.29 focused Python methods
 PASS; native/snapshot builder checks PASS. [GI01–GI10](C1_GUARDED_IDLE_2026-10-11.md).
-Next: admit new collector lifetime/access and complete pinned backend service-operation
-plus identified normal-host-quit envelope, then configure one exact AE episode.
+Next: define the AE launcher/backend service envelope and failure handoff first:
+startup-to-READY transitions separately from post-capture Continue, all debugger
+service operations separately from264-byte collector capture, and attached normal
+quit/exit behavior. Then admit collector lifetime/access and configure one episode.
 No generic fixture repeat or hardware-route reopening. AE NOT_RUN/NOT_ADMITTED;
 C1 PARTIAL; C2 NOT_RUN; late registration BLOCKED; startup generation UNKNOWN.
 

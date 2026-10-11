@@ -110,5 +110,27 @@
     "collector_total_bytes": 264,
     "actual_access": "NOT_ADMITTED_NOT_CAPTURED",
     "old_manifest": "historical eight-frame/200-byte profile is inapplicable"
-  }
+  },
+  "admission_priority": "AE-specific launcher/backend service-operation envelope and explicit failure handoff first; no new generic fixture",
+  "execution_transitions": {
+    "startup_to_READY": "NOT_SPECIFIED_NOT_ADMITTED; account every startup resume separately",
+    "post_capture": "one explicit Continue only after accepted capture,raw restore,and unchanged PC",
+    "unexpected_stop": "REFUSE; no implicit resume"
+  },
+  "access_manifests": {
+    "collector": "264 capture bytes; planned full success-path anchor/frame requests480 bytes:4x72 anchors+12x16 frames; code/binding/protocol/register operations separate and not yet admitted",
+    "backend": "separate actual task/exception/thread/register/dyld/unwind/service-read/internal-breakpoint/protection/cache/signal/exit/teardown envelope; classify required/admitted,prohibited,unresolved; required unresolved operation blocks attempt"
+  },
+  "failure_handoff": {
+    "status": "SPECIFIED_NOT_IMPLEMENTED; existing fixture infinite wait is not transferable",
+    "policy": "preserve stopped/live target and debugger owner for explicit user direction; no automatic destructor that may detach or terminate target",
+    "must_define": [
+      "supervisor owner and handoff receipt",
+      "how preserved session remains controllable beyond deadline",
+      "normal quit signal/exit-event behavior without an unapproved extra Continue"
+    ],
+    "sample_vs_episode": "accepted load sample remains evidence even if later cleanup/closure fails; overall episode is not PASS"
+  },
+  "configuration_changes": "Regenerate exact binary/UUID/ancestry pins whenever configured build changes executable code/frame layout; inert candidate is not automatic evidence for configured artifact",
+  "launcher_service_spec": "docs/research/ae_launcher_service_envelope.json"
 }

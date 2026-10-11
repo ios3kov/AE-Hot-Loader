@@ -1,0 +1,292 @@
+{
+  "schema": 1,
+  "decision": "SPECIFICATION_PREPARED_AE_ATTEMPT_BLOCKED",
+  "runtime_allowed": false,
+  "AE_allowed": false,
+  "baseline": "28704e53fc4898c1aba259213d6e14d47cfb4fd3",
+  "source_pins": {
+    "experiments/ordinary_discovery/continuing_worker.py": "015bd0cc07a145d96b7c393d2e52904a31e812053bde24fad71a3a172df8da3b",
+    "experiments/ordinary_discovery/continuing_adapter.py": "f29e43831e20d4651ce9ded5a8f379af036a54d0bdb47867fc3b8ebf452e25ad",
+    "experiments/ordinary_discovery/continuing_lifecycle.py": "0ab0a9273746930c80de7a152be0d1c63f37d44b3c78fac5765a5ceba279002d",
+    "experiments/ordinary_discovery/terminal_controller.py": "f5fac506bb8a489f7e75a6147898d8bedf5ba2137519047cc21eb1c5ce1898e7",
+    "experiments/ordinary_discovery/terminal_sb_adapter.py": "e19aa1112bce828b2330e05f1604be34b12d9b3d87a620fc185672e7dbbe379b",
+    "experiments/startup_calibration/run.py": "2a648d7d8ce7724da044a1429b10c1ee4d1c8c55b51b4e91b15a9e97bac32b14",
+    "experiments/startup_calibration/TerminalReaderGate.hpp": "4c7672afeb74194329a07a78022104fc866820b4573d870f83f6b12448cf4b28",
+    "experiments/startup_calibration/CalibrationObserver.cpp": "ea28c2818c52f5d32f2284c766ca1f14e5910c24f735571414f30d8f1208b2a3"
+  },
+  "host": {
+    "path": "/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects",
+    "sha256": "464ad678ca19ba78478e2989c42f42bea3fd95e51c9180c1556c53c973457df6",
+    "uuid": "36ed044c-8d84-3147-ad00-78b62bbc5732",
+    "build": "25.6.0.101",
+    "bundle_id": "com.adobe.AfterEffects.application",
+    "file_verified_only": true
+  },
+  "runtime": {
+    "historical_manifest": "build-ae-hot-loader/continue-integration-v8drnar8/runtime.json",
+    "sha256": "1a5429dd828ea3a7c4b803efff13bea6cd7a85fe17d846ec22395bcb4ef9ec42",
+    "current_file_hashes_match": true,
+    "version": "lldb-2103.0.34.103\nApple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)",
+    "owned_executed_slices": {
+      "target_architecture": {
+        "cpu": 16777228,
+        "subtype": 0,
+        "slice": "arm64"
+      },
+      "server_architecture": {
+        "cpu": 16777228,
+        "subtype": -2130706430,
+        "slice": "arm64e"
+      }
+    },
+    "actual_AE_backend_slice": "NOT_RUN"
+  },
+  "candidate": {
+    "manifest": "build-ae-hot-loader/startup-calibration-783f0ae3c709428d986643cce56d299f/manifest.json",
+    "manifest_sha256": "60bed5a78670bb41328805eb94ecfdc47fa3ea7ddfb653677cb3d1c723d33efd",
+    "source_commit": "a22da12a41067a14c23caf22f2f2aa31fa5dc513",
+    "binary_sha256": "e7fa97d4ae1f4638e0875e7b2c75d0b77adbf245fa25fb6a0b2b35994db0208a",
+    "uuid": "8808bec8-d788-41e3-8da7-71a7deeb7704",
+    "configuration": "UNCONFIGURED_INERT; prospective configured build must regenerate pins"
+  },
+  "owned_journal": {
+    "directory": "build-ae-hot-loader/continue-integration-v8drnar8",
+    "pins": {
+      "remote.log": "6d3985004f9fa20e5d5d6c797e3bb4da05d0680fcaf60c59b3facb47f7b0900d",
+      "debugserver.log": "93a200d05e4bc11f0f8c3816b3cab461ca23e18e2fb11a15a7138acfee127546",
+      "result.json": "51510be0b0538efaf2b504b1fc4b970df1da8f3aec1cddd3b788a7fa5bf5b445"
+    },
+    "sent_packet_occurrences": {
+      "QStartNoAckMode": 1,
+      "qSupported": 2,
+      "QThreadSuffixSupported": 1,
+      "QListThreadsInStopReply": 1,
+      "qHostInfo": 1,
+      "vCont?": 1,
+      "qVAttachOrWaitSupported": 1,
+      "QEnableErrorStrings": 1,
+      "QSetDetachOnError": 1,
+      "vAttach": 1,
+      "qProcessInfo": 1,
+      "qXfer": 1,
+      "p0": 1,
+      "qOffsets": 1,
+      "qStructuredDataPlugins": 1,
+      "jGetLoadedDynamicLibrariesInfos": 6,
+      "qSymbol": 6,
+      "qShlibInfoAddr": 3,
+      "Z0": 13,
+      "jThreadsInfo": 4,
+      "c": 9,
+      "qMemoryRegionInfo": 13,
+      "x": 8,
+      "z0": 11,
+      "vCont": 5,
+      "jGetSharedCacheInfo": 2,
+      "MultiMemRead": 2,
+      "p3f": 1
+    },
+    "interpretation": "retrospective occurrences, not controller resume counts or AE permission; service effects not fully covered by wire packets"
+  },
+  "operations": [
+    {
+      "id": "identity_bootstrap",
+      "necessity": "REQUIRED",
+      "status": "PREPARED_SOURCE_BOUND",
+      "boundary": "exact Python/framework hashes checked; backend executing slice must be sampled in episode"
+    },
+    {
+      "id": "launch_and_exception_port",
+      "necessity": "REQUIRED",
+      "status": "UNRESOLVED",
+      "boundary": "fresh direct SB launch proposed; no attach to unrelated session; AE-specific exception/control path not admitted"
+    },
+    {
+      "id": "thread_register_stop",
+      "necessity": "REQUIRED",
+      "status": "PREPARED_OWNED_ONLY",
+      "boundary": "exact public nonrestarted stopped event/StopID; thread IDs; pc,sp,x29,x8,x9,x10,x20,x21,x22,q0"
+    },
+    {
+      "id": "dyld_image_unwind_service_reads",
+      "necessity": "REQUIRED",
+      "status": "UNRESOLVED",
+      "boundary": "owned journals show jGetLoadedDynamicLibrariesInfos,jThreadsInfo,qShlibInfoAddr,MultiMemRead,x; AE addresses/request bounds unknown"
+    },
+    {
+      "id": "internal_software_breakpoints_and_steps",
+      "necessity": "REQUIRED_IF_BACKEND_USES",
+      "status": "UNRESOLVED",
+      "boundary": "owned13 Z0/11 z0,9 c,5 vCont;s; roles/targets/phases must be pinned; generic allow-all forbidden"
+    },
+    {
+      "id": "selected_FLT_4c00_software_site",
+      "necessity": "REQUIRED",
+      "status": "PREPARED_OWNED_ONLY",
+      "boundary": "one selected4-byte original\u2192BRK; raw completed install/removal receipts and page/protection/cache effects, no hardware fallback"
+    },
+    {
+      "id": "signal_policy",
+      "necessity": "REQUIRED",
+      "status": "UNRESOLVED",
+      "boundary": "SIGSTOP stop/suppress required; observed QSetDetachOnError:0; other AE signals/exception auto-resume behavior not mapped"
+    },
+    {
+      "id": "execution_transitions",
+      "necessity": "REQUIRED",
+      "status": "UNRESOLVED",
+      "boundary": "three named controller Continues + separately accounted backend internal transitions; startup service transitions unknown"
+    },
+    {
+      "id": "external_normal_quit_and_exit",
+      "necessity": "REQUIRED",
+      "status": "UNRESOLVED",
+      "boundary": "later Idle\u2192fresh blank-project proof\u2192external normal Quit while attached; no unapproved quit-time Continue"
+    },
+    {
+      "id": "backend_destroy_after_exit",
+      "necessity": "REQUIRED",
+      "status": "PREPARED_OWNED_ONLY",
+      "boundary": "exit event + independent target absence; repaired backend identity/absence race; never destroy on live-target failure"
+    },
+    {
+      "id": "failure_supervisor_handoff",
+      "necessity": "REQUIRED",
+      "status": "UNRESOLVED",
+      "boundary": "existing worker infinite sleep is not controllable handoff; explicit owner/identity/state/action channel/ack required"
+    },
+    {
+      "id": "Kill_live_detach_PC_edit",
+      "necessity": "PROHIBITED",
+      "status": "PROHIBITED",
+      "boundary": "no process.Kill/Detach,signal termination/register write/implicit repair"
+    },
+    {
+      "id": "private_calls_payload_pointee_reads",
+      "necessity": "PROHIBITED",
+      "status": "PROHIBITED",
+      "boundary": "no internal calls,D/C dereference,raw descriptor dump; q0 only"
+    }
+  ],
+  "collector_access": {
+    "anchor": {
+      "bytes_each": 72,
+      "max_requests": 4,
+      "phases": "initial READY sample +2 ready verifications +1 capture reread; no retry"
+    },
+    "frames": {
+      "bytes_each": 16,
+      "max_requests": 12,
+      "manifest": "docs/research/guarded_idle_ancestry.json",
+      "order": "capture anchor validation before deriving any frame address"
+    },
+    "aggregate_anchor_frames": {
+      "capture_only_bytes": 264,
+      "max_bytes_per_success_path": 480,
+      "refusal_path": "no retry/additional read allowance; record completed/pending requests"
+    },
+    "registers": [
+      "pc",
+      "sp",
+      "x29",
+      "x8",
+      "x9",
+      "x10",
+      "x20",
+      "x21",
+      "x22",
+      "q0(128-bit)"
+    ],
+    "code_bindings": "SEPARATE_UNRESOLVED exact loaded-range request count and mechanism; PRE/POST self-snapshot is producer access, not264 collector bytes",
+    "protocol_files": {
+      "max_each": 4096,
+      "reads": "one stable leaf per phase, duplicate/replay refused; concrete consumer not implemented"
+    },
+    "register_request_plan": {
+      "at_capture": "one scalar set and one full q0; adapter may receive register cache/service reads accounted in backend envelope",
+      "before_T2": "one repeated identical scalar/q0 set to reject changed continuation context",
+      "unexpected_stop": "bounded state/identity diagnostics only; no new anchor/frame/payload reads"
+    }
+  },
+  "transitions": [
+    {
+      "id": "T0",
+      "from": "consumed exec-entry stop",
+      "to": "startup READY SIGSTOP",
+      "controller_continue_max": 1,
+      "admission": "UNRESOLVED startup service stepping/resume envelope"
+    },
+    {
+      "id": "T1",
+      "from": "validated READY+activation",
+      "to": "selected FLT4c00 stop",
+      "controller_continue_max": 1,
+      "admission": "AFTER all pre-RELEASE gates; includes plugin allowed/deadline recheck"
+    },
+    {
+      "id": "T2",
+      "from": "accepted capture+raw restored sameStopID/context",
+      "to": "paired Match+cleanup+laterIdle",
+      "controller_continue_max": 1,
+      "admission": "AFTER accepted sample/restoration; no catch-up resume on unexpected stop"
+    },
+    {
+      "id": "T3",
+      "from": "laterIdle+fresh exclusive clean blank proof",
+      "to": "normal exit",
+      "controller_continue_max": 0,
+      "admission": "external normal Quit only; unexpected quit-time stop preserves session"
+    }
+  ],
+  "budgets_seconds": {
+    "startup_to_READY_proposed": 180,
+    "terminal_gate_compiled": 30,
+    "selection_scope_compiled": 40,
+    "return_cleanup_compiled": 10,
+    "natural_next_idle_compiled": 10,
+    "normal_quit_proposed": 15,
+    "backend_close_proposed": 5,
+    "handoff_ack_proposed": 5,
+    "policy": "phase-started fixed deadlines; terminal gate starts before ready journal/raise; proposed numbers not runtime-certified"
+  },
+  "event_budgets": {
+    "startup_proposed": 256,
+    "capture_proposed": 128,
+    "completion_quit_proposed": 128,
+    "policy": "all consumed events count, including non-state events; no hidden auto-continue; readiness remains BLOCKED until actual service phases are accounted"
+  },
+  "failure_handoff": {
+    "owner": "prospective supervised collector retains SBDebugger/SBProcess/listener/backend; must have explicit locally controllable authenticated command channel",
+    "receipt": [
+      "episode,source/build identity",
+      "collector/target/backend PID+birth+executable",
+      "last StopID/state/PC/thread",
+      "selected trap installed/restored/unknown",
+      "accepted sample status separate from episode",
+      "failed obligation/deadline",
+      "pending backend request",
+      "handoff endpoint and owner acknowledgement"
+    ],
+    "default": "no execution/control/destruction after refusal except already-admitted bounded restoration if stopped and context valid; no restore-on-expired-budget",
+    "authority": "user direction must specify exact session/action; do not infer termination/detach from development authorization",
+    "implemented": false,
+    "silent_infinite_sleep": "PROHIBITED_AS_HANDOFF_IMPLEMENTATION"
+  },
+  "open_required": [
+    "launch_and_exception_port",
+    "dyld_image_unwind_service_reads",
+    "internal_software_breakpoints_and_steps",
+    "signal_policy",
+    "execution_transitions",
+    "external_normal_quit_and_exit",
+    "failure_supervisor_handoff"
+  ],
+  "claims_excluded": [
+    "D/C ownership",
+    "strong acquisition",
+    "live vector membership",
+    "descriptor generation continuity",
+    "startup writer identity",
+    "late-add safety"
+  ]
+}

@@ -1,5 +1,17 @@
 # AE Hot Loader — current development status
 
+## AE launcher/service specification prepared — 2026-10-11
+
+PASS source-bound episode/access/failure-handoff specification; exact AE25.6.0.101
+and retained LLDB files rechecked. Journal exposes13 Z0,9 c,5 internal step occurrences;
+three controller Continues must be distinguished from backend transitions. Collector
+264 capture bytes imply480 planned anchor/frame full-path requests, not all service
+traffic. Existing fixture sleep/closure cannot be reused as AE handoff/quit.
+[LE01–LE08](C1_AE_LAUNCHER_ENVELOPE_2026-10-11.md). Next: bounded service-role attribution
+and controllable supervisor handoff. AE admission BLOCKED; no AE run; C1 PARTIAL,
+C2 NOT_RUN; late registration BLOCKED.
+
+
 ## Guarded Idle integrated; fresh ancestry prepared — 2026-10-11
 
 PASS opt-in guarded callback implementation, native own controls and exact inert build
