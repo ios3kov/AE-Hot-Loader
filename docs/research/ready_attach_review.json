@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "result": "PASS_FILE_ONLY",
+  "checked": [
+    "framework SHA before interpretation and final review",
+    "4 extract hashes",
+    "7 Target::Attach opcode assertions",
+    "Destroy branch/conditional Detach/Kill candidate opcodes",
+    "independent RELEASE design reviewed",
+    "false admission flags"
+  ],
+  "runtime": "NOT_RUN",
+  "code_changes": false,
+  "plugin_changes": false,
+  "limitations": [
+    "virtual dispatch/flags not observed",
+    "async profile not reviewed",
+    "service completion not closed",
+    "release transport not implemented"
+  ]
+}

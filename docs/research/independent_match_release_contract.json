@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "status": "DESIGN_ONLY_NOT_IMPLEMENTED_NOT_ADMITTED",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "objective": "Selected owned typed Match cannot execute before an independently authenticated controller RELEASE; no process-wide zero-execution claim.",
+  "separate_from": "supervisor responsibility-only channel; its ACK never authorizes Match",
+  "states": [
+    "PREPARING",
+    "WAITING_RELEASE",
+    "RELEASE_CONSUMED",
+    "CALLING",
+    "COMPLETED",
+    "REFUSED"
+  ],
+  "anchor": "existing frozen 9-word anchor retained through Invoke/observer closure; new binary requires fresh ancestry",
+  "binding": [
+    "fresh session nonce",
+    "verified producer PID/birth/executable",
+    "episode",
+    "call",
+    "kernel thread ID",
+    "selected returned SDK key",
+    "typed Match pointer",
+    "anchor digest",
+    "fixed deadline"
+  ],
+  "transport": "prospective dedicated private inherited channel; exact descriptor provenance, authentication, framing and bounded receive implementation required before integration; no debugger write to release memory",
+  "release": "one exact RELEASE for this tuple, issued after all pre-release observer prerequisites. It authorizes the selected call; never asserts future point-hit, restoration or completion.",
+  "transitions": [
+    "publish READY then stop if admitted",
+    "after any return from stop remain WAITING_RELEASE",
+    "wait with original absolute deadline; do not renew on attach/stops/EINTR",
+    "validate and consume RELEASE once; recheck thread/frame/deadline/allowed",
+    "invoke typed Match once",
+    "normal return then existing guarded cleanup/completion"
+  ],
+  "refusal": [
+    "missing RELEASE",
+    "wrong tuple/nonce/key/pointer",
+    "expired release",
+    "replay or duplicate within bounded consumed-input check",
+    "channel EOF/truncation/oversize",
+    "reentry or changed context",
+    "observer prerequisite failure"
+  ],
+  "failure": "No Match; retain original failure and use separately admitted host callback error/closure path. Waiting transport must not permit unbounded main-thread blocking; host integration remains blocked.",
+  "acceptance": [
+    "forced stop-return without RELEASE produces zero Match calls",
+    "valid release yields exactly one call",
+    "wrong/replayed/expired/absent release yields zero calls",
+    "exception/context failure yields zero calls",
+    "no deadline renewal",
+    "fresh compiled dataflow and ancestry reviewed before AE"
+  ],
+  "tests": "NOT_RUN; transport and plugin integration intentionally not implemented while observer admission is blocked",
+  "does_not_close": [
+    "attach-error Destroy/detach/kill effects",
+    "dyld/service execution envelope",
+    "process-wide zero execution",
+    "observer activation coverage",
+    "supervised failure closure",
+    "descriptor generation/startup writer identity"
+  ]
+}

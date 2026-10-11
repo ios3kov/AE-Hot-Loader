@@ -1,5 +1,17 @@
 # AE Hot Loader — current development status
 
+## READY attach route stopped — 2026-10-11
+
+Installed arm64 Target::Attach has a synchronous unexpected-state branch calling
+Process::Destroy(false) before API return; external SB retention does not prevent it.
+PASS bounded file/opcode/SHA inspection; failure preservation BLOCKED. Independent
+controller RELEASE specified, DESIGN_ONLY; stop return is not authorization.
+STOP_CURRENT_SYNCHRONOUS_READY_ATTACH_ROUTE; async profile unreviewed. No further
+similar attach test or kernel-proof expansion. AE NOT_RUN/NOT_ADMITTED, C1 PARTIAL,
+C2 NOT_RUN; D/C and startup-writer identity unchanged.
+[RA01–RA05](C1_READY_ATTACH_DECISION_2026-10-11.md).
+
+
 ## Installed Apple diagnostics partially available — 2026-10-11
 
 PASS exact-file diagnostic/category/option inspection and no-target command acceptance.

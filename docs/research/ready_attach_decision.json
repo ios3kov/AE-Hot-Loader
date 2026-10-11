@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "source_head": "06ae6b2fa7ed52343b3448af4410746217914460",
+  "decision": "STOP_CURRENT_SYNCHRONOUS_READY_ATTACH_ROUTE",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "framework": {
+    "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/LLDB",
+    "sha256": "59a092a94971b6282269ee2c7763e58e31c8a2819a51cce17c8813e64c934086",
+    "slice": "arm64",
+    "live_loaded_identity": "NOT_RUN"
+  },
+  "finding": "Installed Target::Attach contains a synchronous non-stopped-state branch calling Process::Destroy(false) before API return. No preservation contract excludes this branch for the prospective live AE episode.",
+  "sites": {
+    "wait": "0x43c660",
+    "restore_events": "0x43c69c",
+    "stop_hooks": "0x43c6a8",
+    "state_compare": "0x43c6ac cmp w21,5",
+    "stopped_branch": "0x43c6b0",
+    "destroy_false": "0x43c930-0x43c938",
+    "destroy_entry": "0x3ed018",
+    "destroy_impl": "0x3e2668",
+    "conditional_detach": "0x3e26a8",
+    "remote_destroy_kill_candidate": "0x7c6b9c"
+  },
+  "qualification": "File-only machine code. Live branch execution, internal flag values, virtual dispatch and ultimate target disposition are not established. Destroy is not equated unconditionally to kill. Async attach is a separate unadmitted profile, not certified or ruled impossible here.",
+  "remaining": {
+    "zero_execution_attach": "UNKNOWN",
+    "CompleteAttach_service_envelope": "UNRESOLVED_NOT_EXPANDED_AFTER_STOP",
+    "public_stop_action_envelope": "UNRESOLVED_NOT_EXPANDED_AFTER_STOP",
+    "supervised_failure_handoff": "DESIGN_ONLY",
+    "normal_AE_quit": "NOT_ADMITTED",
+    "direct_DC_load": "NOT_RUN"
+  },
+  "extracts": {
+    "build-ae-hot-loader/attach-decision-06ae6b2/destroy-impl.txt": "096035eaa3605ae0c04754497c052dd19182815aa8a5e9123f1f74b0b6736973",
+    "build-ae-hot-loader/attach-decision-06ae6b2/process-destroy.txt": "788979a98d54284fad6225b6f593e4c171153f3c18e942fce3b66b1534e1b8d3",
+    "build-ae-hot-loader/attach-decision-06ae6b2/remote-destroy.txt": "2793d8f232156572a0bc9a7e32464f77a475281af0282414fab406a8c4146fb9",
+    "build-ae-hot-loader/attach-decision-06ae6b2/target-attach-bounded.txt": "2b2a115e2aea6a4e9d60b324eb9d428a230694bdf737c89b5d3e230be89e38fd"
+  }
+}
