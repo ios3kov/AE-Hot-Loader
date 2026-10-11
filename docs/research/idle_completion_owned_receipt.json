@@ -1,0 +1,153 @@
+{
+  "baseline": "17fb8bf",
+  "scope": "CORRECTED_OWNED_RESTORE_CONTINUE_CLOSURE",
+  "run": "build-ae-hot-loader/continue-integration-v8drnar8",
+  "failed_run_preserved": "build-ae-hot-loader/continue-integration-tkb7d8lo",
+  "status": "PASS_OWNED_RESTORE_CONTINUE",
+  "image": {
+    "sha256": "3bbd5d0712e155fcb2091675c4cd38993610e17b902ecd7b9485f2fffcebd294",
+    "uuid": "4d06c2cc-e334-40be-8878-e891cbb23422",
+    "original": "003c084e"
+  },
+  "source_matches_actual_run": true,
+  "capture": {
+    "q0_hex": "887766554433221100ffeeddccbbaa99",
+    "D": 1234605616436508552,
+    "C": 11072869122414935808,
+    "thread": 13524390,
+    "sp": 6157722080,
+    "pc": 4309157108,
+    "anchor": [
+      6005361284832112689,
+      1,
+      13524390,
+      1,
+      4309157096,
+      6157722272,
+      6157722304,
+      6157722096,
+      4309157108
+    ],
+    "frames": [
+      {
+        "address": 6157722080,
+        "hex": "c062076f010000002086d80001000000"
+      }
+    ],
+    "registers": {
+      "x0": 6157722272,
+      "x1": 6157722168,
+      "x29": 6157722080
+    },
+    "effective_address": 6157722272,
+    "membership": "UNKNOWN",
+    "generation": "UNKNOWN"
+  },
+  "completion": {
+    "continue_count": 1,
+    "resume_pc": 4309157108,
+    "stop_id": 14,
+    "deadline": 14.129487790999999,
+    "events": [
+      {
+        "state": 6
+      },
+      {
+        "state": 10
+      }
+    ],
+    "receipts": {
+      "normal_return": "RETURN 1 1 0 1122334455667788",
+      "scope_completed": "SCOPE_COMPLETE 1 1 0 1122334455667788",
+      "subsequent_callback": "NEXT_CALLBACK 1 1 0 1122334455667788",
+      "boundary": "OWNED_FIXTURE_ONLY_NOT_AE"
+    },
+    "exit_status": 0
+  },
+  "closure": {
+    "process": {
+      "pid": 81614,
+      "executable": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/continue-integration-v8drnar8/aehl-sw-continue",
+      "start": "1791707249.767145"
+    },
+    "server": {
+      "pid": 81615,
+      "executable": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "start": "1791707249.768363"
+    },
+    "process_absence": "CONFIRMED",
+    "server_absence": "CONFIRMED",
+    "server_already_absent": true,
+    "identity_raced_with_exit": true,
+    "Kill": false,
+    "live_detach": false,
+    "profile": "NORMAL_EXIT_THEN_BACKEND_CLOSE"
+  },
+  "raw_order": {
+    "selected_remove_line": 7093,
+    "post_remove_commands": [
+      [
+        7111,
+        "c"
+      ]
+    ],
+    "exit_packet_line": 7125,
+    "Kill_live_detach_register_edit_after_removal": false
+  },
+  "file_sha256": {
+    "profile.json": "371f78e8b26bab505567396880f3a728b69c13d54667e3a676113533cfc8a9aa",
+    "runtime.json": "1a5429dd828ea3a7c4b803efff13bea6cd7a85fe17d846ec22395bcb4ef9ec42",
+    "result.json": "51510be0b0538efaf2b504b1fc4b970df1da8f3aec1cddd3b788a7fa5bf5b445",
+    "debugserver.log": "93a200d05e4bc11f0f8c3816b3cab461ca23e18e2fb11a15a7138acfee127546",
+    "stdout.log": "85f34d0b4e2407693ef3fa79ccd88ad39beedd25c3ba00a8af7be61b15ff817a",
+    "source-audit.json": "0104b3217244befa90b7aed4b2c58183a3b7d57f8c6d88fe965dad786fc66a02",
+    "final-absence.json": "e32bb7054f26dfbbc75e92663825a979c4f918d9a76ab2b311a29819322e00af"
+  },
+  "native_protocol_test": {
+    "scope": "PREPARED_PROTOCOL_OWNED_TEST_NOT_AE",
+    "compile_argv": [
+      "xcrun",
+      "clang++",
+      "-std=c++17",
+      "-arch",
+      "arm64",
+      "-O2",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-fsanitize=address,undefined",
+      "-fno-omit-frame-pointer",
+      "tests/idle_completion.cpp",
+      "-o",
+      "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/idle-completion-3694560x/idle-completion-test"
+    ],
+    "compiler": "Apple clang version 21.0.0 (clang-2100.3.34.2)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+    "build_status": 0,
+    "test_status": 0,
+    "stdout": "",
+    "stderr": "",
+    "sources": {
+      "experiments/startup_calibration/IdleCompletion.hpp": "4a9f1bd8555bdf8248b5a1e74437e405edf4f454393e0c928e4ee836c84ff4dd",
+      "tests/idle_completion.cpp": "3871af503460b5a9fbdf90f1e190115bde7ff9e95a38fbe4ca73c76f01d794c2"
+    },
+    "binary_sha256": "1457114cf8fe447afee173181baaa67e0ee59cbbcedb12b209d8d288966fa348",
+    "ASan_UBSan": "PASS_EXECUTED_OWNED_TEST",
+    "callback_epilogue": "NOT_BUILT_NOT_VERIFIED",
+    "host_receipt": "NOT_RUN",
+    "final_review_repair": "unfinished selected callback poisons witness even on ordinary leave; explicit selection inside already guarded Match-bearing invocation"
+  },
+  "AE": "NOT_RUN_NOT_ADMITTED",
+  "writer_identity_generation": "UNKNOWN",
+  "final_independent_absence": {
+    "independent_ESRCH_pids": [
+      80919,
+      80920,
+      80921,
+      81602,
+      81614,
+      81615
+    ],
+    "signal_sent": false,
+    "AE": "NOT_RUN"
+  }
+}

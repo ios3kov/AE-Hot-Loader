@@ -6,7 +6,8 @@ Adopted on 2026-10-09 at the user's explicit migration request:
 AE-Development-Rules **11.1.0**, tag `v11.1.0`, peeled source
 `04b606845e0f73ab28b9807bb45682eae4d6ce34`.
 See [current owned resource transport and reconciliation](docs/C1_EFFECT_SUITE_READER_BRIDGE_2026-10-04.md#owned-resource-debugger-transport--2026-10-10).
-Latest bounded block: [Corrected event and restoration integration](docs/C1_EVENT_RESTORATION_2026-10-11.md).
+Latest bounded block: [Owned closure and prepared Idle completion](docs/C1_IDLE_COMPLETION_2026-10-11.md).
+Previous bounded block: [Corrected event and restoration integration](docs/C1_EVENT_RESTORATION_2026-10-11.md).
 Previous bounded block: [Genuine controller integration](docs/C1_TERMINAL_INTEGRATION_2026-10-11.md).
 Previous bounded block: [Terminal controller implementation](docs/C1_TERMINAL_CONTROLLER_2026-10-11.md).
 Previous bounded block: [AE software observer preparation](docs/C1_AE_SW_PREPARATION_2026-10-11.md).
@@ -123,3 +124,7 @@ run reached normal return/next callback/zero exit but overall closure REFUSED.
 Absence-first closure repair is offline PASS, corrected runtime NOT RUN. Preserve
 original failure and historical terminal evidence. No AE continuation/quit contract
 is established by cooperative fixture callbacks; do not integrate its gate yet.
+
+Current prospective normal-continuation contract: docs/research/ae_idle_completion_contract.json.
+Owned full closure PASS; whole-callback protocol native tests PASS, AE integration
+and fresh final no-call epilogue NOT BUILT. AE runtime remains unadmitted.

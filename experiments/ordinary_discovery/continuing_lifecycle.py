@@ -16,10 +16,19 @@ class NaturalExitClosure:
         # An absent PID requires no live identity lookup. A present/reused PID must
         # still match; absence never authorizes termination of a replacement.
         server_already_absent=absent(self.server['pid'])
+        identity_raced_with_exit=False
         if not server_already_absent:
-            require(process_identity(self.server['pid'])==self.server,'owned backend identity')
+            try:
+                current=process_identity(self.server['pid'])
+            except Exception:
+                # Identity lookup failure is not absence. Only an independent
+                # ESRCH before the original shutdown deadline closes this race.
+                require(wait_absent(self.server['pid'],deadline),'backend identity unavailable; absence unconfirmed')
+                server_already_absent=True;identity_raced_with_exit=True
+            else:
+                require(current==self.server,'owned backend identity')
         self.lldb.SBDebugger.Destroy(self.debugger);self.lldb.SBDebugger.Terminate()
         require(wait_absent(self.server['pid'],deadline),'backend absence unconfirmed')
         self.closed=True
-        self.receipt={'process':self.owned,'server':self.server,'process_absence':'CONFIRMED','server_absence':'CONFIRMED','server_already_absent':server_already_absent,'Kill':False,'live_detach':False,'profile':'NORMAL_EXIT_THEN_BACKEND_CLOSE'}
+        self.receipt={'process':self.owned,'server':self.server,'process_absence':'CONFIRMED','server_absence':'CONFIRMED','server_already_absent':server_already_absent,'identity_raced_with_exit':identity_raced_with_exit,'Kill':False,'live_detach':False,'profile':'NORMAL_EXIT_THEN_BACKEND_CLOSE'}
         return True

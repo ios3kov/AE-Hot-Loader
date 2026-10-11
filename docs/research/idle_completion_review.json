@@ -1,0 +1,60 @@
+{
+  "baseline": "17fb8bf",
+  "source_sha256": {
+    "experiments/ordinary_discovery/continuing_lifecycle.py": "0ab0a9273746930c80de7a152be0d1c63f37d44b3c78fac5765a5ceba279002d",
+    "tests/test_continuing_observer.py": "b16c189e2e0978bf958995d8f282df3691973f8e9826e7d27cab382ad95abd07",
+    "experiments/startup_calibration/IdleCompletion.hpp": "4a9f1bd8555bdf8248b5a1e74437e405edf4f454393e0c928e4ee836c84ff4dd",
+    "tests/idle_completion.cpp": "3871af503460b5a9fbdf90f1e190115bde7ff9e95a38fbe4ca73c76f01d794c2",
+    "docs/research/ae_idle_completion_contract.json": "50103ef72830f318d413e3f4fc7cc9834dfea6dc24c699944ad487a7552714d6"
+  },
+  "criteria": {
+    "IC01": "PASS_SCOPED_CRITERION",
+    "IC02": "PASS_SCOPED_CRITERION",
+    "IC03": "PASS_SCOPED_CRITERION",
+    "IC04": "PASS_SCOPED_CRITERION",
+    "IC05": "PASS_SCOPED_CRITERION",
+    "IC06": "PASS_SCOPED_CRITERION",
+    "IC07": "PASS_SCOPED_CRITERION",
+    "IC08": "PASS_SCOPED_CRITERION"
+  },
+  "checks": {
+    "continuing": 10,
+    "terminal": 30,
+    "journal": 6,
+    "native_protocol": "ASan_UBSan_PASS",
+    "syntax": "PASS",
+    "ordinary_scanner": {
+      "files": 74,
+      "exit": 1,
+      "finding": "reviewed false positive local profile dictionary"
+    },
+    "startup_scanner": {
+      "files": 8,
+      "exit": 0,
+      "Cplusplus_header_coverage": false
+    }
+  },
+  "native_review": {
+    "scope": "all Protocol methods and owned tests, no plugin integration",
+    "memory": "POD bounded receipts, no raw dereference/transport",
+    "numeric": "64-bit invocation count overflow refuses; call ID nonzero",
+    "ownership": "persistent caller owns Protocol and Receipt; hook-lifetime requirement remains for integration",
+    "concurrency": "producer-only, no cross-thread synchronization; sticky same-thread reentry refusal",
+    "units": "episode/call/thread/count are scalar IDs; no pixel/frame math"
+  },
+  "critical_review": [
+    "failed identity query never implies absence: independent ESRCH required",
+    "successful PID replacement refuses before destruction",
+    "actual backend race receipt retained; first failed episode remains REFUSED",
+    "missing ReadyForReturn poisons selected ordinary leave",
+    "existing IdleReset/match-only flag cannot stand in for whole-callback guard",
+    "fresh compiled final no-call path and ancestry NOT BUILT",
+    "subsequent witness is conditional on synchronous execution and no asynchronous epilogue reentry",
+    "C++ is unsupported by regex scanner; actual native compiler/sanitizer evidence separate",
+    "guard every Idle; select only actual one-shot Match invocation, not first natural startup callback"
+  ],
+  "AE": "NOT_RUN_NOT_ADMITTED",
+  "C1": "PARTIAL",
+  "C2": "NOT_RUN",
+  "late_registration": "BLOCKED"
+}

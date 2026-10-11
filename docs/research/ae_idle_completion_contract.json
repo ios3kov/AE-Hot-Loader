@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "decision": "AE_RESTORE_CONTINUE_IDLE_PREPARED_NOT_ADMITTED",
+  "runtime_allowed": false,
+  "AE_allowed": false,
+  "hardware_route": "STOP_CURRENT_HW_OBSERVER_ROUTE",
+  "owned_mechanism": "PASS_OWNED_RESTORE_CONTINUE",
+  "SDK_header": {
+    "path": "/Users/os3kov/Documents/AE-SDK-25.6.KQXgVP/ae25.6_61.64bit.AfterEffectsSDK/Examples/Headers/AE_GeneralPlug.h",
+    "sha256": "30d12ec3eb5af1a902c7414053b1be1da0204b226e0b1cdc71272be1e137000c",
+    "Idle_signature_lines": [
+      2734,
+      2737
+    ],
+    "registration_lines": [
+      2797,
+      2800
+    ],
+    "async_wake_lines": [
+      3009,
+      3013
+    ]
+  },
+  "protocol": "experiments/startup_calibration/IdleCompletion.hpp",
+  "integration": "NOT_IN_PLUGIN",
+  "actor": "persistent owned state, producer main-thread only; no cross-thread access",
+  "selected_activations": {
+    "whole_callback_guard": "before SDK/acquisition/logging and all cleanup; sticky reentry/failure",
+    "matched_call": "one paired selected acquired-suite Match only",
+    "final_return": "normal return ready after all cleanup; FinalLeave last owned operation; fresh compiled no-call epilogue proof required",
+    "selection": "Enter guards every invocation; SelectCurrent chooses the active invocation immediately before actual one-shot Match, not first startup Idle"
+  },
+  "later_activation": {
+    "same": "process/birth, binary/hook/refcon, episode, main-thread identity",
+    "predicate": "previous ready, zero prior active, no sticky reentry/exception, cleanup true, paired status0",
+    "receipt": [
+      "episode",
+      "previous_idle_id",
+      "current_idle_id",
+      "thread_id",
+      "match_call_id",
+      "status",
+      "cleanup_result",
+      "reentry_seen"
+    ],
+    "behavior": "bounded receipt only; no second Match/rearm/wake",
+    "claim": "previous callback returned conditionally; current callback need not have returned yet"
+  },
+  "execution_premises": [
+    "ordinary synchronous control flow",
+    "no asynchronous signal/Mach-handler reentry during final return gap",
+    "no foreign context fabrication/nonlocal completion"
+  ],
+  "closure_order": [
+    "selected site restored while stopped; raw cache/protection evidence",
+    "one explicit Continue at unchanged captured PC",
+    "paired Match return and completed cleanup",
+    "later natural same-hook Idle witness before fixed deadline",
+    "fresh owned PID/birth/executable and exclusive blank clean project confirmation",
+    "external authorized normal quit while debugger remains attached",
+    "consume exit event; target independently absent",
+    "close debugger owner/transport; backend independently absent, including already-exited backend race"
+  ],
+  "deadlines": "fixed separately: capture/restoration, Match cleanup, natural next Idle, normal quit, backend closure; no renewed deadline on debugger stop",
+  "refusal": [
+    "unexpected stop/hit/thread/frame or changed binding",
+    "nested/ambiguous Idle activation",
+    "failed scope or no subsequent Idle",
+    "save/discard prompt or foreign project",
+    "missing admitted backend service/access scope",
+    "deadline or fixed event budget exceeded"
+  ],
+  "failure_policy": "preserve live state; no implicit Continue, Kill, PC edit, rearm or live detach",
+  "open_gates": [
+    "fresh configured plugin integration and compiled final return path",
+    "fresh ancestry/access manifest after binary changes",
+    "same-run image/code/binding continuity premises and receipts",
+    "AE debugger service-operation envelope admission",
+    "actual same-run immutable anchor/frame lifetime and exact Match attribution",
+    "identified blank-project normal quit and ordinary exit handling",
+    "actual later natural Idle host receipt"
+  ],
+  "excluded": [
+    "C manages D",
+    "strong retain completion",
+    "live vector member bounds",
+    "descriptor generation continuity",
+    "startup writer correspondence",
+    "late add safety"
+  ]
+}

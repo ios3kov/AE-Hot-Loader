@@ -1,5 +1,19 @@
 # AE Hot Loader — current development status
 
+## Owned closure complete; Idle completion prepared — 2026-10-11
+
+PASS final corrected restore/continue episode: actual backend exit/identity race handled,
+normal target return/next callback/exit, debugger and collector closure; all old/new
+owned PIDs independently absent. First attempt REFUSED remains retained.46 Python
+methods and native Idle state tests with ASan/UBSan PASS. New whole-callback protocol
+is prepared separately, NOT integrated in plugin; fresh epilogue/ancestry and actual
+host/service/quit admission remain open. [IC01–IC08](C1_IDLE_COMPLETION_2026-10-11.md).
+Next: integrate guarded Idle only under explicit prospective profile, build/review the
+final no-call return path and fresh ancestry; finish AE service/access/normal-quit
+admission before launch. No generic fixture repeat or hardware-route reopening.
+AE NOT RUN/NOT ADMITTED; C1 PARTIAL; C2 NOT RUN; late registration BLOCKED.
+
+
 ## Restore-and-continue owned profile — 2026-10-11
 
 One actual owned episode PASS for q0/restoration, single original-PC continuation,
