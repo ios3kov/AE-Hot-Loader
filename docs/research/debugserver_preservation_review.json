@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "decision": "STOP_CURRENT_DEBUGSERVER_PRESERVATION_PROFILE",
+  "artifact_hashes": "PASS: binary and 13 bounded extracts",
+  "retained_receipts": "PASS: raw byte hashes and exact request/response lines; unrelated non-UTF8 log bytes not decoded",
+  "selected_opcode_checks": "PASS: store, reply, detach, kill, resume, defaults",
+  "critical_review": [
+    "context default distinguished from global and packet override",
+    "running versus not-running branches separate",
+    "resume request is not observed target execution",
+    "local RET cleanup is not whole failure preservation",
+    "LaunchForDebug PT_KILL excluded from AttachForDebug claims",
+    "fixture configuration is not AE or failure execution",
+    "remaining failure paths UNKNOWN; positive incompatibility suffices to stop this profile"
+  ],
+  "native_build": "NOT_RUN: no implementation change",
+  "AE": "NOT_RUN / NOT_ADMITTED",
+  "direct_DC": "NOT_OBSERVED"
+}

@@ -1,5 +1,16 @@
 # AE Hot Loader — current development and release plan
 
+## Exact debugserver preservation profile stopped — 2026-10-11
+
+PASS file-only arm64e policy/default/disconnect inspection and retained policy0/OK logs.
+Running transport loss: policy0 calls Kill; policy1 calls Detach, whose route requests
+resume. Stopped/policy0 whole teardown and full initial-attach preservation UNKNOWN.
+STOP_CURRENT_DEBUGSERVER_PRESERVATION_PROFILE under current no-kill/no-live-detach
+requirements. No repeated attach or plugin-gate integration. [DP01–DP06](C1_DEBUGSERVER_PRESERVATION_2026-10-11.md).
+Next: one concrete alternative with permissible failure disposition; RELEASE alone
+is insufficient. AE NOT_RUN/NOT_ADMITTED; C1 PARTIAL; C2 NOT_RUN; direct D/C unchanged.
+
+
 ## Async READY attach candidate stopped — 2026-10-11
 
 PASS installed async-selector/API-route inspection: synchronous Destroy block bypassed.

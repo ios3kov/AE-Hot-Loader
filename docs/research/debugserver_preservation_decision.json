@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "source_head": "c15fd044d5d2855168b29cb2baaafcda1b736ed2",
+  "decision": "STOP_CURRENT_DEBUGSERVER_PRESERVATION_PROFILE",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "binary": {
+    "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+    "sha256": "6e8ab0f0a30c30834d61ab8dd21ea54e48731903d4bca1a789d09d52dadc58e9",
+    "slice": "arm64e",
+    "architecture_basis": "retained successful fixture runtime.json; no new live image receipt"
+  },
+  "defaults": {
+    "RNBRemote_context": "false constructor at 0x100049808",
+    "global": "g_detach_on_error file initial byte 1 at VM 0x1000ac4b8",
+    "main": "copies selected global after options to context+0x188 at 0x100038c4c-0x100038c50",
+    "override": "main option branch clears global at 0x100038a00; packet can overwrite context later"
+  },
+  "packet": {
+    "handler": "0x10005da94",
+    "parse": "0 or 1 at packet+0x12",
+    "store": "0x10005dacc context+0x188 before SendPacket(OK)",
+    "reply": "0x10005dae8; reply delivery can fail after store",
+    "other_values": "ill-formed path; no valid policy store on that branch"
+  },
+  "disconnect_matrix": {
+    "valid_pid_running_policy_0": "DNBProcessKill at 0x100038010",
+    "valid_pid_running_policy_1": "DNBProcessDetach at 0x100037fec",
+    "valid_pid_not_running_policy_1": "same Detach call",
+    "valid_pid_not_running_policy_0": "no direct Detach/Kill call in this local branch; exits loop. Entire shutdown preservation UNKNOWN",
+    "invalid_pid": "no target operation on this branch"
+  },
+  "detach_effects": [
+    "DoSIGSTOP(true,true)",
+    "reply to exceptions with resume actions",
+    "shutdown exception thread",
+    "ptrace PT_DETACH at 0x100077e8c",
+    "MachTask::Resume at 0x100077ed8",
+    "MachTask::Clear"
+  ],
+  "local_failure": "AttachForDebug ptrace failure/error return and exception-thread failure recorded; whole post-attach cleanup/exception-port preservation UNKNOWN. No launch-only PT_KILL misattributed to AttachForDebug.",
+  "retained_run": "owned fixture sent QSetDetachOnError:0 with OK; no disconnect failure happened, so this is configuration evidence only, not observed kill/detach",
+  "consequence": "Neither policy value supplies a general preserve-current-session-and-debugger-owner failure behavior. Independent RELEASE forbids selected Match but does not stop backend teardown/resume. Current profile forbids kill and live detach; integration remains blocked.",
+  "extracts": {
+    "build-ae-hot-loader/backend-policy-c15fd04/attach-for-debug.txt": "b97ad09de9f0c6b667359320675d4b4ed17923bcd8ac89bb113f9b359eea957a",
+    "build-ae-hot-loader/backend-policy-c15fd04/cleanup-attach.txt": "a425663a712159b6bfa4c0fb3f478c7098f62879293f17580dea5cb37cc3511e",
+    "build-ae-hot-loader/backend-policy-c15fd04/dnb-attach.txt": "e38842a52cb48763e0e5e40d616e3ded98d8ddb1b78381cb7c196375caaee8b6",
+    "build-ae-hot-loader/backend-policy-c15fd04/execution-loop.txt": "a723f02ca7a11c33e474e28535dd7a29112035b2e2bebcb57228b56ff813e858",
+    "build-ae-hot-loader/backend-policy-c15fd04/global-policy-initial.json": "b82658f414a75e4a6675c743421f670e8c78942d9ebf17521b77e82360b366b3",
+    "build-ae-hot-loader/backend-policy-c15fd04/launch-attaching.txt": "d13d43a1856a1deab88aa61a245a651ec0f603b758b4bad74dedf39d1ee06a9d",
+    "build-ae-hot-loader/backend-policy-c15fd04/mach-detach.txt": "e0af9f589d4b8275a4a5a6ae88236fa1fe8ce16923de2b2c57ad91cfa954c9fa",
+    "build-ae-hot-loader/backend-policy-c15fd04/main.txt": "7da0d1d2d8642e6d2711f33d439a18d78239ee0d557c37bd11ece6bc8f323571",
+    "build-ae-hot-loader/backend-policy-c15fd04/policy-handler.txt": "5eea017321c60c4e9393f86da0a49a9b24f177f218f112a6edd728d6cc89f5a8",
+    "build-ae-hot-loader/backend-policy-c15fd04/policy-xrefs.txt": "74f89ad990a1c23494dd5a7f8209c4f5943c0ad85ae857aff6b0833f77a9a1ee",
+    "build-ae-hot-loader/backend-policy-c15fd04/remote-constructor.txt": "cc3151226782b741fd8c17794fdcbc7d6c671c9d2bae3a991600b36300a54f3e",
+    "build-ae-hot-loader/backend-policy-c15fd04/retained-policy-receipts.json": "8db202ac435759675e83d471779b88147fadc3d0b0533b11934ebcc529c7bc6b",
+    "build-ae-hot-loader/backend-policy-c15fd04/v-attach.txt": "2d7573d240e6e6ba6ab277bdf13bb210876bcad632c9878f1a836be0f5d8d396"
+  }
+}
