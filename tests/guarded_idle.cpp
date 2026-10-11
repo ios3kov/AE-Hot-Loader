@@ -13,7 +13,7 @@ int main(int argc,char** argv) {
     assert(idle_protocol->FinalLeave(selected));idle_completion_deadline=startup_terminal::Clock::now()+std::chrono::seconds(10);
     assert(Idle(nullptr,nullptr,nullptr)==0 && !idle_protocol->failed() && idle_protocol->active()==0);
     assert(Exists("idle-completed"));
-    assert(!consumed && !names && !frame && !match_call_active); // No fallthrough to normal dispatch.
+    assert(!consumed && !names && !pending && !match_call_active); // No fallthrough to normal dispatch.
     assert(Idle(nullptr,nullptr,nullptr)==0 && !idle_protocol->failed()); // No second witness/write/Match.
     idle_protocol=std::make_unique<idle_completion::Protocol>(42,thread);
     assert(idle_protocol->Enter(thread,receipt)==idle_completion::Entry::ObserveOnly);
