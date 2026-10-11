@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "baseline": "aa5af26702bc5ed1b3ca9b4db39d59b5dc96aa87",
+  "status": "PASS_FILE_REVIEW_ONLY",
+  "scope": "installed provider forwarding and raw patch verification candidate",
+  "final_critical_review": {
+    "status": "PASS_SCOPED_RECONCILIATION",
+    "corrected": [
+      "two vtable offsets revalidated from raw LDR instructions",
+      "removed unrelated table entries and recomputed scope counts",
+      "symbol-bounded debugserver ranges supersede exploratory overlong slices",
+      "owned synthetic bundle type/word-column parsing repaired before PASS"
+    ],
+    "refused_inferences": [
+      "file target equals live binding",
+      "direct exports exclude forwarding",
+      "legacy retry bound covers framework",
+      "generic breakpoint OK certifies raw verification",
+      "raw bytes establish protection/cache/unchanged PC",
+      "file-only checks admit AE"
+    ]
+  },
+  "checks": {
+    "raw_debugserver_and_independent_cached_decode": "PASS_36_RANGES_2102_WORDS",
+    "v5_chain_membership": "PASS_10_ENTRIES",
+    "raw_wrapper_offset_register_decode": "PASS_10",
+    "retained_extract_hashes": "PASS_36",
+    "previous_profile_integrity": "PASS",
+    "local_document_links": "PASS",
+    "whitespace": "PASS",
+    "runtime": "NOT_RUN",
+    "native_tests": "NOT_RUN_NO_IMPLEMENTATION_CHANGE",
+    "scanner": "NOT_RUN_FILE_ONLY"
+  },
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_episode_consumed": false,
+  "remaining": "identified framework dispatch/service and raw-log/protection/cache/lifecycle gates",
+  "file_sha256": {
+    "AGENTS.md": "91a4c69696cb92801c2d744578697227d8bb85dbe807a8f106ba834d4b8c66f9",
+    "docs/DEVELOPMENT_STATUS.md": "e646d225c61af915b1bd1c6339eefec34e3e57fdb8800932b56f3808e45dad08",
+    "docs/PRODUCTION_PLAN.md": "37d73b36bbddeb7310d952181f05b8f5fa262e83009496e1154b688cdea98b3e",
+    "docs/C1_RSP_PROVIDER_PATCH_2026-10-11.md": "09123acc584dc367cc13b36df24caace595cca2cddbe490d3c867b8eadfc8cf2",
+    "docs/research/rsp_provider_patch_profile.json": "b06d887db85664512ee79c371d114b3533403904d38c7a059a1b58fb99fa1624"
+  }
+}

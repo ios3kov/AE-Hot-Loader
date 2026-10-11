@@ -1,5 +1,15 @@
 # AE Hot Loader — current development and release plan
 
+## Installed providers and raw patch verifier identified — 2026-10-11
+
+[File-only provider/patch review](C1_RSP_PROVIDER_PATCH_2026-10-11.md): both dyld API
+families can forward from installed libdyld into Dyld.framework. PASS10 cache v5
+chain entries and36 bounded ranges /2102 instruction words. Internal raw trap/restore
+comparisons and distinct success-log sites identified; generic OK remains insufficient.
+Framework method/service scope and protection/cache/causal runtime receipts remain open.
+SERVICE_PROFILE_PROPOSED_NOT_ADMITTED; AE/debugger NOT_RUN; approval unconsumed.
+C1 PARTIAL/C2 NOT_RUN; direct D/C and startup-writer correspondence unchanged.
+
 ## RSP service scope separated; dyld boundary remains open — 2026-10-11
 
 [Bounded service review](C1_RSP_SERVICE_PROFILE_2026-10-11.md):31 installed extracts /

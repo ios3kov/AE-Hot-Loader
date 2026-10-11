@@ -1,0 +1,1125 @@
+{
+  "schema": 1,
+  "baseline": "aa5af26702bc5ed1b3ca9b4db39d59b5dc96aa87",
+  "date": "2026-10-11",
+  "status": "FILE_PROVIDER_CHAIN_ESTABLISHED_RAW_PATCH_VERIFIER_IDENTIFIED",
+  "admission": "SERVICE_PROFILE_PROPOSED_NOT_ADMITTED",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_episode_consumed": false,
+  "debugserver_sha256": "6e8ab0f0a30c30834d61ab8dd21ea54e48731903d4bca1a789d09d52dadc58e9",
+  "debugserver_slice_sha256": "eb12cf0c3d8d19d369bd13f6e080e40d49ab27bfd19c720cfc59c2458b5d6250",
+  "cache_parent_uuid": "f2e86c53-6052-388b-ba71-5a0c9b569413",
+  "cache_images": {
+    "/usr/lib/system/libdyld.dylib": {
+      "base": "0x1800df000",
+      "segments": [
+        {
+          "name": "__TEXT",
+          "va": 6443364352,
+          "size": 216409,
+          "fileoff": 356352,
+          "filesize": 216409
+        },
+        {
+          "name": "__DATA_CONST",
+          "va": 8293837128,
+          "size": 2488,
+          "fileoff": 105277768,
+          "filesize": 2488
+        },
+        {
+          "name": "__AUTH_CONST",
+          "va": 8293839616,
+          "size": 10992,
+          "fileoff": 105280256,
+          "filesize": 10992
+        },
+        {
+          "name": "__DATA",
+          "va": 8225441528,
+          "size": 4513,
+          "fileoff": 36882168,
+          "filesize": 4513
+        },
+        {
+          "name": "__DATA_DIRTY",
+          "va": 8270365392,
+          "size": 136,
+          "fileoff": 81806032,
+          "filesize": 136
+        },
+        {
+          "name": "__TPRO_CONST",
+          "va": 8267530288,
+          "size": 24,
+          "fileoff": 78970928,
+          "filesize": 24
+        },
+        {
+          "name": "__LINKEDIT",
+          "va": 8583036928,
+          "size": 600145920,
+          "fileoff": 16384,
+          "filesize": 600145920
+        }
+      ],
+      "sections": [
+        {
+          "name": "__text",
+          "seg": "__TEXT",
+          "va": 6443367328,
+          "size": 190884
+        },
+        {
+          "name": "__auth_stubs",
+          "seg": "__TEXT",
+          "va": 6443558212,
+          "size": 1648
+        },
+        {
+          "name": "__const",
+          "seg": "__TEXT",
+          "va": 6443559872,
+          "size": 1552
+        },
+        {
+          "name": "__cstring",
+          "seg": "__TEXT",
+          "va": 6443561424,
+          "size": 19337
+        },
+        {
+          "name": "__got",
+          "seg": "__DATA_CONST",
+          "va": 8293837128,
+          "size": 64
+        },
+        {
+          "name": "__const",
+          "seg": "__DATA_CONST",
+          "va": 8293837192,
+          "size": 2416
+        },
+        {
+          "name": "__helper",
+          "seg": "__DATA_CONST",
+          "va": 8293839608,
+          "size": 8
+        },
+        {
+          "name": "__auth_got",
+          "seg": "__AUTH_CONST",
+          "va": 8293839616,
+          "size": 824
+        },
+        {
+          "name": "__auth_ptr",
+          "seg": "__AUTH_CONST",
+          "va": 8293840440,
+          "size": 32
+        },
+        {
+          "name": "__const",
+          "seg": "__AUTH_CONST",
+          "va": 8293840472,
+          "size": 10136
+        },
+        {
+          "name": "__crash_info",
+          "seg": "__DATA",
+          "va": 8225441528,
+          "size": 328
+        },
+        {
+          "name": "__bss",
+          "seg": "__DATA",
+          "va": 8225441856,
+          "size": 4168
+        },
+        {
+          "name": "__common",
+          "seg": "__DATA",
+          "va": 8225446024,
+          "size": 17
+        },
+        {
+          "name": "__data",
+          "seg": "__DATA_DIRTY",
+          "va": 8270365392,
+          "size": 96
+        },
+        {
+          "name": "__common",
+          "seg": "__DATA_DIRTY",
+          "va": 8270365488,
+          "size": 40
+        },
+        {
+          "name": "__data",
+          "seg": "__TPRO_CONST",
+          "va": 8267530288,
+          "size": 16
+        },
+        {
+          "name": "__dyld_apis",
+          "seg": "__TPRO_CONST",
+          "va": 8267530304,
+          "size": 8
+        }
+      ],
+      "name": "/usr/lib/system/libdyld.dylib",
+      "uuid": "957f93b3-8805-39c7-9c51-edd1715f550e",
+      "selected_exports": {
+        "__dyld_process_info_create": {
+          "flags": 0,
+          "va": 6443389568
+        },
+        "__dyld_process_info_get_cache": {
+          "flags": 0,
+          "va": 6443391704
+        },
+        "__dyld_process_info_release": {
+          "flags": 0,
+          "va": 6443392076
+        },
+        "_dyld_process_create_for_task": {
+          "flags": 0,
+          "va": 6443377264
+        },
+        "_dyld_process_dispose": {
+          "flags": 0,
+          "va": 6443377620
+        },
+        "_dyld_process_snapshot_create_for_process": {
+          "flags": 0,
+          "va": 6443378292
+        },
+        "_dyld_process_snapshot_dispose": {
+          "flags": 0,
+          "va": 6443378744
+        },
+        "_dyld_shared_cache_for_each_file": {
+          "flags": 0,
+          "va": 6443380032
+        },
+        "_dyld_shared_cache_get_mapped_size": {
+          "flags": 0,
+          "va": 6443379656
+        }
+      }
+    },
+    "/System/Library/PrivateFrameworks/Dyld.framework/Versions/A/Dyld": {
+      "base": "0x2416c8000",
+      "segments": [
+        {
+          "name": "__TEXT",
+          "va": 9687564288,
+          "size": 421216,
+          "fileoff": 504381440,
+          "filesize": 421216
+        },
+        {
+          "name": "__DATA_CONST",
+          "va": 11006867800,
+          "size": 1944,
+          "fileoff": 7354712,
+          "filesize": 1944
+        },
+        {
+          "name": "__AUTH_CONST",
+          "va": 11206217600,
+          "size": 19984,
+          "fileoff": 173150080,
+          "filesize": 19984
+        },
+        {
+          "name": "__AUTH",
+          "va": 11169883632,
+          "size": 7224,
+          "fileoff": 136816112,
+          "filesize": 7224
+        },
+        {
+          "name": "__DATA",
+          "va": 11101717440,
+          "size": 15608,
+          "fileoff": 68649920,
+          "filesize": 15608
+        },
+        {
+          "name": "__LINKEDIT",
+          "va": 11310563328,
+          "size": 616153088,
+          "fileoff": 16384,
+          "filesize": 616153088
+        }
+      ],
+      "sections": [
+        {
+          "name": "__text",
+          "seg": "__TEXT",
+          "va": 9687570008,
+          "size": 353660
+        },
+        {
+          "name": "__auth_stubs",
+          "seg": "__TEXT",
+          "va": 9687923668,
+          "size": 5200
+        },
+        {
+          "name": "__objc_methlist",
+          "seg": "__TEXT",
+          "va": 9687928872,
+          "size": 1668
+        },
+        {
+          "name": "__const",
+          "seg": "__TEXT",
+          "va": 9687930544,
+          "size": 12936
+        },
+        {
+          "name": "__swift5_typeref",
+          "seg": "__TEXT",
+          "va": 9687943480,
+          "size": 3477
+        },
+        {
+          "name": "__swift5_fieldmd",
+          "seg": "__TEXT",
+          "va": 9687946960,
+          "size": 4628
+        },
+        {
+          "name": "__constg_swiftt",
+          "seg": "__TEXT",
+          "va": 9687951588,
+          "size": 3896
+        },
+        {
+          "name": "__cstring",
+          "seg": "__TEXT",
+          "va": 9687955488,
+          "size": 3716
+        },
+        {
+          "name": "__swift5_builtin",
+          "seg": "__TEXT",
+          "va": 9687959204,
+          "size": 220
+        },
+        {
+          "name": "__swift5_mpenum",
+          "seg": "__TEXT",
+          "va": 9687959424,
+          "size": 112
+        },
+        {
+          "name": "__swift5_reflstr",
+          "seg": "__TEXT",
+          "va": 9687959536,
+          "size": 3606
+        },
+        {
+          "name": "__swift5_assocty",
+          "seg": "__TEXT",
+          "va": 9687963144,
+          "size": 1480
+        },
+        {
+          "name": "__swift5_protos",
+          "seg": "__TEXT",
+          "va": 9687964624,
+          "size": 32
+        },
+        {
+          "name": "__swift5_proto",
+          "seg": "__TEXT",
+          "va": 9687964656,
+          "size": 452
+        },
+        {
+          "name": "__swift5_types",
+          "seg": "__TEXT",
+          "va": 9687965108,
+          "size": 292
+        },
+        {
+          "name": "__swift5_types2",
+          "seg": "__TEXT",
+          "va": 9687965400,
+          "size": 44
+        },
+        {
+          "name": "__swift5_capture",
+          "seg": "__TEXT",
+          "va": 9687965444,
+          "size": 144
+        },
+        {
+          "name": "__gcc_except_tab",
+          "seg": "__TEXT",
+          "va": 9687965588,
+          "size": 2580
+        },
+        {
+          "name": "__unwind_info",
+          "seg": "__TEXT",
+          "va": 9687968168,
+          "size": 4232
+        },
+        {
+          "name": "__eh_frame",
+          "seg": "__TEXT",
+          "va": 9687972400,
+          "size": 5216
+        },
+        {
+          "name": "__objc_classname",
+          "seg": "__TEXT",
+          "va": 9687977616,
+          "size": 900
+        },
+        {
+          "name": "__objc_methname",
+          "seg": "__TEXT",
+          "va": 9687978528,
+          "size": 4391
+        },
+        {
+          "name": "__objc_methtype",
+          "seg": "__TEXT",
+          "va": 9687982928,
+          "size": 554
+        },
+        {
+          "name": "__objc_stubs",
+          "seg": "__TEXT",
+          "va": 9687983488,
+          "size": 2016
+        },
+        {
+          "name": "__got",
+          "seg": "__DATA_CONST",
+          "va": 11006867800,
+          "size": 616
+        },
+        {
+          "name": "__const",
+          "seg": "__DATA_CONST",
+          "va": 11006868416,
+          "size": 176
+        },
+        {
+          "name": "__objc_classlist",
+          "seg": "__DATA_CONST",
+          "va": 11006868592,
+          "size": 216
+        },
+        {
+          "name": "__objc_protolist",
+          "seg": "__DATA_CONST",
+          "va": 11006868808,
+          "size": 48
+        },
+        {
+          "name": "__objc_imageinfo",
+          "seg": "__DATA_CONST",
+          "va": 11006868856,
+          "size": 8
+        },
+        {
+          "name": "__objc_selrefs",
+          "seg": "__DATA_CONST",
+          "va": 11006868864,
+          "size": 856
+        },
+        {
+          "name": "__objc_protorefs",
+          "seg": "__DATA_CONST",
+          "va": 11006869720,
+          "size": 24
+        },
+        {
+          "name": "__auth_got",
+          "seg": "__AUTH_CONST",
+          "va": 11206217600,
+          "size": 2616
+        },
+        {
+          "name": "__auth_ptr",
+          "seg": "__AUTH_CONST",
+          "va": 11206220216,
+          "size": 1512
+        },
+        {
+          "name": "__const",
+          "seg": "__AUTH_CONST",
+          "va": 11206221728,
+          "size": 8800
+        },
+        {
+          "name": "__cfstring",
+          "seg": "__AUTH_CONST",
+          "va": 11206230528,
+          "size": 64
+        },
+        {
+          "name": "__objc_const",
+          "seg": "__AUTH_CONST",
+          "va": 11206230592,
+          "size": 6992
+        },
+        {
+          "name": "__objc_data",
+          "seg": "__AUTH",
+          "va": 11169883632,
+          "size": 1600
+        },
+        {
+          "name": "__data",
+          "seg": "__AUTH",
+          "va": 11169885232,
+          "size": 5624
+        },
+        {
+          "name": "__data",
+          "seg": "__DATA",
+          "va": 11101717440,
+          "size": 2880
+        },
+        {
+          "name": "__crash_info",
+          "seg": "__DATA",
+          "va": 11101720320,
+          "size": 328
+        },
+        {
+          "name": "__common",
+          "seg": "__DATA",
+          "va": 11101720648,
+          "size": 96
+        },
+        {
+          "name": "__bss",
+          "seg": "__DATA",
+          "va": 11101720752,
+          "size": 12296
+        }
+      ],
+      "name": "/System/Library/PrivateFrameworks/Dyld.framework/Versions/A/Dyld",
+      "uuid": "17fac087-ed7c-383e-b311-5b1616caec98",
+      "selected_exports": {
+        "__dyld_legacy_introspection_vtable": {
+          "flags": 0,
+          "va": 11169890424
+        }
+      }
+    }
+  },
+  "vtable": [
+    {
+      "offset": "0x8",
+      "slot": "0x299c70080",
+      "raw": "88c371c100001080",
+      "slide_version": 5,
+      "page_index": 1039,
+      "chain_steps": 5,
+      "target_file_va": "0x24171c388",
+      "auth": 1,
+      "diversity": 0,
+      "addr_div": 0,
+      "key_data": 0,
+      "path": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.06.dylddata",
+      "file_offset": 136822912
+    },
+    {
+      "offset": "0x18",
+      "slot": "0x299c70090",
+      "raw": "28c371c100001080",
+      "slide_version": 5,
+      "page_index": 1039,
+      "chain_steps": 7,
+      "target_file_va": "0x24171c328",
+      "auth": 1,
+      "diversity": 0,
+      "addr_div": 0,
+      "key_data": 0,
+      "path": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.06.dylddata",
+      "file_offset": 136822928
+    },
+    {
+      "offset": "0x20",
+      "slot": "0x299c70098",
+      "raw": "54c271c100001080",
+      "slide_version": 5,
+      "page_index": 1039,
+      "chain_steps": 8,
+      "target_file_va": "0x24171c254",
+      "auth": 1,
+      "diversity": 0,
+      "addr_div": 0,
+      "key_data": 0,
+      "path": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.06.dylddata",
+      "file_offset": 136822936
+    },
+    {
+      "offset": "0x30",
+      "slot": "0x299c700a8",
+      "raw": "30c171c100001080",
+      "slide_version": 5,
+      "page_index": 1039,
+      "chain_steps": 10,
+      "target_file_va": "0x24171c130",
+      "auth": 1,
+      "diversity": 0,
+      "addr_div": 0,
+      "key_data": 0,
+      "path": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.06.dylddata",
+      "file_offset": 136822952
+    },
+    {
+      "offset": "0x58",
+      "slot": "0x299c700d0",
+      "raw": "84bf71c100001080",
+      "slide_version": 5,
+      "page_index": 1039,
+      "chain_steps": 15,
+      "target_file_va": "0x24171bf84",
+      "auth": 1,
+      "diversity": 0,
+      "addr_div": 0,
+      "key_data": 0,
+      "path": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.06.dylddata",
+      "file_offset": 136822992
+    },
+    {
+      "offset": "0x60",
+      "slot": "0x299c700d8",
+      "raw": "44bf71c100001080",
+      "slide_version": 5,
+      "page_index": 1039,
+      "chain_steps": 16,
+      "target_file_va": "0x24171bf44",
+      "auth": 1,
+      "diversity": 0,
+      "addr_div": 0,
+      "key_data": 0,
+      "path": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.06.dylddata",
+      "file_offset": 136823000
+    },
+    {
+      "offset": "0x78",
+      "slot": "0x299c700f0",
+      "raw": "c0bc71c100001080",
+      "slide_version": 5,
+      "page_index": 1039,
+      "chain_steps": 19,
+      "target_file_va": "0x24171bcc0",
+      "auth": 1,
+      "diversity": 0,
+      "addr_div": 0,
+      "key_data": 0,
+      "path": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.06.dylddata",
+      "file_offset": 136823024
+    },
+    {
+      "offset": "0x100",
+      "slot": "0x299c70178",
+      "raw": "2c9871c100001080",
+      "slide_version": 5,
+      "page_index": 1039,
+      "chain_steps": 36,
+      "target_file_va": "0x24171982c",
+      "auth": 1,
+      "diversity": 0,
+      "addr_div": 0,
+      "key_data": 0,
+      "path": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.06.dylddata",
+      "file_offset": 136823160
+    },
+    {
+      "offset": "0x110",
+      "slot": "0x299c70188",
+      "raw": "089671c100001080",
+      "slide_version": 5,
+      "page_index": 1039,
+      "chain_steps": 38,
+      "target_file_va": "0x241719608",
+      "auth": 1,
+      "diversity": 0,
+      "addr_div": 0,
+      "key_data": 0,
+      "path": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.06.dylddata",
+      "file_offset": 136823176
+    },
+    {
+      "offset": "0x130",
+      "slot": "0x299c701a8",
+      "raw": "bc9471c100001080",
+      "slide_version": 5,
+      "page_index": 1039,
+      "chain_steps": 42,
+      "target_file_va": "0x2417194bc",
+      "auth": 1,
+      "diversity": 0,
+      "addr_div": 0,
+      "key_data": 0,
+      "path": "/System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_arm64e.06.dylddata",
+      "file_offset": 136823208
+    }
+  ],
+  "evidence_ranges": [
+    {
+      "kind": "debugserver",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/0x10003ece8.txt",
+      "start": "0x10003ece8",
+      "size": 224,
+      "instructions": 56,
+      "raw_sha256": "da7dd39c559a3138c7e78e520df417ba97c976e2dcf8a13139968c5d2be5b8ed",
+      "extract_sha256": "99f4379a4d6dcdfd7c8cc563515eee8ca001b720aee25a86b422b4980706bd77"
+    },
+    {
+      "kind": "debugserver",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/0x10003edc8.txt",
+      "start": "0x10003edc8",
+      "size": 216,
+      "instructions": 54,
+      "raw_sha256": "8d04abe72a027157b80ff14931fdafaf56918d74b39ba9474a19f02f2670eb39",
+      "extract_sha256": "d34a6f71bbaa4009a7cb863812f4e41c34afd5159d5a1d2264e36caee7387249"
+    },
+    {
+      "kind": "debugserver",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/0x1000663cc.txt",
+      "start": "0x1000663cc",
+      "size": 752,
+      "instructions": 188,
+      "raw_sha256": "836b2fe08147b2ac8bf9637157e0b38f879ee09370c5dfdd4c6908a742b174e0",
+      "extract_sha256": "ede2fcc2d1040ee899f54954831dea48db775918ee3cca0a2bb2d3ee325667d0"
+    },
+    {
+      "kind": "debugserver",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/0x1000782f0.txt",
+      "start": "0x1000782f0",
+      "size": 252,
+      "instructions": 63,
+      "raw_sha256": "9b5bf3af5eafa41bf6e0abde1107192410a0a54d9ff32fd28bb8839b2854b877",
+      "extract_sha256": "89415c2b9c50f20af0485477ac132f58195361517fd3521e968ca5038e53717b"
+    },
+    {
+      "kind": "debugserver",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/0x1000783ec.txt",
+      "start": "0x1000783ec",
+      "size": 492,
+      "instructions": 123,
+      "raw_sha256": "b1cf8ec631dd25f30783aca4f15cefd877a7f2c8926f5f8153e87e062d424746",
+      "extract_sha256": "ea1cdf720c8e346bd33561e26dfffd77594237712317a700e8ea09931a73cf12"
+    },
+    {
+      "kind": "debugserver",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/0x10007879c.txt",
+      "start": "0x10007879c",
+      "size": 940,
+      "instructions": 235,
+      "raw_sha256": "268f92e7828a91f80cbefe115607b35801d177325f1ed7536305b684f617cf43",
+      "extract_sha256": "100b8b5197fe535ef1ae4ad69b246f2cdef328744bfdb8ef0fee7c1e07892ae1"
+    },
+    {
+      "kind": "debugserver",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/0x10007d520.txt",
+      "start": "0x10007d520",
+      "size": 240,
+      "instructions": 60,
+      "raw_sha256": "52c31a8975cd159bccef28f793e353a52be6d6593d7005cf8e99fd30de514d62",
+      "extract_sha256": "a1c0f6ccfceb125403bdd784e8cce63691ee9a50a5ebd8e1b9705289e2a5bbaf"
+    },
+    {
+      "kind": "debugserver",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/0x10007d610.txt",
+      "start": "0x10007d610",
+      "size": 240,
+      "instructions": 60,
+      "raw_sha256": "dc8523ca38f42d31fe44dbe9864876a023c63fc41b03b2f7d815e5f3f961065d",
+      "extract_sha256": "9f90f90a22c569d14d19a3e0e6bc13b91c8ccbfa61ac0b60b0f52d592e04d4bb"
+    },
+    {
+      "kind": "debugserver",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/0x1000837e0.txt",
+      "start": "0x1000837e0",
+      "size": 316,
+      "instructions": 79,
+      "raw_sha256": "b47d832c3bce0e4ce2978a6cfe7f8920d8ccedd2e4ae875456847a8bd9a80213",
+      "extract_sha256": "1c6f93a300445221ac9078f578e4fe85a27491f8ef6840df30bc0d600217a4c9"
+    },
+    {
+      "kind": "debugserver",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/0x10008391c.txt",
+      "start": "0x10008391c",
+      "size": 420,
+      "instructions": 105,
+      "raw_sha256": "0e90eb24fb837a4912adec1917ddaca407b72ae0fceada5461757189a09c1c09",
+      "extract_sha256": "b15cb2397609336fd651c378c4fb4c9f56d9cf96343ea071c208bddc4123911d"
+    },
+    {
+      "kind": "debugserver",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/0x1000849a8.txt",
+      "start": "0x1000849a8",
+      "size": 12,
+      "instructions": 3,
+      "raw_sha256": "0a751223c69e12e8d9eb12f47c8942929e6c3490d551ecf6b59292f1a4b507ab",
+      "extract_sha256": "0d5dd02ab020b829f56b17893f698f73bbe544222edc47ef29a7304339957e13"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-00.txt",
+      "start": "0x1800e2188",
+      "size": 56,
+      "instructions": 14,
+      "raw_sha256": "369d9205e665a71d1c29e0708a1f12812c047028a2704d56c7375aad2f56a4f8",
+      "extract_sha256": "39d5af6961f2ad7541b3fe362fe27a75662dbb84609d9dfd3e8f00badcfdf636"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-01.txt",
+      "start": "0x1800e21c0",
+      "size": 176,
+      "instructions": 44,
+      "raw_sha256": "81d18d4b3a9a863f0b5f8a104c49f9dc629637937cab41d0b3c1668d9dead951",
+      "extract_sha256": "1e4a9d86e274d74cf8fe4be238ce64265ec7b69c01ecc38bccd256ac27ca1a67"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-02.txt",
+      "start": "0x1800e2270",
+      "size": 240,
+      "instructions": 60,
+      "raw_sha256": "c90c3f839dca2a40a4a1affa74c983f8dea2dbab99dd7a2188489bcd2fc09375",
+      "extract_sha256": "65da9ee1883e28f3d716755ba45ddbf22e1b80b09ca8135c7eedd65ad9a4c3bf"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-03.txt",
+      "start": "0x1800e23d4",
+      "size": 144,
+      "instructions": 36,
+      "raw_sha256": "819a3b8bce2dff1f71d04dbc2139b4b96f6c9dbb4e7c32c3459db0ad9ddffc63",
+      "extract_sha256": "d656b1443b8fc91c113fa2f450b93cb2e0e502eedd1f017ddb66e7e8c4652b93"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-04.txt",
+      "start": "0x1800e2674",
+      "size": 160,
+      "instructions": 40,
+      "raw_sha256": "8dc1012f1d8f7c388e425fd56dac6997cc28a493dd67fd3a5e3963033bc1ce68",
+      "extract_sha256": "1068700b5982244e3843f3747b943968a70c93e30e5c71723e024ccdbb1af712"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-05.txt",
+      "start": "0x1800e2838",
+      "size": 140,
+      "instructions": 35,
+      "raw_sha256": "0963ae6720b9767402f98bb6b95fe534e2d9585a28e131be8262ef265465965e",
+      "extract_sha256": "8a76ef313ad7010f2a3b2c6f9f4c97ddc0ee286f7631fe274bf993d3059ca01b"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-06.txt",
+      "start": "0x1800e29cc",
+      "size": 136,
+      "instructions": 34,
+      "raw_sha256": "e48b73042a9ef4072e06d3c08b408b7ca901b7d3ef5e6438c18a460d277f945d",
+      "extract_sha256": "c085111b6139aa1f91563ad86b5c0df9a47d4dde4d469c5ac0ac869e83fe296f"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-07.txt",
+      "start": "0x1800e2d40",
+      "size": 136,
+      "instructions": 34,
+      "raw_sha256": "56986b112ca7e200fdeac1d1795a25414de8e7c7691b28f92d792de3c14b5df9",
+      "extract_sha256": "3009c9285203a33ab8d7b720041aa5c93cf068bd5731d2819ab1c1f279d5169e"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-08.txt",
+      "start": "0x1800e2bc8",
+      "size": 124,
+      "instructions": 31,
+      "raw_sha256": "2ddb4cd30e60105f7ced140320ff2eb506aebd7dd8eea25b466b36e16094391d",
+      "extract_sha256": "9b410a057378d123ec42dfa241963ac0d1627d9ad1f3af1c6e5ac4694bcccd98"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-09.txt",
+      "start": "0x1800e5280",
+      "size": 504,
+      "instructions": 126,
+      "raw_sha256": "36797c3017bf4c7b449ecc2254a5ed5a5774248ede4e7415b8fa6f8b95e3dd61",
+      "extract_sha256": "8e542a42611f400f85172fd1c4dacd9dea960fd3a438e3a7d76cafabadd28418"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-10.txt",
+      "start": "0x1800e5ad8",
+      "size": 100,
+      "instructions": 25,
+      "raw_sha256": "2ea4dc2cb69a21b3bb98f17056d6048160d15f62565067f248966b453c151d92",
+      "extract_sha256": "94af07029819560d692d4da7e7d3b5a2a8ee5a0f38f0819a6b43244fd6eb6123"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-11.txt",
+      "start": "0x1800e5c4c",
+      "size": 124,
+      "instructions": 31,
+      "raw_sha256": "2c4d9ee0a3bff41f26cbc965380be42e669ecd92c461110db228855b769a6837",
+      "extract_sha256": "d4ada5dd46de2c4a4c285464744c050b90e34aded93b67188c61b337f0f27155"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-12.txt",
+      "start": "0x1800e4468",
+      "size": 136,
+      "instructions": 34,
+      "raw_sha256": "5dc7110329d8d261d1852c82c98bf1e1205ecbaca05028752762bca822903add",
+      "extract_sha256": "8082e1b042a301e318212e89e2ce89ee378696c62e6930dde7561c1db40e8a93"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-13.txt",
+      "start": "0x1800e44f0",
+      "size": 280,
+      "instructions": 70,
+      "raw_sha256": "872d062bd73679da5a848864e07c43e7270790148c3b3329396584fe914c60af",
+      "extract_sha256": "5be85779e2540f3cf9f7865a6e7cfccf1a84a343361f896c6d7dad4f834d8481"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-14.txt",
+      "start": "0x1800e4638",
+      "size": 140,
+      "instructions": 35,
+      "raw_sha256": "817b5bf3ef50be251a1c0b2ecb7509c5f716eefeea2896e52b39c7c9c305c019",
+      "extract_sha256": "22d60bb13bd181f1f46e6b202d9dac65fb93fd81b549cf455bc8e03c98a0d7f5"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-15.txt",
+      "start": "0x24171c388",
+      "size": 196,
+      "instructions": 49,
+      "raw_sha256": "4b54508256cfbd8a391cde93319e890137f528ee5ae36e6e1b274be7de9f65c1",
+      "extract_sha256": "e06f811469777f4c666023a2c858ea6fdfe6c19694eeb12a6caad683a84aa156"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-16.txt",
+      "start": "0x24171c328",
+      "size": 4,
+      "instructions": 1,
+      "raw_sha256": "1ea910913126bf5b5279658311b7a75242bab255c9f44e6c7745f8a21f0faab9",
+      "extract_sha256": "eb9ef5109ecdd3f3d091d03340b636a0d85f742d98adc2890f3a1b58f2c669f4"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-17.txt",
+      "start": "0x24171c254",
+      "size": 212,
+      "instructions": 53,
+      "raw_sha256": "e7cdb8a8b070c1ef6c0523d45571b776eda2c8d8e1d32ac2068505eb457553eb",
+      "extract_sha256": "29ad9dec9bf3a4aa3dbda10b608ceff35bd978039112f8cc4206bfba11643640"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-18.txt",
+      "start": "0x24171c130",
+      "size": 4,
+      "instructions": 1,
+      "raw_sha256": "e385a48d77f47816e0c63a02c2edc3dcbbd17bad7a2ff88a53098f1f10407f3c",
+      "extract_sha256": "e2c66fca69bf4e00f48051a0af5c801164f2b56752ca008cadd8ac8f20c6dc8c"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-19.txt",
+      "start": "0x24171bf84",
+      "size": 12,
+      "instructions": 3,
+      "raw_sha256": "5c36910c383cf63cc6d2ae55489c4d9151fdf43077096428d224a54f926b8bad",
+      "extract_sha256": "bc4b2668bfb99c43f8fbb305b16cde203eb3bbb4dfa406c930b037f7363c61b1"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-20.txt",
+      "start": "0x24171bf44",
+      "size": 64,
+      "instructions": 16,
+      "raw_sha256": "c999b259ccfc67a7b28499cb1dd88b78d9ca56d8b3fc82c4992de6a040ca28f9",
+      "extract_sha256": "8bbe944166824e2a7f31d39fab323fa6f5d7b88b869df0a78d953432c26b3a17"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-21.txt",
+      "start": "0x24171bcc0",
+      "size": 520,
+      "instructions": 130,
+      "raw_sha256": "9fdb0a89208142724031459ced19a625fa6f70d855a6d612bbdbfb7c17e845ee",
+      "extract_sha256": "ef20e027fa987ac9692fffbf6268b0344938619922ce8fb969829e56ea9ee905"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-22.txt",
+      "start": "0x24171982c",
+      "size": 344,
+      "instructions": 86,
+      "raw_sha256": "9b628cd7e8dfae1db65867658435e48a83685ee65bbbe9a7b9f65a74f6944e90",
+      "extract_sha256": "c1f5b86638581fe8d658e5d6a4b7dbefc20985c85aaa701e07fab4b751c135dc"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-23.txt",
+      "start": "0x241719608",
+      "size": 348,
+      "instructions": 87,
+      "raw_sha256": "98ed8326262de8c55c3b23ce70725b1791e576e4f6c841029dc290ad270f1c77",
+      "extract_sha256": "45290ea26adb23c638afe70e97aeb4cc51c5d6a507df3314624a21ec8d84b91b"
+    },
+    {
+      "kind": "cached_provider",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/provider-patch-aa5af26/cache-24.txt",
+      "start": "0x2417194bc",
+      "size": 4,
+      "instructions": 1,
+      "raw_sha256": "111eee0ae05bb65a9587c3ccbf20ef008527a2e6d008c0e9c08b2b46eb281447",
+      "extract_sha256": "f01eca5707a7b6c81b74dbb59784981add664c7b87aaba8555cc5c779bf9bb5f"
+    }
+  ],
+  "instruction_words": 2102,
+  "raw_patch_sites": {
+    "original_read": "0x1000784b8",
+    "trap_write": "0x1000784d4",
+    "trap_readback": "0x1000784f0",
+    "trap_compare": "0x100078508",
+    "install_success_log": "0x1000785d0",
+    "restore_write": "0x100078a88",
+    "restore_readback": "0x100078a20",
+    "restore_compare": "0x100078a38",
+    "restore_success_log": "0x100078af8",
+    "opcode_file_va": "0x10009e760",
+    "opcode_bytes": "000020d4"
+  },
+  "service_roles_proposed": {
+    "target": [
+      "loader image/cache metadata and conditional notifier metadata",
+      "register state and declared frame/anchor reads",
+      "selected-site four-byte original/trap/restored verification"
+    ],
+    "self": [
+      "dyld table initialization and snapshot allocations",
+      "register/raw-memory buffering and logging"
+    ],
+    "file": [
+      "shared cache and loader metadata backing files"
+    ]
+  },
+  "open_gates": [
+    "actual dlsym/gAPIs/vtable/message provider applicability",
+    "framework and Atlas metadata method summaries and failure cleanup",
+    "unexpected notifier array/detail role closure",
+    "fresh raw-buffer/log causal joins, shortcuts excluded",
+    "protection/cache results and unchanged stop context",
+    "complete attach/resume/signal/quit/failure lifecycle"
+  ],
+  "limits": [
+    "No process APIs called against any target",
+    "File exports and decoded cache table are not live binding observations",
+    "No continuous code/binding stability guarantee",
+    "No direct reader D/C receipt or startup identity bridge",
+    "No runtime observer admission"
+  ],
+  "verified_wrapper_routes": [
+    {
+      "api": "_dyld_process_info_create",
+      "instruction": "0x1800e52bc",
+      "bytes": "038040f9",
+      "base_register": "x0",
+      "table_offset": "0x100",
+      "framework_file_target": "0x24171982c"
+    },
+    {
+      "api": "_dyld_process_info_get_cache",
+      "instruction": "0x1800e5af8",
+      "bytes": "028840f9",
+      "base_register": "x0",
+      "table_offset": "0x110",
+      "framework_file_target": "0x241719608"
+    },
+    {
+      "api": "_dyld_process_info_release",
+      "instruction": "0x1800e5c68",
+      "bytes": "019840f9",
+      "base_register": "x0",
+      "table_offset": "0x130",
+      "framework_file_target": "0x2417194bc"
+    },
+    {
+      "api": "dyld_process_create_for_task",
+      "instruction": "0x1800e22ac",
+      "bytes": "020540f9",
+      "base_register": "x8",
+      "table_offset": "0x8",
+      "framework_file_target": "0x24171c388"
+    },
+    {
+      "api": "dyld_process_dispose",
+      "instruction": "0x1800e2404",
+      "bytes": "010d40f9",
+      "base_register": "x8",
+      "table_offset": "0x18",
+      "framework_file_target": "0x24171c328"
+    },
+    {
+      "api": "dyld_process_snapshot_create_for_process",
+      "instruction": "0x1800e26ac",
+      "bytes": "021140f9",
+      "base_register": "x8",
+      "table_offset": "0x20",
+      "framework_file_target": "0x24171c254"
+    },
+    {
+      "api": "dyld_process_snapshot_dispose",
+      "instruction": "0x1800e286c",
+      "bytes": "011940f9",
+      "base_register": "x8",
+      "table_offset": "0x30",
+      "framework_file_target": "0x24171c130"
+    },
+    {
+      "api": "dyld_process_snapshot_get_shared_cache",
+      "instruction": "0x1800e29fc",
+      "bytes": "013140f9",
+      "base_register": "x8",
+      "table_offset": "0x60",
+      "framework_file_target": "0x24171bf44"
+    },
+    {
+      "api": "dyld_shared_cache_get_mapped_size",
+      "instruction": "0x1800e2bf8",
+      "bytes": "012d40f9",
+      "base_register": "x8",
+      "table_offset": "0x58",
+      "framework_file_target": "0x24171bf84"
+    },
+    {
+      "api": "dyld_shared_cache_for_each_file",
+      "instruction": "0x1800e2d74",
+      "bytes": "023d40f9",
+      "base_register": "x8",
+      "table_offset": "0x78",
+      "framework_file_target": "0x24171bcc0"
+    }
+  ]
+}
