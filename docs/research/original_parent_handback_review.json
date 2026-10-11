@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "baseline": "d67ff33c0a0d534644802444d68bfdacaf0fd881",
+  "decision": "STOP_BEFORE_INSTALLED_ORIGINAL_PARENT_RETENTION",
+  "operational_stop": "STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_consumed": false,
+  "implementation_change": false,
+  "checks": [
+    {
+      "id": "HB01",
+      "result": "PASS_FILE_ONLY",
+      "scope": "debugserver/kernel pins; arm64e slice matches independently parsed original fat file"
+    },
+    {
+      "id": "HB02",
+      "result": "PASS_BOUNDED_FILE_AND_HISTORICAL_LOG",
+      "scope": "three complete selected bodies, twelve opcode checks, five imports and retained log role/status lines"
+    },
+    {
+      "id": "HB03",
+      "result": "BLOCKED",
+      "scope": "installed PT_ATTACHEXC original-parent retention contract not attributed; subsequent routes not expanded"
+    },
+    {
+      "id": "HB04",
+      "result": "PASS_PRESERVATION_ONLY",
+      "scope": "eight protected behavior/profile/approval artifacts retain baseline bytes"
+    },
+    {
+      "id": "HB05",
+      "result": "PASS_FILE_REVIEW",
+      "scope": "raw source bytes checked independently from original fat slice; actual historical lines and document links checked"
+    }
+  ],
+  "candidate_pins": [
+    {
+      "path": "docs/C1_ORIGINAL_PARENT_HANDBACK_2026-10-11.md",
+      "sha256": "29621c150286f744126c9e2baa3e41871889a5856db79b1ecc6e3b968c9a69a0"
+    },
+    {
+      "path": "docs/research/original_parent_handback.json",
+      "sha256": "22cc65565497517c980c5c5b079598a0fdd1d9f8e2f96b4b0ef912490bffd9ee"
+    }
+  ],
+  "scratch_pins": [
+    {
+      "path": "build-ae-hot-loader/handback-d67ff33/spawn-waitpid-complete.txt",
+      "sha256": "87bb7829c194a6a76c147350945190c62b551f95a54a1193b940affb488381a3"
+    },
+    {
+      "path": "build-ae-hot-loader/handback-d67ff33/kqueue-thread.txt",
+      "sha256": "313b6f4320d8865cf20606359d3b025886e7dad6c3192cdfc21d7c679af6b2f6"
+    },
+    {
+      "path": "build-ae-hot-loader/handback-d67ff33/waitpid-thread-complete.txt",
+      "sha256": "19bbc9228d3cef94ab4638d6c884e46c483ff1e3fa251f7921e160c5a3eadbac"
+    },
+    {
+      "path": "build-ae-hot-loader/handback-d67ff33/indirect-symbols.txt",
+      "sha256": "32598f5a67c106e7c26428716bfb882ca69ed5d6b52fcee150298522ea3c4291"
+    },
+    {
+      "path": "build-ae-hot-loader/handback-d67ff33/selected-ranges.json",
+      "sha256": "17cf54eb2cadeb25e01265d3e59cc6752893c80d0207a8e2bbd6e2d1758a8e38"
+    },
+    {
+      "path": "build-ae-hot-loader/handback-d67ff33/selected-strings.json",
+      "sha256": "f78e583b1d57cbc5fa34788c9de23e01fb89663556eab206ccf32008ee817813"
+    },
+    {
+      "path": "build-ae-hot-loader/handback-d67ff33/file-identities.json",
+      "sha256": "d2140ccd482f2f779243b059a943efa12996db02fbfc9a695ef8ec4460241037"
+    },
+    {
+      "path": "build-ae-hot-loader/handback-d67ff33/retained-role-lines.json",
+      "sha256": "9760b3d7da5973d6f7ccb3f16a823a2ed5558da043e446d748dcd50814c0c3b6"
+    },
+    {
+      "path": "build-ae-hot-loader/handback-d67ff33/kernel-nm.txt",
+      "sha256": "9b98bc1ed65cdc17ad888a1a76b3fd05ffcc0323bf92f62b4e457d2bd5fda5af"
+    }
+  ],
+  "separate_final_review": [
+    "Corrected spawner-name inference: kqueue callback is preferred, waitpid callback is fallback.",
+    "Both selected callbacks call waitpid; kqueue notification alone does not establish original-parent terminal wait.",
+    "Generic nearest-symbol labels not treated as actual import attribution.",
+    "Fallback supplies -1 on a non-EINTR failure; not treated as actual terminal status.",
+    "Historical message/string correlation kept separate from direct callback-entry observation and current AE evidence.",
+    "Missing kernel symbols not treated as absence or impossibility; finite stop at unestablished installed contract.",
+    "Published source branch not promoted to installed proof or continuous PID identity.",
+    "No model flag, ECHILD relaxation, raw-byte adapter or live permission changed."
+  ],
+  "tests": "NOT_RUN (no behavior change; prior controller checks retained at baseline)",
+  "scanner": "NOT_APPLICABLE (file/log research and documentation only)",
+  "native_build": "NOT_RUN",
+  "CI": "NOT_RUN",
+  "runtime": "NOT_RUN",
+  "remaining": "Installed original-parent retention/hand-back contract; observation and writer/member/ownership/generation goals unchanged.",
+  "active_preflight": {
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "blocker_count": 9,
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false,
+    "scope": "offline evaluate only"
+  }
+}

@@ -1,5 +1,19 @@
 # AE Hot Loader — current development status
 
+## Original-parent retention and final-wait frontier — 2026-10-11
+
+[Bounded file/log result](C1_ORIGINAL_PARENT_HANDBACK_2026-10-11.md): PASS backend
+roles, preferred kqueue/fallback waitpid consumers, three new ranges/1256 bytes/
+314 words, twelve opcode checks and five file import identities. Retained owned
+fixture reports tracer81615/target81614 and terminal messages; no supervisor final
+wait or AE topology established. Fallback setter -1 is not a terminal wait receipt.
+STOP_BEFORE_INSTALLED_ORIGINAL_PARENT_RETENTION; operational topology STOP retained.
+Installed attach/original-parent retention and hand-back contract UNKNOWN; no later
+route expansion. Eight protected files unchanged; controller/ECHILD/profile/approval
+unchanged. AE_allowed=false/runtime_allowed=false; approval unconsumed; no AE/
+debugger/Mach/fixture run. DP07 PARTIAL/C1 PARTIAL/C2 NOT_RUN; writer/D/C/generation
+bridge unchanged.
+
 ## Offline disposable supervisor core — 2026-10-11
 
 [Implementation and bounded review](C1_DISPOSABLE_CONTROLLER_2026-10-11.md): PASS

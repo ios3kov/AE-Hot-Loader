@@ -1,5 +1,18 @@
 # AE Hot Loader — current development and release plan
 
+## Original-parent hand-back — finite analysis stopped — 2026-10-11
+
+[Backend roles and first missing contract](C1_ORIGINAL_PARENT_HANDBACK_2026-10-11.md):
+prefer kqueue callback, fall back to waitpid callback; both have waitpid import
+calls. Published hand-back branch is a candidate, not installed correspondence.
+STOP_BEFORE_INSTALLED_ORIGINAL_PARENT_RETENTION. Reopen option2 only with an
+installed-attributed original-parent retention/hand-back contract, or choose a
+concrete permitted identity-bound alternative. Do not repeat symbol lookup or
+attach fixtures, relabel ECHILD expected, assume backend death returns ownership,
+or interpret backend status as supervisor final reap. Controller/live adapters
+remain unchanged/disabled. DP07 PARTIAL/DP08 NOT_RUN, profile v2 not adopted,
+approved episode unconsumed; C1 PARTIAL/C2 NOT_RUN.
+
 ## Disposable supervisor — offline core complete, DP07 partial — 2026-10-11
 
 [Implemented model boundary](C1_DISPOSABLE_CONTROLLER_2026-10-11.md): state/resource

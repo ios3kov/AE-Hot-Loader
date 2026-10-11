@@ -1,0 +1,302 @@
+{
+  "schema": 1,
+  "baseline": "d67ff33c0a0d534644802444d68bfdacaf0fd881",
+  "decision": "STOP_BEFORE_INSTALLED_ORIGINAL_PARENT_RETENTION",
+  "operational_stop": "STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_consumed": false,
+  "file_identities": [
+    {
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "sha256": "6e8ab0f0a30c30834d61ab8dd21ea54e48731903d4bca1a789d09d52dadc58e9",
+      "size": 2029968,
+      "result": "PASS_FILE_PIN_ONLY"
+    },
+    {
+      "path": "/System/Library/Kernels/kernel.release.t6000",
+      "sha256": "df5ee19fa7eb6713593549f61b337ab0852b5b9c3c224f63c95feaec11b9f301",
+      "size": 16728472,
+      "result": "PASS_FILE_PIN_ONLY",
+      "cpu_type": 16777228,
+      "cpu_subtype": 3221225474,
+      "uuid": "12a0d395dbb93050b357f0f9f3185660"
+    }
+  ],
+  "backend_slice": {
+    "architecture": "arm64e",
+    "uuid": "D187FC8C-FC25-3DED-A691-4040FEFD4201",
+    "basis": "current file + historical arm64e selection; no new mapping"
+  },
+  "ranges": [
+    {
+      "name": "spawn_waitpid_thread",
+      "start": "0x10003c4b4",
+      "end_exclusive": "0x10003c5c4",
+      "file_offset": 246964,
+      "length": 272,
+      "sha256": "16d6355543ada7b976ebb6762adda60345bdfdd839a6c4d314645457507246bf",
+      "raw_hex": "7f2303d5ffc301d1f65704a9f44f05a9fd7b06a9fd830191f40300aadb3e01941f040031e0020054f50300aa937e409368ff9fd22800a0f208c0f0f2f3a301a9ffff02a9e163009122008052030080d204008052050080d2c43e019440020034f60300aa4519009400030034f45b00a9a00200d000b40391e4190094130000143e190094c0000034e80314aae80300f9a00200d000280391dc190094937e40930a000014a37e4093f0fffff010723591f023c1dae20310aaa0a300d1010080d2a23f019480010034300000b010522b91f023c1dae20310aae0630091010080d2e30313aa993f0194a0000035e00f40f902000014a0835df8983f0194fd7b46a9f44f45a9f65744a9ffc30191ff0f5fd6"
+    },
+    {
+      "name": "kqueue_thread",
+      "start": "0x10003bd5c",
+      "end_exclusive": "0x10003bfdc",
+      "file_offset": 245084,
+      "length": 640,
+      "sha256": "d2580d124a43453cc6674dac14b0f04165328aa0350715fbef6ee78b2ece8d90",
+      "raw_hex": "7f2303d5ff4303d1f85f09a9f6570aa9f44f0ba9fd7b0ca9fd030391f40300aaa00200d000841d91d2410194cd410194a1f300d1a2e300d1a2410194e0000035e8058052a8831cb8c6410194a1435cb8a2e300d1cb410194b50200d0b5321f91b60200d0d696219105000014993f0194080040b91f11007161070054e3830191e00314aa010080d20200805224008052050080d28b4001941f04003180feff54e8d7407928047037f76340b9e1730191e00317aa02008052e6420194f30300aae85f40b9181900121fff0171a001005438060034ff020071f756975a40008052011b00947f02176b6007005480fcff34f36300a9e00316aa4c1b0094e0ffff17177d0813ff4e0071a0fbff5440008052f51a009440fbff34f35f00a9e00315aa421b0094d6ffff17f37340b9e00313aa00420194f40300aae61a009440090034a80200d008491e919f0200f10801949af32300a9a00200d000801e91811b009441000014db1a0094e0070034593f0194130040b9573f0194000040b9ed410194f30300a9a00200d000bc1d91751b009435000014143d085340008052d21a0094c0000034e80313aae85300a9a00200d000c81f911d1b0094e83b40f90803883748038037a8039036a10200d02134239118000014c0000034e80313aae86300a9a00200d0005c2091101b0094f80300f9a20200d042242191e073009101088052a4410194e1730091e00313aa1d000094f40f8052e83b40f948fd8f36a10200d02130229103000014a10200d021ac2291e00313aa1300009440008052aa1a0094c0000034e80313aae85300a9a00200d000c82391f51a0094e15f40b9e00313aa3b000094000080d2fd7b4ca9f44f4ba9f6574aa9f85f49a9ff430391ff0f5fd6"
+    },
+    {
+      "name": "waitpid_thread",
+      "start": "0x100041ad4",
+      "end_exclusive": "0x100041c2c",
+      "file_offset": 269012,
+      "length": 344,
+      "sha256": "0ec43914609ae3891638ca89549e0799f59a9711fe008d9c71c0b6fc9ef9a8a3",
+      "raw_hex": "7f2303d5ff0302d1fa6703a9f85f04a9f65705a9f44f06a9fd7b07a9fdc30191f30300aa800200b000b80491732a01946e2a0194e1830091e2930091432a0194e0000035e8058052e82700b9672a0194e12340b9e29300916c2a0194f60313aaf70f805218608252950200b0b5f604910500001439280194080040b91f11007161040054e1b30091e00313aa02008052922b0194f40300aa40008052b403009400010034f92f40b92c280194080040b9f92301a9f65300a9e00315aafd030094b4fdff37e82f40b9e902280a085d18123f0100710401587a61fdff5440008052a3030094e0000034e82f40b9e90314aae92300a9800200b000380691ed030094e12f40b9e00314aa0b0000144000805297030094c0000034e80313aae80300f9800200b000200791e2030094e00313aa0100801228e9ff97000080d2fd7b47a9f44f46a9f65745a9f85f44a9fa6743a9ff030291ff0f5fd6"
+    }
+  ],
+  "range_count": 3,
+  "range_bytes": 1256,
+  "range_words": 314,
+  "annotations": [
+    {
+      "site": "0x10003c4d0",
+      "word": "0x94013edb",
+      "decoded_target": "0x10008c03c",
+      "meaning": "kqueue import call"
+    },
+    {
+      "site": "0x10003c50c",
+      "word": "0x94013ec4",
+      "decoded_target": "0x10008c01c",
+      "meaning": "kevent registration call"
+    },
+    {
+      "site": "0x10003c574",
+      "word": "0x94013fa2",
+      "decoded_target": "0x10008c3fc",
+      "meaning": "preferred callback pthread_create"
+    },
+    {
+      "site": "0x10003c598",
+      "word": "0x94013f99",
+      "decoded_target": "0x10008c3fc",
+      "meaning": "fallback callback pthread_create"
+    },
+    {
+      "site": "0x10003bdf0",
+      "word": "0x9401408b",
+      "decoded_target": "0x10008c01c",
+      "meaning": "kqueue callback wait"
+    },
+    {
+      "site": "0x10003be14",
+      "word": "0x940142e6",
+      "decoded_target": "0x10008c9ac",
+      "meaning": "kqueue callback waitpid"
+    },
+    {
+      "site": "0x100041b64",
+      "word": "0x94012b92",
+      "decoded_target": "0x10008c9ac",
+      "meaning": "fallback callback waitpid"
+    },
+    {
+      "site": "0x10003bfbc",
+      "word": "0x9400003b",
+      "decoded_target": "0x10003c0a8",
+      "meaning": "kqueue callback exit-status setter"
+    },
+    {
+      "site": "0x100041c08",
+      "word": "0x97ffe928",
+      "decoded_target": "0x10003c0a8",
+      "meaning": "fallback callback exit-status setter"
+    },
+    {
+      "site": "0x10003be10",
+      "word": "0x52800002",
+      "meaning": "kqueue waitpid options0"
+    },
+    {
+      "site": "0x100041b60",
+      "word": "0x52800002",
+      "meaning": "fallback waitpid options0"
+    },
+    {
+      "site": "0x100041c04",
+      "word": "0x12800001",
+      "meaning": "fallback non-EINTR failure setter status -1"
+    }
+  ],
+  "file_imports": [
+    {
+      "stub_vm": "0x000000010008c01c",
+      "symbol": "_kevent",
+      "record": "0x000000010008c01c  3494 _kevent",
+      "scope": "file indirect-symbol table; no fresh live binding"
+    },
+    {
+      "stub_vm": "0x000000010008c03c",
+      "symbol": "_kqueue",
+      "record": "0x000000010008c03c  3496 _kqueue",
+      "scope": "file indirect-symbol table; no fresh live binding"
+    },
+    {
+      "stub_vm": "0x000000010008c3fc",
+      "symbol": "_pthread_create",
+      "record": "0x000000010008c3fc  3561 _pthread_create",
+      "scope": "file indirect-symbol table; no fresh live binding"
+    },
+    {
+      "stub_vm": "0x000000010008c4fc",
+      "symbol": "_ptrace",
+      "record": "0x000000010008c4fc  3577 _ptrace",
+      "scope": "file indirect-symbol table; no fresh live binding"
+    },
+    {
+      "stub_vm": "0x000000010008c9ac",
+      "symbol": "_waitpid",
+      "record": "0x000000010008c9ac  3654 _waitpid",
+      "scope": "file indirect-symbol table; no fresh live binding"
+    }
+  ],
+  "selected_strings": {
+    "0x100091761": {
+      "file_offset": 595809,
+      "text": "kqueue thread"
+    },
+    "0x1000917f2": {
+      "file_offset": 595954,
+      "text": "waitpid (%i) -> EXITED (status = %i)"
+    },
+    "0x1000918f2": {
+      "file_offset": 596210,
+      "text": "waitpid_process_thread (): setting exit status for pid = %i to %i"
+    },
+    "0x10009212e": {
+      "file_offset": 598318,
+      "text": "waitpid thread"
+    },
+    "0x10009213d": {
+      "file_offset": 598333,
+      "text": "waitpid_thread (): waitpid (pid = %i, &status, 0) => %i, status = %i, errno = %i"
+    },
+    "0x10009218e": {
+      "file_offset": 598414,
+      "text": "waitpid_thread (): setting exit status for pid = %i to %i"
+    },
+    "0x1000921c8": {
+      "file_offset": 598472,
+      "text": "waitpid_thread (): main loop exited, setting exit status to an invalid value (-1) for pid %i"
+    }
+  },
+  "historical_log_receipt": {
+    "path": "build-ae-hot-loader/continue-integration-v8drnar8/debugserver.log",
+    "sha256": "93a200d05e4bc11f0f8c3816b3cab461ca23e18e2fb11a15a7138acfee127546",
+    "scope": "historical owned fixture; not AE",
+    "lines": [
+      {
+        "line": 34,
+        "text": "[LaunchAttach] (81615) About to ptrace(PT_ATTACHEXC, 81614)..."
+      },
+      {
+        "line": 35,
+        "text": "[LaunchAttach] (81615) Completed ptrace(PT_ATTACHEXC, 81614) == 0"
+      },
+      {
+        "line": 7121,
+        "text": "4857 +0.000659 sec [13ecf/2403]: waitpid (81614) -> EXITED (status = 0)"
+      },
+      {
+        "line": 7122,
+        "text": "4858 +0.000012 sec [13ecf/2403]: waitpid_process_thread (): setting exit status for pid = 81614 to 0"
+      }
+    ]
+  },
+  "historical_roles": {
+    "tracer_pid": 81615,
+    "target_fixture_pid": 81614,
+    "scope": "retained owned fixture only; not current/AE",
+    "source": "continue-integration-v8drnar8/owned-server.json and owned-process.json"
+  },
+  "route_finding": {
+    "preferred": "kqueue_thread: kevent event followed by waitpid",
+    "fallback": "waitpid_thread",
+    "thread_creation_failure": "both creation routes may fail",
+    "historical_correlation": "retained terminal format strings correspond to kqueue callback; not direct callback-entry observation",
+    "error_boundary": "fallback non-EINTR wait failure supplies status -1 to backend setter; not terminal wait proof"
+  },
+  "kernel_anchor_lookup": {
+    "tool": "xcrun nm",
+    "result": {
+      "_ptrace": [],
+      "_wait4": [],
+      "_wait4_nocancel": [],
+      "_reap_child_locked": [],
+      "_proc_reparentlocked": [],
+      "_sysent": []
+    },
+    "scope": "selected symbol lookup only; not operation absence or impossibility"
+  },
+  "public_candidate": {
+    "source": "https://raw.githubusercontent.com/apple-oss-distributions/xnu/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/bsd/kern/kern_exit.c",
+    "function": "reap_child_locked",
+    "finding": "selected original-parent branch reparents/notifies and returns before final reaping",
+    "installed_correspondence": "UNKNOWN",
+    "capture": "web source review; no source bytes retained in packet"
+  },
+  "first_missing_artifact": "Installed-address/byte-attributed PT_ATTACHEXC original-parent transition and process-retention invariant applicable to selected tracer-wait route.",
+  "not_expanded": [
+    "later detach/failure/death kernel routes after first unresolved transition",
+    "general process-registry analysis",
+    "another fixture/AE trial"
+  ],
+  "controller_consequence": "Keep current authority revocation, ECHILD refusal and default disabled live adapter. Do not interpret backend exit status as supervisor final terminal wait.",
+  "protected_files": [
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    }
+  ],
+  "runtime": "NOT_RUN",
+  "implementation_change": false
+}
