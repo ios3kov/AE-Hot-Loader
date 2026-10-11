@@ -1,5 +1,17 @@
 # AE Hot Loader — current development status
 
+## Wait annotation corrected; retention route stopped — 2026-10-11
+
+[Correction and finite closure](C1_SELECTED_WAIT_HANDBACK_2026-10-11.md#review-correction-and-finite-closure--2026-10-11):
+prior shift16/sourcebit17 prose was wrong. Fresh scalar decoding confirms shift10,
+sourcebit11/mask0x800; all32 single-bit cases checked. Three raw ranges/109 words
+unchanged; conditional flags0or2 and110-instruction local suffix bypass survive.
+STOP_NO_NEW_SPANNING_RETENTION_EDGE: no supported new owner/lifecycle edge spans
+hand-back to final supervisor wait. Task-control-right/terminal-evidence contract
+is a candidate only, NOT_ADMITTED. Eight protected files unchanged; preflight
+still refuses with nine blockers; runtime/build/CI NOT_RUN, approval unconsumed.
+C1 PARTIAL/C2 NOT_RUN; DP07 PARTIAL/DP08 NOT_RUN; no direct D/C or writer bridge.
+
 ## Selected wait hand-back — 2026-10-11
 
 [Bounded installed-byte result](C1_SELECTED_WAIT_HANDBACK_2026-10-11.md): PASS

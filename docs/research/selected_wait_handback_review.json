@@ -33,6 +33,11 @@
       "id": "WH05",
       "result": "PASS_REVIEW_AND_PRESERVATION",
       "scope": "Eight protected files unchanged; preflight still refuses with nine blockers"
+    },
+    {
+      "id": "WH06",
+      "result": "PASS_CORRECTED_SCALAR_DATAFLOW",
+      "scope": "Shift10/mask2 independently decoded;32 source-bit cases; prior raw ranges/annotations unchanged; no new spanning retention edge admitted."
     }
   ],
   "local_cfg": {
@@ -253,11 +258,11 @@
   "candidate_pins": [
     {
       "path": "docs/C1_SELECTED_WAIT_HANDBACK_2026-10-11.md",
-      "sha256": "013df823d9c23fe117acbeb6a37ddc8c92ad7ecd1ecea08b3d58b48b76d58437"
+      "sha256": "0ed41151366ba2fd8009a1f5bf77150ec5d351135eaac4b2634bb72758910040"
     },
     {
       "path": "docs/research/selected_wait_handback.json",
-      "sha256": "d77cccf3b47e276718e6383b41c6415ee5788455ca4feb58948f910cd63ae0ee"
+      "sha256": "908bc1466f3ff57567247fadb305d44c272980b6641fe3cbe329a1bfe8d02f84"
     }
   ],
   "protected_files": [
@@ -311,7 +316,7 @@
     "blocker_count": 9
   },
   "separate_final_review": [
-    "Corrected ambiguous bit11 wording to bit17 (0x11) for wait flags.",
+    "Corrected prior semantic defect: shift10/sourcebit11; independently decoded both words and checked all32 single-bit inputs.",
     "Wrapper and hand-back global/flag predicates explicit; no universal wait-status-zero inference.",
     "Kernel status copyout distinguished from later user-space consumption.",
     "Saved PID lookup does not establish original parent generation.",
@@ -325,5 +330,32 @@
   "scanner": "NOT_APPLICABLE (no deliverable executable source change)",
   "native_build": "NOT_RUN",
   "runtime": "NOT_RUN",
-  "CI": "NOT_RUN"
+  "CI": "NOT_RUN",
+  "review_baseline": "90a0a76b38b8eae4215c1779fdf28be8126e5899",
+  "annotation_correction": {
+    "baseline": "90a0a76b38b8eae4215c1779fdf28be8126e5899",
+    "consultation": {
+      "path": "/Users/os3kov/.codex/attachments/8086eb35-5073-47bc-96c4-5d387796b288/\u0412\u0441\u0442\u0430\u0432\u043b\u0435\u043d\u043d\u044b\u0439 \u0442\u0435\u043a\u0441\u0442.txt",
+      "sha256": "227b24ec227e30ec7f717acdbd2ae2f076ffa5845fcb3fb0474dd90522834e54"
+    },
+    "defect": "Report shift16 and packet/review sourcebit17 were incorrect; raw bytes/annotation already correct.",
+    "shift_site": "0xfffffe00078c3184",
+    "shift_word": "0x530a7f35",
+    "shift_decimal": 10,
+    "mask_site": "0xfffffe00078c31b0",
+    "mask_word": "0x121f02a2",
+    "mask": 2,
+    "source_bit_decimal": 11,
+    "source_bit_mask": "0x800",
+    "flags_domain": [
+      0,
+      2
+    ],
+    "impact": "Upstream flag condition corrected; downstream flags0or2 and local suffix bypass unchanged.",
+    "finite_decision": "STOP_NO_NEW_SPANNING_RETENTION_EDGE",
+    "candidate": "Supervisor-owned task-control-right acquisition plus independent terminal-evidence contract; NOT_ADMITTED",
+    "independent_decode_result": "PASS",
+    "single_bit_cases_checked": 32,
+    "prior_review_defect": "Byte comparison alone failed to catch incorrect shift/source-bit prose; explicit operand checks added."
+  }
 }

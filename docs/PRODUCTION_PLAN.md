@@ -1,5 +1,19 @@
 # AE Hot Loader — current development and release plan
 
+## Retention route closed; alternative contract only — 2026-10-11
+
+[Reviewed correction and stop](C1_SELECTED_WAIT_HANDBACK_2026-10-11.md#review-correction-and-finite-closure--2026-10-11):
+STOP_NO_NEW_SPANNING_RETENTION_EDGE; STOP_BEFORE_CONTINUOUS_CHILD_RETENTION and
+STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY remain. Do not expand nearby notification
+calls as a retention proof without a concrete spanning-owner connection.
+The smallest proposed alternative artifact is a supervisor-owned task-control-right
+acquisition/identity/failure/resource-disposition contract, combined with an
+independently admitted terminal-status/final-reaping evidence path. This is design
+preparation only: no acquisition API/operational capability or revised closure
+scope has been established/adopted. Backend status/dead-name alone must not replace
+existing closure acceptance. Live adapters stay disabled; profile v2 unchanged,
+AE_allowed=false/runtime_allowed=false; disposable episode unconsumed.
+
 ## Selected wait witness — finite retention stop — 2026-10-11
 
 [Completed bounded pass](C1_SELECTED_WAIT_HANDBACK_2026-10-11.md) adds a positive

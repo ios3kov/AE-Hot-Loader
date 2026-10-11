@@ -86,7 +86,7 @@ If supplied, the status pointer receives four bytes via exact `_copyout` at
 `2fe8`, sourced from the halfword child+0x488. Its error branch does not reach
 the hand-back call. Any requested resource-usage copyout must also succeed.
 
-At `3184/31b0`, `(saved child flags >>16) &2` supplies helper flags **0 or2**.
+At `3184/31b0`, `(saved child flags >>10) &2` supplies helper flags **0 or2**, sourced from bit11 (`0x800`).
 `31b4/31b8` pass waiter and selected child; direct `BL 31bc→1ebc` executes the
 hand-back helper. Its normal return is followed by error result zero at `31c0`
 and the wait epilogue. Other wait routes exist: status zero alone does not identify
@@ -155,3 +155,34 @@ controller/profile files remain byte-identical to baseline. Existing offline
 preflight still refuses launch with nine blockers. Native/runtime tests and CI
 are NOT_RUN; executable behavior did not change. No repeated attach fixture or
 automatic larger kernel analysis is scheduled by this result.
+
+## Review correction and finite closure — 2026-10-11
+
+Independent consultation of commit `90a0a76b38b8eae4215c1779fdf28be8126e5899`
+identified an operand-reading defect: the report's `>>16`, packet's bit17 and
+review's claim of a correction to bit17 were wrong. The retained raw bytes and
+instruction annotation were already correct. Fresh word decoding establishes
+`3184: 0x530a7f35 = LSR w21,w25,#10` and
+`31b0: 0x121f02a2 = AND w2,w21,#2`; thus the source bit is decimal11,
+mask0x800. The earlier review checked byte equality and the downstream flags
+range but missed the inconsistent upstream semantic annotation. These affected
+current artifacts are corrected explicitly; committed historical evidence is
+preserved. All32 single-bit inputs independently confirm the source-bit mapping.
+
+Flags remain0or2, so the selected suffix CFG and local cleanup-bypass conclusion
+survive. The corrected packet and fresh review bind this correction to its
+consultation and preserve all raw-range hashes. No runtime result is added.
+
+**STOP remains the finite disposition.** No supplied new edge identifies a
+child owner or lifecycle exclusion spanning hand-back to final supervisor wait.
+Nearby unexpanded calls are not a supported next retention slice merely because
+of their location. Do not repeat or automatically widen this route.
+
+The consultation proposes a separate supervisor-owned task-control right acquired
+and authenticated before attach. This is **an unadmitted candidate**, not a claim
+that acquisition works for AE or that the right establishes BSD retention/reaping.
+The next useful design artifact would need: an exact acquisition/authority and
+object-identity contract; bounded failure disposition and right cleanup; and a
+separately admitted terminal-status/final-reaping evidence path. Backend status or
+dead-name notification alone must not be promoted to existing closure acceptance.
+No executable profile, user authorization or runtime gate is changed here.

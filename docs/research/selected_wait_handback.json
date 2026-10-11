@@ -901,7 +901,7 @@
     "Wrapper thread-state AND0x38 != 8 selects ordinary B at3408; no unconditional wrapper claim.",
     "Selected child filters succeed; child+0x474 bit5 clear; child+0x46c bit4 clear; child+0x64 ==5.",
     "Private permission-like helper2e74 returns0; requested status/resource copyouts succeed; selected wait reaches31bc.",
-    "31b0 supplies flags0 or2, derived from child+0x46c bit17 (0x11); helper saves flags inx19.",
+    "31b0 supplies flags0 or2, derived as (saved child flags >>10)&2 from child+0x46c bit11 (mask0x800); helper saves flags inx19.",
     "Saved PID at child+0x484 nonzero, proc_find returns nonnull process P; child+0x474 bit5 remains selected clear.",
     "Applicable authenticated global G comparison: G null OR (flags bit1 clear) OR P != G reaches24a0; flags2 with P==nonnull G takescleanup.",
     "Selected lock/helper operations return normally with their ABI/locality/stability premises.",
@@ -926,5 +926,28 @@
       "url": "https://raw.githubusercontent.com/apple-oss-distributions/xnu/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/bsd/kern/kern_exit.c",
       "role": "Context only; published reap_child_locked outline, NOT matched installed source"
     }
-  ]
+  ],
+  "annotation_correction": {
+    "baseline": "90a0a76b38b8eae4215c1779fdf28be8126e5899",
+    "consultation": {
+      "path": "/Users/os3kov/.codex/attachments/8086eb35-5073-47bc-96c4-5d387796b288/\u0412\u0441\u0442\u0430\u0432\u043b\u0435\u043d\u043d\u044b\u0439 \u0442\u0435\u043a\u0441\u0442.txt",
+      "sha256": "227b24ec227e30ec7f717acdbd2ae2f076ffa5845fcb3fb0474dd90522834e54"
+    },
+    "defect": "Report shift16 and packet/review sourcebit17 were incorrect; raw bytes/annotation already correct.",
+    "shift_site": "0xfffffe00078c3184",
+    "shift_word": "0x530a7f35",
+    "shift_decimal": 10,
+    "mask_site": "0xfffffe00078c31b0",
+    "mask_word": "0x121f02a2",
+    "mask": 2,
+    "source_bit_decimal": 11,
+    "source_bit_mask": "0x800",
+    "flags_domain": [
+      0,
+      2
+    ],
+    "impact": "Upstream flag condition corrected; downstream flags0or2 and local suffix bypass unchanged.",
+    "finite_decision": "STOP_NO_NEW_SPANNING_RETENTION_EDGE",
+    "candidate": "Supervisor-owned task-control-right acquisition plus independent terminal-evidence contract; NOT_ADMITTED"
+  }
 }
