@@ -1,5 +1,15 @@
 # AE Hot Loader — current development status
 
+## Disposable service route stopped; parent RELEASE channel prepared — 2026-10-11
+
+[Current bounded block](C1_DISPOSABLE_PREPARATION_2026-10-11.md): parent one-shot
+read-only-inherited pipe transport implemented; offline preflight verifies fresh
+candidate/ancestry/backend/host file hashes and refuses live operations. PASS10
+preparation +4 typed-call regression methods. Eight service/closure obligations remain
+unclosed; STOP_BEFORE_AE_SERVICE_ENVELOPE. No executable AE launcher or new debugger
+trial. Approval unconsumed, AE NOT_RUN; C1 PARTIAL, C2 NOT_RUN; direct D/C unchanged.
+Earlier dated proposal/STOP descriptions below are historical under their stated scope.
+
 ## RELEASE candidate built; fresh ancestry verified — 2026-10-11
 
 [Fresh candidate](C1_RELEASE_CANDIDATE_2026-10-11.md): all17 offline builder checks PASS;

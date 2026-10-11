@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "baseline": "bb2fd37",
+  "decision": "STOP_BEFORE_AE_SERVICE_ENVELOPE",
+  "checks": {
+    "preparation_methods": "PASS 10",
+    "typed_call_regression_methods": "PASS 4",
+    "real_artifact_hashes": "PASS file-only 5 pins",
+    "real_preflight": "PASS expected refusal exit2; no executable launcher",
+    "scanner": "REVIEW_REQUIRED exit1; one inspected unrelated false-positive auth heuristic",
+    "separate_review": "PASS scoped transport/preflight; strict episode-count bool/int defect fixed and affected tests rerun",
+    "whitespace": "PASS git diff --check"
+  },
+  "sources": {
+    "experiments/ordinary_discovery/disposable_preflight.py": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+    "experiments/ordinary_discovery/disposable_release_channel.py": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+    "tests/test_disposable_preparation.py": "99335eac1a0942d43abba6dd15cec9e6b04d1d6d78ac5083e012c2ea3799a250",
+    "docs/research/disposable_service_envelope.json": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1"
+  },
+  "artifacts": {
+    "/private/tmp/aehl-disposable-tests-bb2fd37.log": "222307ae12f58a64aeca6b598f5158295b44c3128acc4465924b1cf41737c660",
+    "/private/tmp/aehl-disposable-final-preflight-bb2fd37.json": "a23e68e5d8b05201cbcacaa86c8f3ad2f5eef54a454d1f03c96ca971c65a0f6b",
+    "/private/tmp/aehl-disposable-final-bb2fd37.json": "f112ba4c055d204c662e35a8631a340b9aa5e2324f3fe2b51640997028e8276a"
+  },
+  "test_child": "One direct Python child, read-only pipe inheritance and EOF; exited normally; no fixture kill needed",
+  "approval_consumed": false,
+  "AE": "NOT_RUN",
+  "debugger": "NOT_RUN",
+  "runtime_allowed": false,
+  "AE_allowed": false,
+  "not_implemented": [
+    "AE executable launcher/controller",
+    "service-operation closure",
+    "live success/failure closure",
+    "atomic owned-process termination binding"
+  ],
+  "claim": "Parent transport/preflight preparation only; no direct D/C or startup bridge"
+}

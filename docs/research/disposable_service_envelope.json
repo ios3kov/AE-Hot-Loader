@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "baseline": "bb2fd37",
+  "profile": "DISPOSABLE_ASYNC_READY_PREPARATION",
+  "decision": "STOP_BEFORE_AE_SERVICE_ENVELOPE",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_consumed": false,
+  "file_pins": [
+    {
+      "role": "configured observer",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/startup-calibration-f0f76671ab2446aea6ad8f8025bc5ca8/AEHLCalibrationf0f76671ab24.plugin/Contents/MacOS/AEHLCalibrationf0f76671ab24",
+      "sha256": "bb9816fc65d4e163908de8542cb634123fdbbdd4b5a59936e6c5a684aaca37d1"
+    },
+    {
+      "role": "fresh ancestry",
+      "path": "docs/research/release_guarded_ancestry.json",
+      "sha256": "b9b6880cabdf8c0148544c5dda13fe7e39bb18488a57d5759d055b7ada246898"
+    },
+    {
+      "role": "debugserver",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "sha256": "6e8ab0f0a30c30834d61ab8dd21ea54e48731903d4bca1a789d09d52dadc58e9"
+    },
+    {
+      "role": "LLDB framework",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/LLDB",
+      "sha256": "59a092a94971b6282269ee2c7763e58e31c8a2819a51cce17c8813e64c934086"
+    },
+    {
+      "role": "AE host file",
+      "path": "/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects",
+      "sha256": "464ad678ca19ba78478e2989c42f42bea3fd95e51c9180c1556c53c973457df6"
+    }
+  ],
+  "operations": [
+    {
+      "id": "async_attach_initial_stop",
+      "status": "PARTIAL_INSTALLED_SLICE",
+      "evidence": "docs/C1_ASYNC_READY_ATTACH_2026-10-11.md",
+      "remaining": "Async selector bypasses local synchronous Destroy; full initial-stop service targets unclosed."
+    },
+    {
+      "id": "loader_runtime_stop_services",
+      "status": "UNRESOLVED",
+      "evidence": "docs/C1_ASYNC_READY_ATTACH_2026-10-11.md",
+      "remaining": "CompleteAttach virtual/JIT/OS-plugin/DidAttach actions: actual AE targets and effects not established."
+    },
+    {
+      "id": "backend_memory_and_unwind",
+      "status": "UNRESOLVED",
+      "evidence": "docs/research/ae_launcher_service_envelope.json",
+      "remaining": "Owned wire traffic includes image/thread/unwind/memory reads; AE request ranges and causal roles not established."
+    },
+    {
+      "id": "internal_breakpoints_and_resume",
+      "status": "UNRESOLVED",
+      "evidence": "docs/research/startup_READY_ledger.json",
+      "remaining": "Retained Z0/z0/c/vCont traffic lacks full causal site-to-plan/service attribution; no generic allow-all."
+    },
+    {
+      "id": "selected_site_install_restore",
+      "status": "PREPARED_OWNED_ONLY",
+      "evidence": "docs/C1_EVENT_RESTORATION_2026-10-11.md",
+      "remaining": "Owned raw four-byte install/restore/protection/cache receipts reusable; actual AE mapping and receipts prospective."
+    },
+    {
+      "id": "signal_and_unexpected_stop",
+      "status": "UNRESOLVED",
+      "evidence": "docs/research/ae_launcher_service_envelope.json",
+      "remaining": "READY SIGSTOP suppression and unexpected-stop policy need concrete async AE backend path."
+    },
+    {
+      "id": "normal_quit_exit",
+      "status": "UNRESOLVED",
+      "evidence": "docs/research/ae_idle_completion_contract.json",
+      "remaining": "Later Idle and fresh blank proof then quit while attached; quit-time service stops and exit closure unreviewed for AE."
+    },
+    {
+      "id": "failure_identity_bound_disposition",
+      "status": "UNRESOLVED",
+      "evidence": "docs/C1_DISPOSABLE_SESSION_PROPOSAL_2026-10-11.md",
+      "remaining": "Authority approved; direct-child/nonreaping process ownership and PID/birth-to-action race not implemented or evidenced. Recheck alone is insufficient."
+    }
+  ],
+  "authority_delta": {
+    "accepted": "One verified blank owned episode: incidental backend kill/detach/resume; identity-bound exceptional termination. Approval unconsumed.",
+    "does_not_close": "Service-operation scope, causal access bounds, closure implementation or PID action race."
+  },
+  "actions_separate": [
+    "INSTALL_SELECTED_SOFTWARE_POINT",
+    "WRITE_RELEASE_AND_EOF",
+    "CONTINUE_KNOWN_STOP"
+  ],
+  "success_closure": [
+    "accepted load receipt",
+    "raw restore/protection/cache",
+    "unchanged PC and same stopped context",
+    "one explicit Continue",
+    "paired Match return",
+    "guarded cleanup",
+    "later natural Idle",
+    "fresh blank/exclusive proof",
+    "normal quit while attached",
+    "matching exit event",
+    "independent target/backend absence"
+  ],
+  "failure_closure": [
+    "consume refusal; no further RELEASE",
+    "close sole writer without payload if unsent",
+    "no Continue from ambiguous stop",
+    "protect unknown work/identity",
+    "approved action requires established owned-process binding",
+    "confirm target/backend absence or report closure UNKNOWN",
+    "no automatic retry"
+  ],
+  "parent_channel": "ParentReleaseChannel implements read-only explicit pass_fds, CLOEXEC endpoints, parent read close, one atomic nonblocking write plus EOF, refusal EOF. No launcher or activation authority.",
+  "finite_stop": "No further AE/debugger trial or generic fixture to infer these missing service effects. A concrete narrowed supported service contract or different mechanism is required.",
+  "claims_excluded": [
+    "direct AE D/C sample",
+    "C manages D",
+    "retain completion",
+    "live vector range",
+    "generation continuity",
+    "startup writer correspondence",
+    "late-add safety"
+  ]
+}
