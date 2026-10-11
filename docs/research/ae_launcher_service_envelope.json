@@ -292,5 +292,8 @@
     "late-add safety"
   ],
   "causal_ledger": "docs/research/startup_READY_ledger.json",
-  "causal_ledger_decision": "STOP_RETAINED_LEDGER_ATTRIBUTION; sequence extracted, causal attribution UNKNOWN; no new generic fixture"
+  "causal_ledger_decision": "STOP_RETAINED_LEDGER_ATTRIBUTION; sequence extracted, causal attribution UNKNOWN; no new generic fixture",
+  "diagnostic_availability": "docs/research/apple_lldb_diagnostic_availability.json",
+  "diagnostic_decision": "PARTIAL_DIAGNOSTICS_AVAILABLE_FULL_CAUSAL_JOIN_NOT_ESTABLISHED",
+  "alternative_after_READY": "candidate only; no attachment authorization/admission implied"
 }

@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "decision": "PARTIAL_DIAGNOSTICS_AVAILABLE_FULL_CAUSAL_JOIN_NOT_ESTABLISHED",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "scope": "installed-file strings and no-target CLI log list/help/enable-disable syntax only; no CreateTarget,launch,attach or process execution",
+  "runtime_pins": {
+    "/Applications/Xcode.app/Contents/Developer/usr/bin/lldb": "ae3f84177101eaf68de5746fbdb68ba50223d1199520b1c306fe6fd0e68ddbab",
+    "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/bin/python3.9": "dff595035109e19c43c4b3e73ee08b5f4651e719f25f8b4713f819d28964dc19",
+    "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/LLDB": "59a092a94971b6282269ee2c7763e58e31c8a2819a51cce17c8813e64c934086",
+    "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/Python/lldb/__init__.py": "05ffe26562e7efd331fd775eaf78c85c5327925ce7015a698c3c22c5723e4109",
+    "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver": "6e8ab0f0a30c30834d61ab8dd21ea54e48731903d4bca1a789d09d52dadc58e9",
+    "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Python3": "44ff033892426c3e077330968ee007b1b1aad433f8ebcda7970eb0d113532032",
+    "/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python": "07470fa2e1aec690aa62061af6e0f65fe9bf3169a74a16384592fb1ff1cb320f"
+  },
+  "file_hashes_rechecked_before_after": true,
+  "artifact_directory": "build-ae-hot-loader/diagnostic-availability-9bff18e",
+  "artifacts": {
+    "build-ae-hot-loader/diagnostic-availability-9bff18e/log-command-probe.txt": "a63b93e78df14e69a56236e50de932a0be5ad0b869d0d7605324adb7c5c8ae14",
+    "build-ae-hot-loader/diagnostic-availability-9bff18e/log-list-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-ae-hot-loader/diagnostic-availability-9bff18e/no-target-client.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-ae-hot-loader/diagnostic-availability-9bff18e/plan-owner-strings.txt": "e157d3aa8fcb99d00f16f6ff18212b135f92803026092b393b9b17149d73fa9b",
+    "build-ae-hot-loader/diagnostic-availability-9bff18e/log-list.txt": "776bbcb050ea2f97e1bdb5f1502b4832ce4235cce72a33c150cd758f87b54f50",
+    "build-ae-hot-loader/diagnostic-availability-9bff18e/log-help.txt": "737b9c083f83c733b723bc471c2c059135a7d73560f8a35bdf9d9c785d1fe381",
+    "build-ae-hot-loader/diagnostic-availability-9bff18e/diagnostic-strings.txt": "75bc591f91c418a80de31eb9356d3ac7f70e2732bcf2362f02c2e4d474f952ad",
+    "build-ae-hot-loader/diagnostic-availability-9bff18e/log-command-probe-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-ae-hot-loader/diagnostic-availability-9bff18e/log-help-stderr.txt": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-ae-hot-loader/diagnostic-availability-9bff18e/no-target-remote.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "no_target_probes": {
+    "log_list_exit": 0,
+    "help_exit": 0,
+    "enable_disable_exit": 0,
+    "stderr_bytes": 0,
+    "client_remote_log_bytes": 0,
+    "meaning": "category/option/parser availability only; empty logs do not establish runtime emission"
+  },
+  "fields": [
+    {
+      "field": "explicit Continue",
+      "status": "PRESENT_COMPILED_API_NAME",
+      "compiled_evidence": "SBError lldb::SBProcess::Continue()",
+      "channel": "api",
+      "remaining": "unique controller call ID requires owned BEGIN/END record; automatic parent join NOT_ESTABLISHED"
+    },
+    {
+      "field": "site install/remove identity",
+      "status": "PRESENT_COMPILED_FORMAT",
+      "compiled_evidence": "ProcessGDBRemote::EnableBreakpointSite (size_id = %llu) address = 0x%llx; DisableBreakpointSite site_id/addr",
+      "channel": "break",
+      "remaining": "site ID\u2192logical owner/image generation not established by format alone"
+    },
+    {
+      "field": "step-over site/completion",
+      "status": "PRESENT_COMPILED_FORMAT",
+      "compiled_evidence": "Single stepping past breakpoint site %llu at 0x%llx; Completed step over breakpoint plan.",
+      "channel": "step,thread",
+      "remaining": "plan generation/parent resume ID not supplied by shown strings"
+    },
+    {
+      "field": "private resume stop state",
+      "status": "PRESENT_COMPILED_FORMAT",
+      "compiled_evidence": "Process::PrivateResume() m_stop_id = %u, public state: %s private state: %s",
+      "channel": "process,state,step",
+      "remaining": "must demonstrate actual emission and applicable join; StopID not API ID"
+    },
+    {
+      "field": "auto-resume decision",
+      "status": "PRESENT_COMPILED_FORMAT",
+      "compiled_evidence": "Process::ShouldBroadcastEvent: should_resume: %i state: %s was_restarted: %i report_stop_vote: %d.",
+      "channel": "process,state,event",
+      "remaining": "this format does not guarantee no in-flight resume at handoff"
+    },
+    {
+      "field": "dyld owner role",
+      "status": "PARTIAL_COMPILED_HINT",
+      "compiled_evidence": "shared-library-event; DynamicLoaderMacOS::NotifyBreakpointHit error diagnostics",
+      "channel": "dyld,break",
+      "remaining": "positive creation/callback role association still NOT_ESTABLISHED"
+    },
+    {
+      "field": "resume ID",
+      "status": "PARTIAL_COMPILED_DUMP_FORMAT",
+      "compiled_evidence": "m_resume_id: {2}",
+      "channel": "unknown dump trigger",
+      "remaining": "no GetResumeID or plan ID accessor identified in inspected Python wrapper; no assertion about every private API"
+    },
+    {
+      "field": "public event StopID/restarted",
+      "status": "PRESENT_PUBLIC_WRAPPER",
+      "compiled_evidence": "SBProcess.GetStopID/GetUniqueID/GetRestartedFromEvent; SBThread.GetThreadID",
+      "channel": "event,state + owned receipt",
+      "remaining": "exact event\u2192internal plan/API join NOT_ESTABLISHED"
+    },
+    {
+      "field": "plan parent/generation ID",
+      "status": "NOT_ESTABLISHED",
+      "compiled_evidence": "SBThreadPlan inspection exposes description/stop reasons,not a found public GetPlanID",
+      "channel": "step,thread",
+      "remaining": "need concrete applicable source/log join; pointer/thread/timestamp alone insufficient"
+    }
+  ],
+  "prepared_logging": {
+    "client_categories": [
+      "api",
+      "break",
+      "dyld",
+      "event",
+      "process",
+      "state",
+      "step",
+      "thread"
+    ],
+    "remote_categories": [
+      "packets",
+      "process",
+      "step",
+      "break"
+    ],
+    "options": [
+      "-F",
+      "-T",
+      "-n",
+      "-p",
+      "-s"
+    ],
+    "no_default": [
+      "all",
+      "-S stack backtraces",
+      "target expressions",
+      "private function calls"
+    ],
+    "limits": "prospective 16MiB per channel/32MiB combined,no rotation/replay; fixed phase deadline/event budget; full sink must refuse rather than execute with absent evidence",
+    "controller_records": [
+      "session/API ID BEGIN/END,result",
+      "exact process UID/PID/birth,thread and phase",
+      "consumed public event/StopID/restarted",
+      "caller-controlled transition ID",
+      "selected site/location IDs"
+    ],
+    "boundary": "timestamps/sequence corroborate order,never replace causal parent relationship; profile acceptance is not AE service admission"
+  },
+  "stop_rule": "one bounded availability inspection complete. Do not expand to whole LLVM or repeat packet-only fixture. Full attribution requires actual emitted join evidence; if still absent, stop that logging route.",
+  "alternative": {
+    "candidate": "fresh owned ordinary AE launch to natural plugin READY first; attach only to that verified stopped episode, not through debugged startup",
+    "benefit_hypothesis": "removes exec-entry\u2192READY LLDB internal startup from observer interval; does not solve attach/capture/closure gates automatically",
+    "local_surface": "installed SBAttachInfo.SetResumeCount/GetResumeCount exists; no SetContinueOnceAttached found in wrapper",
+    "remaining": [
+      "actual zero-resume attach behavior and service-role envelope",
+      "normal blank-project/startup/request identity",
+      "30s terminal/40s selection budgets encompass attach/validation; no extension by pause",
+      "loaded anchor/thread/image/frames and own supervision before attach",
+      "normal quit while attached and no-autonomous-resume failure disposition"
+    ],
+    "status": "PROPOSED_NOT_ADMITTED_NOT_RUN"
+  }
+}

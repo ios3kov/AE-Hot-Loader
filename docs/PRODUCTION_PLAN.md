@@ -1,5 +1,16 @@
 # AE Hot Loader — current development and release plan
 
+## Installed Apple diagnostics partially available — 2026-10-11
+
+PASS exact-file diagnostic/category/option inspection and no-target command acceptance.
+Installed Apple2103 has site ID,StopID,step-over and auto-resume formats. Full API/plan/
+resume/public-event causal joins NOT_ESTABLISHED; target emission NOT_RUN. Narrow
+logging profile prepared; no whole-LLVM/generic packet-only expansion. Alternate
+candidate: normal own startup→natural READY→attach only there; attach behavior and
+supervisor/quit gates remain NOT_ADMITTED. [DA01–DA06](C1_LLDB_DIAGNOSTICS_2026-10-11.md).
+C1 PARTIAL; no new D/C or generation witness; C2 NOT_RUN; late registration BLOCKED.
+
+
 ## Startup ledger extracted; causal gap stopped — 2026-10-11
 
 PASS existing exec-entry→READY ordered extraction:12 installation episodes/6 addresses,

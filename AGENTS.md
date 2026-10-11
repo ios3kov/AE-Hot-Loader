@@ -6,7 +6,7 @@ Adopted on 2026-10-09 at the user's explicit migration request:
 AE-Development-Rules **11.1.0**, tag `v11.1.0`, peeled source
 `04b606845e0f73ab28b9807bb45682eae4d6ce34`.
 See [current owned resource transport and reconciliation](docs/C1_EFFECT_SUITE_READER_BRIDGE_2026-10-04.md#owned-resource-debugger-transport--2026-10-10).
-Latest bounded block: [Startup causal ledger and owner channel](docs/C1_STARTUP_CAUSAL_LEDGER_2026-10-11.md).
+Latest bounded block: [Installed LLDB diagnostics and alternate attach candidate](docs/C1_LLDB_DIAGNOSTICS_2026-10-11.md).
 Previous bounded block: [Corrected event and restoration integration](docs/C1_EVENT_RESTORATION_2026-10-11.md).
 Previous bounded block: [Genuine controller integration](docs/C1_TERMINAL_INTEGRATION_2026-10-11.md).
 Previous bounded block: [Terminal controller implementation](docs/C1_TERMINAL_CONTROLLER_2026-10-11.md).
