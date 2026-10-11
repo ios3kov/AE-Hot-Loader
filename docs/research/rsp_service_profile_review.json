@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "baseline": "05daa3efa9ddb29c153132d816bbe33f3b76aec3",
+  "status": "PASS_BOUNDED_FILE_REVIEW",
+  "runtime": "NOT_RUN",
+  "approval_consumed": false,
+  "checks": [
+    "31 extract hashes verified",
+    "36 prior evidence hashes preserved",
+    "Historical FP/v0 entries match metadata, command response and preserved independent review; no prospective mapping inferred",
+    "10 dlsym name literal bytes independently verified",
+    "All runtime flags false; one-episode authority unconsumed"
+  ],
+  "corrected_findings": [
+    "Status summaries qualified dyld family calls as conditional and trap-removal concern as route-specific"
+  ],
+  "limits": [
+    "Extract correctness is not every semantic claim certified",
+    "Service allowance proposed only",
+    "No installed dyld provider source/binding established",
+    "No direct D/C or startup writer witness"
+  ],
+  "source_changes": false,
+  "scanner": "NOT_RUN documentation-only/file analysis",
+  "artifact_hashes": {
+    "AGENTS.md": "98c5630e2678bcf4775c36841e120a8033577a4619d853d143a123a16a0c0b1d",
+    "docs/DEVELOPMENT_STATUS.md": "827f07193cc4f98a03491c74e2a78e6f71f4de89552045c6f8ab3b69b0e9d365",
+    "docs/PRODUCTION_PLAN.md": "c734a408022e8399818bf2ceddd34958588080ea9284c8b5f50157cd2478e3e2",
+    "docs/C1_RSP_SERVICE_PROFILE_2026-10-11.md": "9d9483fd077e9b18abe1fa5f2ed5cfe6389371b7570292dd96099e9f8436fa5b",
+    "docs/research/rsp_service_profile.json": "1b3bca2c7371e7169183e1648522f902c2ee61c965e246d6282e531b131f6728"
+  }
+}

@@ -1,5 +1,15 @@
 # AE Hot Loader — current development and release plan
 
+## RSP service scope separated; dyld boundary remains open — 2026-10-11
+
+[Bounded service review](C1_RSP_SERVICE_PROFILE_2026-10-11.md):31 installed extracts /
+2871 instruction words rechecked. Notifier cold lookup conditionally invokes named dyld snapshot
+families; warm cache is server-global. Unexpected notifier stop has count-driven reads
+before client rejection. Memory responses can remove traps from the returned buffer;
+responses on that route cannot certify raw patch bytes. FP/NEON service allowance proposed,
+not admitted. STOP_AT_DYLD_SERVICE_BOUNDARY; no client/AE/debugger run. Approval
+unconsumed; C1 PARTIAL/C2 NOT_RUN; direct D/C/writer correspondence unchanged.
+
 ## Minimal RSP candidate reviewed and stopped — 2026-10-11
 
 [Five-point file review](C1_MINIMAL_RSP_DECISION_2026-10-11.md): installed debugserver
