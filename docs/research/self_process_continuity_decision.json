@@ -1,0 +1,46 @@
+{
+  "schema": "C1_SELF_PROCESS_CONTINUITY_DECISION_V1",
+  "baseline": "14067d2ca973db7c37448146aed614dd775a4425",
+  "branch": "research/ordinary-plugin-discovery",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "scope": "CONSULTATION_RECONCILIATION_ONLY; no new installed-byte attribution",
+  "source": {
+    "path": "/Users/os3kov/.codex/attachments/aa9ca4f2-fb4c-4164-81c5-259ad8dba1c9/Вставленный текст.txt",
+    "sha256": "9c8742f0fdb9fb32e4663d17f44bcbf755e747d99fd5222756bba058a33d9b44",
+    "claims_status": "REPORTED_NOT_INDEPENDENTLY_REVERIFIED"
+  },
+  "preserved_evidence": [
+    {
+      "path": "docs/C1_CALLBACK_ABI_TARGET_FRONTIER_2026-10-11.md",
+      "sha256": "87a3b1bf15e4aede589bd36139e2f871a0e1a408b4870468f8c0009a5775dcff"
+    },
+    {
+      "path": "docs/research/callback_abi_target_frontier.json",
+      "sha256": "096455320f98d72884749abf59b341c4e2e1afeb708bcfa90817c9cf3affa116"
+    },
+    {
+      "path": "docs/C1_PREBOOT_POLICY_PROVIDERS_2026-10-11.md",
+      "sha256": "cb22a638dc9cafe9e085c4e0e9d13168b6f53f4deead78387593e4042a35343b"
+    },
+    {
+      "path": "docs/research/preboot_policy_providers.json",
+      "sha256": "6c04bc5177783c46e90a9134b0bed37c3c90ff6a915935537ea8c22a59268abe"
+    }
+  ],
+  "decision": "STOP_AT_UNPROVED_SELF_PROCESS_LOOKUP_CONTINUITY",
+  "stopped_claim": "guaranteed validated lookup success derived from self-process intent",
+  "not_established": [
+    "mechanism denied",
+    "same-run sampling is the only possible proof",
+    "spanning discoverability/reacquirability/identity-field invariant",
+    "actual AE resolution",
+    "whole-operation permission"
+  ],
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_episode_consumed": false,
+  "C1": "PARTIAL",
+  "C2": "NOT_RUN",
+  "hot_registration": "BLOCKED",
+  "next_design_only": "Bound permissible refusal and partial-failure behavior; do not assume failures return normally or change the agreed profile."
+}

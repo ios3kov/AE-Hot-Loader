@@ -1,5 +1,17 @@
 # AE Hot Loader — current development and release plan
 
+## Self-process continuity — finite stop and next decision — 2026-10-11
+
+[Reconciliation](C1_SELF_PROCESS_CONTINUITY_DECISION_2026-10-11.md): stop deriving
+guaranteed lookup success from self-process intent. No automatic lifetime-mutator
+expansion, similar fixture or trial. Recommended next design review: distinguish
+ordinary refusal from fatal guards, waits and partial routing changes; establish
+permissible ownership/routing closure without assuming all failures return normally.
+This recommendation does not amend the failure profile or admit implementation.
+Existing endpoint/provider/delivery/reply/restoration/closure gates stay open.
+AE_allowed=false; runtime_allowed=false; approval unconsumed; C1 PARTIAL/C2 NOT_RUN;
+hot registration BLOCKED; main writer/D/C/lifetime obligations retained.
+
 ## Callback ABI — finite target-validation boundary — 2026-10-11
 
 [File-only result](C1_CALLBACK_ABI_TARGET_FRONTIER_2026-10-11.md) establishes

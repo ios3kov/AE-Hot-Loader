@@ -1,5 +1,15 @@
 # AE Hot Loader — current development status
 
+## Self-process continuity — consultation stop decision — 2026-10-11
+
+[Reconciliation](C1_SELF_PROCESS_CONTINUITY_DECISION_2026-10-11.md):
+STOP_AT_UNPROVED_SELF_PROCESS_LOOKUP_CONTINUITY for guaranteed lookup success
+from self-process intent. New five-range/encoding/reference claims are reported,
+not independently reverified; prior owned ABI evidence preserved. This does not
+prove mechanism denial. No spanning discoverability/reacquirability/field-stability
+contract or same-run resolution established. AE_allowed=false; runtime_allowed=false;
+approval unconsumed. C1 PARTIAL/C2 NOT_RUN; writer/D/C/generation bridge unchanged.
+
 ## Callback ABI and target-validation frontier — 2026-10-11
 
 [Bounded consultation reconciliation](C1_CALLBACK_ABI_TARGET_FRONTIER_2026-10-11.md):
