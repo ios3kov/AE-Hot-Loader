@@ -1,0 +1,209 @@
+{
+  "schema": 1,
+  "baseline": "f471bd3369afe5bf6ab576b4963cd7f193848d59",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "scope": "READ_ONLY_CALLER_TARGET_ELIGIBILITY_RECONCILIATION",
+  "decision": "ACQUISITION_NOT_ADMITTED_STOP_BEFORE_NATIVE_ACQUISITION",
+  "source": {
+    "url": "https://developer.apple.com/documentation/BundleResources/Entitlements/com.apple.security.cs.debugger?language=objc",
+    "result": "PRIMARY_PAGE_RECHECKED",
+    "applicability": "Public caller/target/authorization context; installed pair eligibility not established"
+  },
+  "consultation": "Supplied by user in chat; advice/evidence, not signing/authorization permission",
+  "target_receipt": {
+    "path": "build-ae-hot-loader/caller-eligibility-review-qstaq82i/target-signature.json",
+    "sha256": "d61dce13f87ebac20751634135793b83b4557ae08231fe74771b9f0112e3361d",
+    "contents": {
+      "schema": 1,
+      "scope": "INSTALLED_TARGET_FILE_ONLY",
+      "path": "/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects",
+      "sha256": "464ad678ca19ba78478e2989c42f42bea3fd95e51c9180c1556c53c973457df6",
+      "commands": [
+        {
+          "argv": [
+            "/usr/bin/codesign",
+            "-d",
+            "--verbose=4",
+            "/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects"
+          ],
+          "returncode": 0,
+          "stdout": "",
+          "stderr": "Executable=/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects\nIdentifier=com.adobe.AfterEffects.application\nFormat=app bundle with Mach-O universal (arm64)\nCodeDirectory v=20400 size=731 flags=0x2(adhoc) hashes=16+3 location=embedded\nVersionPlatform=1\nVersionMin=786432\nVersionSDK=983552\nHash type=sha256 size=32\nCandidateCDHash sha256=6b333b7b3172d6610275fb4fc4db9ada757aaa38\nCandidateCDHashFull sha256=6b333b7b3172d6610275fb4fc4db9ada757aaa38018b139184fb786bba3df267\nHash choices=sha256\nCMSDigest=6b333b7b3172d6610275fb4fc4db9ada757aaa38018b139184fb786bba3df267\nCMSDigestType=2\nExecutable Segment base=0\nExecutable Segment limit=16384\nExecutable Segment flags=0x1\nPage size=4096\nCDHash=6b333b7b3172d6610275fb4fc4db9ada757aaa38\nSignature=adhoc\nNotarization Ticket=stapled\nInfo.plist entries=39\nTeamIdentifier=not set\nSealed Resources version=2 rules=13 files=5683\nInternal requirements count=0 size=12\n"
+        },
+        {
+          "argv": [
+            "/usr/bin/codesign",
+            "-d",
+            "--entitlements",
+            "-",
+            "/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects"
+          ],
+          "returncode": 0,
+          "stdout": "",
+          "stderr": "Executable=/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects\n"
+        }
+      ],
+      "AE_launched": false,
+      "task_operations": "NOT_RUN"
+    }
+  },
+  "target_pin_matches": true,
+  "caller_pins_preserved": [
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.hpp",
+      "sha256": "53742cc039700fc28974c8d069ed918e5eaf1a552603ea42cca13701ac4573b4"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.cpp",
+      "sha256": "312fe9f7db04b17a9e0763fe33d0869c5c536dc727a8bf524038eecf6234a025"
+    },
+    {
+      "path": "experiments/ordinary_discovery/task_control_supervisor.cpp",
+      "sha256": "506459418a96b881481f5a7e8ae797a066c5cc364bbcdeb2fe81d02198f3c5c1"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_task_control_supervisor.py",
+      "sha256": "cdbfd50bca67d16420269c7b85c2e4b0a058e8b635b58d1c58577bd127a76cb5"
+    },
+    {
+      "path": "tests/task_control_supervisor.cpp",
+      "sha256": "06299ae7e34359736b34269c733cd569183aed22bdc8b59319f5c808fc1ac5fa"
+    }
+  ],
+  "native_artifact": {
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation",
+    "sha256": "9c34e8a977501f61c47a4a94995b4a71cdbee65739711e5058c70a899eb72b77",
+    "result": "UNCHANGED"
+  },
+  "protected_files": [
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    }
+  ],
+  "previous_report_preserved": {
+    "path": "docs/C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md",
+    "sha256": "389b51cfb69b65013474fcace11c86521f376e01d45d201d4ccc909c87829131"
+  },
+  "active_preflight": {
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false,
+    "blockers": [
+      "service unresolved: async_attach_initial_stop",
+      "service unresolved: loader_runtime_stop_services",
+      "service unresolved: backend_memory_and_unwind",
+      "service unresolved: internal_breakpoints_and_resume",
+      "service unresolved: selected_site_install_restore",
+      "service unresolved: signal_and_unexpected_stop",
+      "service unresolved: normal_quit_exit",
+      "service unresolved: failure_identity_bound_disposition",
+      "live disposable launcher/controller not implemented or reviewed"
+    ],
+    "scope": "offline applicability and inventory only"
+  },
+  "report": {
+    "path": "docs/C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md",
+    "sha256": "61773bc105a5cb61017d0e0d36658d47a44bd328fb5fd724e573004bf502c97e"
+  },
+  "proposed_delta": {
+    "status": "NOT_ADOPTED",
+    "caller_only_entitlement": "com.apple.security.cs.debugger=true",
+    "caller_signing_setup": "Supported separate caller copy; effective ad-hoc eligibility not assumed",
+    "service": "Applicable service/UI/deadline contract still missing",
+    "target_applicability": "Required first; target file query returned no entitlement payload",
+    "AE_or_system_security_change": "NOT_PROPOSED",
+    "authorization_permission_requested": false
+  },
+  "checks": [
+    {
+      "id": "CE01",
+      "result": "PASS_SOURCE_REVIEW",
+      "scope": "Caller entitlement, target restrictions and administrator interaction separately reconciled"
+    },
+    {
+      "id": "CE02",
+      "result": "PASS_FILE_ONLY",
+      "scope": "Selected AE SHA matches retained pin; two metadata calls exit0; empty entitlement output"
+    },
+    {
+      "id": "CE03",
+      "result": "PASS_FINITE_STOP",
+      "scope": "No noninteractive grant, universal denial or caller-signing/admin remedy inferred"
+    },
+    {
+      "id": "CE04",
+      "result": "PASS_PRESERVATION",
+      "scope": "Six caller source pins, native artifact, old report/eight protected files and nine-blocker preflight unchanged"
+    }
+  ],
+  "spec_review": "PASS_CHECKPOINT_ONLY: current native acquisition stop preserved; future authorization proposal is not user approval",
+  "quality_review": "PASS_BOUNDED_REVIEW: target eligibility added before future signing/authorization; file metadata not effective runtime policy; no atomic snapshot/continuous applicability claim",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_consumed": false,
+  "profile_v2_adopted": false,
+  "project_stage": {
+    "C1": "PARTIAL",
+    "C2": "NOT_RUN",
+    "DP07": "PARTIAL",
+    "DP08": "NOT_RUN"
+  },
+  "not_run": [
+    "native_build",
+    "tests",
+    "scanner (documentation only)",
+    "AE",
+    "debugger",
+    "task_operations",
+    "signing",
+    "entitlement_change",
+    "authorization_interaction",
+    "security_change",
+    "CI",
+    "push",
+    "merge",
+    "release"
+  ]
+}

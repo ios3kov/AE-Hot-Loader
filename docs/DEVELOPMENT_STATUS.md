@@ -1,5 +1,16 @@
 # AE Hot Loader — current development status
 
+## Caller eligibility — finite acquisition stop — 2026-10-11
+
+[Read-only reconciliation](C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md): current
+noninteractive task_for_pid route remains ACQUISITION_NOT_ADMITTED. Fresh selected
+AE file SHA matches its pin; codesign returned no entitlement payload. Caller
+signing/admin authorization alone is not an established target-eligibility route.
+Separate caller-entitlement/service scope proposed, not adopted; no permission
+inferred, no signing or task operation. Native candidate/protected artifacts remain
+unchanged; preflight nine blockers, flags false, episode unconsumed. C1/DP07 PARTIAL;
+C2/DP08 NOT_RUN; no new direct D/C or startup bridge.
+
 ## Native task-control preparation built — 2026-10-11
 
 [Implementation and review](C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md):

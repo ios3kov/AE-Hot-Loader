@@ -1,5 +1,17 @@
 # AE Hot Loader — current development and release plan
 
+## Current caller route stopped; authorization delta unadopted — 2026-10-11
+
+[Finite eligibility decision and proposed scope](C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md):
+STOP before acquisition on the unchanged caller/AE pair. A prospective own-caller
+debugger entitlement/standard authorization plan must establish target eligibility
+and actual signing/service applicability first. The fresh selected AE file has no
+returned entitlement payload; adding caller rights alone is not a confirmed remedy.
+No more generic build/signature/acquisition trials; no AE/system security changes.
+Reopen only on concrete eligibility evidence or an explicitly reviewed scope delta.
+Direct-child lifecycle and independent final-wait/normal closure gates remain;
+runtime/profile/approval unchanged, C1/DP07 PARTIAL, C2/DP08 NOT_RUN.
+
 ## Native caller prepared; acquisition remains unadmitted — 2026-10-11
 
 [Bounded implementation](C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md) closes
