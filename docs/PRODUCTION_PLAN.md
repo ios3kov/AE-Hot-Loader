@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Installed exception-registration route — finite boundary — 2026-10-11
+
+[File-only result](C1_INSTALLED_EXCEPTION_POLICY_2026-10-11.md) establishes the
+MIG3615 route despite missing symbols. Permission remains UNKNOWN at endpoint
+policy, applicable indirect callbacks and effective AE inputs. Stop before
+registration/arming; no automatic collector implementation or broad policy audit.
+Reopen for a concrete bounded callback/input attribution artifact; otherwise
+retain AE_allowed=false. C1 PARTIAL/C2 NOT_RUN; writer/lifetime goals unchanged.
+
 ## Sole-owner Mach exception candidate — API feasibility — 2026-10-11
 
 [Bounded candidate review](C1_MACH_SOLE_OWNER_FEASIBILITY_2026-10-11.md): local SDK

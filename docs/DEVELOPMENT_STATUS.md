@@ -1,5 +1,15 @@
 # AE Hot Loader — current development status
 
+## Installed exception-registration route — 2026-10-11
+
+[Installed-file attribution](C1_INSTALLED_EXCEPTION_POLICY_2026-10-11.md):
+PASS selected MIG3615 table/demux/stub/implementation join, seven fixup records,
+nine retained ranges/1320 words and17 exact words. Kernel file hash/UUID verified;
+running UUID USER_REPORTED, fresh query denied. Missing-symbol frontier resolved;
+endpoint-policy/indirect callback and effective process-input eligibility UNKNOWN.
+STOP_AT_ENDPOINT_POLICY_CALLBACKS_AND_RUNTIME_INPUTS. No AE/Mach/debugger run,
+collector implementation or installation; approval unconsumed. C1 PARTIAL/C2 NOT_RUN.
+
 ## Sole-owner Mach exception candidate — API feasibility — 2026-10-11
 
 [Bounded candidate review](C1_MACH_SOLE_OWNER_FEASIBILITY_2026-10-11.md): local SDK

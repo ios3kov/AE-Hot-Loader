@@ -6,7 +6,8 @@ Adopted on 2026-10-09 at the user's explicit migration request:
 AE-Development-Rules **11.1.0**, tag `v11.1.0`, peeled source
 `04b606845e0f73ab28b9807bb45682eae4d6ce34`.
 See [current owned resource transport and reconciliation](docs/C1_EFFECT_SUITE_READER_BRIDGE_2026-10-04.md#owned-resource-debugger-transport--2026-10-10).
-Latest bounded block: [Sole-owner Mach exception feasibility](docs/C1_MACH_SOLE_OWNER_FEASIBILITY_2026-10-11.md). API-level self-thread route only; rights/delivery/reply/closure gates open; no implementation or runtime.
+Latest bounded block: [Installed exception-registration route](docs/C1_INSTALLED_EXCEPTION_POLICY_2026-10-11.md). MIG3615 file route attributed; policy callbacks/inputs unresolved; no implementation or runtime.
+Previous bounded block: [Sole-owner Mach exception feasibility](docs/C1_MACH_SOLE_OWNER_FEASIBILITY_2026-10-11.md). API-level self-thread route only; rights/delivery/reply/closure gates open; no implementation or runtime.
 Previous bounded block: [Stopped publication to register read](docs/C1_RSP_PUBLICATION_READ_2026-10-11.md). Single-client/all-stop profile STOP; notification is not a capture guard; no runtime launch.
 Previous bounded block: [Pending exception and NEON cache](docs/C1_PENDING_EXCEPTION_NEON_2026-10-11.md). Selected exception/cache serialization UNKNOWN; finite STOP, no runtime launch.
 Previous bounded block: [Builder reserve summary](docs/C1_BUILDER_RESERVE_2026-10-11.md). Local reserve frontier conditionally resolved; stop freshness/service admission remain blocked.
