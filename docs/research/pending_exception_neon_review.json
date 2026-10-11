@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "baseline": "a044c9a801ae2d024a6a4fdf3f7578554fa6a575",
+  "scope": "FILE_ONLY",
+  "status": "PASS_BOUNDED_REVIEW_DECISION_STOP",
+  "acceptance": {
+    "PN01": "PASS_EXACT_FILE_BYTES",
+    "PN02": "PASS_LOCAL_STRUCTURE_TRANSITIVE_DISPATCH_OPEN",
+    "PN03": "PASS_CLASSIFICATION_SELECTED_WAIT_UNKNOWN",
+    "PN04": "PASS_LOCAL_CACHE_ROUTE_SELECTED_EPOCH_UNKNOWN",
+    "PN05": "PASS_SCOPE_AND_COMPILE_ONLY_ABI",
+    "PN06": "PASS_FINITE_STOP_NO_RUNTIME",
+    "PN07": "PASS_SEPARATE_FINAL_REVIEW"
+  },
+  "final_critical_review": {
+    "checked_actual_result": true,
+    "corrected": [
+      "three verifier operand transcriptions corrected against original bytes before acceptance",
+      "q0 copy qualified as set2/index0",
+      "register-info and conditional call_once between acquisition/copy retained as unresolved frontier"
+    ],
+    "refused_inferences": [
+      "different locks establish a demonstrated race",
+      "queue presence establishes unanswered exception",
+      "provider task_resume establishes reader execution",
+      "auto-resume route proves it executed for selected reader",
+      "cache getter success establishes current-stop acquisition",
+      "no epoch tag in slice proves none exists globally",
+      "file attribution proves live virtual/import binding",
+      "static review admits AE or closes all failure paths"
+    ],
+    "remaining": [
+      "selected exception wait continuity UNKNOWN",
+      "current thread/architecture/port/cache generation continuity UNKNOWN",
+      "remaining service and closure obligations BLOCKED"
+    ]
+  },
+  "checks": {
+    "original_ranges": "PASS_18",
+    "original_instruction_words": 1876,
+    "independent_decode": "PASS_10_NEW_8_REUSED",
+    "fixed_words": "PASS_17",
+    "conditional_branches": "PASS_5",
+    "direct_calls": "PASS_8",
+    "SDK_assertions": "PASS_4_COMPILE_ONLY",
+    "packet_artifact_header_hashes": "PASS",
+    "prior_evidence_unchanged": "PASS_6",
+    "local_links": "PASS_376",
+    "whitespace": "PASS",
+    "separate_final_review": "PASS_BOUNDED_CRITERIA",
+    "runtime": "NOT_RUN",
+    "CI": "NOT_RUN",
+    "native_product_tests": "NOT_RUN_NO_PRODUCT_CHANGE"
+  },
+  "decision": "STOP_AT_PENDING_EXCEPTION_AND_CACHE_EPOCH_SERIALIZATION",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_episode_consumed": false,
+  "C1": "PARTIAL",
+  "C2": "NOT_RUN",
+  "hot_registration": "BLOCKED",
+  "file_sha256": {
+    "AGENTS.md": "dd13c1bf1a6155e6bd6c9533b153973409b3ee91dc85f33f5f7a9184375245bf",
+    "docs/DEVELOPMENT_STATUS.md": "413d13d198b9dbf0236ecd2d5ef835c974b9258d592eb0190f4f7930acc19efc",
+    "docs/PRODUCTION_PLAN.md": "3fb5bff7df540f07fd52252bcbc740afdfd286fd4eedec68e337f96ef97ab834",
+    "docs/C1_PENDING_EXCEPTION_NEON_2026-10-11.md": "02dedd5af2b2c79c2cf4c26eb785ea68196fc54e691c3df0c2024368f770d2b3",
+    "docs/research/pending_exception_neon_profile.json": "98ead53cee110860daccc0600df397d9cf65d4a5e94b7629d87ea281b585a02c"
+  }
+}

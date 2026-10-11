@@ -1,5 +1,20 @@
 # AE Hot Loader — current development and release plan
 
+## Pending exception and NEON cache — finite stop — 2026-10-11
+
+[Installed bounded review](C1_PENDING_EXCEPTION_NEON_2026-10-11.md): PASS 10 new +
+8 reused functions /1876 instruction words, 17 fixed words, 5 branch targets,
+8 direct calls and 4 compile-only SDK assertions. Reply send and queue reset are
+separate; bundle handling can internally resume before a client Continue. A recognized
+breakpoint conditionally forces ShouldStop=true, but interrupt auto-resume can override.
+The q0 getter releases thread-list locking and may use a cached state; selected unanswered
+exception/current cache-epoch serialization remains UNKNOWN. This does not demonstrate
+stale capture or release of our reader. STOP_AT_PENDING_EXCEPTION_AND_CACHE_EPOCH_SERIALIZATION.
+No client/gate integration or AE/debugger/fixture run; approval unconsumed. C1 PARTIAL,
+C2 NOT_RUN, hot registration BLOCKED; direct D/C/generation/writer identity unchanged.
+Reopen only for a concrete sequencing/serialization mechanism and explicit service/closure
+profile, without another equivalent fixture or automatic all-mutator/kernel expansion.
+
 ## Next boundary after the reserve summary — 2026-10-11
 
 [Reserve continuation](C1_BUILDER_RESERVE_2026-10-11.md) closes the local helper

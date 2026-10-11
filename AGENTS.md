@@ -6,7 +6,8 @@ Adopted on 2026-10-09 at the user's explicit migration request:
 AE-Development-Rules **11.1.0**, tag `v11.1.0`, peeled source
 `04b606845e0f73ab28b9807bb45682eae4d6ce34`.
 See [current owned resource transport and reconciliation](docs/C1_EFFECT_SUITE_READER_BRIDGE_2026-10-04.md#owned-resource-debugger-transport--2026-10-10).
-Latest bounded block: [Builder reserve summary](docs/C1_BUILDER_RESERVE_2026-10-11.md). Local reserve frontier conditionally resolved; stop freshness/service admission remain blocked.
+Latest bounded block: [Pending exception and NEON cache](docs/C1_PENDING_EXCEPTION_NEON_2026-10-11.md). Selected exception/cache serialization UNKNOWN; finite STOP, no runtime launch.
+Previous bounded block: [Builder reserve summary](docs/C1_BUILDER_RESERVE_2026-10-11.md). Local reserve frontier conditionally resolved; stop freshness/service admission remain blocked.
 Previous bounded block: [Builder failure/unwind delta](docs/C1_BUILDER_FAILURE_DELTA_2026-10-11.md). Mandatory helper subsequently reviewed in the bounded reserve continuation.
 Previous bounded block: [Installed Dyld method scope](docs/C1_DYLD_METHOD_SCOPE_2026-10-11.md). Concrete suspend/resume fallback identified; service admission remains blocked.
 Previous bounded block: [Installed provider and raw patch review](docs/C1_RSP_PROVIDER_PATCH_2026-10-11.md). File-only findings; runtime remains unadmitted.
