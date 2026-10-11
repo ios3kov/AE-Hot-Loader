@@ -1,5 +1,17 @@
 # AE Hot Loader — current development and release plan
 
+## Guarded Idle integrated; fresh ancestry prepared — 2026-10-11
+
+PASS opt-in guarded callback implementation, native own controls and exact inert build
+at a22da12. Fresh file-only final-return proof and12-record/264-byte ancestry replace
+historical8-record profile; two PollNames callers retained.29 focused Python methods
+PASS; native/snapshot builder checks PASS. [GI01–GI10](C1_GUARDED_IDLE_2026-10-11.md).
+Next: admit new collector lifetime/access and complete pinned backend service-operation
+plus identified normal-host-quit envelope, then configure one exact AE episode.
+No generic fixture repeat or hardware-route reopening. AE NOT_RUN/NOT_ADMITTED;
+C1 PARTIAL; C2 NOT_RUN; late registration BLOCKED; startup generation UNKNOWN.
+
+
 ## Owned closure complete; Idle completion prepared — 2026-10-11
 
 PASS final corrected restore/continue episode: actual backend exit/identity race handled,

@@ -22,12 +22,12 @@
     ]
   },
   "protocol": "experiments/startup_calibration/IdleCompletion.hpp",
-  "integration": "NOT_IN_PLUGIN",
+  "integration": "IMPLEMENTED_OPT_IN_FILE_ONLY; --guarded-idle requires terminal-reader/snapshot/lease",
   "actor": "persistent owned state, producer main-thread only; no cross-thread access",
   "selected_activations": {
     "whole_callback_guard": "before SDK/acquisition/logging and all cleanup; sticky reentry/failure",
     "matched_call": "one paired selected acquired-suite Match only",
-    "final_return": "normal return ready after all cleanup; FinalLeave last owned operation; fresh compiled no-call epilogue proof required",
+    "final_return": "PASS_FILE_ONLY fresh binary: active clear5240; no calls through FinalLeave RET526c and wrapper177c continuation1780\u2192RET1790; runtime NOT_RUN",
     "selection": "Enter guards every invocation; SelectCurrent chooses the active invocation immediately before actual one-shot Match, not first startup Idle"
   },
   "later_activation": {
@@ -49,7 +49,8 @@
   "execution_premises": [
     "ordinary synchronous control flow",
     "no asynchronous signal/Mach-handler reentry during final return gap",
-    "no foreign context fabrication/nonlocal completion"
+    "no foreign context fabrication/nonlocal completion",
+    "protocol initialization has no callback reentry; producer main-thread access only; asynchronous/foreign mutation excluded"
   ],
   "closure_order": [
     "selected site restored while stopped; raw cache/protection evidence",
@@ -61,7 +62,12 @@
     "consume exit event; target independently absent",
     "close debugger owner/transport; backend independently absent, including already-exited backend race"
   ],
-  "deadlines": "fixed separately: capture/restoration, Match cleanup, natural next Idle, normal quit, backend closure; no renewed deadline on debugger stop",
+  "deadlines": {
+    "selection_scope_seconds": 40,
+    "paired_return_to_cleanup_seconds": 10,
+    "ready_to_natural_next_idle_seconds": 10,
+    "policy": "each set once at its phase boundary; no renewal on debugger stop; capture/restore/quit/backend budgets remain independent"
+  },
   "refusal": [
     "unexpected stop/hit/thread/frame or changed binding",
     "nested/ambiguous Idle activation",
@@ -72,8 +78,8 @@
   ],
   "failure_policy": "preserve live state; no implicit Continue, Kill, PC edit, rearm or live detach",
   "open_gates": [
-    "fresh configured plugin integration and compiled final return path",
-    "fresh ancestry/access manifest after binary changes",
+    "configured exact plugin/marker request identity; current candidate UNCONFIGURED_INERT",
+    "admit new264-byte collector scope and actual anchor/frame lifetimes; file-only arithmetic is not access permission",
     "same-run image/code/binding continuity premises and receipts",
     "AE debugger service-operation envelope admission",
     "actual same-run immutable anchor/frame lifetime and exact Match attribution",
@@ -87,5 +93,22 @@
     "descriptor generation continuity",
     "startup writer correspondence",
     "late add safety"
-  ]
+  ],
+  "candidate": {
+    "source_commit": "a22da12a41067a14c23caf22f2f2aa31fa5dc513",
+    "manifest": "build-ae-hot-loader/startup-calibration-783f0ae3c709428d986643cce56d299f/manifest.json",
+    "manifest_sha256": "60bed5a78670bb41328805eb94ecfdc47fa3ea7ddfb653677cb3d1c723d33efd",
+    "binary_sha256": "e7fa97d4ae1f4638e0875e7b2c75d0b77adbf245fa25fb6a0b2b35994db0208a",
+    "uuid": "8808bec8-d788-41e3-8da7-71a7deeb7704",
+    "configuration": "UNCONFIGURED_INERT; no AE launch"
+  },
+  "ancestry": {
+    "manifest": "docs/research/guarded_idle_ancestry.json",
+    "saved_frame_records": 12,
+    "anchor_bytes": 72,
+    "frame_bytes": 192,
+    "collector_total_bytes": 264,
+    "actual_access": "NOT_ADMITTED_NOT_CAPTURED",
+    "old_manifest": "historical eight-frame/200-byte profile is inapplicable"
+  }
 }

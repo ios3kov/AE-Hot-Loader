@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "status": "PASS_SCOPED_OFFLINE_IMPLEMENTATION",
+  "source_commit": "a22da12a41067a14c23caf22f2f2aa31fa5dc513",
+  "candidate": {
+    "source_commit": "a22da12a41067a14c23caf22f2f2aa31fa5dc513",
+    "manifest": "build-ae-hot-loader/startup-calibration-783f0ae3c709428d986643cce56d299f/manifest.json",
+    "manifest_sha256": "60bed5a78670bb41328805eb94ecfdc47fa3ea7ddfb653677cb3d1c723d33efd",
+    "binary_sha256": "e7fa97d4ae1f4638e0875e7b2c75d0b77adbf245fa25fb6a0b2b35994db0208a",
+    "uuid": "8808bec8-d788-41e3-8da7-71a7deeb7704",
+    "configuration": "UNCONFIGURED_INERT; no AE launch"
+  },
+  "ancestry_manifest_sha256": "03abf5bb2c3912d9f53af83c2e1027de218bcbb62cae73bfdafd80c58da56800",
+  "tests": {
+    "native": "all builder offline_tests completed; ASan/UBSan for native callback/protocol tests",
+    "guarded_callback": "PASS: guarded witness-only callback, consumed branch, nested token preservation, journal failure; Adobe_calls=0\n",
+    "python": "29 methods: guarded_reader_frames,terminal_controller,continuing_observer,sw_terminal_receipt; PYTHONPATH=tests",
+    "negative_frame_controls": "each of24 saved FP/LR words mutated; old count/extent, anchor mismatch,overflow refused",
+    "scanner": {
+      "ordinary_discovery": "exit1,76 supported files,63 unsupported; run_terminal_integration.py21 vibe.no_ratelimit_auth false positive: local fixture journal launcher, no HTTP/auth endpoint",
+      "startup_calibration": "exit0,8 supported files,15 unsupported; C++/headers not covered; no native certification"
+    }
+  },
+  "separate_final_review": {
+    "memory": "bounded parsed Mach-O words; 12x16 frame arithmetic +72 anchor; raw live reads NOT_RUN",
+    "ownership": "persistent producer-only Protocol; nested callback owns no leave token; names reset under outer guard before ready; no pointee/lifetime proof",
+    "control_flow": "typed BLR edge and caller ancestry file-pinned; no call in guard-clear final tails; both IdleBody\u2192PollNames calls retained",
+    "failure": "sticky failure for exceptions/reentry/cleanup/journal failure; no second Match after selection",
+    "timing": "fixed40s selection cap,10s return cleanup,10s new natural Idle phase",
+    "initialization_boundary": "no initialization reentry is an explicit premise, not a host guarantee",
+    "runtime": "AE NOT_RUN; no install, attach, private invocation, push/merge/release"
+  },
+  "unverified": [
+    "configured host episode",
+    "actual host next Idle",
+    "backend service operations and memory admission",
+    "normal host quit while attached",
+    "direct reader D/C",
+    "C\u2192D ownership/retain",
+    "startup writer identity/generation continuity"
+  ],
+  "failed_attempts": [
+    "short expected SHA preflight refusal; no build",
+    "4d74e88 build incomplete: generated snapshot header include missing",
+    "f1aaf5b build incomplete: callback test referenced frame instead of pending",
+    "old frame fixture intentionally rejected after final binary changed; reviewed positions updated",
+    "initial unittest invocation lacked tests import path and used wrong module names; corrected29 passed"
+  ],
+  "preserved_prior_candidate": "startup-calibration-8b1e6c6887a8400a9a0fa607e7d2cad7 at7759212, superseded only as current reference; build evidence retained"
+}

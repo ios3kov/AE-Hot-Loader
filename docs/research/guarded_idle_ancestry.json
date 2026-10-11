@@ -1,22 +1,22 @@
 {
   "status": "PASS_GUARDED_ANCESTRY_FILE_ONLY",
-  "binary": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/startup-calibration-8b1e6c6887a8400a9a0fa607e7d2cad7/AEHLCalibration8b1e6c6887a8.plugin/Contents/MacOS/AEHLCalibration8b1e6c6887a8",
-  "sha256": "1bd55542f59fe0d5b304cefa4f8195f58b49474cbfd98fa8744642a6d241fa1b",
-  "uuid": "240d87a0-d772-4163-93cc-55c867122496",
+  "binary": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/startup-calibration-783f0ae3c709428d986643cce56d299f/AEHLCalibration783f0ae3c709.plugin/Contents/MacOS/AEHLCalibration783f0ae3c709",
+  "sha256": "e7fa97d4ae1f4638e0875e7b2c75d0b77adbf245fa25fb6a0b2b35994db0208a",
+  "uuid": "8808bec8-d788-41e3-8da7-71a7deeb7704",
   "entries": {
-    "terminal": 151052,
-    "Invoke": 98224,
-    "Once": 89724,
-    "Backend": 78608,
-    "CaptureSelected": 69096,
-    "PollNames": 29104,
-    "IdleBody": 21576,
+    "terminal": 151032,
+    "Invoke": 98112,
+    "Once": 90208,
+    "Backend": 79224,
+    "CaptureSelected": 69712,
+    "PollNames": 29720,
+    "IdleBody": 22060,
     "Dispatch": 17588,
     "Idle": 5928
   },
   "prologues": {
     "terminal": {
-      "entry": 151052,
+      "entry": 151032,
       "frame_bytes": 336,
       "fp_from_sp": 320,
       "words": [
@@ -27,7 +27,7 @@
       ]
     },
     "Invoke": {
-      "entry": 98224,
+      "entry": 98112,
       "frame_bytes": 48,
       "fp_from_sp": 32,
       "words": [
@@ -37,7 +37,7 @@
       ]
     },
     "Once": {
-      "entry": 89724,
+      "entry": 90208,
       "frame_bytes": 96,
       "fp_from_sp": 80,
       "words": [
@@ -47,7 +47,7 @@
       ]
     },
     "Backend": {
-      "entry": 78608,
+      "entry": 79224,
       "frame_bytes": 1200,
       "fp_from_sp": 1184,
       "words": [
@@ -58,7 +58,7 @@
       ]
     },
     "CaptureSelected": {
-      "entry": 69096,
+      "entry": 69712,
       "frame_bytes": 1744,
       "fp_from_sp": 1728,
       "words": [
@@ -69,7 +69,7 @@
       ]
     },
     "PollNames": {
-      "entry": 29104,
+      "entry": 29720,
       "frame_bytes": 1504,
       "fp_from_sp": 1488,
       "words": [
@@ -80,7 +80,7 @@
       ]
     },
     "IdleBody": {
-      "entry": 21576,
+      "entry": 22060,
       "frame_bytes": 1760,
       "fp_from_sp": 1744,
       "words": [
@@ -92,13 +92,13 @@
     },
     "Dispatch": {
       "entry": 17588,
-      "frame_bytes": 1072,
-      "fp_from_sp": 1056,
+      "frame_bytes": 1168,
+      "fp_from_sp": 1152,
       "words": [
         2847830012,
         2835446781,
         2432713725,
-        3507504127
+        3507602431
       ]
     },
     "Idle": {
@@ -114,40 +114,40 @@
   },
   "edges": {
     "terminal": {
-      "call": 98260,
-      "continuation": 98264
+      "call": 98148,
+      "continuation": 98152
     },
     "Invoke": {
-      "call": 89800,
-      "continuation": 89804
+      "call": 90284,
+      "continuation": 90288
     },
     "Once": {
-      "call": 80044,
-      "continuation": 80048
+      "call": 80660,
+      "continuation": 80664
     },
     "Backend": {
-      "call": 71420,
-      "continuation": 71424
+      "call": 72036,
+      "continuation": 72040
     },
     "CaptureSelected": {
-      "call": 31468,
-      "continuation": 31472
+      "call": 32084,
+      "continuation": 32088
     },
     "PollNames": {
       "alternatives": [
         {
-          "call": 21748,
-          "continuation": 21752
+          "call": 22232,
+          "continuation": 22236
         },
         {
-          "call": 23348,
-          "continuation": 23352
+          "call": 23832,
+          "continuation": 23836
         }
       ]
     },
     "IdleBody": {
-      "call": 19696,
-      "continuation": 19700
+      "call": 19880,
+      "continuation": 19884
     },
     "Dispatch": {
       "call": 5984,
@@ -155,20 +155,20 @@
     }
   },
   "typed_call": {
-    "call": 152428,
-    "continuation": 152432,
+    "call": 152408,
+    "continuation": 152412,
     "word": 3594453248
   },
   "final_leave": {
-    "entry": 20424,
+    "entry": 20908,
     "call": {
       "call": 6012,
       "continuation": 6016
     },
-    "active_clear": 20572,
+    "active_clear": 21056,
     "callee_tail": {
-      "start": 20572,
-      "end": 20620,
+      "start": 21056,
+      "end": 21104,
       "words": [
         4177530143,
         960552200,
@@ -236,7 +236,7 @@
       "address_from_reader_sp": 480,
       "parent_fp_from_reader_sp": 816,
       "LR_image": "OWN",
-      "LR_vm": 152432,
+      "LR_vm": 152412,
       "extent": 16
     },
     {
@@ -244,7 +244,7 @@
       "address_from_reader_sp": 816,
       "parent_fp_from_reader_sp": 864,
       "LR_image": "OWN",
-      "LR_vm": 98264,
+      "LR_vm": 98152,
       "extent": 16
     },
     {
@@ -252,7 +252,7 @@
       "address_from_reader_sp": 864,
       "parent_fp_from_reader_sp": 960,
       "LR_image": "OWN",
-      "LR_vm": 89804,
+      "LR_vm": 90288,
       "extent": 16
     },
     {
@@ -260,7 +260,7 @@
       "address_from_reader_sp": 960,
       "parent_fp_from_reader_sp": 2160,
       "LR_image": "OWN",
-      "LR_vm": 80048,
+      "LR_vm": 80664,
       "extent": 16
     },
     {
@@ -268,7 +268,7 @@
       "address_from_reader_sp": 2160,
       "parent_fp_from_reader_sp": 3904,
       "LR_image": "OWN",
-      "LR_vm": 71424,
+      "LR_vm": 72040,
       "extent": 16
     },
     {
@@ -276,7 +276,7 @@
       "address_from_reader_sp": 3904,
       "parent_fp_from_reader_sp": 5408,
       "LR_image": "OWN",
-      "LR_vm": 31472,
+      "LR_vm": 32088,
       "extent": 16
     },
     {
@@ -285,23 +285,23 @@
       "parent_fp_from_reader_sp": 7168,
       "LR_image": "OWN",
       "LR_vm": [
-        21752,
-        23352
+        22236,
+        23836
       ],
       "extent": 16
     },
     {
       "frame": "IdleBody",
       "address_from_reader_sp": 7168,
-      "parent_fp_from_reader_sp": 8240,
+      "parent_fp_from_reader_sp": 8336,
       "LR_image": "OWN",
-      "LR_vm": 19700,
+      "LR_vm": 19884,
       "extent": 16
     },
     {
       "frame": "Dispatch",
-      "address_from_reader_sp": 8240,
-      "parent_fp_from_reader_sp": 8320,
+      "address_from_reader_sp": 8336,
+      "parent_fp_from_reader_sp": 8416,
       "LR_image": "OWN",
       "LR_vm": 5988,
       "extent": 16
@@ -313,7 +313,7 @@
     "anchor": 72,
     "frames": 192
   },
-  "registered_wrapper": "FILE_CODE_REVIEW_REQUIRED; no live registration receipt",
+  "registered_wrapper": "PASS_FILE_ONLY: EntryPoint aa4/aa8 produces x1=1728; RegisterIdleHook slot loaded a98; BLR at ab0. No live registration receipt.",
   "AE": "NOT_RUN",
   "live_access_and_ancestry": "NOT_ADMITTED_NOT_CAPTURED"
 }
