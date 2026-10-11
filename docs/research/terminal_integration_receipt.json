@@ -1,0 +1,85 @@
+{
+  "scope": "OFFLINE_RECONCILIATION_OF_REFUSED_INTEGRATION",
+  "actual_result": "REFUSED",
+  "capture": "NOT_ACCEPTED",
+  "selected_stop": "BACKEND_REPORTED_ONLY",
+  "failure_closure": {
+    "process": {
+      "pid": 68865,
+      "executable": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/sw-terminal-_d4n6erq/aehl-sw-terminal",
+      "start": "1791703414.505678"
+    },
+    "server": {
+      "pid": 68866,
+      "executable": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "start": "1791703414.506447"
+    },
+    "process_absence": "CONFIRMED",
+    "server_absence": "CONFIRMED",
+    "resume_after_capture": false
+  },
+  "selected_restoration_before_Kill": {
+    "status": "RAW_SW_RESTORATION_RECEIPT",
+    "log_lines": [
+      6997,
+      7012
+    ],
+    "raw_reads": [
+      {
+        "line": 3,
+        "buffer": "0x16fb69190",
+        "value": "000020d4"
+      },
+      {
+        "line": 14,
+        "buffer": "0x16fb69180",
+        "value": "023c084e"
+      }
+    ],
+    "operations": [
+      [
+        8,
+        "4782 +0.000021 sec [10d02/0103]: ::mach_vm_write ( task = 0x2907, addr = 0x1020104f4, data = 0xc3b0008a0, dataCnt = 4 ) err = 0x00000000"
+      ],
+      [
+        9,
+        "4783 +0.000021 sec [10d02/0103]: ::vm_machine_attribute ( task = 0x2907, addr = 0x1020104f4, size = 4, attr = MATTR_CACHE, mattr_value => MATTR_VAL_CACHE_FLUSH ) err = 0x00000000"
+      ]
+    ],
+    "protection": {
+      "rows": [
+        "4781 +0.000016 sec [10d02/0103]: ::mach_vm_protect ( task = 0x2907, addr = 0x1020104f4, size = 4, set_max = 0, prot = 3 ) err = 0x00000000",
+        "4784 +0.000017 sec [10d02/0103]: ::mach_vm_protect ( task = 0x2907, addr = 0x1020104f4, size = 4, set_max = 0, prot = 5 ) err = 0x00000000"
+      ],
+      "attempts": [
+        [
+          3,
+          "ok"
+        ],
+        [
+          5,
+          "ok"
+        ]
+      ]
+    }
+  },
+  "restoration_boundary": "completed during terminal teardown after online deadline; not online PASS",
+  "collector_resume_after_reported_hit": false,
+  "Kill_internal_operations": "standard MachProcess Kill includes internal suspend/resume/signal handling; no claim of zero backend execution transitions",
+  "files": {
+    "build-ae-hot-loader/terminal-integration-o1wq2enw/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-ae-hot-loader/terminal-integration-o1wq2enw/runtime.json": "1a5429dd828ea3a7c4b803efff13bea6cd7a85fe17d846ec22395bcb4ef9ec42",
+    "build-ae-hot-loader/terminal-integration-o1wq2enw/result.json": "b299f4153aa3ce06da238f114b5f68ee9d6a991a7418abf527d09eeccd31f710",
+    "build-ae-hot-loader/terminal-integration-o1wq2enw/owned-process.json": "015f568a695d1e9283b7fd5c75e21860adce514e7dd436f0af6e8d8dfe841f78",
+    "build-ae-hot-loader/terminal-integration-o1wq2enw/worker.log": "bc2dabd45e43f448de73b15487bba42fbd0e0e684ab04066befe829306a35e18",
+    "build-ae-hot-loader/terminal-integration-o1wq2enw/stdout.log": "de79fcdbe7c9f791c393a3ab6a63bb711cfde1aa932a77dd1955c35110965024",
+    "build-ae-hot-loader/terminal-integration-o1wq2enw/remote.log": "9f0b3ae80c127adacf3cb98d2c31476254284686f922ebca50656657e158c2c1",
+    "build-ae-hot-loader/terminal-integration-o1wq2enw/debugserver.log": "ce2d1549c86493b815c125d2712d5c27d4bcc1910fa6fbc97e2ed01cb6aac29a",
+    "build-ae-hot-loader/terminal-integration-o1wq2enw/owned-server.json": "f893314df97c33c3a249cde4e508f5d7f32c9cf77d1196151f73104846862e7f",
+    "build-ae-hot-loader/terminal-integration-o1wq2enw/worker-pid.json": "46e6e5d34245c7a7f070120b52e600bbb9398ee2bf905fdf0351e7226bcd11a9",
+    "build-ae-hot-loader/terminal-integration-o1wq2enw/profile.json": "82415536d6523e5c8e9718f53725dfbc0ad69e47181087157b5a627350e81fab",
+    "build-ae-hot-loader/terminal-integration-o1wq2enw/bootstrap.json": "35b6a24cbc70ce10329660bb8c05a9ec75cb4ea71008c791d99e842c28e6655f"
+  },
+  "corrected_event_adapter_runtime": "NOT_RUN",
+  "AE": "NOT_RUN"
+}

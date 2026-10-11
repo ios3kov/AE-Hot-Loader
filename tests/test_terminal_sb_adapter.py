@@ -23,6 +23,7 @@ class Thread:
     def FindRegister(self,name):return self.registers[name]
 class Process:
     def __init__(self,thread,storage):self.thread=thread;self.storage=storage;self.reads=[];self.stop_queries=0
+    def GetUniqueID(self):return 101
     def GetState(self):return 1
     def GetStopID(self):self.stop_queries+=1;return 7 if self.stop_queries==1 else 14
     def GetNumThreads(self):return 1
@@ -39,6 +40,9 @@ class AdapterTests(unittest.TestCase):
         self.process=Process(self.thread,storage);self.adapter=object.__new__(SBAdapter)
         self.adapter.lldb=types.SimpleNamespace(eStateStopped=1,eStateExited=2,eStopReasonNone=0,eStopReasonInvalid=-1,eStopReasonBreakpoint=3,SBError=Error)
         self.adapter.process=self.process;self.adapter.identity_check=lambda:True;self.adapter.bp=types.SimpleNamespace(GetID=lambda:2);self.adapter.release_stop_id=7
+        self.adapter.listener=types.SimpleNamespace(WaitForEvent=lambda timeout,event:True)
+        self.adapter.lldb.SBEvent=lambda:object()
+        self.adapter.lldb.SBProcess=types.SimpleNamespace(EventIsProcessEvent=lambda event:True,GetProcessFromEvent=lambda event:self.process,GetStateFromEvent=lambda event:1)
     def capture(self):return self.adapter.capture(0x1234,0x11000,self.anchor,self.manifest,self.bases,time.monotonic()+1)
     def test_fresh_stop_full_q0_and_exact_200_byte_reads(self):
         result=self.capture();self.assertEqual(result['q0'].hex(),'887766554433221100ffeeddccbbaa99')
@@ -57,6 +61,10 @@ class AdapterTests(unittest.TestCase):
         self.thread.registers['x29'].value+=16
         self.thread.registers['x20'].value+=16
         with self.assertRaisesRegex(ValueError,'anchor before frame access'):self.capture()
+        self.assertEqual(self.process.reads,[])
+    def test_foreign_or_missing_process_event_never_captures(self):
+        self.adapter.lldb.SBProcess.GetProcessFromEvent=lambda event:types.SimpleNamespace(GetUniqueID=lambda:102)
+        with self.assertRaisesRegex(ValueError,'foreign process event'):self.capture()
         self.assertEqual(self.process.reads,[])
     def test_incomplete_then_completed_journal_waits(self):
         seen=[]

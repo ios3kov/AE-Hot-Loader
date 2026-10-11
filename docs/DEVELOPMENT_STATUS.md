@@ -1,5 +1,17 @@
 # AE Hot Loader — current development status
 
+## Genuine controller integration — 2026-10-11
+
+Separated phase gates and implemented retained-fixture launcher/identity plus exact
+terminal closure on success/failure. One actual SB episode verified READY, software
+activation and RELEASE, but refused stop attribution; no q0 accepted. Failure closure
+confirmed target/backend absence. Later full-log restoration does not replace online
+refusal. Matching-process event correction passes23 offline methods +6 journal checks;
+corrected runtime NOT RUN. [TI01–TI07](C1_TERMINAL_INTEGRATION_2026-10-11.md).
+Next: resolve corresponding stop-event/reason and queued-removal boundary using this
+run; corrected genuine integration before AE. AE NOT RUN, C1 PARTIAL, C2 NOT RUN.
+
+
 ## Terminal controller implementation — 2026-10-11
 
 Implemented one-shot controller, strict READY decoder and SB adapter for an already

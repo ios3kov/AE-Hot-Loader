@@ -1,0 +1,49 @@
+{
+  "baseline": "752f12d",
+  "scope": "PHASE_GATES_AND_ONE_GENUINE_OWNED_INTEGRATION",
+  "source_sha256": {
+    "experiments/ordinary_discovery/terminal_controller.py": "17755b8c5313e81d694916dec64fce3c327748d5542367d153fa277752efcea3",
+    "experiments/ordinary_discovery/terminal_sb_adapter.py": "7500d5a00d46a52c897633be2bb42d50620204ddd9ba995d9c28dd28de17112a",
+    "experiments/ordinary_discovery/terminal_owned_lifecycle.py": "42938ac7a951ff1e3e8aebbb0ed61b2fd8efab4369882158a952ac27bb5a15a3",
+    "experiments/ordinary_discovery/terminal_owned_adapter.py": "8a49ab52170b8e4120797efd611c43b319604246ad79ded67d03ba7e4cfd6b4d",
+    "experiments/ordinary_discovery/terminal_owned_worker.py": "398e3fafc608da85aea1c2369ee9d1b9f2a7cfd2a60eaddf254e23066abca204",
+    "experiments/ordinary_discovery/run_terminal_integration.py": "658d2250ed9e5d7d119d190175912b2faea2abdf46a95c5a24e52b82aa27ec5a",
+    "tests/test_terminal_controller.py": "b5e626c015b998c5832bd5b71254a9503ad7bb6b3fb2f5744715c15524cc504a",
+    "tests/test_terminal_sb_adapter.py": "eaf8afb0b4496e2df2fe5aff38450120f59531ea766549cc548f2f6f53a5cf97",
+    "tests/test_terminal_owned_integration.py": "f872e34ec532c9d0ba4f5335333c2104697c8a84e2b1680d64134ef0665a50de"
+  },
+  "acceptance": {
+    "TI01": "PASS_PHASE_SPLIT",
+    "TI02": "PASS_GENUINE_READY_AND_IDENTITY",
+    "TI03": "PASS_RAW_INSTALL_AND_RELEASE",
+    "TI04": "REFUSED_NO_ACCEPTED_CAPTURE",
+    "TI05": "PASS_FAILURE_TERMINATION_REMAINS_REFUSED",
+    "TI06": "PASS_EXACT_TARGET_AND_BACKEND_ABSENCE",
+    "TI07": "PASS_OFFLINE_CORRECTION_RUNTIME_NOT_RUN"
+  },
+  "checks": {
+    "terminal_methods": 23,
+    "journal_methods": 6,
+    "syntax": "PASS",
+    "scanner_exit": 1,
+    "scanner_files": 68,
+    "scanner_disposition": "one reviewed false positive: local profile authorization words, no network/auth route"
+  },
+  "source_audit_sha256": "999326f3cd30311f8a00a8e5e74f8c76c9ab224e9f863f2864ebe32b8c50f789",
+  "actual_run_profile_sha256": "82415536d6523e5c8e9718f53725dfbc0ad69e47181087157b5a627350e81fab",
+  "original_result_sha256": "b299f4153aa3ce06da238f114b5f68ee9d6a991a7418abf527d09eeccd31f710",
+  "defects_reviewed": [
+    "GetState/StopID polling not an adequate corresponding event receipt; replaced with explicit process event consumption",
+    "Future restoration receipt replaced by pre-call restoration procedure",
+    "Failed restoration permits separately authorized disposable closure but never PASS",
+    "Permission errors cannot establish process absence",
+    "Fixture ancestry remains separate from AE eight-frame manifest"
+  ],
+  "limits": [
+    "exact stop-reason discrepancy not logged in original run; event race is a hypothesis",
+    "corrected event/removal sequence NOT_RUN",
+    "AE NOT_RUN and NOT_ADMITTED",
+    "normal SDK return/startup writer identity/generation not established"
+  ],
+  "completion": "IMPLEMENTED_AND_ONE_INTEGRATION_REFUSED; CORRECTION_OFFLINE_VERIFIED"
+}

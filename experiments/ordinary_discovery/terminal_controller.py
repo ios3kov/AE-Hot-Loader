@@ -4,7 +4,7 @@ import struct,time
 from experiments.ordinary_discovery.terminal_reader_frames import add,validate
 from experiments.ordinary_discovery.sw_terminal_receipt import require,installation,protection_cycle,restoration
 
-GATES=('configured_candidate','owned_process','loaded_code_and_bindings','backend_service_scope','disposable_closure','bounded_stack_access','restoration_runtime')
+GATES=('configured_candidate','owned_process','loaded_code_and_bindings','backend_service_scope','disposable_closure','bounded_stack_access','restoration_procedure')
 
 def decode_ready(raw,expected):
     require(isinstance(raw,bytes) and 0<len(raw)<=4096,'READY extent')
@@ -38,6 +38,9 @@ class Controller:
     state:str='PREPARING'
     events:list=field(default_factory=list)
     consumed:bool=False
+    capture_validator:object=validate
+    anchor_thread_index:int=3
+    failure_close_authorized:bool=False
 
     def tick(self,name):
         require(self.clock()<self.deadline,'fixed episode deadline')
@@ -65,9 +68,9 @@ class Controller:
             self.backend.release();result['released']=True;self.state='RELEASED'
             captured=self.backend.capture(self.site,anchor_address,anchor,self.manifest,self.bases,self.deadline)
             self.tick('CAPTURE_VALIDATION')
-            require(captured['pc']==self.site and captured['thread']==anchor[3],'capture attribution')
+            require(captured['pc']==self.site and captured['thread']==anchor[self.anchor_thread_index],'capture attribution')
             require(captured['anchor']==anchor,'frozen anchor')
-            validate(self.manifest,captured['sp'],self.bases,captured['frames'],anchor)
+            self.capture_validator(self.manifest,captured['sp'],self.bases,captured['frames'],anchor)
             raw=captured['q0'];require(isinstance(raw,bytes) and len(raw)==16,'full q0 extent')
             result['capture']={'q0_hex':raw.hex(),'D':int.from_bytes(raw[:8],'little'),'C':int.from_bytes(raw[8:],'little'),'thread':captured['thread'],'sp':captured['sp'],'pc':captured['pc'],'anchor':anchor,'frames':[{'address':a,'hex':raw.hex()} for a,raw in captured['frames']],'registers':captured.get('registers',{}),'effective_address':captured.get('effective_address'),'membership':'UNKNOWN','generation':'UNKNOWN'}
             result['captured']=True;self.state='CAPTURED'
@@ -89,6 +92,12 @@ class Controller:
                     result['closure']='CONFIRMED';self.state='CLOSED'
                 except Exception as exc:
                     result['cleanup_reason']=str(exc);result['closure']='PRESERVED_UNCONFIRMED'
+                    if self.failure_close_authorized:
+                        try:
+                            require(self.backend.close_failed_owned() is True,'failure closure acknowledgement')
+                            result['closure']='CONFIRMED_FAILURE_TERMINATION'
+                        except Exception as close_exc:
+                            result['failure_cleanup_reason']=str(close_exc)
             if result['captured'] and result['closure']=='CONFIRMED':result['status']='PASS_TERMINAL_CONTROLLER_EPISODE'
             result['events']=list(self.events);result['state']=self.state
         return result

@@ -6,7 +6,8 @@ Adopted on 2026-10-09 at the user's explicit migration request:
 AE-Development-Rules **11.1.0**, tag `v11.1.0`, peeled source
 `04b606845e0f73ab28b9807bb45682eae4d6ce34`.
 See [current owned resource transport and reconciliation](docs/C1_EFFECT_SUITE_READER_BRIDGE_2026-10-04.md#owned-resource-debugger-transport--2026-10-10).
-Latest bounded block: [Terminal controller implementation](docs/C1_TERMINAL_CONTROLLER_2026-10-11.md).
+Latest bounded block: [Genuine controller integration](docs/C1_TERMINAL_INTEGRATION_2026-10-11.md).
+Previous bounded block: [Terminal controller implementation](docs/C1_TERMINAL_CONTROLLER_2026-10-11.md).
 Previous bounded block: [AE software observer preparation](docs/C1_AE_SW_PREPARATION_2026-10-11.md).
 Previous bounded block: [Owned terminal software observation](docs/C1_OWNED_SW_TERMINAL_2026-10-11.md).
 Previous bounded block: [Software backend and candidate profile](docs/C1_SW_BACKEND_PROFILE_2026-10-11.md).

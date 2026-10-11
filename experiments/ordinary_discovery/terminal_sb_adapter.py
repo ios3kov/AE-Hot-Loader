@@ -10,12 +10,14 @@ from experiments.ordinary_discovery.terminal_reader_frames import add
 
 class SBAdapter:
     basis='SB_RUNTIME_ADAPTER'
-    def __init__(self,lldb,target,process,identity_check,journal,close_callback,original):
+    def __init__(self,lldb,target,process,identity_check,journal,close_callback,original,listener=None):
         self.lldb=lldb;self.target=target;self.process=process
         self.identity_check=identity_check;self.journal=Path(journal)
         require(isinstance(original,str) and re.fullmatch('[0-9a-f]{8}',original) and original!='000020d4','original instruction width')
         self.original=original
         require(target.GetDebugger().GetAsync(),'asynchronous debugger required')
+        require(listener is not None,'process-event listener required')
+        self.listener=listener
         self.close_callback=close_callback;self.bp=None;self.removal_offset=None
     def verify_stopped(self):
         require(self.identity_check() is True,'owned process identity')
@@ -29,8 +31,10 @@ class SBAdapter:
     def thread(self,thread_id):
         matches=[self.process.GetThreadAtIndex(i) for i in range(self.process.GetNumThreads()) if self.process.GetThreadAtIndex(i).GetThreadID()==thread_id]
         require(len(matches)==1,'selected thread correspondence');return matches[0]
+    def anchor_thread(self,anchor):
+        return anchor[3]
     def verify_ready(self,address,anchor):
-        self.verify_stopped();thread=self.thread(anchor[3])
+        self.verify_stopped();thread=self.thread(self.anchor_thread(anchor))
         require(thread.GetStopReason()==self.lldb.eStopReasonSignal and thread.GetStopReasonDataAtIndex(0)==signal.SIGSTOP,'READY signal stop')
         require(self.read(address,72)==struct.pack('<9Q',*anchor),'READY anchor storage')
     def log(self,start=0):
@@ -58,18 +62,27 @@ class SBAdapter:
     def capture(self,site,address,anchor,manifest,bases,deadline):
         while time.monotonic()<deadline:
             require(self.identity_check() is True,'process identity during wait')
-            state=self.process.GetState()
+            event=self.lldb.SBEvent()
+            delivered=self.listener.WaitForEvent(1,event)
+            if not delivered:continue
+            require(self.lldb.SBProcess.EventIsProcessEvent(event),'unexpected event category')
+            event_process=self.lldb.SBProcess.GetProcessFromEvent(event)
+            require(event_process.GetUniqueID()==self.process.GetUniqueID(),'foreign process event')
+            state=self.lldb.SBProcess.GetStateFromEvent(event)
+            require(state!=self.lldb.eStateExited,'exit before selected hit')
             if state==self.lldb.eStateStopped and self.process.GetStopID()!=self.release_stop_id:break
-            require(state!=self.lldb.eStateExited,'exit before selected hit');time.sleep(.02)
         else:raise ValueError('selected hit deadline')
         self.verify_stopped()
         hit=[self.process.GetThreadAtIndex(i) for i in range(self.process.GetNumThreads()) if self.process.GetThreadAtIndex(i).GetStopReason() not in (self.lldb.eStopReasonNone,self.lldb.eStopReasonInvalid)]
-        require(len(hit)==1 and hit[0].GetThreadID()==anchor[3],'unexpected stopping thread')
+        self.stop_diagnostic={'stop_id':self.process.GetStopID(),'threads':[{'id':self.process.GetThreadAtIndex(i).GetThreadID(),'reason':int(self.process.GetThreadAtIndex(i).GetStopReason())} for i in range(self.process.GetNumThreads())]}
+        require(len(hit)==1 and hit[0].GetThreadID()==self.anchor_thread(anchor),'unexpected stopping thread')
         thread=hit[0]
         require(thread.GetStopReason()==self.lldb.eStopReasonBreakpoint and thread.GetStopReasonDataCount()==2 and thread.GetStopReasonDataAtIndex(0)==self.bp.GetID(),'selected breakpoint reason')
         frame=thread.GetFrameAtIndex(0)
         def reg(name):
             value=frame.FindRegister(name);require(value.IsValid(),'register '+name);return value.GetValueAsUnsigned()
+        return self.capture_context(frame,reg,site,address,anchor,manifest,bases,thread)
+    def capture_context(self,frame,reg,site,address,anchor,manifest,bases,thread):
         sp=reg('sp');require(reg('pc')==site and reg('x29')==add(sp,0x20),'reader PC/FP')
         require(reg('x20')==add(sp,0x40),'reader result address')
         q=frame.FindRegister('q0');require(q.IsValid() and q.GetByteSize()==16,'q0 width')

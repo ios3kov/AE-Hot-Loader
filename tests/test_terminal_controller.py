@@ -47,6 +47,21 @@ class ControllerTests(unittest.TestCase):
     def test_missing_restoration_preserves_session(self):
         self.backend.problem='restoration';result=self.controller.run(0x11000,self.anchor)
         self.assertTrue(result['captured']);self.assertNotIn('close',self.backend.operations);self.assertNotEqual(result['status'],'PASS_TERMINAL_CONTROLLER_EPISODE')
+    def test_authorized_failure_disposal_closes_without_passing(self):
+        self.backend.problem='restoration'
+        self.controller.failure_close_authorized=True
+        self.backend.close_failed_owned=lambda: self.backend.operations.append('failure-close') or True
+        result=self.controller.run(0x11000,self.anchor)
+        self.assertEqual(result['closure'],'CONFIRMED_FAILURE_TERMINATION')
+        self.assertEqual(result['status'],'REFUSED')
+        self.assertIn('cleanup_reason',result)
+        self.assertNotIn('close',self.backend.operations)
+    def test_failure_disposal_without_confirmation_stays_unresolved(self):
+        self.backend.problem='restoration';self.controller.failure_close_authorized=True
+        self.backend.close_failed_owned=lambda:False
+        result=self.controller.run(0x11000,self.anchor)
+        self.assertEqual(result['closure'],'PRESERVED_UNCONFIRMED')
+        self.assertEqual(result['status'],'REFUSED')
     def test_expired_episode_never_installs(self):
         self.controller.clock=lambda:40;result=self.controller.run(0x11000,self.anchor)
         self.assertEqual(self.backend.operations,[]);self.assertFalse(result['released'])

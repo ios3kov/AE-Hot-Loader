@@ -55,7 +55,7 @@
     "Fresh configured plugin ancestry must be revalidated after build",
     "AE debugger service-operation envelope remains unadmitted",
     "Independent proof of disposable blank-project closure context missing",
-    "Corrected online restoration ACK runtime not verified",
+    "New integrated adapter refused stop attribution; corresponding-event correction has offline tests only",
     "Stack read/lifetime and loaded-binding applicability need same-run receipts"
   ],
   "excluded_claims": [
@@ -66,13 +66,33 @@
     "startup writer correspondence",
     "late registration safety"
   ],
-  "evidence": "docs/C1_TERMINAL_CONTROLLER_2026-10-11.md",
+  "evidence": "docs/C1_TERMINAL_INTEGRATION_2026-10-11.md",
   "controller_implementation": {
     "core": "experiments/ordinary_discovery/terminal_controller.py",
     "SB_adapter": "experiments/ordinary_discovery/terminal_sb_adapter.py",
     "preflight": "experiments/ordinary_discovery/terminal_controller_preflight.py",
-    "runtime": "NOT_RUN",
-    "launcher": "NOT_IMPLEMENTED",
+    "runtime": "ONE_OWNED_INTEGRATION_REFUSED; EVENT_CORRECTION_NOT_RUN",
+    "launcher": "OWNED_FIXTURE_ONLY_IMPLEMENTED; AE_NOT_IMPLEMENTED",
     "tests": "SIMULATED_BACKEND_ONLY"
-  }
+  },
+  "phase_requirements": {
+    "before_RELEASE": [
+      "configured exact artifact/process/READY",
+      "loaded code and binding applicability",
+      "admitted backend operation scope",
+      "bounded access policy",
+      "actual raw activation",
+      "implemented restoration and authorized closure"
+    ],
+    "at_capture": [
+      "new corresponding process-stop event and generation",
+      "selected reason/thread/PC",
+      "actual frozen anchor, q0 and eight AE frames"
+    ],
+    "at_cleanup": [
+      "actual restoration receipt",
+      "exact process absence and backend teardown"
+    ]
+  },
+  "failure_cleanup": "Owned fixture may be terminated under separate authority when restoration fails; observation stays REFUSED. AE force termination is not enabled."
 }
