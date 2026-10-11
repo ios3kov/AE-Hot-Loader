@@ -1,5 +1,7 @@
 # AE Hot Loader development instructions
 
+Latest offline implementation: [Pending acquisition owner](docs/C1_PENDING_ACQUISITION_OWNER_2026-10-11.md). Separate worker/late cleanup, irreversible expiry and accounting/join/reap prerequisite;21 scenarios plus ASan/UBSan/TSan,26 legacy native and42 Python regressions PASS. Original core/caller and operational files unchanged. Durable native supervisor/child lifecycle and pending failure policy still open; no task/dialog/AE run. Do not destroy a pending owner, infer bounded shutdown or enable the adapter from these tests. C1/DP07 PARTIAL, episode/profile unchanged.
+
 Start with [AE Development Rules AI_ENTRYPOINT](https://github.com/ios3kov/AE-Development-Rules/blob/04b606845e0f73ab28b9807bb45682eae4d6ce34/AI_ENTRYPOINT.md)
 and select the applicable canonical modules before each significant stage.
 Adopted on 2026-10-09 at the user's explicit migration request:

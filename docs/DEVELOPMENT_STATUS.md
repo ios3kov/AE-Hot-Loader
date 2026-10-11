@@ -1,5 +1,16 @@
 # AE Hot Loader — current development status
 
+## Pending acquisition and late cleanup prepared — 2026-10-11
+
+[Separate owner](C1_PENDING_ACQUISITION_OWNER_2026-10-11.md):21 blocking/late-result
+scenarios PASS on plain, ASan/UBSan and TSan builds;26 legacy native and42 Python
+regressions PASS. Deadline refusal is irreversible; known late references get
+one cleanup-only attempt. Pending accounting, join and reap prerequisite remain
+distinct. Original core/caller/protected pins unchanged; no native call/dialog/AE.
+Real persistent-owner/child lifecycle and pending failure disposition remain open;
+bounded pending shutdown is not established. C1/DP07 PARTIAL, C2/DP08 NOT_RUN,
+AE/profile/episode admission unchanged.
+
 ## Separate entitled caller built and self-checked — 2026-10-11
 
 [Signed preparation](C1_SIGNED_CALLER_PREPARATION_2026-10-11.md): new local ad-hoc/

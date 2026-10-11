@@ -1,5 +1,15 @@
 # AE Hot Loader — current development and release plan
 
+## Acquisition-owner offline block closed; live lifecycle next — 2026-10-11
+
+[PA01–PA08 and exact verification](C1_PENDING_ACQUISITION_OWNER_2026-10-11.md)
+cover dedicated worker ownership, responsive retirement, deadline/late cleanup,
+ambiguity/ref-accounting and join/reap separation. Next requires concrete durable
+supervisor/direct-child ownership and a chosen pending-cleanup failure policy.
+Standard-dialog permission does not imply indefinite pending retention; fixed-time
+complete cleanup remains STOP. Native eligibility and later attach/observer/exit
+gates stay independent. No AE experiment/admission or publication; C1/DP07 PARTIAL.
+
 ## Signed caller prepared; direct acquisition lifecycle next — 2026-10-11
 
 [Exact separate helper](C1_SIGNED_CALLER_PREPARATION_2026-10-11.md) closes the

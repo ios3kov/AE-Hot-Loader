@@ -1,0 +1,535 @@
+{
+  "schema": 1,
+  "baseline": "edff6c63f317db304e25ebe7c296c5b1f9e476b8",
+  "timestamp_utc": "2026-10-11T19:56:58.833399+00:00",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "scope": "OFFLINE_PENDING_ACQUISITION_OWNER_AND_LATE_CLEANUP",
+  "decision": "PASS_EXERCISED_OFFLINE_CONTRACT_LIVE_INTEGRATION_NOT_ADMITTED",
+  "build": {
+    "schema": 1,
+    "timestamp_utc": "2026-10-11T19:54:47.614391+00:00",
+    "baseline": "edff6c63f317db304e25ebe7c296c5b1f9e476b8",
+    "dirty_state_before_build": "?? experiments/ordinary_discovery/PendingAcquisition.hpp\n?? experiments/ordinary_discovery/build_pending_acquisition.py\n?? tests/pending_acquisition.cpp\n",
+    "scope": "OFFLINE_BLOCKING_ACQUISITION_OWNER",
+    "source_pins": [
+      {
+        "path": "experiments/ordinary_discovery/PendingAcquisition.hpp",
+        "sha256": "0433f43847295d9b57ba6f819ef0cf1c8350a0742bff92a33a4b1a631f8c00e8"
+      },
+      {
+        "path": "experiments/ordinary_discovery/build_pending_acquisition.py",
+        "sha256": "ea40cb2728a263252d3521f14379dac9124ec6118317cdae91e967dd0035b031"
+      },
+      {
+        "path": "tests/pending_acquisition.cpp",
+        "sha256": "01d0151a94f5517d3c7c2aa24a72fc81aa5c7c47a6b064704dc179bd4c779d90"
+      },
+      {
+        "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+        "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038"
+      },
+      {
+        "path": "experiments/ordinary_discovery/NativeTaskControl.hpp",
+        "sha256": "53742cc039700fc28974c8d069ed918e5eaf1a552603ea42cca13701ac4573b4"
+      },
+      {
+        "path": "experiments/ordinary_discovery/NativeTaskControl.cpp",
+        "sha256": "312fe9f7db04b17a9e0763fe33d0869c5c536dc727a8bf524038eecf6234a025"
+      }
+    ],
+    "compiler": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang++",
+    "compiler_version": "Apple clang version 21.0.0 (clang-2100.3.34.2)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+    "flags": [
+      "-std=c++17",
+      "-arch",
+      "arm64",
+      "-O0",
+      "-g",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-Werror",
+      "-isysroot",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+    ],
+    "artifacts": [
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-acquisition-fhet08bw/pending-acquisition-tests-plain",
+        "sha256": "a6ab20d5a77ef46cf2490cb4a3b95fb5e17bd7a2f93f8c74c13aae36442b0361",
+        "kind": "plain",
+        "uuid": "UUID: 65A75B4C-D265-4B27-A508-DDA6061AE58D (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-acquisition-fhet08bw/pending-acquisition-tests-plain\n",
+        "test_count": 21,
+        "result": "PASS_EXERCISED_OFFLINE_PATHS"
+      },
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-acquisition-fhet08bw/pending-acquisition-tests-asan-ubsan",
+        "sha256": "2abb310624de383f13b9edfde7bda148f6ff72a1e6a57c9f9950071bab8964fd",
+        "kind": "asan-ubsan",
+        "uuid": "UUID: 322F0F90-DC78-4E69-89DD-0F651CD03E9E (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-acquisition-fhet08bw/pending-acquisition-tests-asan-ubsan\n",
+        "test_count": 21,
+        "result": "PASS_EXERCISED_OFFLINE_PATHS"
+      },
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-acquisition-fhet08bw/pending-acquisition-tests-tsan",
+        "sha256": "78e9a5195b64acecdd9fa8602b74f4c363fabb2a72b620edf33592d91efc8a78",
+        "kind": "tsan",
+        "uuid": "UUID: E2F9C348-BC18-44CA-9F07-DA749656B9E6 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-acquisition-fhet08bw/pending-acquisition-tests-tsan\n",
+        "test_count": 21,
+        "result": "PASS_EXERCISED_OFFLINE_PATHS"
+      }
+    ],
+    "native_tests": [
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "accepted_right_stays_on_worker_until_explicit_cleanup_and_join",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "pending_call_does_not_block_lifecycle_or_allow_reap",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "late_return_without_controller_timeout_is_cleanup_only",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "deadline_during_corroboration_never_accepts_result",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "clock_rollback_retires_pending_operation",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "expiry_after_acceptance_disposes_without_new_control_call",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "explicit_close_pending_is_not_cancellation",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "scope_loss_keeps_local_cleanup_but_blocks_reap_premise",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "definite_error_is_raw_error_not_user_cancel",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "late_definite_error_without_reference_has_no_disposal",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "failed_nonnull_or_dead_name_is_unknown_and_not_disposed",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "ambiguous_and_throwing_acquisition_never_replays",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "wrong_pid_and_ambiguous_corroboration_release_owned_reference",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "disposal_error_or_ambiguity_has_no_retry_or_reap_clearance",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "pending_disposal_retains_owner_and_keeps_controller_responsive",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "admission_loss_cannot_enable_use_of_late_reference",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "missing_scope_or_initial_expiry_refuses_before_call",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "wrong_thread_cannot_start_close_inspect_or_join",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "native_gate_stays_unadmitted_on_worker",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "owner_retains_dependencies_after_caller_releases_them",
+        "result": "PASS"
+      },
+      {
+        "scope": "OFFLINE_BLOCKING_OPERATIONS",
+        "test": "preserved_legacy_core_reproduces_expired_disposal_gap",
+        "result": "PASS"
+      }
+    ],
+    "OS": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "sdk": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false,
+    "native_acquisition": "NOT_RUN",
+    "authorization_dialog": "NOT_RUN",
+    "actual_child_lifecycle": "NOT_IMPLEMENTED",
+    "actual_final_reap": "NOT_RUN",
+    "bounded_pending_shutdown": "NOT_ESTABLISHED"
+  },
+  "raw_receipts": [
+    {
+      "path": "build-ae-hot-loader/pending-acquisition-fhet08bw/audit.json",
+      "sha256": "3998e9841c654b7ce9958f6e3dfd10e04b926be279490f521a9cad08f1b223fe"
+    },
+    {
+      "path": "build-ae-hot-loader/pending-acquisition-fhet08bw/build-receipt.json",
+      "sha256": "8716b94dc42ca7bda82aa71e75f0f51ece1b0f9d771e2555b04dbafde5cdf222"
+    },
+    {
+      "path": "build-ae-hot-loader/pending-acquisition-fhet08bw/asan-ubsan-tests.json",
+      "sha256": "8ae96fa7827d6c8efa7ba7dd5e1d8a2b1df0206485e880ed0f0fab2953824f40"
+    },
+    {
+      "path": "build-ae-hot-loader/pending-acquisition-fhet08bw/commands.json",
+      "sha256": "beb7cc7ba01d6610a9ba9ebc9312f573815f633ff49ec22a860d37ac6d7ec0a7"
+    },
+    {
+      "path": "build-ae-hot-loader/pending-acquisition-fhet08bw/tsan-tests.json",
+      "sha256": "8ae96fa7827d6c8efa7ba7dd5e1d8a2b1df0206485e880ed0f0fab2953824f40"
+    },
+    {
+      "path": "build-ae-hot-loader/pending-acquisition-fhet08bw/plain-tests.json",
+      "sha256": "8ae96fa7827d6c8efa7ba7dd5e1d8a2b1df0206485e880ed0f0fab2953824f40"
+    },
+    {
+      "path": "build-ae-hot-loader/pending-acquisition-fhet08bw/audit-invocation.json",
+      "sha256": "dd94cf04bae810a26041ef3fab5abf3781d19dc012572ca5621b613d1298241a"
+    }
+  ],
+  "regressions": {
+    "legacy_native": {
+      "receipt": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_13nsy0_/build-receipt.json",
+      "sha256": "dd71cb8a83ae304030eadd1d98d8727b927d13dd51e9b9c2d07c687f87752665",
+      "count": 26,
+      "result": "PASS",
+      "asan_ubsan": "PASS_EXERCISED_PATHS"
+    },
+    "python_disposable": {
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "test_disposable*.py"
+      ],
+      "observed_exit_code": 0,
+      "count": 42,
+      "result": "PASS",
+      "candidate_baseline": "edff6c63f317db304e25ebe7c296c5b1f9e476b8",
+      "test_source_pins": [
+        {
+          "path": "tests/test_disposable_controller.py",
+          "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7"
+        },
+        {
+          "path": "tests/test_disposable_preparation.py",
+          "sha256": "99335eac1a0942d43abba6dd15cec9e6b04d1d6d78ac5083e012c2ea3799a250"
+        }
+      ]
+    }
+  },
+  "scanner": {
+    "result": "PASS_SCANNED_PYTHON_ONLY",
+    "audit": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-acquisition-fhet08bw/audit.json",
+    "source_scope": [
+      "experiments/ordinary_discovery/PendingAcquisition.hpp",
+      "experiments/ordinary_discovery/build_pending_acquisition.py",
+      "tests/pending_acquisition.cpp"
+    ],
+    "inventory": {
+      "scope_digest": "b45a103ed7f394c6a0749e18649066ab0ba3d414eb7df93d6e356674f02e1daf",
+      "files": 1,
+      "bytes": 4707,
+      "excluded_directories": 0,
+      "unsupported_files": 2,
+      "omissions": []
+    },
+    "native_coverage": "NOT_SUPPORTED_SEPARATE_MANUAL_REVIEW"
+  },
+  "preserved_pins": [
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.hpp",
+      "sha256": "53742cc039700fc28974c8d069ed918e5eaf1a552603ea42cca13701ac4573b4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.cpp",
+      "sha256": "312fe9f7db04b17a9e0763fe33d0869c5c536dc727a8bf524038eecf6234a025",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/task_control_supervisor.cpp",
+      "sha256": "506459418a96b881481f5a7e8ae797a066c5cc364bbcdeb2fe81d02198f3c5c1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_task_control_supervisor.py",
+      "sha256": "cdbfd50bca67d16420269c7b85c2e4b0a058e8b635b58d1c58577bd127a76cb5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/task_control_supervisor.cpp",
+      "sha256": "06299ae7e34359736b34269c733cd569183aed22bdc8b59319f5c808fc1ac5fa",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md",
+      "sha256": "389b51cfb69b65013474fcace11c86521f376e01d45d201d4ccc909c87829131",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md",
+      "sha256": "61773bc105a5cb61017d0e0d36658d47a44bd328fb5fd724e573004bf502c97e",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/caller-eligibility-review-qstaq82i/target-signature.json",
+      "sha256": "d61dce13f87ebac20751634135793b83b4557ae08231fe74771b9f0112e3361d",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation",
+      "sha256": "9c34e8a977501f61c47a4a94995b4a71cdbee65739711e5058c70a899eb72b77",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/build-receipt.json",
+      "sha256": "ea564046f6a54f3722b018c5305c38e9cbb31dc778e93a47811d18c3085da375",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/commands.json",
+      "sha256": "94aaa04c86eb4e2e3b5c7ab1047829a7e405b2b995355e63ac98ee79e949b4b5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/native-tests.json",
+      "sha256": "52d24227b0594b98c099173555281d7a93165c82d87171e710b081b610371382",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller_preparation.cpp",
+      "sha256": "7b0a436313f7979c322477e27fc7da33e1d3046194412606bfb2eb4e5b214062",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller.entitlements",
+      "sha256": "2b101b67591d1fa9f654369b44d49303af51a3458f02052673c02b7e5b717c94",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_debugger_caller.py",
+      "sha256": "8ec9f882b72ce4dab85670f715d81f62aa6fc666943ab911790bf0995922657f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/build-receipt.json",
+      "sha256": "c5f5e101ed79b759a0f2e6f7d968bd4f9cc52a96ff4e70da3eef1eb4946244f7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/commands.json",
+      "sha256": "f861e0a36c8c8e2ae3298d7fbd5dc39b9c4e42bfee915833be815cedcc6e0fc8",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/audit.json",
+      "sha256": "41d451ac30560da4ca2fdab0558ec56124c56ea8a84de57e41d0cb65b1157613",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/invocation.json",
+      "sha256": "4217106165eb02d3d1c2c1aeecfdfa6bf272d005301844495dd87c256ec84aac",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-caller-false-control",
+      "sha256": "7dda4841d4ecfeab27d3ed0206e98e2a984a0ca7aeed2b1b1112ec4c60619830",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-debugger-caller-preparation",
+      "sha256": "8dc97277a59943b9b8cf1592f64902380082b663b72e9089292eb95fdecb8124",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_SIGNED_CALLER_PREPARATION_2026-10-11.md",
+      "sha256": "1017c49146b2bd3fbc667a76843e44118e706ef26cca1ac97b009e6c72040456",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/signed_caller_preparation_review.json",
+      "sha256": "022f64b2d85951552d90dc2b99f080c21a4ce428ca92a4361583c262ad5e0ec7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_debugger_caller_preparation.py",
+      "sha256": "c94cff9e6f57ef0cb773853b459d0ee99ebb686ab1d4d643b9e18ed95885f7cb",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated.8",
+      "sha256": "37aa252de817a85f0d8ddf10f7cf710c4b5785f4864a9854dc095e38c9929de4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated-helper.8",
+      "sha256": "d95e1c1af55d61593763c97931fb348f0b232e86cdbb22ee06857a62aeaaf127",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/DevToolsSecurity.8",
+      "sha256": "43005b50412d963c08fc667f5876adc3e1aee082c10ec47b3f36acb31f0f7a17",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/Security.framework/Headers/Authorization.h",
+      "sha256": "b6ed0db365724614ca40a74eef2a2a9d008e012e75a3a9b3379f0d924dc483e8",
+      "result": "PASS_UNCHANGED"
+    }
+  ],
+  "active_preflight": {
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false,
+    "blockers": [
+      "service unresolved: async_attach_initial_stop",
+      "service unresolved: loader_runtime_stop_services",
+      "service unresolved: backend_memory_and_unwind",
+      "service unresolved: internal_breakpoints_and_resume",
+      "service unresolved: selected_site_install_restore",
+      "service unresolved: signal_and_unexpected_stop",
+      "service unresolved: normal_quit_exit",
+      "service unresolved: failure_identity_bound_disposition",
+      "live disposable launcher/controller not implemented or reviewed"
+    ],
+    "scope": "offline applicability and inventory only"
+  },
+  "reviews": {
+    "spec": "PA01-PA08 reconciled against actual final core and tests",
+    "quality": {
+      "memory": "Fixed receipts capacity checked; synchronized by-value snapshots; no borrowed output storage",
+      "ownership": "Unique Operations owner and retained Clock; worker owns acquired name; no implicit cleanup/replay; explicit join before destruction",
+      "concurrency": "Effects outside lock; deadline/acceptance serialized; lifecycle wrong-thread guards; TSan exercised paths PASS",
+      "numeric": "int PID positive, fixed32-bit name with zero/dead-name checks, immutable64-bit continuous deadline; rollback retires",
+      "units": "Continuous ticks only; fixture five-second scheduling bounds are independent and not native shutdown guarantee"
+    },
+    "changes_after_review": [
+      "Defensive receipt capacity check",
+      "Dependency-retention behavioral test"
+    ],
+    "unverified": [
+      "Real indefinite owner durability/crash recovery",
+      "Thread/mutex infrastructure fault execution",
+      "Native acquisition eligibility",
+      "Native cancellation or bounded pending cleanup",
+      "Actual child wait/reap"
+    ]
+  },
+  "requirements": {
+    "PA01": "PASS_EXERCISED_OFFLINE_CONTRACT",
+    "PA02": "PASS_EXERCISED_OFFLINE_CONTRACT",
+    "PA03": "PASS_EXERCISED_OFFLINE_CONTRACT",
+    "PA04": "PASS_EXERCISED_OFFLINE_CONTRACT",
+    "PA05": "PASS_EXERCISED_OFFLINE_CONTRACT",
+    "PA06": "PASS_EXERCISED_OFFLINE_CONTRACT",
+    "PA07": "PASS_EXERCISED_OFFLINE_CONTRACT",
+    "PA08": "PASS_EXERCISED_OFFLINE_CONTRACT"
+  },
+  "report": "docs/C1_PENDING_ACQUISITION_OWNER_2026-10-11.md",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "profile_v2_adopted": false,
+  "approval_consumed": false,
+  "bounded_pending_shutdown": "NOT_ESTABLISHED",
+  "project_stage": "C1/DP07 PARTIAL; C2/DP08 NOT_RUN",
+  "not_run": [
+    "AE launch/access",
+    "Debugger launch/attach",
+    "Native task acquisition/corroboration/disposal",
+    "System authorization dialog",
+    "Real final wait/reap",
+    "Direct D/C observation",
+    "Push/merge/release"
+  ],
+  "next": "Concrete durable supervisor/direct-child lifecycle and explicit pending-cleanup policy before real acquisition; eligibility/observer gates independent"
+}
