@@ -117,3 +117,9 @@ acceptance/check/Evidence mapping and final reconciliation in the existing plan
 and checkpoint. FEATURE-SET-001 applies to requested feature-set changes;
 preserve retained obligations. CLEANUP-001 requires an ownership-aware cleanup
 assessment; unknown materials and historical evidence stay in place.
+
+Latest bounded continuation: see docs/C1_RESTORE_CONTINUE_2026-10-11.md. One owned
+run reached normal return/next callback/zero exit but overall closure REFUSED.
+Absence-first closure repair is offline PASS, corrected runtime NOT RUN. Preserve
+original failure and historical terminal evidence. No AE continuation/quit contract
+is established by cooperative fixture callbacks; do not integrate its gate yet.

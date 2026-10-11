@@ -41,6 +41,7 @@ class Controller:
     capture_validator:object=validate
     anchor_thread_index:int=3
     failure_close_authorized:bool=False
+    closure_mode:str='TERMINAL'
 
     def tick(self,name):
         require(self.clock()<self.deadline,'fixed episode deadline')
@@ -52,7 +53,10 @@ class Controller:
         result={'status':'REFUSED','released':False,'captured':False,'closure':'NOT_ATTEMPTED','basis':getattr(self.backend,'basis','UNKNOWN')}
         attempted=False
         try:
-            require(all(self.gates.get(key) is True for key in GATES),'missing admission gate')
+            require(self.closure_mode in ('TERMINAL','RESTORE_CONTINUE'),'unknown closure profile')
+            required=GATES+(() if self.closure_mode=='TERMINAL' else ('post_capture_continue','normal_completion_boundary','exit_backend_closure'))
+            require(all(self.gates.get(key) is True for key in required),'missing admission gate')
+            require(self.closure_mode=='TERMINAL' or not self.failure_close_authorized,'continuing profile forbids failure termination')
             self.tick('VERIFY_READY_STOP')
             self.backend.verify_ready(anchor_address,anchor)
             self.state='READY'
@@ -78,8 +82,8 @@ class Controller:
             self.state='REFUSED'
             result['reason']=str(exc)
         finally:
-            # Never resume to repair or finish. Cleanup has its own verified stop
-            # precondition; missing state preserves the process for safe handling.
+            # Capture/removal never resumes implicitly. The explicitly selected
+            # closure policy owns terminal disposition or one admitted continuation.
             if attempted:
                 try:
                     self.tick('RESTORE')
@@ -87,6 +91,7 @@ class Controller:
                     journal=self.backend.remove(self.site,self.deadline)
                     result['restoration']=restoration(journal,self.site,self.original)
                     self.state='RESTORED'
+                    require(self.closure_mode=='TERMINAL' or result['captured'],'continuation requires controller-validated capture')
                     self.tick('CLOSE')
                     require(self.backend.close_owned(self.deadline) is True,'owned closure acknowledgement')
                     result['closure']='CONFIRMED';self.state='CLOSED'
@@ -98,6 +103,7 @@ class Controller:
                             result['closure']='CONFIRMED_FAILURE_TERMINATION'
                         except Exception as close_exc:
                             result['failure_cleanup_reason']=str(close_exc)
-            if result['captured'] and result['closure']=='CONFIRMED':result['status']='PASS_TERMINAL_CONTROLLER_EPISODE'
+            if result['captured'] and result['closure']=='CONFIRMED':result['status']='PASS_TERMINAL_CONTROLLER_EPISODE' if self.closure_mode=='TERMINAL' else 'PASS_OWNED_RESTORE_CONTINUE'
+            result['closure_mode']=self.closure_mode
             result['events']=list(self.events);result['state']=self.state
         return result

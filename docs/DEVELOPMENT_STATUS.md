@@ -1,5 +1,19 @@
 # AE Hot Loader — current development status
 
+## Restore-and-continue owned profile — 2026-10-11
+
+One actual owned episode PASS for q0/restoration, single original-PC continuation,
+RETURN→subsequent callback and normal zero exit. Overall REFUSED: debugserver had
+already exited and the closure check demanded live identity; collector77180 initially preserved; later independently absent.
+Target77187/backend77188 independently absent. Repair: absence-first backend closure,
+PID reuse refusal and all-event budget;9 new +30 terminal +6 journal methods PASS.
+Corrected candidate prepared, runtime NOT RUN. [RC01–RC08](C1_RESTORE_CONTINUE_2026-10-11.md).
+Next: one corrected closure check, then
+actual host callback/quit boundaries and remaining AE admission. No AE launch,
+no plugin gate integration, no hardware-only restart. C1 PARTIAL; C2 NOT RUN;
+late registration BLOCKED; startup-writer identity/generation UNKNOWN.
+
+
 ## Corrected event and restoration integration — 2026-10-11
 
 PASS one genuine owned episode: corresponding non-restarted stopped event, full q0,

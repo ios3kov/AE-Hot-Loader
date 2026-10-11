@@ -1,0 +1,60 @@
+{
+  "baseline": "023ab8d67624f0d4d5a0ead7847138e1e3a0c6e6",
+  "criteria": {
+    "RC01": "PASS_SEPARATE_PROFILE_GATES",
+    "RC02": "PASS_NATIVE_WORDS_AND_DIRECT_EDGES",
+    "RC03": "PASS_OWNED_CAPTURE_AND_RAW_RESTORATION",
+    "RC04": "PASS_ONE_CONTINUE_ORIGINAL_PC",
+    "RC05": "PASS_OWNED_RETURN_NEXT_CALLBACK_ZERO_EXIT",
+    "RC06": "FAIL_AUTOMATIC_BACKEND_CLOSURE",
+    "RC07": "PASS_OFFLINE_REPAIR; REAL_REPAIR_NOT_RUN",
+    "RC08": "PASS_SCOPE_AND_FINAL_REVIEW; AE_NOT_RUN"
+  },
+  "source_sha256": {
+    "experiments/ordinary_discovery/continuing_fixture.cpp": "ed4f5f5c3ad62cc306b00a18dc2fb468bd7382c8fcead9aa792ffc525680026f",
+    "experiments/ordinary_discovery/continuing_worker.py": "015bd0cc07a145d96b7c393d2e52904a31e812053bde24fad71a3a172df8da3b",
+    "experiments/ordinary_discovery/continuing_adapter.py": "f29e43831e20d4651ce9ded5a8f379af036a54d0bdb47867fc3b8ebf452e25ad",
+    "experiments/ordinary_discovery/continuing_lifecycle.py": "6ed5f16e9268cfee1c491bb4ef318853bd2b5a6140dc4d6565c982268082f994",
+    "experiments/ordinary_discovery/run_continuing_integration.py": "c6896b5a6a1cb629d33ea8e0c0944448191e3a971f38ed1bc65acea93cf9009c",
+    "experiments/ordinary_discovery/terminal_controller.py": "f5fac506bb8a489f7e75a6147898d8bedf5ba2137519047cc21eb1c5ce1898e7",
+    "experiments/ordinary_discovery/terminal_sb_adapter.py": "e19aa1112bce828b2330e05f1604be34b12d9b3d87a620fc185672e7dbbe379b",
+    "experiments/ordinary_discovery/terminal_owned_adapter.py": "8a49ab52170b8e4120797efd611c43b319604246ad79ded67d03ba7e4cfd6b4d",
+    "experiments/ordinary_discovery/terminal_stop_events.py": "7254bb5dab90a5518028dd0639620852a02374a35f3eaf2793bd20afe7d2f821",
+    "experiments/ordinary_discovery/terminal_breakpoint_policy.py": "9c095aae0b49874c768d37d67fd3003ad6d8e49dc265c12b1319227be0f73fcb",
+    "experiments/ordinary_discovery/terminal_reader_frames.py": "5c4bcdb81d73649b31ed66d65a2ef9bd6d21484bec737eb0225715293fdcdb8e",
+    "experiments/ordinary_discovery/sw_terminal_receipt.py": "d8ccd77ef725fca41d6dc72486383e4691a6fdc274cd019e63b87791a6aa7b56",
+    "experiments/ordinary_discovery/standalone_scalar.py": "d721db42a692a46d9ef457ae5b38a340a0ab37e565dcc50edda73a6244355c23",
+    "experiments/ordinary_discovery/sw_terminal_worker.py": "a00e5c05d33691971aa37d68d2bebd2e4a07fd6e38b47fca2ba22b9780720f56",
+    "experiments/ordinary_discovery/run_no_scan_directory_probe.py": "f03f8afb1ad608b5296485be415edf65e6dffd5c0496c03a0265d211f162d3f5",
+    "experiments/ordinary_discovery/terminal_owned_lifecycle.py": "42938ac7a951ff1e3e8aebbb0ed61b2fd8efab4369882158a952ac27bb5a15a3",
+    "tests/test_continuing_observer.py": "8c2b2c2f87f218a7dbea6d7bbcafde5afe5343227d10e3b76f8cdcd0a4f6db7e"
+  },
+  "checks": {
+    "continuation_methods": 9,
+    "terminal_methods": 30,
+    "raw_journal_methods": 6,
+    "syntax": "PASS",
+    "native_build": "PASS",
+    "corrected_runtime": "NOT_RUN",
+    "scanner_files": 74,
+    "scanner_exit": 1,
+    "scanner_review": "same false positive run_terminal_integration.py:21 local profile dictionary, no network/auth route",
+    "source_audit_sha256": "67382846acc50ade1d1d9cad5f134cedf92cff53859128285ee8d98102977b23"
+  },
+  "critical_review": [
+    "native consumer produces returned value; skipping original instruction fails fixed independent oracle",
+    "NEXT_CALLBACK occurs in main after owned_callback returned; source and bounded machine direct-call order validated",
+    "receipt scope is owned fixture, no Adobe host contract",
+    "capture restoration occurs before single explicit Continue",
+    "normal exit can precede backend identity query; repaired absence-first branch; PID reuse refuses",
+    "all process events consume fixed budget; deadlines separate40/10/5",
+    "live-failure preservation may leave worker running; no implicit force kill/detach",
+    "current correction does not rewrite original REFUSED runtime",
+    "controller rejection must restore but cannot Continue; regression verifies no CLOSE action"
+  ],
+  "AE": "NOT_RUN",
+  "C1": "PARTIAL",
+  "C2": "NOT_RUN",
+  "late_registration": "BLOCKED",
+  "collector_disposition": "independently absent before authorized termination; no signal sent"
+}

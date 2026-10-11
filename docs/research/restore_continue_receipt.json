@@ -1,0 +1,116 @@
+{
+  "baseline": "023ab8d67624f0d4d5a0ead7847138e1e3a0c6e6",
+  "scope": "ONE_OWNED_RESTORE_CONTINUE_EPISODE",
+  "run_directory": "build-ae-hot-loader/continue-integration-pae2k1sw",
+  "run_status": "REFUSED",
+  "criteria": {
+    "RC01": "PASS_SEPARATE_PROFILE_GATES",
+    "RC02": "PASS_NATIVE_WORDS_AND_DIRECT_EDGES",
+    "RC03": "PASS_OWNED_CAPTURE_AND_RAW_RESTORATION",
+    "RC04": "PASS_ONE_CONTINUE_ORIGINAL_PC",
+    "RC05": "PASS_OWNED_RETURN_NEXT_CALLBACK_ZERO_EXIT",
+    "RC06": "FAIL_AUTOMATIC_BACKEND_CLOSURE",
+    "RC07": "PASS_OFFLINE_REPAIR; REAL_REPAIR_NOT_RUN",
+    "RC08": "PASS_SCOPE_AND_FINAL_REVIEW; AE_NOT_RUN"
+  },
+  "target": {
+    "pid": 77187,
+    "executable": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/continue-integration-pae2k1sw/aehl-sw-continue",
+    "start": "1791706359.615075"
+  },
+  "server": {
+    "pid": 77188,
+    "executable": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+    "start": "1791706359.615857"
+  },
+  "image": {
+    "sha256": "82523805aebc1b82621898216e69be2e9a9cd8576bdb0a6be8e04953bb310dbb",
+    "uuid": "bb8ae465-96a3-4279-904a-6a826029f462",
+    "site_vm": 4294968564,
+    "original": "003c084e"
+  },
+  "capture": {
+    "q0_hex": "887766554433221100ffeeddccbbaa99",
+    "D": 1234605616436508552,
+    "C": 11072869122414935808,
+    "thread": 13477879,
+    "sp": 6095512032,
+    "pc": 4371367156,
+    "anchor": [
+      6005361284832112689,
+      1,
+      13477879,
+      1,
+      4371367144,
+      6095512224,
+      6095512256,
+      6095512048,
+      4371367156
+    ],
+    "frames": [
+      {
+        "address": 6095512032,
+        "hex": "c022526b0100000020c68d0401000000"
+      }
+    ],
+    "registers": {
+      "x0": 6095512224,
+      "x1": 6095512120,
+      "x29": 6095512032
+    },
+    "effective_address": 6095512224,
+    "membership": "UNKNOWN",
+    "generation": "UNKNOWN"
+  },
+  "completion": {
+    "continue_count": 1,
+    "resume_pc": 4371367156,
+    "stop_id": 14,
+    "deadline": 16.15478425,
+    "events": [
+      {
+        "state": 6
+      },
+      {
+        "state": 10
+      }
+    ],
+    "receipts": {
+      "normal_return": "RETURN 1 1 0 1122334455667788",
+      "scope_completed": "SCOPE_COMPLETE 1 1 0 1122334455667788",
+      "subsequent_callback": "NEXT_CALLBACK 1 1 0 1122334455667788",
+      "boundary": "OWNED_FIXTURE_ONLY_NOT_AE"
+    },
+    "exit_status": 0
+  },
+  "raw_order": {
+    "selected_removal_line": 7093,
+    "post_removal_execution_packets": [
+      [
+        7111,
+        "c"
+      ]
+    ],
+    "W00_line": 7125,
+    "Kill_live_detach_register_write_after_restore": false
+  },
+  "absence_check": "2026-10-11 elevated ps showed target77187/server77188 absent, only collector77180 remained",
+  "original_failure": "test host is absent",
+  "collector": "ALREADY_ABSENT_BEFORE_AUTHORIZED_ACTION; no signal sent; cause UNKNOWN",
+  "files_sha256": {
+    "profile.json": "7bacc8a562c1054b4af6e455faf3acfe3bc1233353dd5050d87423fbe737584a",
+    "runtime.json": "1a5429dd828ea3a7c4b803efff13bea6cd7a85fe17d846ec22395bcb4ef9ec42",
+    "result.json": "01f830b53768eafd42d6eb221928f5e47f81887d25a80c45b660e20cfabc987b",
+    "debugserver.log": "312341b014f29fea796eee60781b0d77145a79c7397cecd20019e580082df575",
+    "stdout.log": "14f49dcda68cd63ae408aae6c5aa9524521cfcb32a4176390fa0b60f5805b3a5",
+    "source-audit.json": "0e7e9e59ca6ec48ab201d703dbff9fdb103bc1d6b31855cb6becc229d02c73cc",
+    "collector-close.json": "a09f4e63010353879aab6389f79cd8920b8d2e38b6bbccc8c2fc8ecdd373e292"
+  },
+  "current_sources_match_run": false,
+  "reason": "post-run closure, event budget and validated-capture repairs",
+  "corrected_prepared_directory": "build-ae-hot-loader/continue-integration-tkb7d8lo",
+  "corrected_runtime": "NOT_RUN",
+  "AE": "NOT_RUN_NOT_ADMITTED",
+  "generation": "UNKNOWN",
+  "startup_writer_identity": "UNKNOWN"
+}
