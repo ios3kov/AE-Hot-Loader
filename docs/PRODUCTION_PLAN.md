@@ -1,5 +1,18 @@
 # AE Hot Loader — current development and release plan
 
+## Separate real-pending preparation closed; supervisor integration next — 2026-10-11
+
+[Adapter/clock/journal and evidence](C1_REAL_PENDING_PREPARATION_2026-10-11.md)
+close this preparation block. Indefinite pending retention for one diagnostic
+episode is accepted; earlier unadopted-retention statements below are historical.
+Next combine the separate components with actual exclusive supervisor child/wait
+ownership, including journal-failure retention and EOF retirement. Review the
+exact combined caller and acquisition/service scope before any task_for_pid call;
+all observer/capture/exit gates remain independent. Do not repeat fixtures or infer
+target eligibility from cs.debugger=true. Current real provider stays permanently
+unadmitted; nine preflight blockers, C1/DP07 PARTIAL, C2/DP08 NOT_RUN and unconsumed
+AE episode remain. No cancellation or fixed complete shutdown is promised.
+
 ## Native child fixture closed; real pending policy next — 2026-10-11
 
 [Native lifecycle evidence](C1_NATIVE_CHILD_LIFECYCLE_2026-10-11.md) closes the selected owned-child test gap: delayed consuming wait, late fake cleanup, worker join and exact terminal reap. Next prepare the signed supervisor real-operation lifetime/failure contract; no cancellation or fixed complete shutdown established. Indefinite real pending retention remains unadopted. Standard authorization permission persists, but native task eligibility and all independent observer/closure gates remain open. No further generic fixture or AE trial justified by this PASS; C1/DP07 PARTIAL.

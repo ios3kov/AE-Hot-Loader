@@ -1,0 +1,36 @@
+{
+  "schema": 1,
+  "status": "ADOPTED_FOR_ONE_DIAGNOSTIC_EPISODE",
+  "authorization_source": "User replied делай after explicit indefinite pending-retention choice and real-adapter/clock/journal preparation plan;2026-10-11",
+  "AE_episodes_started": 0,
+  "approval_consumed": false,
+  "maximum_simultaneous_pending_episodes": 1,
+  "pending_retention": "NO_FIXED_TIME_LIMIT_UNTIL_RETURN_ACCOUNTING_OR_OWNERSHIP_LOSS",
+  "episode_deadline": "FIXED_ABSOLUTE_CONTINUOUS_TICKS_NO_RENEWAL",
+  "on_expiry_EOF_shutdown": [
+    "EPISODE_REFUSED",
+    "NO_RETRY",
+    "NO_CORROBORATION_ATTACH_RELEASE_CONTINUE",
+    "RETAIN_WORKER_OUTPUT_DEPENDENCIES_CHILD_RECORD",
+    "NO_CONSUMING_CHILD_WAIT_WHILE_UNACCOUNTED",
+    "CLOSURE_UNKNOWN"
+  ],
+  "on_late_return": [
+    "RECORD_RAW_RESULT",
+    "NEVER_ACCEPT_FOR_EXPERIMENT",
+    "ONE_CLEANUP_ATTEMPT_FOR_ESTABLISHED_OWNED_REFERENCE",
+    "UNKNOWN_REFERENCE_STAYS_UNRESOLVED",
+    "ACCOUNTING_THEN_WORKER_EXIT_JOIN_THEN_SEPARATE_FINAL_WAIT"
+  ],
+  "no_automatic_supervisor_termination": true,
+  "no_authority_reconstruction_from_PID_or_ledger": true,
+  "owner_loss": "OWNERSHIP_LOST_CLOSURE_UNKNOWN",
+  "real_cancellation_guarantee": false,
+  "fixed_complete_shutdown_guarantee": false,
+  "standard_system_authorization_permission": "PREVIOUSLY_ACCEPTED_UNCHANGED",
+  "credentials": "USER_ONLY_IN_GENUINE_SYSTEM_UI",
+  "AE_allowed": false,
+  "native_acquisition_allowed": false,
+  "profile_v2_adopted": false,
+  "independent_admission_gates": "UNCHANGED"
+}

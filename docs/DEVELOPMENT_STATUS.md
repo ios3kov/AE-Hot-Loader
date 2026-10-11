@@ -1,5 +1,19 @@
 # AE Hot Loader — current development status
 
+## Pending retention accepted; separate adapter/clock/journal prepared — 2026-10-11
+
+[RP01–RP06](C1_REAL_PENDING_PREPARATION_2026-10-11.md): one diagnostic episode may
+retain pending ownership without a fixed limit. Separate contribution-checked
+cleanup, continuous deadline and diagnostic JSONL journal implemented.45 behavior
+cases with injected API and3024 independent arithmetic comparisons PASS across
+plain/ASan+UBSan/TSan; actual clock and fresh signed helper self-entitlement checked.
+Separate final review corrected no-right coverage and journal identity validation.
+47 protected anchors unchanged; Python-only scanner clean; nine original preflight
+blockers remain. Real provider stays acquisition-inert. Native acquisition/cleanup,
+dialog, new child fixture, AE/debugger and direct D/C NOT_RUN. No eligibility,
+cancellation or final-reap claim. C1/DP07 PARTIAL, C2/DP08 NOT_RUN; profile/runtime/
+episode unchanged. This supersedes only the earlier unadopted-retention status.
+
 ## Owned native child lifecycle checked — 2026-10-11
 
 [NC01–NC07](C1_NATIVE_CHILD_LIFECYCLE_2026-10-11.md): eight scenarios each on plain, ASan/UBSan and TSan;21 real control children reaped after worker join,24 supervisors exit0. Acquisition/disposal/clock injected; no real task/dialog/AE operation. Final diagnostics retained and empty;39 protected anchors unchanged, nine preflight blockers remain. Real pending-operation policy and rights cleanup open; C1/DP07 PARTIAL, C2/DP08 NOT_RUN; profile/runtime/episode unchanged.

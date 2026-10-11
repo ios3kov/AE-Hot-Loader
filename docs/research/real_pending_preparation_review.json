@@ -1,0 +1,452 @@
+{
+  "schema": 1,
+  "timestamp_utc": "2026-10-11T20:48:34.081386+00:00",
+  "baseline": "492b8c1a4347cb5fad69046a997b45b02513fdb1",
+  "branch": "research/ordinary-plugin-discovery",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "scope": "SEPARATE_ADAPTER_CONTINUOUS_CLOCK_DIAGNOSTIC_JOURNAL_PREPARATION",
+  "decision": "PASS_SCOPED_PREPARATION_NATIVE_ACQUISITION_NOT_ADMITTED",
+  "build_receipt": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/build-receipt.json",
+  "build_receipt_sha256": "ee738a6453d58d832e90879b9a59f8e6535bc14bef0ab87a30e079d08bf4925f",
+  "policy": {
+    "path": "docs/research/real_pending_retention_policy.json",
+    "sha256": "cb11f41020c396172f34b92acac245c9771a16410a181a920e04e6d91e9e5c06",
+    "status": "ADOPTED_FOR_ONE_DIAGNOSTIC_EPISODE"
+  },
+  "source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.hpp",
+      "sha256": "c402f932993804a60de63910fb6bd8b2298f85a848d8de8ddbff3373b498b8b8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.cpp",
+      "sha256": "4d0c6d85fa76c29901111678bf71b3bb1291b400a182aaf2b7ac866e0fd8774c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/ContinuousDeadline.hpp",
+      "sha256": "ad2514f901dbc7b61be0095990e26064781b8437fe534d9c18efaef0ebb879ad"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingStateJournal.hpp",
+      "sha256": "01707aa52e2a071e582463f2747fddf00b1b87972a4fd8e1e2f9d4738c79f38c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/pending_native_preparation.cpp",
+      "sha256": "12b185f5912759fcd7a726fc2aa14b30759ac96f13495fa930f387dc6a9cdc6b"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_pending_native_preparation.py",
+      "sha256": "7461f72e2814ab59ccc4ae31b1760bb1797ece99020f13c51a468c9cf20f5710"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingAcquisition.hpp",
+      "sha256": "0433f43847295d9b57ba6f819ef0cf1c8350a0742bff92a33a4b1a631f8c00e8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller.entitlements",
+      "sha256": "2b101b67591d1fa9f654369b44d49303af51a3458f02052673c02b7e5b717c94"
+    },
+    {
+      "path": "tests/pending_native_preparation.cpp",
+      "sha256": "2b7413568ab295d6cd6d83dfc4dbabe929540fb0d749a3265d6c4682e06c113a"
+    },
+    {
+      "path": "docs/research/real_pending_retention_policy.json",
+      "sha256": "cb11f41020c396172f34b92acac245c9771a16410a181a920e04e6d91e9e5c06"
+    }
+  ],
+  "artifacts": [
+    {
+      "kind": "plain",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-plain",
+      "sha256": "46d85f173d354c3f5ebe51d7b8e57b11ccbdd108e2998b460f9cc6d56b87b2a4",
+      "uuid": "UUID: AE012C04-4E7F-4E8D-8E08-ED1C27C9B91A (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-plain\n"
+    },
+    {
+      "kind": "asan-ubsan",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-asan-ubsan",
+      "sha256": "89eb66f75646f53b5b45cad250e2685008920d1805d2b6e9741d9fb132ab778e",
+      "uuid": "UUID: E3169B77-F338-4081-AE9E-393F6557F04D (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-asan-ubsan\n"
+    },
+    {
+      "kind": "tsan",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-tsan",
+      "sha256": "6f99cb779befb49391ade3ea866d2ae0414ea172f477b737512680502ff9710c",
+      "uuid": "UUID: C86CF555-1E1A-402D-85DF-6EE061935262 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-tsan\n"
+    }
+  ],
+  "signed_helper": {
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/aehl-pending-native-preparation",
+    "sha256": "3b5491db047ed889042a1b9b017a38f083be86ae08fe550384773296cb732817",
+    "uuid": "UUID: D749EAD3-37AE-420F-9F47-7A0FDBAF24AF (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/aehl-pending-native-preparation\n",
+    "self_receipt": {
+      "schema": 1,
+      "status": "SELF_ENTITLEMENT_ONLY",
+      "pid": 6430,
+      "debugger_entitlement": "BOOLEAN_TRUE",
+      "error_code": 0,
+      "AE_allowed": false,
+      "runtime_allowed": false,
+      "acquisition": "NOT_RUN",
+      "eligibility": "UNKNOWN",
+      "authorization": "NOT_RUN"
+    },
+    "clock_receipt": {
+      "status": "CONTINUOUS_CLOCK_ONLY",
+      "sample_ticks": 12702593574013,
+      "duration_ns": 1000000000,
+      "numer": 125,
+      "denom": 3,
+      "deadline_ticks": 12702617574013,
+      "after_ticks": 12702593574019,
+      "AE_allowed": false
+    }
+  },
+  "preserved_pins": [
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.hpp",
+      "sha256": "53742cc039700fc28974c8d069ed918e5eaf1a552603ea42cca13701ac4573b4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.cpp",
+      "sha256": "312fe9f7db04b17a9e0763fe33d0869c5c536dc727a8bf524038eecf6234a025",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/task_control_supervisor.cpp",
+      "sha256": "506459418a96b881481f5a7e8ae797a066c5cc364bbcdeb2fe81d02198f3c5c1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_task_control_supervisor.py",
+      "sha256": "cdbfd50bca67d16420269c7b85c2e4b0a058e8b635b58d1c58577bd127a76cb5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/task_control_supervisor.cpp",
+      "sha256": "06299ae7e34359736b34269c733cd569183aed22bdc8b59319f5c808fc1ac5fa",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md",
+      "sha256": "389b51cfb69b65013474fcace11c86521f376e01d45d201d4ccc909c87829131",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md",
+      "sha256": "61773bc105a5cb61017d0e0d36658d47a44bd328fb5fd724e573004bf502c97e",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/caller-eligibility-review-qstaq82i/target-signature.json",
+      "sha256": "d61dce13f87ebac20751634135793b83b4557ae08231fe74771b9f0112e3361d",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation",
+      "sha256": "9c34e8a977501f61c47a4a94995b4a71cdbee65739711e5058c70a899eb72b77",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/build-receipt.json",
+      "sha256": "ea564046f6a54f3722b018c5305c38e9cbb31dc778e93a47811d18c3085da375",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/commands.json",
+      "sha256": "94aaa04c86eb4e2e3b5c7ab1047829a7e405b2b995355e63ac98ee79e949b4b5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/native-tests.json",
+      "sha256": "52d24227b0594b98c099173555281d7a93165c82d87171e710b081b610371382",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller_preparation.cpp",
+      "sha256": "7b0a436313f7979c322477e27fc7da33e1d3046194412606bfb2eb4e5b214062",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller.entitlements",
+      "sha256": "2b101b67591d1fa9f654369b44d49303af51a3458f02052673c02b7e5b717c94",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_debugger_caller.py",
+      "sha256": "8ec9f882b72ce4dab85670f715d81f62aa6fc666943ab911790bf0995922657f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/build-receipt.json",
+      "sha256": "c5f5e101ed79b759a0f2e6f7d968bd4f9cc52a96ff4e70da3eef1eb4946244f7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/commands.json",
+      "sha256": "f861e0a36c8c8e2ae3298d7fbd5dc39b9c4e42bfee915833be815cedcc6e0fc8",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/audit.json",
+      "sha256": "41d451ac30560da4ca2fdab0558ec56124c56ea8a84de57e41d0cb65b1157613",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/invocation.json",
+      "sha256": "4217106165eb02d3d1c2c1aeecfdfa6bf272d005301844495dd87c256ec84aac",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-caller-false-control",
+      "sha256": "7dda4841d4ecfeab27d3ed0206e98e2a984a0ca7aeed2b1b1112ec4c60619830",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-debugger-caller-preparation",
+      "sha256": "8dc97277a59943b9b8cf1592f64902380082b663b72e9089292eb95fdecb8124",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_SIGNED_CALLER_PREPARATION_2026-10-11.md",
+      "sha256": "1017c49146b2bd3fbc667a76843e44118e706ef26cca1ac97b009e6c72040456",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/signed_caller_preparation_review.json",
+      "sha256": "022f64b2d85951552d90dc2b99f080c21a4ce428ca92a4361583c262ad5e0ec7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_debugger_caller_preparation.py",
+      "sha256": "c94cff9e6f57ef0cb773853b459d0ee99ebb686ab1d4d643b9e18ed95885f7cb",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated.8",
+      "sha256": "37aa252de817a85f0d8ddf10f7cf710c4b5785f4864a9854dc095e38c9929de4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated-helper.8",
+      "sha256": "d95e1c1af55d61593763c97931fb348f0b232e86cdbb22ee06857a62aeaaf127",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/DevToolsSecurity.8",
+      "sha256": "43005b50412d963c08fc667f5876adc3e1aee082c10ec47b3f36acb31f0f7a17",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/Security.framework/Headers/Authorization.h",
+      "sha256": "b6ed0db365724614ca40a74eef2a2a9d008e012e75a3a9b3379f0d924dc483e8",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingAcquisition.hpp",
+      "sha256": "0433f43847295d9b57ba6f819ef0cf1c8350a0742bff92a33a4b1a631f8c00e8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_pending_acquisition.py",
+      "sha256": "ea40cb2728a263252d3521f14379dac9124ec6118317cdae91e967dd0035b031"
+    },
+    {
+      "path": "experiments/ordinary_discovery/native_child_fixture.cpp",
+      "sha256": "21d49cbd593541359fc927398a2366becec714cc7b6905ec546dd011ecff0b3e"
+    },
+    {
+      "path": "experiments/ordinary_discovery/check_native_child_fixture.py",
+      "sha256": "fca6d2cbb10e62c83396f9277605acd5a5dac77105adb2572203c2a45cd33a5d"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_native_child_fixture.py",
+      "sha256": "8ce49742684980a927e7949f6750535e7a281de4f0545e27368118b638c05f78"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-plain",
+      "sha256": "b969b54d1297f879b8c76f227eb320c72654754fc66088e7d3f597d7a777b275",
+      "kind": "plain",
+      "uuid": "UUID: C87C92EE-791C-4FC2-BE9A-810CA60D5E2A (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-plain\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-asan-ubsan",
+      "sha256": "6f27033609f46db808969a2ffeed93b3e0b5eadfe7269d166ccb1b8fd823b902",
+      "kind": "asan-ubsan",
+      "uuid": "UUID: FCAA9D8F-E1B1-4908-B534-1ADB3824C7B7 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-asan-ubsan\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-tsan",
+      "sha256": "229f81a2ee2a524e45ad1f37e449f5bc1bd7db116aa1845b87de5c5a000514eb",
+      "kind": "tsan",
+      "uuid": "UUID: C593ACBE-F072-4875-ACB0-F29DADEAF5B8 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-tsan\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "docs/research/native_child_fixture_review.json",
+      "sha256": "7a6bdf9ea8f45398aa48d3f977c43550c9c58008f3e6c7c134a7fec2c15ff07b"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/build-receipt.json",
+      "sha256": "797aef59798ad8f66993ac6aba5635895e915146b8cd3c0acf670b776f45af09"
+    }
+  ],
+  "requirements": {
+    "RP01": {
+      "result": "PASS_EXERCISED_WITH_INJECTED_API",
+      "evidence": "Own contribution cleanup after acquisition eligibility loss, expiry and scope loss; no cleanup of unknown/error output; native Mach cleanup NOT_RUN"
+    },
+    "RP02": {
+      "result": "PASS_EXERCISED_WITH_INJECTED_API",
+      "evidence": "One-shot acquire/check/dispose, exact recorded name, worker identity and busy/reentry refusal; error/throw no retry; termination unavailable"
+    },
+    "RP03": {
+      "result": "PASS_CHECKED_CONVERSION_AND_REAL_CLOCK",
+      "evidence": "1008 independent Python integer-oracle vectors per build; actual one-second continuous-tick expiry against a blocked fake call in each build; sleep transition NOT_RUN"
+    },
+    "RP04": {
+      "result": "PASS_EXERCISED_DIAGNOSTIC_JOURNAL",
+      "evidence": "12 fresh regular-file journals, sequence/deadline/raw receipt and closure checks; malformed/replay/wrong-thread/identity refusal; no final wait or live recovery authority"
+    },
+    "RP05": {
+      "result": "PASS_PREPARATION_ONLY",
+      "evidence": "Fresh separate ad-hoc/runtime signature and Boolean true public self-entitlement; absent control; seven live CLI refusals; environment inert; actual provider permanently acquisition-unadmitted"
+    },
+    "RP06": {
+      "result": "PASS_SCOPED_REVIEW",
+      "evidence": "11 source pins, three test binary UUID/hash receipts, separate helper, 47 protected anchors unchanged; one Python file scanner exit0; separate native review; nine original preflight blockers remain"
+    }
+  },
+  "verification": {
+    "behavior_cases": 45,
+    "independent_integer_vectors": 3024,
+    "builds": [
+      "plain",
+      "ASan+UBSan",
+      "TSan"
+    ],
+    "test_and_vector_stderr": "EMPTY",
+    "journal_files": 12,
+    "CLI_refusals": 7,
+    "real_clock": "PASS",
+    "sleep_transition": "NOT_RUN",
+    "real_child_lifecycle": "NOT_RUN_NO_REPEATED_FIXTURE"
+  },
+  "scanner": {
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/scanner.json",
+    "sha256": "7eb72f176aa9ff2d49d023f2323469dfa8f548e34730728293e57c8bfab53b1c",
+    "exit_code": 0,
+    "scope": "Only new Python builder snapshot; one file; C++/headers not scanned",
+    "native_scope": "Separate source/ABI/ownership/concurrency/numeric/buffer/cleanup review",
+    "release_readiness": "not_assessed"
+  },
+  "preflight": {
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/preflight.json",
+    "sha256": "a23e68e5d8b05201cbcacaa86c8f3ad2f5eef54a454d1f03c96ca971c65a0f6b",
+    "exit_code": 2,
+    "expected_status": "STOP_BEFORE_AE_LAUNCH",
+    "unchanged_blockers": 9
+  },
+  "separate_final_review": {
+    "performed": true,
+    "coverage": [
+      "new native source and exercised fake syscall boundary",
+      "retained output storage and worker identity",
+      "owned contribution reservation and no-retry cleanup",
+      "deadline arithmetic and actual continuous clock",
+      "regular-file diagnostic journal and final-wait separation",
+      "fresh helper self-query and CLI refusal",
+      "prior source/artifact preservation and unchanged operational gates"
+    ],
+    "corrections": [
+      "Added raw returned error with null output test and receipt checks",
+      "Journal constructor now refuses missing PID/birth/image digest",
+      "Added inconsistent receipt refusal test",
+      "Extended preservation checks to last completed native-child source/binaries/review/receipt"
+    ],
+    "known_limits": [
+      "API success ownership and prompt admission are adapter premises, not supplied by a Boolean entitlement",
+      "Core requires a surviving serviced lifecycle owner; no autonomous timer or real-call cancellation",
+      "Regular-file journal writes can block; no fixed retirement latency, fsync durability or process-recovery authority",
+      "Journal failure must retire the episode while retaining pending ownership; real controller integration NOT_RUN",
+      "No actual worker blocked in task_for_pid, Mach reference cleanup, system authorization, AE or debugger",
+      "No physical reader D/C capture, C to D binding, generation continuity or startup-writer bridge"
+    ]
+  },
+  "prior_negative_evidence": [
+    {
+      "path": "build-ae-hot-loader/pending-native-86zeqk96/failure-review.json",
+      "status": "RETAINED_FAIL_BUILD_TEMP_ENVIRONMENT"
+    },
+    {
+      "path": "build-ae-hot-loader/pending-native-a31yti07/failure-review.json",
+      "status": "RETAINED_FAIL_FORMAT_SECURITY_COMPILE"
+    },
+    {
+      "path": "build-ae-hot-loader/pending-native-4h_b49qv/build-receipt.json",
+      "status": "RETAINED_INITIAL_14_CASE_PASS_SUPERSEDED_BY_FINAL_REVIEW_CORRECTIONS"
+    }
+  ],
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "native_acquisition": "NOT_RUN_NOT_ADMITTED",
+  "native_reference_cleanup": "NOT_RUN",
+  "authorization_dialog": "NOT_RUN",
+  "profile_v2_adopted": false,
+  "approval_consumed": false,
+  "C1": "PARTIAL",
+  "DP07": "PARTIAL",
+  "C2": "NOT_RUN",
+  "DP08": "NOT_RUN",
+  "next": "Integrate only the separate components into a durable signed supervisor with actual exclusive child/wait ownership and journal-failure retention. Admission of one concrete task_for_pid episode remains a separate decision; no new generic fixture or unchanged eligibility trial."
+}
