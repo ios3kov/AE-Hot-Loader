@@ -6,7 +6,8 @@ Adopted on 2026-10-09 at the user's explicit migration request:
 AE-Development-Rules **11.1.0**, tag `v11.1.0`, peeled source
 `04b606845e0f73ab28b9807bb45682eae4d6ce34`.
 See [current owned resource transport and reconciliation](docs/C1_EFFECT_SUITE_READER_BRIDGE_2026-10-04.md#owned-resource-debugger-transport--2026-10-10).
-Latest bounded block: [Independent RELEASE implementation](docs/C1_INDEPENDENT_RELEASE_2026-10-11.md). One-session failure disposition approved; no AE technical admission.
+Latest bounded block: [RELEASE candidate and fresh ancestry](docs/C1_RELEASE_CANDIDATE_2026-10-11.md).
+Previous bounded block: [Independent RELEASE implementation](docs/C1_INDEPENDENT_RELEASE_2026-10-11.md). One-session failure disposition approved; no AE technical admission.
 Previous bounded block: [Disposable-session proposal](docs/C1_DISPOSABLE_SESSION_PROPOSAL_2026-10-11.md) — preparation only; no new runtime authority.
 Previous bounded block: [Exact debugserver preservation decision](docs/C1_DEBUGSERVER_PRESERVATION_2026-10-11.md).
 Previous bounded block: [Async READY attach decision](docs/C1_ASYNC_READY_ATTACH_2026-10-11.md).

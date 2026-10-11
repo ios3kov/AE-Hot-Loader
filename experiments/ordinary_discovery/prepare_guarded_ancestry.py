@@ -39,6 +39,35 @@ def edge(im,start,target,allow_two=False):
     if len(hits)==2:return {'alternatives':[{'call':p,'continuation':call(im,p,target)} for p in hits]}
     return {'call':hits[0],'continuation':call(im,hits[0],target)}
 
+def frame_transfer(instruction,kind,register):
+    # Only unscaled FP-relative forms; unknown compiler form is a refusal.
+    codes={'store64':0xf8000000,'store32':0xb8000000,
+           'load64':0xf8400000,'load32':0xb8400000}
+    need(instruction&0xffe00c00==codes[kind] and instruction&31==register and
+         (instruction>>5)&31==29,'exact FP-relative parameter transfer')
+    offset=(instruction>>12)&511
+    return offset-512 if offset&256 else offset
+
+def typed_call(im,start,end,frame):
+    parameter_stores=start+4*len(frame['words'])
+    slots=[frame_transfer(word(im,parameter_stores+4*i),kind,i)
+           for i,kind in enumerate(['store64','store32','store64'])]
+    candidates=[]
+    for pc in range(parameter_stores+24,end,4):
+        if word(im,pc)!=0xd63f0100:continue
+        try:
+            loads=[frame_transfer(word(im,pc-12+4*i),kind,reg)
+                   for i,(kind,reg) in enumerate([('load64',8),('load32',0),('load64',1)])]
+        except ValueError:continue
+        if loads==slots:candidates.append(pc)
+    need(len(candidates)==1,'one parameter-derived typed terminal BLR x8')
+    pc=candidates[0]
+    return {'call':pc,'continuation':pc+4,'word':word(im,pc),
+            'parameter_stores':parameter_stores,'FP_slots':slots,
+            'store_words':[word(im,parameter_stores+4*i) for i in range(3)],
+            'load_words':[word(im,pc-12+4*i) for i in range(3)],
+            'basis':'exact incoming parameter stores and matching FP-slot loads; other BLR sites are not selected'}
+
 def prepare(binary):
     im=Image(Path(binary).resolve())
     symbols={'terminal':'__ZN16startup_terminal6InvokeIPFiiPcEiEEDTclfp_fp0_fp1_EET_T0_S1_',
@@ -50,8 +79,16 @@ def prepare(binary):
     'Idle':'__ZN12_GLOBAL__N_14IdleEP18_AEGP_GlobalRefconP16_AEGP_IdleRefconPi'}
     sites={n:im.symbol(s) for n,s in symbols.items()};frames={n:prologue(im,p) for n,p in sites.items()}
     names=list(sites);edges={names[i]:edge(im,sites[names[i+1]],sites[names[i]],allow_two=names[i]=='PollNames') for i in range(len(names)-1)}
-    blr=[pc for pc in range(sites['terminal'],extent(im,sites['terminal']),4) if word(im,pc)==0xd63f0100]
-    need(len(blr)==1,'one typed terminal BLR x8');typed={'call':blr[0],'continuation':blr[0]+4,'word':word(im,blr[0])}
+    historical=json.loads((ROOT/'docs/research/guarded_idle_ancestry.json').read_text())
+    if im.sha256==historical['sha256'] and im.uuid==historical['uuid']:
+        # Preserve the exact historical recipe; do not extend its count-only
+        # selection to any new binary or label it a new parameter-dataflow proof.
+        blr=[pc for pc in range(sites['terminal'],extent(im,sites['terminal']),4)
+             if word(im,pc)==0xd63f0100]
+        need(blr==[historical['typed_call']['call']],'pinned historical typed-call site')
+        typed=dict(historical['typed_call'],basis='REUSED_HASH_PINNED_HISTORICAL_RECEIPT')
+    else:
+        typed=typed_call(im,sites['terminal'],extent(im,sites['terminal']),frames['terminal'])
     final=im.symbol('__ZN15idle_completion8Protocol10FinalLeaveEy');final_call=edge(im,sites['Idle'],final)
     clear=[p for p in range(final,extent(im,final),4) if word(im,p)==0xf9000d1f]
     need(len(clear)==1,'one active-field clear')

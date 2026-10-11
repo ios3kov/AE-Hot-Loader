@@ -1,5 +1,15 @@
 # AE Hot Loader — current development status
 
+## RELEASE candidate built; fresh ancestry verified — 2026-10-11
+
+[Fresh candidate](C1_RELEASE_CANDIDATE_2026-10-11.md): all17 offline builder checks PASS;
+new guarded12-record ancestry PASS file-only, anchor FP S+0x370. Positive argument
+transfer identifies Match among3 BLR sites; 4 decoder methods, 26 corrupted frame/
+anchor cases and historical exact-hash compatibility checked. One-session failure
+approval unconsumed. Actual AE launcher/channel ownership and backend service/observer
+admission remain open; AE NOT_RUN, C1 PARTIAL, C2 NOT_RUN; no direct D/C sample.
+
+
 ## Independent RELEASE implemented; one-session disposition approved — 2026-10-11
 
 [IR01–IR07](C1_INDEPENDENT_RELEASE_2026-10-11.md): stop return alone cannot authorize

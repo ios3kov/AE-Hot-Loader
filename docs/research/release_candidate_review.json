@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "source_commit": "57d572899588ef2f92b32d4472583c14de099545",
+  "manifest": "build-ae-hot-loader/startup-calibration-f0f76671ab2446aea6ad8f8025bc5ca8/manifest.json",
+  "manifest_sha256": "f96166c637c58d9f046aebf1d8429195cfeddbe5b1a5b722c11a1d1226b177c4",
+  "binary_sha256": "bb9816fc65d4e163908de8542cb634123fdbbdd4b5a59936e6c5a684aaca37d1",
+  "uuid": "656b51b5-1de2-48a5-a762-f82071752996",
+  "offline_build": "PASS 17 declared checks",
+  "ancestry": "PASS file-only exact prologues/edges/parameter-derived typed call and no-call final epilogue",
+  "fresh_arithmetic": "PASS positive and 26 corrupted frame/anchor cases refused",
+  "decoder_tests": "PASS 4 typed-call and 3 guarded-frame methods",
+  "initial_decoder_refusal": "one-BLR assumption failed on 3 BLR x8 sites; retained failure; positive argument-derived selection replaces count-only criterion",
+  "native_source_changed_after_build": false,
+  "AE": "NOT_RUN",
+  "approval_consumed": false,
+  "runtime_allowed": false,
+  "remaining": [
+    "AE inherited-channel launcher/provenance not implemented",
+    "bounded backend service/access installation/restoration envelope still unresolved",
+    "exceptional termination controller not yet implemented for this profile"
+  ],
+  "scope": "No descriptor dereference or startup generation evidence",
+  "historical_decoder_regression": "PASS exact historical SHA/UUID locked recipe retained; not applied to other binaries or presented as new dataflow proof",
+  "fresh_decoder_rereview": "PASS fresh manifest unchanged after historical compatibility fix",
+  "decoder_sha256": "fbe8bcc08c0f68b90e0a09c3566694be1e4e2a1d14103f57b4039123debcfa96",
+  "ancestry_manifest_sha256": "b9b6880cabdf8c0148544c5dda13fe7e39bb18488a57d5759d055b7ada246898"
+}

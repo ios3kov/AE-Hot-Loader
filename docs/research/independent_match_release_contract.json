@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "status": "DESIGN_ONLY_NOT_IMPLEMENTED_NOT_ADMITTED",
+  "status": "IMPLEMENTED_OWNED_PIPE_CONTROLS_AE_LAUNCHER_NOT_ADMITTED",
   "AE_allowed": false,
   "runtime_allowed": false,
   "objective": "Selected owned typed Match cannot execute before an independently authenticated controller RELEASE; no process-wide zero-execution claim.",
@@ -25,7 +25,7 @@
     "anchor digest",
     "fixed deadline"
   ],
-  "transport": "prospective dedicated private inherited channel; exact descriptor provenance, authentication, framing and bounded receive implementation required before integration; no debugger write to release memory",
+  "transport": "Implemented read-only inherited FIFO duplicate with bounded exact canonical RELEASE and mandatory EOF. Owned separate-process transport controls PASS. Actual AE launcher creation/provenance, original inherited-fd session ownership and shutdown receipts remain unimplemented/not admitted.",
   "release": "one exact RELEASE for this tuple, issued after all pre-release observer prerequisites. It authorizes the selected call; never asserts future point-hit, restoration or completion.",
   "transitions": [
     "publish READY then stop if admitted",
@@ -53,7 +53,7 @@
     "no deadline renewal",
     "fresh compiled dataflow and ancestry reviewed before AE"
   ],
-  "tests": "NOT_RUN; transport and plugin integration intentionally not implemented while observer admission is blocked",
+  "tests": "PASS: 12 gate modes, 19 RELEASE paths, normal and ASan/UBSan, four owned inherited-pipe launches; AE NOT_RUN.",
   "does_not_close": [
     "attach-error Destroy/detach/kill effects",
     "dyld/service execution envelope",
@@ -63,5 +63,11 @@
     "descriptor generation/startup writer identity"
   ],
   "producer_authority": "Freeze tuple from producer-owned state before READY. Compare RELEASE against that exact stored tuple/digest; never initialize authoritative state from received fields. Immutable activation storage must outlive validation and observer closure.",
-  "refusal_disposition": "Prospective dedicated refusal catch before generic IdleBody catch: sticky idle_protocol.Fail(), consumed=true, unwind owned leases/snapshot, reset names under active owner guard, record bounded refusal if possible, then outer FinalLeave and scalar callback return. No Match retry, ReadyForReturn, idle success witness, or ObserveMarkerStartup on this refusal. This is an implementation requirement, not current behavior or host-tested cleanup."
+  "refusal_disposition": "Implemented terminal Refusal catch before generic IdleBody catch: sticky Fail/consumed, names.reset under guard, bounded refusal journal if possible, outer Dispatch/FinalLeave return. Gate converts unexpected Invoke exceptions to Refusal. No ObserveMarkerStartup on this branch. Host cleanup/runtime remain NOT_RUN.",
+  "implementation": {
+    "source_commit": "57d572899588ef2f92b32d4472583c14de099545",
+    "review": "docs/research/independent_release_review.json",
+    "candidate_review": "docs/research/release_candidate_review.json",
+    "AE_allowed": false
+  }
 }

@@ -1,0 +1,336 @@
+{
+  "status": "PASS_GUARDED_ANCESTRY_FILE_ONLY",
+  "binary": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/startup-calibration-f0f76671ab2446aea6ad8f8025bc5ca8/AEHLCalibrationf0f76671ab24.plugin/Contents/MacOS/AEHLCalibrationf0f76671ab24",
+  "sha256": "bb9816fc65d4e163908de8542cb634123fdbbdd4b5a59936e6c5a684aaca37d1",
+  "uuid": "656b51b5-1de2-48a5-a762-f82071752996",
+  "entries": {
+    "terminal": 160432,
+    "Invoke": 106960,
+    "Once": 92464,
+    "Backend": 80684,
+    "CaptureSelected": 71172,
+    "PollNames": 31100,
+    "IdleBody": 22352,
+    "Dispatch": 17588,
+    "Idle": 5928
+  },
+  "prologues": {
+    "terminal": {
+      "entry": 160432,
+      "frame_bytes": 400,
+      "fp_from_sp": 384,
+      "words": [
+        3506848767,
+        2836885500,
+        2836954109,
+        2433090557
+      ]
+    },
+    "Invoke": {
+      "entry": 106960,
+      "frame_bytes": 48,
+      "fp_from_sp": 32,
+      "words": [
+        3506488319,
+        2835512317,
+        2432730109
+      ]
+    },
+    "Once": {
+      "entry": 92464,
+      "frame_bytes": 96,
+      "fp_from_sp": 80,
+      "words": [
+        3506537471,
+        2835708925,
+        2432779261
+      ]
+    },
+    "Backend": {
+      "entry": 80684,
+      "frame_bytes": 1312,
+      "fp_from_sp": 1296,
+      "words": [
+        2847830012,
+        2835446781,
+        2432713725,
+        3507749887
+      ]
+    },
+    "CaptureSelected": {
+      "entry": 71172,
+      "frame_bytes": 1744,
+      "fp_from_sp": 1728,
+      "words": [
+        2847830012,
+        2835446781,
+        2432713725,
+        3508192255
+      ]
+    },
+    "PollNames": {
+      "entry": 31100,
+      "frame_bytes": 1504,
+      "fp_from_sp": 1488,
+      "words": [
+        2847830012,
+        2835446781,
+        2432713725,
+        3507946495
+      ]
+    },
+    "IdleBody": {
+      "entry": 22352,
+      "frame_bytes": 2000,
+      "fp_from_sp": 1984,
+      "words": [
+        2847830012,
+        2835446781,
+        2432713725,
+        3508454399
+      ]
+    },
+    "Dispatch": {
+      "entry": 17588,
+      "frame_bytes": 1168,
+      "fp_from_sp": 1152,
+      "words": [
+        2847830012,
+        2835446781,
+        2432713725,
+        3507602431
+      ]
+    },
+    "Idle": {
+      "entry": 5928,
+      "frame_bytes": 80,
+      "fp_from_sp": 64,
+      "words": [
+        3506521087,
+        2835643389,
+        2432762877
+      ]
+    }
+  },
+  "edges": {
+    "terminal": {
+      "call": 106996,
+      "continuation": 107000
+    },
+    "Invoke": {
+      "call": 92540,
+      "continuation": 92544
+    },
+    "Once": {
+      "call": 82244,
+      "continuation": 82248
+    },
+    "Backend": {
+      "call": 73496,
+      "continuation": 73500
+    },
+    "CaptureSelected": {
+      "call": 33464,
+      "continuation": 33468
+    },
+    "PollNames": {
+      "alternatives": [
+        {
+          "call": 22524,
+          "continuation": 22528
+        },
+        {
+          "call": 24124,
+          "continuation": 24128
+        }
+      ]
+    },
+    "IdleBody": {
+      "call": 19880,
+      "continuation": 19884
+    },
+    "Dispatch": {
+      "call": 5984,
+      "continuation": 5988
+    }
+  },
+  "typed_call": {
+    "call": 162236,
+    "continuation": 162240,
+    "word": 3594453248,
+    "parameter_stores": 160448,
+    "FP_slots": [
+      -24,
+      -28,
+      -40
+    ],
+    "store_words": [
+      4162749344,
+      3088991137,
+      4162683810
+    ],
+    "load_words": [
+      4166943656,
+      3093185440,
+      4166878113
+    ],
+    "basis": "exact incoming parameter stores and matching FP-slot loads; other BLR sites are not selected"
+  },
+  "final_leave": {
+    "entry": 20908,
+    "call": {
+      "call": 6012,
+      "continuation": 6016
+    },
+    "active_clear": 21056,
+    "callee_tail": {
+      "start": 21056,
+      "end": 21104,
+      "words": [
+        4177530143,
+        960552200,
+        1384120361,
+        1375731976,
+        301990152,
+        168362248,
+        956334056,
+        335544321,
+        960528360,
+        301990144,
+        2432730111,
+        3596551104
+      ]
+    },
+    "wrapper_tail": {
+      "start": 6016,
+      "end": 6036,
+      "words": [
+        335544321,
+        3107985376,
+        2839837693,
+        2432779263,
+        3596551104
+      ]
+    }
+  },
+  "external": {
+    "FLT": {
+      "sha256": "227f0688d4272b1c0be2b2066d53b702e2363fca6002f873ea0acdc6a4d01256",
+      "uuid": "c8786a71-e313-3b20-9494-359fb56d705a"
+    },
+    "AEGP": {
+      "sha256": "3d7a4a24505bb06d19509da4bacf963cf5e0b2b647a0791cbfdeccf6f496e778",
+      "uuid": "a1e61d11-11e0-31e5-80fc-1a594c5d1f31"
+    }
+  },
+  "saved_frames": [
+    {
+      "frame": "reader",
+      "address_from_reader_sp": 32,
+      "parent_fp_from_reader_sp": 160,
+      "LR_image": "FLT",
+      "LR_vm": 622476,
+      "extent": 16
+    },
+    {
+      "frame": "checker",
+      "address_from_reader_sp": 160,
+      "parent_fp_from_reader_sp": 288,
+      "LR_image": "FLT",
+      "LR_vm": 63192,
+      "extent": 16
+    },
+    {
+      "frame": "wrapper",
+      "address_from_reader_sp": 288,
+      "parent_fp_from_reader_sp": 480,
+      "LR_image": "AEGP",
+      "LR_vm": 271908,
+      "extent": 16
+    },
+    {
+      "frame": "Match",
+      "address_from_reader_sp": 480,
+      "parent_fp_from_reader_sp": 880,
+      "LR_image": "OWN",
+      "LR_vm": 162240,
+      "extent": 16
+    },
+    {
+      "frame": "terminal",
+      "address_from_reader_sp": 880,
+      "parent_fp_from_reader_sp": 928,
+      "LR_image": "OWN",
+      "LR_vm": 107000,
+      "extent": 16
+    },
+    {
+      "frame": "Invoke",
+      "address_from_reader_sp": 928,
+      "parent_fp_from_reader_sp": 1024,
+      "LR_image": "OWN",
+      "LR_vm": 92544,
+      "extent": 16
+    },
+    {
+      "frame": "Once",
+      "address_from_reader_sp": 1024,
+      "parent_fp_from_reader_sp": 2336,
+      "LR_image": "OWN",
+      "LR_vm": 82248,
+      "extent": 16
+    },
+    {
+      "frame": "Backend",
+      "address_from_reader_sp": 2336,
+      "parent_fp_from_reader_sp": 4080,
+      "LR_image": "OWN",
+      "LR_vm": 73500,
+      "extent": 16
+    },
+    {
+      "frame": "CaptureSelected",
+      "address_from_reader_sp": 4080,
+      "parent_fp_from_reader_sp": 5584,
+      "LR_image": "OWN",
+      "LR_vm": 33468,
+      "extent": 16
+    },
+    {
+      "frame": "PollNames",
+      "address_from_reader_sp": 5584,
+      "parent_fp_from_reader_sp": 7584,
+      "LR_image": "OWN",
+      "LR_vm": [
+        22528,
+        24128
+      ],
+      "extent": 16
+    },
+    {
+      "frame": "IdleBody",
+      "address_from_reader_sp": 7584,
+      "parent_fp_from_reader_sp": 8752,
+      "LR_image": "OWN",
+      "LR_vm": 19884,
+      "extent": 16
+    },
+    {
+      "frame": "Dispatch",
+      "address_from_reader_sp": 8752,
+      "parent_fp_from_reader_sp": 8832,
+      "LR_image": "OWN",
+      "LR_vm": 5988,
+      "extent": 16
+    }
+  ],
+  "anchor_fp_from_reader_sp": 880,
+  "anchor_sp_from_reader_sp": 496,
+  "collector_bytes": {
+    "anchor": 72,
+    "frames": 192
+  },
+  "registered_wrapper": "FILE_CODE_REVIEW_REQUIRED; no live registration receipt",
+  "AE": "NOT_RUN",
+  "live_access_and_ancestry": "NOT_ADMITTED_NOT_CAPTURED"
+}
