@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Minimal RSP candidate reviewed and stopped — 2026-10-11
+
+[Five-point file review](C1_MINIMAL_RSP_DECISION_2026-10-11.md): installed debugserver
+stop reply calls ReadStackMemory(limit2) and a conditional dyld helper. q0-related
+VFP acquisition requests up to528-byte state capacity; cache may skip it. PASS10
+raw branch/4 constant checks and13 retained extract hashes. Required first-stop,
+service/resume/closure scope remains open: STOP_CURRENT_MINIMAL_RSP_READER_PROFILE.
+No RSP client, fixture, AE or debugger run. Approval unconsumed; C1 PARTIAL/C2 NOT_RUN.
+
 ## Disposable service route stopped; parent RELEASE channel prepared — 2026-10-11
 
 [Current bounded block](C1_DISPOSABLE_PREPARATION_2026-10-11.md): parent one-shot

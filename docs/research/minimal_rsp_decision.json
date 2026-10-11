@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "baseline": "7275e83",
+  "profile": "MINIMAL_RSP_PINNED_DEBUGSERVER_FILE_REVIEW",
+  "decision": "STOP_CURRENT_MINIMAL_RSP_READER_PROFILE",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_consumed": false,
+  "binary": {
+    "sha256": "6e8ab0f0a30c30834d61ab8dd21ea54e48731903d4bca1a789d09d52dadc58e9",
+    "slice_sha256": "eb12cf0c3d8d19d369bd13f6e080e40d49ab27bfd19c720cfc59c2458b5d6250",
+    "architecture": "arm64e",
+    "cpu": 16777228,
+    "subtype": 2164260866,
+    "uuid": "d187fc8c-fc25-3ded-a691-4040fefd4201"
+  },
+  "address_basis": "file preferred VM only; arm64e retained-fixture slice, no live AE backend attribution",
+  "findings": [
+    {
+      "id": "RSP01",
+      "scope": "exact-PID vAttach to first stop reply",
+      "result": "PARTIAL_FILE_ONLY",
+      "path": [
+        "vAttach PID parse +0x520bc",
+        "DNBProcessAttach call +0x52530",
+        "successful attach -> last_signal +0x52024",
+        "last_signal -> SendStopReply +0x50758"
+      ],
+      "remaining": "Full server AttachForDebug exception/task/thread effects and stop routing not admitted. No LLDB CompleteAttach path in this architecture."
+    },
+    {
+      "id": "RSP02",
+      "scope": "implicit stop-reply memory reads",
+      "result": "POSITIVE_INSTALLED_FINDING_PROFILE_BLOCKED",
+      "path": [
+        "SendStopReply +0x619ec",
+        "w3=2 +0x63130 -> ReadStackMemory +0x63134",
+        "ReadStackMemory generic FP acquisition +0x65bf8",
+        "read size=2*reported FP width +0x65c7c",
+        "DNBProcessMemoryRead +0x65c94"
+      ],
+      "extent": "At most two attempted frame-record reads on this helper route; if FP width8, at most32 requested bytes. Addresses from reported FP and first loaded previous-FP word. This is not a prevalidated anchor/frame admission.",
+      "extra": "At breakpoint EXC type6 +0x6331c, DNBGetBinariesLoadedInfo called at +0x63344. Helper obtains generic PC/args and calls DNBDyldNotificationFunctionAddr +0x41914 before comparison +0x41928. Full dyld query effects and cache selection unresolved; library-array reads later conditional, not claimed executed."
+    },
+    {
+      "id": "RSP03",
+      "scope": "q0/register and Z0/z0",
+      "result": "PARTIAL_FILE_ONLY",
+      "register": "HandlePacket_p +0x4ea84 reaches DNBThreadGetRegisterValueByID +0x4ee08. Applicable VFP-state acquisition uses flavor17 +0x84ea0 and count132 +0x84e88, thread_get_state +0x84ea4; full state capacity528 bytes. Cache branch +0x84e7c/84 can skip acquisition; not every p request implies syscall. Complete q0 metadata/provider path remains prospective.",
+      "patch": "ExecuteBreakpointRequest distinguishes Z/z; Z0 requests software DNBBreakpointSet +0x665e0; z0 DNBBreakpointClear +0x66628. Reuse owned raw installation/restoration/protection/cache evidence only; OK alone insufficient."
+    },
+    {
+      "id": "RSP04",
+      "scope": "two continuations and signal handling",
+      "result": "PARTIAL_FILE_ONLY",
+      "path": [
+        "bare c -> DNBProcessResume +0x50248",
+        "MachProcess::Resume -> PrivateResume +0x7727c",
+        "PrivateResume -> ReplyToAllExceptions +0x77364",
+        "ProcessWillResume +0x77374",
+        "MachTask::Resume +0x7739c"
+      ],
+      "remaining": "Bare c avoids optional address parse; sends one default resume request, not proof of exactly one task/thread transition. Signal suppression, pending exception dispositions, thread-state changes and absence of independent backend resume still require their bounded profile; no resume tested."
+    },
+    {
+      "id": "RSP05",
+      "scope": "closure/failure",
+      "result": "REUSED_FAILURE_MATRIX_SUCCESS_CLOSURE_UNRESOLVED",
+      "failure": "Pinned running transport loss policy0 Kill / policy1 Detach-resume unchanged. One-episode disposable consequences approved; approval does not supply normal quit/exit/absence or identity-bound failure action implementation.",
+      "remaining": "No native completion/later Idle/blank proof/attached quit/exit/absence sequence for raw client. PID/birth-to-action race unclosed."
+    }
+  ],
+  "finite_boundary": "A smaller architecture exists, but required first-stop addresses/service effects cannot be admitted by the present profile. No concrete CLOSED scope; stop before RSP client or target experiment. Do not automatically switch to custom Mach/in-process backend or reopen hardware.",
+  "checks": {
+    "exact_binary": "PASS refreshed fat SHA and arm64e UUID",
+    "raw_opcodes": "PASS10 direct branch destinations +4 constants from file-backed Mach-O bytes",
+    "retained_failure_extracts": "PASS13 exact hashes",
+    "source_correspondence": "LLVM revision used as locator; not installed-source correspondence",
+    "runtime": "NOT_RUN"
+  },
+  "extracts": {
+    "build-ae-hot-loader/rsp-review-7275e83/0x10003c9d4.txt": "80f450bbc674c7b9760af14cdc09fa0c7b647b171b06aec33cf45c52a1c028ad",
+    "build-ae-hot-loader/rsp-review-7275e83/0x10003cb0c.txt": "7839ea2b22fe00e41d681b424bdb67970eaa44f6e4aa06e0e493f70e6173e6e2",
+    "build-ae-hot-loader/rsp-review-7275e83/0x10003d61c.txt": "649a0e569060642e0104016c8f03ef74684a4728488d52f3e9c8daf46665e579",
+    "build-ae-hot-loader/rsp-review-7275e83/0x10003eb84.txt": "cba58663ee38fde826313be408c6b192463e37bcb727983ee8fd04a0efa4129d",
+    "build-ae-hot-loader/rsp-review-7275e83/0x100041828.txt": "3f0df958b05d9c68b1453a0ffc57223ec82dbc0ddedeaefec4333dbb8777cfd1",
+    "build-ae-hot-loader/rsp-review-7275e83/0x10004ea84.txt": "51ba3f0df3a0f3b648fc7ae072613689b24b0ff25768551095937ae4a9d1d9cd",
+    "build-ae-hot-loader/rsp-review-7275e83/0x10004fecc.txt": "9bf3e4f7a6f97fe637147675013edc05cddb6a6ab9b340510d565af3f9935ff1",
+    "build-ae-hot-loader/rsp-review-7275e83/0x100050164.txt": "8b1d93be2ff7d591a4b29d5e7f1185a9b31f97831f51b245d2b5ac1a9287963a",
+    "build-ae-hot-loader/rsp-review-7275e83/0x1000506cc.txt": "d1429fe8ade3bce783310767419f895e0bc35c6b56ba053b78e0d95936a4d82a",
+    "build-ae-hot-loader/rsp-review-7275e83/0x1000510f4.txt": "f0d3940b1c22d0651167c358b6a6815c6cce736b624907b43f7683ccecbde44c",
+    "build-ae-hot-loader/rsp-review-7275e83/0x1000519c4.txt": "cddcebeca3a51e47ff8db82df95230cc03a970a64f09d8c3d0e3ab20d409bd9a",
+    "build-ae-hot-loader/rsp-review-7275e83/0x1000619ec.txt": "83696a49a653b8776a58a1f7dcc65bf810a57ad40b56acf67b0c428c121a3c1e",
+    "build-ae-hot-loader/rsp-review-7275e83/0x100063cfc.txt": "bce90bcf9cc7d8f66a5312815770cd6cbf1219b5fc8ef60cc37fb974abd0dac7",
+    "build-ae-hot-loader/rsp-review-7275e83/0x100065b94.txt": "8ea15f77571e239e8856e8a8d6ce5bfd58da1ec74dfb78fe958a00078dc0de9d",
+    "build-ae-hot-loader/rsp-review-7275e83/0x1000663cc.txt": "c0a0686f868d8a9ea5e0ca88dba844452186a9526a7ed6fa2da77ffef6443b3c",
+    "build-ae-hot-loader/rsp-review-7275e83/0x100072a24.txt": "c00ec1b43ffd5a97f65c361af04e4cc370983bf3800e1db10a624342b860cd52",
+    "build-ae-hot-loader/rsp-review-7275e83/0x1000771e8.txt": "902cf0eaa8470f7d877b7b25617d27df68fb4714648d6c163825a63b6a2fe08f",
+    "build-ae-hot-loader/rsp-review-7275e83/0x1000772ec.txt": "eeb1dd5f3580d372b7a45557c0ed4631907bd3544fc07f0c686ef947277ae064",
+    "build-ae-hot-loader/rsp-review-7275e83/0x1000782f0.txt": "a68ee4b6f9c12f4f4eca4159e390c155a93cc56d9e9ea712b515ddf7a65dfff1",
+    "build-ae-hot-loader/rsp-review-7275e83/0x10007879c.txt": "fad31256d78b110484ffa528e9463dfdf48ead741fd5d6b2dc90ff6355236b59",
+    "build-ae-hot-loader/rsp-review-7275e83/0x10007a1e0.txt": "22e63658d213c0bf1dcb65ad70b2c5515629bff4cfef4b3e20c08406aefd5492",
+    "build-ae-hot-loader/rsp-review-7275e83/0x10007d064.txt": "fbc12a2126bdcbb4d398de6c7c4536f06d1b1cbe8d749c12953906f9f5938395",
+    "build-ae-hot-loader/rsp-review-7275e83/0x10007d520.txt": "5af4a8cf515a5bc21fafdfb5a222a97172ac7b85dd37dd6814b7c746127a683e",
+    "build-ae-hot-loader/rsp-review-7275e83/0x10007f30c.txt": "c319073a9171a5afeb98dc87fc1932b14d980f82d4455b5505790a1afe79e749",
+    "build-ae-hot-loader/rsp-review-7275e83/0x10007fee8.txt": "dffc6218f23e3724a3b1c51266ae7755a06b44b7226ea599e281d81d21ca3aa4",
+    "build-ae-hot-loader/rsp-review-7275e83/0x100080174.txt": "2bdbc2f95898b7275e0d38e421d18beb18657c559c178478e23359b891b2c656",
+    "build-ae-hot-loader/rsp-review-7275e83/0x1000824f8.txt": "3814de21995b92deb169c43896ebbccd04aee31f69335e0328ae09a8fe13db79",
+    "build-ae-hot-loader/rsp-review-7275e83/0x100084a78.txt": "81713eeba437f83bc856f1af2e68d56727cbcab34a2af5bf0f82da2387d9645c",
+    "build-ae-hot-loader/rsp-review-7275e83/0x100084e50.txt": "6c1f01ca79b3c3e4fac2b31d431cde49b3e6bff50aecf42f1a72bf097a45adeb",
+    "build-ae-hot-loader/rsp-review-7275e83/0x100085804.txt": "c8d0972b175b6a90138c8d9339eeda899e1bc0e1de37325528361e56d58a5b70",
+    "build-ae-hot-loader/rsp-review-7275e83/0x100085e34.txt": "59140e207000674ad53f756b9365be069a377265aaae507ad1aa098e462b7d97",
+    "build-ae-hot-loader/rsp-review-7275e83/0x1000876e8.txt": "2145afe96721ed603141cc112b2134bf8fcd2a5a3b867cf81369f5e32cef76e4",
+    "build-ae-hot-loader/rsp-review-7275e83/0x100087ed8.txt": "fbcd242c762eb54a70a079a981b07ea3a6ebcf217f07d9d0c99c371d609fa90e",
+    "build-ae-hot-loader/rsp-review-7275e83/0x10008b5ec.txt": "80a68909d30593be82287d95fe34dce70436f268a04798da4a34eca8a215a578",
+    "build-ae-hot-loader/rsp-review-7275e83/disassembly.txt": "8e05e820c06b6760f88effa5b7af17251ad69c7f44f4a257048b4264c7c669fc",
+    "build-ae-hot-loader/rsp-review-7275e83/symbols.txt": "fda281eed3f57d97cdb91fe9fbb100bc068f8086c407b8b1a4a17c5009ba9626"
+  },
+  "byte_checks": {
+    "path": "build-ae-hot-loader/rsp-review-7275e83/byte-checks.json",
+    "sha256": "969dbd5494f8c5914197ca3ffdee444077263db4883d29b7cfe8458a407481f2"
+  },
+  "upstream_locator": {
+    "url": "https://github.com/llvm/llvm-project/blob/d05425e5e694f5bfc5cae94fe4f9c4cbfc80500a/lldb/tools/debugserver/source/RNBRemote.cpp",
+    "role": "Locate stop-reply/stack-read candidates only; installed implementation uses map storage while cited source uses vector."
+  },
+  "claims_excluded": [
+    "direct AE D/C sample",
+    "D/C ownership",
+    "strong acquisition",
+    "generation continuity",
+    "startup writer correspondence",
+    "late-add safety"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "baseline": "7275e83",
+  "scope": "separate final review of five file-only RSP findings",
+  "checks": {
+    "decision_inventory": "PASS5 obligations; all remaining gaps explicit",
+    "binary_and_extracts": "PASS exact fat/slice and all retained/new referenced digests",
+    "byte_checks": "PASS10 branches,4 constants",
+    "scope": "PASS no client/native implementation or runtime action",
+    "authorization": "PASS one approved episode unconsumed",
+    "qualification": "PASS pointer-width/cache/dyld-array/actual-backend limits preserved"
+  },
+  "decision": "STOP_CURRENT_MINIMAL_RSP_READER_PROFILE",
+  "AE": "NOT_RUN",
+  "runtime_allowed": false,
+  "source_tests": "NOT_RUN documentation-only",
+  "scanner": "NOT_RUN documentation-only",
+  "reviewed_files": {
+    "docs/research/minimal_rsp_decision.json": "405fafc0ba9ea41b0bcb53fdc861b45da296c07ea248b9773db5703bc211b7cc",
+    "docs/C1_MINIMAL_RSP_DECISION_2026-10-11.md": "114017b13e420eda7b93f7c4497887c6e2cf4d817c2058710f4e53967b4d8e4d"
+  }
+}
