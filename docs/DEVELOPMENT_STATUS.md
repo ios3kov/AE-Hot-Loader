@@ -1,5 +1,14 @@
 # AE Hot Loader — current development status
 
+## Builder reserve frontier resolved conditionally — 2026-10-11
+
+[Bounded reserve summary](C1_BUILDER_RESERVE_2026-10-11.md): PASS 1 body / 79 words,
+2 file-attributed library imports, 1 unwind scope and 2 reused context bodies.
+The mandatory private-callee frontier is resolved for this helper; NULL handling and
+all-failure suspend restoration remain unproven. AE/debugger NOT_RUN; service admission
+BLOCKED; C1 PARTIAL/C2 NOT_RUN; approval unconsumed. Next decision is stop-context
+freshness/service roles, not further automatic allocator expansion.
+
 ## Builder failure/unwind delta — finite stop reached — 2026-10-11
 
 [File-only delta](C1_BUILDER_FAILURE_DELTA_2026-10-11.md): three new helper bodies

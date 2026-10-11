@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "baseline": "b7cc1a542eb107ce94993d394686691cafc88e96",
+  "scope": "FILE_ONLY",
+  "status": "PASS_SCOPED_LOCAL_SUMMARY",
+  "final_critical_review": {
+    "checked_actual_result": true,
+    "corrected": [
+      "scalar formula model does not assert actual routing: n=0 fast return and high-value secondary skips retained",
+      "raw pointer-word relocation does not prove pointee ownership or installed-registry lifetime",
+      "helper can return NULL/nonzero-capacity state; normal helper return is not constructor success",
+      "old buffer free precedes field replacement; no rollback guarantee",
+      "first selected request=1 is conditional on preserved initial builder state, not runtime observation",
+      "adjacent rules checkout differs; accepted pinned modules read instead"
+    ],
+    "refused_inferences": [
+      "NULL failure actually occurred",
+      "all sizes or future populated arrays valid",
+      "no LSDA means cannot throw",
+      "ordinary free has no transitive hook effects",
+      "file-attributed imports are live bindings",
+      "local reserve closure grants AE observer admission"
+    ],
+    "residual_defects": [
+      "all-failure cleanup/task-resume guarantee UNKNOWN",
+      "provider task-control balance and stop-context freshness UNKNOWN",
+      "other service envelope and complete closure remain unadmitted"
+    ]
+  },
+  "checks": {
+    "new_body_decode": "PASS_1_FUNCTION_79_WORDS",
+    "reused_context_bytes": "PASS_2_FUNCTIONS",
+    "import_attribution": "PASS_2_FILE_EXPORT_BINDINGS",
+    "compact_unwind": "PASS_1_SCOPE_NO_LOCAL_LSDA",
+    "fixed_words": "PASS_8",
+    "conditional_branches": "PASS_10",
+    "scalar_arithmetic": "PASS_190_MODEL_CASES_NOT_NATIVE_EXECUTION",
+    "original_range_hashes": "PASS_5_CODE_STUB_SLOT_RANGES",
+    "runtime": "NOT_RUN",
+    "packet_internal_hashes": "PASS_8_ORIGINAL_RANGES_AND_SCRIPT_HEADER_RULE_HASHES",
+    "prior_evidence_unchanged": "PASS_6_FILES",
+    "local_links": "PASS_372",
+    "whitespace": "PASS_CHANGED_LINES_AND_NEW_FILES",
+    "native_product_tests": "NOT_RUN_NO_PRODUCT_CODE_CHANGE",
+    "scanner": "NOT_RUN_FILE_ONLY",
+    "CI": "NOT_RUN",
+    "separate_final_review": "PASS_BOUNDED_CRITERIA"
+  },
+  "decision": "CONDITIONAL_LOCAL_RESERVE_SUMMARY_CLOSED_RUNTIME_UNADMITTED",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_episode_consumed": false,
+  "C1": "PARTIAL",
+  "C2": "NOT_RUN",
+  "hot_registration": "BLOCKED",
+  "file_sha256": {
+    "AGENTS.md": "2aa12cca243570710a9f64b2ed4471c74ee6dd969dbccc858fdd4e1298a42fb6",
+    "docs/DEVELOPMENT_STATUS.md": "05669a3ce7a427f5cb32104624195b36d67bbb745f23c6fd5ba618432d27ab09",
+    "docs/PRODUCTION_PLAN.md": "5cdfe4d96a4a996446ca797691022bf6e0287cf8d4b1b5e54288126ab0a1b7da",
+    "docs/C1_BUILDER_RESERVE_2026-10-11.md": "6f4f7a0e573c048a0954d394f75f6d590eb27686691ad4babfbc1dee9cf818ad",
+    "docs/research/builder_reserve_profile.json": "f34054a07c2cc347ce8af62fdc5782d1d418d34402f0cbcf39815b8c4114b2f8"
+  }
+}

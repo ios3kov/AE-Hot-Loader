@@ -1,5 +1,14 @@
 # AE Hot Loader — current development and release plan
 
+## Next boundary after the reserve summary — 2026-10-11
+
+[Reserve continuation](C1_BUILDER_RESERVE_2026-10-11.md) closes the local helper
+conditionally. Preserve the actual service/failure footprint; do not turn it into
+all-failure resume or fresh-register acceptance. Stop further helper expansion.
+Next bounded decision: whether the concrete RSP profile establishes reader-stop
+freshness through provider metadata work and permissible closure. No client/gate
+integration or AE run until that boundary and remaining service gates are admitted.
+
 ## Builder failure/unwind delta — finite stop reached — 2026-10-11
 
 [File-only delta](C1_BUILDER_FAILURE_DELTA_2026-10-11.md): three new helper bodies
