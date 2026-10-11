@@ -1,5 +1,17 @@
 # AE Hot Loader — current development status
 
+## Registration refusal — finite file-only decision — 2026-10-11
+
+[Bounded five-step result](C1_REGISTRATION_REFUSAL_2026-10-11.md): PASS for
+14 retained ranges/2433 words, nine new/5076 bytes, 36 selected annotations and
+RCpc decode of the prior unknown word. Conditional normal authorization8 precedes
+caller tuple writes; server error-field route needs normal cleanup. Success0 alone
+can accompany skipped action/count0. Selected pre-update branch writes pending
+thread exception state; AE predicates/fatal disposition and completion/rights/
+routing closure UNKNOWN. STOP_BEFORE_REGISTRATION_FAILURE_DISPOSITION_ADMISSION.
+No new fixture or runtime; AE_allowed=false; runtime_allowed=false; approval
+unconsumed. C1 PARTIAL/C2 NOT_RUN; startup-writer/D/C/generation bridge unchanged.
+
 ## Self-process continuity — consultation stop decision — 2026-10-11
 
 [Reconciliation](C1_SELF_PROCESS_CONTINUITY_DECISION_2026-10-11.md):

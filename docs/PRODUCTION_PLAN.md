@@ -1,5 +1,17 @@
 # AE Hot Loader — current development and release plan
 
+## Registration refusal — finite stop before observer admission — 2026-10-11
+
+[Five-step file-only result](C1_REGISTRATION_REFUSAL_2026-10-11.md): normal
+pre-update refusal is conditional; global no-side-effect/normal-completion closure
+is not established. Success0 requires separate selected-mask coverage. Stop before
+implementation, fixture or AE trial; do not expand kernel wait/lifetime/policy
+call trees or repeat similar tests. Reopen only for concrete applicable endpoint/
+guard and completion/rights/routing disposition evidence, or an explicit operational
+contract change. Existing disposable authorization remains unconsumed; no duplicate
+approval requested. AE_allowed=false; runtime_allowed=false; C1 PARTIAL/C2 NOT_RUN;
+hot registration BLOCKED; main startup-writer/D/C/lifetime obligations retained.
+
 ## Self-process continuity — finite stop and next decision — 2026-10-11
 
 [Reconciliation](C1_SELF_PROCESS_CONTINUITY_DECISION_2026-10-11.md): stop deriving
