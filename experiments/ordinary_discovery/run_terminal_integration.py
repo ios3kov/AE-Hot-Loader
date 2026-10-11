@@ -14,7 +14,7 @@ def prepare():
     runtime=json.loads((RETAINED/'runtime.json').read_text())
     for name,digest in runtime['hashes'].items():need(hashlib.sha256(Path(name).read_bytes()).hexdigest()==digest,'pinned runtime changed')
     need(runtime['hashes'][runtime['server']]=='6e8ab0f0a30c30834d61ab8dd21ea54e48731903d4bca1a789d09d52dadc58e9','pinned backend')
-    names=['terminal_controller.py','terminal_sb_adapter.py','terminal_owned_adapter.py','terminal_owned_lifecycle.py','terminal_owned_worker.py','run_terminal_integration.py','sw_terminal_receipt.py','terminal_reader_frames.py','standalone_scalar.py','sw_terminal_worker.py','run_no_scan_directory_probe.py']
+    names=['terminal_controller.py','terminal_stop_events.py','terminal_breakpoint_policy.py','terminal_sb_adapter.py','terminal_owned_adapter.py','terminal_owned_lifecycle.py','terminal_owned_worker.py','run_terminal_integration.py','sw_terminal_receipt.py','terminal_reader_frames.py','standalone_scalar.py','sw_terminal_worker.py','run_no_scan_directory_probe.py']
     profile={k:previous[k] for k in ['binary','sha256','uuid','site_vm','load_vm','original','invoke_vm','invoke_continuation','selected_words','server_sha256']}
     profile.update(scope='OWNED_CONTROLLER_INTEGRATION',baseline=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),source_dirty=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT)),
                    sources={str((Path(__file__).parent/name).relative_to(ROOT)):hashlib.sha256((Path(__file__).parent/name).read_bytes()).hexdigest() for name in names},

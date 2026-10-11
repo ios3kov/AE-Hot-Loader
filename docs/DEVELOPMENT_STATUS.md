@@ -1,5 +1,16 @@
 # AE Hot Loader — current development status
 
+## Corrected event and restoration integration — 2026-10-11
+
+PASS one genuine owned episode: corresponding non-restarted stopped event, full q0,
+fixture-specific ancestry and online restoration before terminal closure. Exact
+fixture75074/backend75075 absence confirmed.30 terminal methods +6 journal tests
+PASS. [ER01–ER08](C1_EVENT_RESTORATION_2026-10-11.md). Earlier refusal unchanged.
+Next: AE-specific configured artifact, mapping/binding/access/service admission and
+safe host disposition; fixture Kill authority does not transfer to AE. No generic
+fixture repeat. AE NOT RUN / NOT ADMITTED; C1 PARTIAL, C2 NOT RUN.
+
+
 ## Genuine controller integration — 2026-10-11
 
 Separated phase gates and implemented retained-fixture launcher/identity plus exact

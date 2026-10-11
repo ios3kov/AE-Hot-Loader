@@ -1,0 +1,228 @@
+{
+  "scope": "ONE_GENUINE_OWNED_EVENT_AND_IMMEDIATE_REMOVAL_EPISODE",
+  "baseline": "c14fd4b",
+  "status": "PASS_TERMINAL_CONTROLLER_EPISODE",
+  "target": {
+    "pid": 75074,
+    "executable": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/sw-terminal-_d4n6erq/aehl-sw-terminal",
+    "start": "1791705572.991004"
+  },
+  "backend": {
+    "pid": 75075,
+    "executable": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+    "start": "1791705572.993795"
+  },
+  "architectures": {
+    "target": {
+      "cpu": 16777228,
+      "subtype": 0,
+      "slice": "arm64"
+    },
+    "backend": {
+      "cpu": 16777228,
+      "subtype": -2130706430,
+      "slice": "arm64e"
+    }
+  },
+  "same_retained_binary_sha256": "ebac4a4a6daaee54c08fd7b2f4ffad5857b9d51a1cefe3637b49cc58981ef2f5",
+  "original_run_profile_sha256": "93c02d73ce500bfb6622effbbfb233969eb410ee794a7571b212a586d13e9977",
+  "signal_and_policy": {
+    "SIGSTOP": {
+      "stop": true,
+      "suppress": true
+    },
+    "delayed_breakpoints": [
+      {
+        "command": "settings set target.process.use-delayed-breakpoints false",
+        "output": ""
+      },
+      {
+        "command": "settings show target.process.use-delayed-breakpoints",
+        "output": "target.process.use-delayed-breakpoints (boolean) = false\n"
+      }
+    ],
+    "pre_install_readback": [
+      {
+        "command": "settings show target.process.use-delayed-breakpoints",
+        "output": "target.process.use-delayed-breakpoints (boolean) = false\n"
+      }
+    ]
+  },
+  "capture": {
+    "q0_hex": "887766554433221100ffeeddccbbaa99",
+    "D": 1234605616436508552,
+    "C": 11072869122414935808,
+    "thread": 13443197,
+    "sp": 6125953632,
+    "pc": 4340925684,
+    "anchor": [
+      6005361284832112689,
+      1,
+      13443197,
+      1,
+      4340925672,
+      6125953792,
+      6125953824,
+      6125953648,
+      4340925684
+    ],
+    "frames": [
+      {
+        "address": 6125953632,
+        "hex": "20a3226d010000001846bd0201000000"
+      }
+    ],
+    "registers": {
+      "x0": 6125953792,
+      "x1": 6125953696,
+      "x29": 6125953632
+    },
+    "effective_address": 6125953792,
+    "membership": "UNKNOWN",
+    "generation": "UNKNOWN"
+  },
+  "event_receipts": [
+    {
+      "type": 1,
+      "state": 6,
+      "restarted": false,
+      "unique_id": 1,
+      "stop_id": 13
+    },
+    {
+      "type": 1,
+      "state": 5,
+      "restarted": false,
+      "unique_id": 1,
+      "stop_id": 14
+    }
+  ],
+  "diagnostic": {
+    "stop_id": 14,
+    "threads": [
+      {
+        "id": 13443197,
+        "reason": 3,
+        "reason_data": [
+          1,
+          1
+        ]
+      }
+    ]
+  },
+  "selected_installation": {
+    "status": "RAW_SW_INSTALL_RECEIPT",
+    "raw_reads": [
+      {
+        "line": 4,
+        "buffer": "0x91c824490",
+        "value": "023c084e"
+      },
+      {
+        "line": 16,
+        "buffer": "0x16d93139c",
+        "value": "000020d4"
+      }
+    ],
+    "operations": {
+      "mach_vm_write": "4762 +0.000015 sec [12543/0103]: ::mach_vm_write ( task = 0x220f, addr = 0x102bd44f4, data = 0x10256a760, dataCnt = 4 ) err = 0x00000000",
+      "vm_machine_attribute": "4763 +0.000009 sec [12543/0103]: ::vm_machine_attribute ( task = 0x220f, addr = 0x102bd44f4, size = 4, attr = MATTR_CACHE, mattr_value => MATTR_VAL_CACHE_FLUSH ) err = 0x00000000"
+    },
+    "log_lines": [
+      6934,
+      6951
+    ],
+    "prior_installation_count": 0
+  },
+  "selected_restoration": {
+    "status": "RAW_SW_RESTORATION_RECEIPT",
+    "log_lines": [
+      7090,
+      7105
+    ],
+    "raw_reads": [
+      {
+        "line": 3,
+        "buffer": "0x16d9313d0",
+        "value": "000020d4"
+      },
+      {
+        "line": 14,
+        "buffer": "0x16d9313c0",
+        "value": "023c084e"
+      }
+    ],
+    "operations": [
+      [
+        8,
+        "4835 +0.000011 sec [12543/0103]: ::mach_vm_write ( task = 0x220f, addr = 0x102bd44f4, data = 0x91c824490, dataCnt = 4 ) err = 0x00000000"
+      ],
+      [
+        9,
+        "4836 +0.000009 sec [12543/0103]: ::vm_machine_attribute ( task = 0x220f, addr = 0x102bd44f4, size = 4, attr = MATTR_CACHE, mattr_value => MATTR_VAL_CACHE_FLUSH ) err = 0x00000000"
+      ]
+    ],
+    "protection": {
+      "rows": [
+        "4834 +0.000009 sec [12543/0103]: ::mach_vm_protect ( task = 0x220f, addr = 0x102bd44f4, size = 4, set_max = 0, prot = 3 ) err = 0x00000000",
+        "4837 +0.000006 sec [12543/0103]: ::mach_vm_protect ( task = 0x220f, addr = 0x102bd44f4, size = 4, set_max = 0, prot = 5 ) err = 0x00000000"
+      ],
+      "attempts": [
+        [
+          3,
+          "ok"
+        ],
+        [
+          5,
+          "ok"
+        ]
+      ]
+    }
+  },
+  "restoration_before_Kill": {
+    "restoration_end_line": 7105,
+    "Kill_line": 7144
+  },
+  "collector_resume_after_selected_hit": false,
+  "closure": {
+    "process": {
+      "pid": 75074,
+      "executable": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/sw-terminal-_d4n6erq/aehl-sw-terminal",
+      "start": "1791705572.991004"
+    },
+    "server": {
+      "pid": 75075,
+      "executable": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "start": "1791705572.993795"
+    },
+    "process_absence": "CONFIRMED",
+    "server_absence": "CONFIRMED",
+    "resume_after_capture": false
+  },
+  "files": {
+    "build-ae-hot-loader/terminal-integration-e67886d1/stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "build-ae-hot-loader/terminal-integration-e67886d1/runtime.json": "1a5429dd828ea3a7c4b803efff13bea6cd7a85fe17d846ec22395bcb4ef9ec42",
+    "build-ae-hot-loader/terminal-integration-e67886d1/source-audit.json": "93b0fd2e5ce33298cb04389a66212614c1304cf435977f568c4e77e4a975aae9",
+    "build-ae-hot-loader/terminal-integration-e67886d1/result.json": "7566dd5f546bd7e0f1cf2128180e232c70d85542ca442e58ba7bf553c94b76f1",
+    "build-ae-hot-loader/terminal-integration-e67886d1/owned-process.json": "c73dda0497653327315dfcb1b6e3d08d8414687c8577b2028a48c351577627b2",
+    "build-ae-hot-loader/terminal-integration-e67886d1/worker.log": "11fcac04932bb73596198a9dd3e84bf8a9deeb40a76d053cf9826c0c5d17edb1",
+    "build-ae-hot-loader/terminal-integration-e67886d1/stdout.log": "48b12e32c5a992c1326b535f49abb46b21521c66036ac78f133d5546c4e3b3d1",
+    "build-ae-hot-loader/terminal-integration-e67886d1/remote.log": "6a860b213d781b6b863602180f40e6661a9a7cd2aa2f43bf59cbd3ea6775004b",
+    "build-ae-hot-loader/terminal-integration-e67886d1/debugserver.log": "9ecd54f1227ad8b8c0f0561e28abcc4eccdd24d182bd21b9565ce1a77461438b",
+    "build-ae-hot-loader/terminal-integration-e67886d1/owned-server.json": "bc02967fa241b65e7e3d961a405996fb15c8078ee1b329e46efa145a6b998260",
+    "build-ae-hot-loader/terminal-integration-e67886d1/worker-pid.json": "3aaaa6991f98db2ded340271e908429d59455261e539c03ac7b1462cf7b362db",
+    "build-ae-hot-loader/terminal-integration-e67886d1/profile.json": "93c02d73ce500bfb6622effbbfb233969eb410ee794a7571b212a586d13e9977",
+    "build-ae-hot-loader/terminal-integration-e67886d1/bootstrap.json": "35b6a24cbc70ce10329660bb8c05a9ec75cb4ea71008c791d99e842c28e6655f"
+  },
+  "basis": "GENUINE_SB_RUNTIME_PLUS_SEPARATE_OFFLINE_JOURNAL_REVIEW",
+  "AE": "NOT_RUN",
+  "excluded": [
+    "actual AE D/C",
+    "C\u2192D ownership",
+    "strong acquisition",
+    "startup writer correspondence",
+    "generation continuity",
+    "late registration safety"
+  ],
+  "prior_failure": "preserved; this multi-change success does not isolate its root cause"
+}

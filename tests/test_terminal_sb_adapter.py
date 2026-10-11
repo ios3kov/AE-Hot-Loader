@@ -25,7 +25,7 @@ class Process:
     def __init__(self,thread,storage):self.thread=thread;self.storage=storage;self.reads=[];self.stop_queries=0
     def GetUniqueID(self):return 101
     def GetState(self):return 1
-    def GetStopID(self):self.stop_queries+=1;return 7 if self.stop_queries==1 else 14
+    def GetStopID(self):self.stop_queries+=1;return 14
     def GetNumThreads(self):return 1
     def GetThreadAtIndex(self,index):return self.thread
     def ReadMemory(self,address,size,error):self.reads.append((address,size));return self.storage[address]
@@ -39,10 +39,10 @@ class AdapterTests(unittest.TestCase):
         for r in self.manifest['saved_frames']:storage[sp+r['address_from_reader_sp']]=struct.pack('<2Q',sp+r['parent_fp_from_reader_sp'],self.bases[r['LR_image']]+r['LR_vm'])
         self.process=Process(self.thread,storage);self.adapter=object.__new__(SBAdapter)
         self.adapter.lldb=types.SimpleNamespace(eStateStopped=1,eStateExited=2,eStopReasonNone=0,eStopReasonInvalid=-1,eStopReasonBreakpoint=3,SBError=Error)
-        self.adapter.process=self.process;self.adapter.identity_check=lambda:True;self.adapter.bp=types.SimpleNamespace(GetID=lambda:2);self.adapter.release_stop_id=7
+        self.adapter.process=self.process;self.adapter.identity_check=lambda:True;self.adapter.bp=types.SimpleNamespace(GetID=lambda:2,GetLocationAtIndex=lambda i:types.SimpleNamespace(GetID=lambda:1));self.adapter.release_stop_id=7
         self.adapter.listener=types.SimpleNamespace(WaitForEvent=lambda timeout,event:True)
-        self.adapter.lldb.SBEvent=lambda:object()
-        self.adapter.lldb.SBProcess=types.SimpleNamespace(EventIsProcessEvent=lambda event:True,GetProcessFromEvent=lambda event:self.process,GetStateFromEvent=lambda event:1)
+        self.adapter.lldb.SBEvent=lambda:types.SimpleNamespace(GetType=lambda:1)
+        self.adapter.lldb.SBProcess=types.SimpleNamespace(EventIsProcessEvent=lambda event:True,GetProcessFromEvent=lambda event:self.process,GetStateFromEvent=lambda event:1,GetRestartedFromEvent=lambda event:False,eBroadcastBitStateChanged=1)
     def capture(self):return self.adapter.capture(0x1234,0x11000,self.anchor,self.manifest,self.bases,time.monotonic()+1)
     def test_fresh_stop_full_q0_and_exact_200_byte_reads(self):
         result=self.capture();self.assertEqual(result['q0'].hex(),'887766554433221100ffeeddccbbaa99')
@@ -66,6 +66,21 @@ class AdapterTests(unittest.TestCase):
         self.adapter.lldb.SBProcess.GetProcessFromEvent=lambda event:types.SimpleNamespace(GetUniqueID=lambda:102)
         with self.assertRaisesRegex(ValueError,'foreign process event'):self.capture()
         self.assertEqual(self.process.reads,[])
+    def test_restarted_stop_and_changed_stop_during_capture_refuse(self):
+        self.adapter.lldb.SBProcess.GetRestartedFromEvent=lambda event:True
+        with self.assertRaisesRegex(ValueError,'restarted'):self.capture()
+        self.assertEqual(self.process.reads,[])
+        self.setUp()
+        original=self.adapter.capture_context
+        def changed(*args):
+            result=original(*args);self.process.GetStopID=lambda:15;return result
+        self.adapter.capture_context=changed
+        with self.assertRaisesRegex(ValueError,'stop changed during capture'):self.capture()
+    def test_wrong_location_id_is_not_the_selected_hit(self):
+        self.adapter.bp.GetLocationAtIndex=lambda i:types.SimpleNamespace(GetID=lambda:99)
+        with self.assertRaisesRegex(ValueError,'location'):self.capture()
+        self.assertEqual(self.process.reads,[])
+        self.assertEqual(self.adapter.stop_diagnostic['threads'][0]['reason_data'],[2,1])
     def test_incomplete_then_completed_journal_waits(self):
         seen=[]
         self.adapter.log=lambda start: seen.append(start) or ('partial' if len(seen)==1 else 'complete')

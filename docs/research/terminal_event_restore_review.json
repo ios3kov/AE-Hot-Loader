@@ -1,0 +1,55 @@
+{
+  "baseline": "c14fd4b",
+  "scope": "ONE_GENUINE_OWNED_EVENT_RESTORATION_EPISODE",
+  "current_source_sha256": {
+    "experiments/ordinary_discovery/terminal_controller.py": "17755b8c5313e81d694916dec64fce3c327748d5542367d153fa277752efcea3",
+    "experiments/ordinary_discovery/terminal_stop_events.py": "7254bb5dab90a5518028dd0639620852a02374a35f3eaf2793bd20afe7d2f821",
+    "experiments/ordinary_discovery/terminal_breakpoint_policy.py": "9c095aae0b49874c768d37d67fd3003ad6d8e49dc265c12b1319227be0f73fcb",
+    "experiments/ordinary_discovery/terminal_sb_adapter.py": "e19aa1112bce828b2330e05f1604be34b12d9b3d87a620fc185672e7dbbe379b",
+    "experiments/ordinary_discovery/terminal_owned_adapter.py": "8a49ab52170b8e4120797efd611c43b319604246ad79ded67d03ba7e4cfd6b4d",
+    "experiments/ordinary_discovery/terminal_owned_lifecycle.py": "42938ac7a951ff1e3e8aebbb0ed61b2fd8efab4369882158a952ac27bb5a15a3",
+    "experiments/ordinary_discovery/terminal_owned_worker.py": "301c4c6e2f2eaf8357b98b92576f75c9b7c46979e0ef09aa51d4d12a4f0a4271",
+    "experiments/ordinary_discovery/run_terminal_integration.py": "a87e313d142b283aaf6d262dfe42e24975fe9d12cc84d9314ca4128cbc2a88a6",
+    "experiments/ordinary_discovery/sw_terminal_receipt.py": "d8ccd77ef725fca41d6dc72486383e4691a6fdc274cd019e63b87791a6aa7b56",
+    "experiments/ordinary_discovery/terminal_reader_frames.py": "5c4bcdb81d73649b31ed66d65a2ef9bd6d21484bec737eb0225715293fdcdb8e",
+    "experiments/ordinary_discovery/standalone_scalar.py": "d721db42a692a46d9ef457ae5b38a340a0ab37e565dcc50edda73a6244355c23",
+    "experiments/ordinary_discovery/sw_terminal_worker.py": "a00e5c05d33691971aa37d68d2bebd2e4a07fd6e38b47fca2ba22b9780720f56",
+    "experiments/ordinary_discovery/run_no_scan_directory_probe.py": "f03f8afb1ad608b5296485be415edf65e6dffd5c0496c03a0265d211f162d3f5",
+    "tests/test_terminal_sb_adapter.py": "c15f5921114063316f2b29fec829a0b1e7815f8976d9d970cac77cce9db2e19e",
+    "tests/test_terminal_stop_events.py": "13be23c6a9b9f8e88fa05c14abdfbc2f46bace0fc59952c918453c4eb2578c7e"
+  },
+  "run_profile_sha256": "93c02d73ce500bfb6622effbbfb233969eb410ee794a7571b212a586d13e9977",
+  "actual_result_sha256": "7566dd5f546bd7e0f1cf2128180e232c70d85542ca442e58ba7bf553c94b76f1",
+  "source_matches_actual_run": true,
+  "criteria": {
+    "ER01": "PASS_OWNED_SCOPED_CRITERION",
+    "ER02": "PASS_OWNED_SCOPED_CRITERION",
+    "ER03": "PASS_OWNED_SCOPED_CRITERION",
+    "ER04": "PASS_OWNED_SCOPED_CRITERION",
+    "ER05": "PASS_OWNED_SCOPED_CRITERION",
+    "ER06": "PASS_OWNED_SCOPED_CRITERION",
+    "ER07": "PASS_OWNED_SCOPED_CRITERION",
+    "ER08": "PASS_OWNED_SCOPED_CRITERION"
+  },
+  "checks": {
+    "terminal_methods": 30,
+    "journal_methods": 6,
+    "syntax": "PASS",
+    "scanner_files": 70,
+    "scanner_exit": 1,
+    "scanner_disposition": "reviewed false positive local profile text, no network/auth route",
+    "source_audit_sha256": "93b0fd2e5ce33298cb04389a66212614c1304cf435977f568c4e77e4a975aae9"
+  },
+  "critical_review": [
+    "non-restarted corresponding process event required; polling is insufficient",
+    "changed stop/foreign location refuses capture",
+    "false breakpoint-deferral readback required before installation",
+    "online raw restoration required before successful terminal closure",
+    "own one-frame attribution cannot certify AE eight-frame ancestry",
+    "prior failed run remains immutable; joint changes do not isolate cause",
+    "fixture Kill authority does not transfer to AE"
+  ],
+  "AE": "NOT_RUN_NOT_ADMITTED",
+  "startup_writer_identity": "UNKNOWN",
+  "completion": "OWNED_INTEGRATION_EPISODE_COMPLETE; AE_ADMISSION_REMAINS_OPEN"
+}

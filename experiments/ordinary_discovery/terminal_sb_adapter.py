@@ -7,6 +7,8 @@ import re,signal,struct,time
 from pathlib import Path
 from experiments.ordinary_discovery.sw_terminal_receipt import require,installation,restoration
 from experiments.ordinary_discovery.terminal_reader_frames import add
+from experiments.ordinary_discovery.terminal_stop_events import wait_stopped
+from experiments.ordinary_discovery.terminal_breakpoint_policy import immediate_updates
 
 class SBAdapter:
     basis='SB_RUNTIME_ADAPTER'
@@ -49,7 +51,9 @@ class SBAdapter:
             time.sleep(.02)
         raise ValueError('journal deadline: '+reason)
     def install(self,site,deadline):
-        self.verify_stopped();start=self.journal.stat().st_size
+        self.verify_stopped()
+        self.breakpoint_policy=immediate_updates(self.lldb,self.target.GetDebugger())
+        start=self.journal.stat().st_size
         self.bp=self.target.BreakpointCreateByAddress(site)
         require(self.bp.IsValid() and not self.bp.IsHardware() and self.bp.GetNumLocations()==1,'one intentional software site')
         require(self.bp.GetLocationAtIndex(0).GetAddress().GetLoadAddress(self.target)==site,'selected location')
@@ -60,28 +64,21 @@ class SBAdapter:
         self.verify_stopped();self.release_stop_id=self.process.GetStopID()
         require(self.process.Continue().Success(),'RELEASE failed')
     def capture(self,site,address,anchor,manifest,bases,deadline):
-        while time.monotonic()<deadline:
-            require(self.identity_check() is True,'process identity during wait')
-            event=self.lldb.SBEvent()
-            delivered=self.listener.WaitForEvent(1,event)
-            if not delivered:continue
-            require(self.lldb.SBProcess.EventIsProcessEvent(event),'unexpected event category')
-            event_process=self.lldb.SBProcess.GetProcessFromEvent(event)
-            require(event_process.GetUniqueID()==self.process.GetUniqueID(),'foreign process event')
-            state=self.lldb.SBProcess.GetStateFromEvent(event)
-            require(state!=self.lldb.eStateExited,'exit before selected hit')
-            if state==self.lldb.eStateStopped and self.process.GetStopID()!=self.release_stop_id:break
-        else:raise ValueError('selected hit deadline')
+        self.event_receipts=[]
+        stop_id=wait_stopped(self.lldb,self.listener,self.process,self.identity_check,self.release_stop_id,deadline,self.event_receipts)
         self.verify_stopped()
         hit=[self.process.GetThreadAtIndex(i) for i in range(self.process.GetNumThreads()) if self.process.GetThreadAtIndex(i).GetStopReason() not in (self.lldb.eStopReasonNone,self.lldb.eStopReasonInvalid)]
-        self.stop_diagnostic={'stop_id':self.process.GetStopID(),'threads':[{'id':self.process.GetThreadAtIndex(i).GetThreadID(),'reason':int(self.process.GetThreadAtIndex(i).GetStopReason())} for i in range(self.process.GetNumThreads())]}
+        self.stop_diagnostic={'stop_id':self.process.GetStopID(),'threads':[{'id':self.process.GetThreadAtIndex(i).GetThreadID(),'reason':int(self.process.GetThreadAtIndex(i).GetStopReason()),'reason_data':[self.process.GetThreadAtIndex(i).GetStopReasonDataAtIndex(j) for j in range(self.process.GetThreadAtIndex(i).GetStopReasonDataCount())]} for i in range(self.process.GetNumThreads())]}
         require(len(hit)==1 and hit[0].GetThreadID()==self.anchor_thread(anchor),'unexpected stopping thread')
         thread=hit[0]
-        require(thread.GetStopReason()==self.lldb.eStopReasonBreakpoint and thread.GetStopReasonDataCount()==2 and thread.GetStopReasonDataAtIndex(0)==self.bp.GetID(),'selected breakpoint reason')
+        require(thread.GetStopReason()==self.lldb.eStopReasonBreakpoint and thread.GetStopReasonDataCount()==2 and thread.GetStopReasonDataAtIndex(0)==self.bp.GetID() and thread.GetStopReasonDataAtIndex(1)==self.bp.GetLocationAtIndex(0).GetID(),'selected breakpoint/location reason')
         frame=thread.GetFrameAtIndex(0)
         def reg(name):
             value=frame.FindRegister(name);require(value.IsValid(),'register '+name);return value.GetValueAsUnsigned()
-        return self.capture_context(frame,reg,site,address,anchor,manifest,bases,thread)
+        result=self.capture_context(frame,reg,site,address,anchor,manifest,bases,thread)
+        self.verify_stopped();require(self.process.GetStopID()==stop_id,'stop changed during capture')
+        result['stop_id']=stop_id
+        return result
     def capture_context(self,frame,reg,site,address,anchor,manifest,bases,thread):
         sp=reg('sp');require(reg('pc')==site and reg('x29')==add(sp,0x20),'reader PC/FP')
         require(reg('x20')==add(sp,0x40),'reader result address')

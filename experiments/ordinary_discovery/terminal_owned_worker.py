@@ -8,6 +8,8 @@ from experiments.ordinary_discovery.run_no_scan_directory_probe import process_i
 from experiments.ordinary_discovery.terminal_owned_lifecycle import OwnedClosure
 from experiments.ordinary_discovery.terminal_owned_adapter import OwnedAdapter,validate_fixture
 from experiments.ordinary_discovery.terminal_controller import Controller,GATES
+from experiments.ordinary_discovery.terminal_stop_events import wait_stopped
+from experiments.ordinary_discovery.terminal_breakpoint_policy import immediate_updates
 from experiments.ordinary_discovery.sw_terminal_receipt import require
 from experiments.startup_trace.image import Image
 
@@ -36,6 +38,7 @@ def main():
     deadline=time.monotonic()+40
     try:
         target=debugger.CreateTarget(str(binary));require(target.IsValid(),'target creation')
+        report['immediate_breakpoints']=immediate_updates(lldb,debugger,configure=True)
         command=lldb.SBCommandReturnObject()
         debugger.GetCommandInterpreter().HandleCommand('log enable -f '+shlex.quote(str(directory/'remote.log'))+' gdb-remote packets',command)
         require(command.Succeeded(),'packet logging')
@@ -54,14 +57,11 @@ def main():
         require(hashlib.sha256(Path(server['executable']).read_bytes()).hexdigest()==profile['server_sha256'],'backend bytes')
         closure=OwnedClosure(lldb,debugger,process,owned,server)
         require(error.Success(),'launch error: '+str(error))
+        report['launch_events']=[]
         def wait_stop(previous):
-            while time.monotonic()<deadline:
-                event=lldb.SBEvent();listener.WaitForEvent(1,event)
-                require(closure.identity(),'process identity during launch')
-                if process.GetState()==lldb.eStateStopped and process.GetStopID()!=previous:
-                    require(process.GetNumThreads()==1,'fixture worker scope');return process.GetThreadAtIndex(0)
-                require(process.GetState()!=lldb.eStateExited,'premature exit')
-            raise ValueError('launch/gate deadline')
+            wait_stopped(lldb,listener,process,closure.identity,previous,deadline,report['launch_events'])
+            require(process.GetNumThreads()==1,'fixture worker scope')
+            return process.GetThreadAtIndex(0)
         first=wait_stop(-1);require(first.GetStopReason() in [lldb.eStopReasonExec,lldb.eStopReasonSignal],'initial stop')
         signals=process.GetUnixSignals()
         require(signals.SetShouldStop(signal.SIGSTOP,True) and signals.SetShouldSuppress(signal.SIGSTOP,True),'SIGSTOP policy setup')
@@ -89,6 +89,8 @@ def main():
         controller=Controller(adapter,manifest,{'OWN':slide},site,profile['original'],deadline,gates,capture_validator=validate_fixture,anchor_thread_index=2,failure_close_authorized=True)
         report.update(controller.run(address,anchor));report['AE']='NOT_RUN'
         report['stop_diagnostic']=getattr(adapter,'stop_diagnostic',None)
+        report['capture_events']=getattr(adapter,'event_receipts',[])
+        report['installation_policy']=getattr(adapter,'breakpoint_policy',None)
     except Exception as exc:report['reason']=str(exc)
     finally:
         if closure is not None and not closure.closed:

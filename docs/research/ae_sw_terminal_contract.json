@@ -55,7 +55,7 @@
     "Fresh configured plugin ancestry must be revalidated after build",
     "AE debugger service-operation envelope remains unadmitted",
     "Independent proof of disposable blank-project closure context missing",
-    "New integrated adapter refused stop attribution; corresponding-event correction has offline tests only",
+    "Corrected owned online event/capture/restoration integration passed; AE-specific applicability remains unverified",
     "Stack read/lifetime and loaded-binding applicability need same-run receipts"
   ],
   "excluded_claims": [
@@ -66,14 +66,16 @@
     "startup writer correspondence",
     "late registration safety"
   ],
-  "evidence": "docs/C1_TERMINAL_INTEGRATION_2026-10-11.md",
+  "evidence": "docs/C1_EVENT_RESTORATION_2026-10-11.md",
   "controller_implementation": {
     "core": "experiments/ordinary_discovery/terminal_controller.py",
     "SB_adapter": "experiments/ordinary_discovery/terminal_sb_adapter.py",
     "preflight": "experiments/ordinary_discovery/terminal_controller_preflight.py",
-    "runtime": "ONE_OWNED_INTEGRATION_REFUSED; EVENT_CORRECTION_NOT_RUN",
+    "runtime": "PASS_ONE_GENUINE_OWNED_EVENT_RESTORATION_EPISODE; AE_NOT_RUN",
     "launcher": "OWNED_FIXTURE_ONLY_IMPLEMENTED; AE_NOT_IMPLEMENTED",
-    "tests": "SIMULATED_BACKEND_ONLY"
+    "tests": "SIMULATED_BACKEND_ONLY",
+    "event_adapter": "experiments/ordinary_discovery/terminal_stop_events.py",
+    "immediate_breakpoint_policy": "experiments/ordinary_discovery/terminal_breakpoint_policy.py"
   },
   "phase_requirements": {
     "before_RELEASE": [
