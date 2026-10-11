@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "source_head": "b801bf9",
+  "candidate": "SBAttachInfo async flag with exact PID, resume_count=0, independent producer RELEASE (design only)",
+  "decision": "STOP_CURRENT_ASYNC_READY_ATTACH_PROFILE",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "framework_sha256": "59a092a94971b6282269ee2c7763e58e31c8a2819a51cce17c8813e64c934086",
+  "slice": "arm64 file only",
+  "facts": {
+    "async_selection": "SetWaitForLaunch(bool,bool) stores async at info+0x1b0, 0xf018; Target::Attach loads it at 0x43c3d8 and branches around synchronous wait/Destroy error block",
+    "backend_policy": "DoAttachToProcessWithID loads info+0x1af at 0x7c259c, calls SetDetachOnError at 0x7c25a4, then proceeds without testing its returned status",
+    "policy_response": "SetDetachOnError sends/waits at 0x7aa0c4 and returns success/error value; call-site ignores it",
+    "completion": "AttachCompletionHandler zero-count branch calls CompleteAttach at 0x3ed7bc; CompleteAttach includes virtual calls plus JITLoaderList::DidAttach at 0x3ee074 and OS plugin discovery at 0x3ee1cc",
+    "pid_failure": "Process::Attach file slice includes resetting process ID and constructing error after backend failure; this is debugger bookkeeping, not evidence that host exited"
+  },
+  "qualification": [
+    "no live attach or process created",
+    "API selector is preparation, not tested runtime recipe",
+    "no claim that packet failed or detach/kill occurred",
+    "no claim that every async failure destroys target",
+    "absence of synchronous Destroy does not establish end-to-end failure preservation",
+    "public event completion, backend disconnection and supervisor closure remain unresolved"
+  ],
+  "service_envelope": [
+    {
+      "phase": "API routing",
+      "status": "PASS_FILE_ONLY"
+    },
+    {
+      "phase": "backend connection/attach policy",
+      "status": "BLOCKED_ACK_AND_FAILURE_DISPOSITION_UNESTABLISHED"
+    },
+    {
+      "phase": "kernel attach/signal handoff",
+      "status": "UNKNOWN_NOT_EXPANDED"
+    },
+    {
+      "phase": "CompleteAttach callbacks",
+      "status": "BLOCKED_TARGETS_EFFECTS_UNESTABLISHED"
+    },
+    {
+      "phase": "public stopped event/actions",
+      "status": "BLOCKED_NOT_ESTABLISHED"
+    },
+    {
+      "phase": "normal host quit and supervised errors",
+      "status": "NOT_ADMITTED"
+    }
+  ],
+  "stop_rule": "No generic fixture or AE attach under this profile; no whole-kernel zero-execution expansion. Reopen only with new concrete failure/service evidence, not a renamed async test.",
+  "extracts": {
+    "build-ae-hot-loader/async-attach-b801bf9/async-selector.txt": "fc1fb0bf79e2aa4a5aa920f223311e3d8f7b72fb4aee5d7f8504d70a91b24407",
+    "build-ae-hot-loader/async-attach-b801bf9/attach-api.txt": "6ad0e0464293b263e34b5bc2fd3bf4d4a8d7422f8f23ab20bd5da59318900f55",
+    "build-ae-hot-loader/async-attach-b801bf9/attach-helper.txt": "abaf9265577bce5de9791a11fb08763cdeaa3e1c9439596d675bb8a8d5ed0b30",
+    "build-ae-hot-loader/async-attach-b801bf9/complete-attach.txt": "981f095f76a1840d6cc833b1a7f68c06348b20cc666ca84ba2b288357d8d1661",
+    "build-ae-hot-loader/async-attach-b801bf9/completion-handler.txt": "81285990f6f6fea9182356c8b36fefdbfa88a9df4781eb7f4fdc072c72ef72db",
+    "build-ae-hot-loader/async-attach-b801bf9/detach-on-error.txt": "71be1fe16c649b05f322f4e27b54fc5a513b6ac44820d911f62729be8c724c38",
+    "build-ae-hot-loader/async-attach-b801bf9/pid-selector.txt": "48f3bad94360e60c79dda93acb4f67ea6e2938d83197cf8dadd541a359ad8a77",
+    "build-ae-hot-loader/async-attach-b801bf9/process-attach.txt": "3cc0a155a77aab7b3d94346b3e0723b1d73670e2b39c5d71d4b2213990396116",
+    "build-ae-hot-loader/async-attach-b801bf9/remote-attach.txt": "76ee28a40e74f2319ff892c7643df24dbc013c14d5aedd7a47044ca1fdd52279",
+    "build-ae-hot-loader/async-attach-b801bf9/sb-attach.txt": "22c456bc7183169b68aa067ae33fcd84070cfd438d73358808aa92c57545881a"
+  }
+}

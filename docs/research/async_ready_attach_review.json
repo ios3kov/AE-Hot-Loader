@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "result": "PASS_FILE_ONLY",
+  "checks": [
+    "framework SHA",
+    "10 extract hashes",
+    "15 opcode assertions",
+    "Process::Attach boundary exclusion",
+    "producer-authority and refusal design review",
+    "false admission flags"
+  ],
+  "runtime": "NOT_RUN",
+  "integration": "NOT_IMPLEMENTED",
+  "decision": "STOP_CURRENT_ASYNC_READY_ATTACH_PROFILE"
+}

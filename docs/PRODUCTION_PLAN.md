@@ -1,5 +1,15 @@
 # AE Hot Loader — current development and release plan
 
+## Async READY attach candidate stopped — 2026-10-11
+
+PASS installed async-selector/API-route inspection: synchronous Destroy block bypassed.
+Backend attach calls SetDetachOnError without checking its result; failure disposition
+and attach-completion service effects remain unestablished. STOP_CURRENT_ASYNC_READY_ATTACH_PROFILE.
+Independent RELEASE now explicitly uses producer-owned activation and dedicated refusal
+cleanup; DESIGN_ONLY. [AA01–AA05](C1_ASYNC_READY_ATTACH_2026-10-11.md).
+AE NOT_RUN/NOT_ADMITTED; C1 PARTIAL; C2 NOT_RUN; no new D/C/writer witness.
+
+
 ## READY attach route stopped — 2026-10-11
 
 Installed arm64 Target::Attach has a synchronous unexpected-state branch calling
