@@ -1,0 +1,385 @@
+{
+  "schema": 1,
+  "baseline": "9aca9b9c4d17b57525f4978c9e3259e66151b7f0",
+  "timestamp_utc": "2026-10-11T19:40:31.867964+00:00",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "scope": "SEPARATE_LOCAL_SIGNED_CALLER_AND_SELF_QUERY_PREPARATION",
+  "decision": "PASS_SIGNING_SELF_ENTITLEMENT_ACQUISITION_UNKNOWN",
+  "adopted_delta": {
+    "standard_system_dialog": "AUTHORIZED_BY_USER_DO_AFTER_RECOMMENDATION",
+    "caller_local_signing": "SEPARATE_FRESH_PREPARATION_ONLY",
+    "strict_no_dialog_continuity": "NOT_REQUIRED_FOR_NEW_VARIANT",
+    "credentials_automation": false,
+    "AE_or_security_change": false,
+    "AE_launch_admitted": false
+  },
+  "build": {
+    "schema": 1,
+    "baseline": "9aca9b9c4d17b57525f4978c9e3259e66151b7f0",
+    "scope": "SIGNED_CALLER_SELF_INSPECTION_ONLY",
+    "compiler": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang++",
+    "compiler_version": "Apple clang version 21.0.0 (clang-2100.3.34.2)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+    "flags": [
+      "-std=c++17",
+      "-arch",
+      "arm64",
+      "-O0",
+      "-g",
+      "-Wall",
+      "-Wextra",
+      "-Wpedantic",
+      "-Werror",
+      "-isysroot",
+      "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk"
+    ],
+    "source_pins": [
+      {
+        "path": "experiments/ordinary_discovery/debugger_caller_preparation.cpp",
+        "sha256": "7b0a436313f7979c322477e27fc7da33e1d3046194412606bfb2eb4e5b214062"
+      },
+      {
+        "path": "experiments/ordinary_discovery/debugger_caller.entitlements",
+        "sha256": "2b101b67591d1fa9f654369b44d49303af51a3458f02052673c02b7e5b717c94"
+      },
+      {
+        "path": "experiments/ordinary_discovery/build_debugger_caller.py",
+        "sha256": "8ec9f882b72ce4dab85670f715d81f62aa6fc666943ab911790bf0995922657f"
+      },
+      {
+        "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+        "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038"
+      },
+      {
+        "path": "experiments/ordinary_discovery/NativeTaskControl.hpp",
+        "sha256": "53742cc039700fc28974c8d069ed918e5eaf1a552603ea42cca13701ac4573b4"
+      },
+      {
+        "path": "experiments/ordinary_discovery/NativeTaskControl.cpp",
+        "sha256": "312fe9f7db04b17a9e0763fe33d0869c5c536dc727a8bf524038eecf6234a025"
+      }
+    ],
+    "SecTask_header": {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/Security.framework/Headers/SecTask.h",
+      "sha256": "f10e7bc0490568fef3e542d10fd0a8b4d0d657f090d5841782e325faecb4bd68"
+    },
+    "linker_control": {
+      "schema": 1,
+      "status": "SELF_ENTITLEMENT_ONLY",
+      "pid": 94691,
+      "debugger_entitlement": "ABSENT",
+      "error_code": 0,
+      "AE_allowed": false,
+      "runtime_allowed": false,
+      "acquisition": "NOT_RUN",
+      "eligibility": "UNKNOWN",
+      "authorization": "NOT_RUN"
+    },
+    "variants": [
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-caller-false-control",
+        "sha256": "7dda4841d4ecfeab27d3ed0206e98e2a984a0ca7aeed2b1b1112ec4c60619830",
+        "signature": "Executable=/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-caller-false-control\nIdentifier=com.ios3kov.aehl.debugger-caller-preparation\nFormat=Mach-O thin (arm64)\nCodeDirectory v=20500 size=461 flags=0x10002(adhoc,runtime) hashes=3+7 location=embedded\nVersionPlatform=1\nVersionMin=1703936\nVersionSDK=1769472\nHash type=sha256 size=32\nCandidateCDHash sha256=7a93903b2f7e89846080e4743eb038ab52405fc1\nCandidateCDHashFull sha256=7a93903b2f7e89846080e4743eb038ab52405fc1d47fa04bd2104d7f93fb1aa5\nHash choices=sha256\nCMSDigest=7a93903b2f7e89846080e4743eb038ab52405fc1d47fa04bd2104d7f93fb1aa5\nCMSDigestType=2\nExecutable Segment base=0\nExecutable Segment limit=16384\nExecutable Segment flags=0x1\nPage size=16384\nCDHash=7a93903b2f7e89846080e4743eb038ab52405fc1\nSignature=adhoc\nInfo.plist=not bound\nTeamIdentifier=not set\nRuntime Version=27.0.0\nSealed Resources=none\nInternal requirements count=0 size=12\n",
+        "signed_entitlements": {
+          "com.apple.security.cs.debugger": false
+        },
+        "self_receipt": {
+          "schema": 1,
+          "status": "SELF_ENTITLEMENT_ONLY",
+          "pid": 94700,
+          "debugger_entitlement": "BOOLEAN_FALSE",
+          "error_code": 0,
+          "AE_allowed": false,
+          "runtime_allowed": false,
+          "acquisition": "NOT_RUN",
+          "eligibility": "UNKNOWN",
+          "authorization": "NOT_RUN"
+        },
+        "description": {
+          "schema": 1,
+          "status": "SIGNED_CALLER_PREPARATION_ONLY",
+          "AE_allowed": false,
+          "runtime_allowed": false,
+          "approval_consumed": false,
+          "acquisition": "NOT_RUN",
+          "authorization": "NOT_RUN",
+          "eligibility": "UNKNOWN"
+        },
+        "CLI_refusals": 5,
+        "env_cannot_enable_runtime": "PASS",
+        "uuid": "UUID: 3B11CEB4-2C20-4DEA-AD54-5AACC360CCAA (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-caller-false-control\n",
+        "imports": "_CFBooleanGetTypeID\n_CFBooleanGetValue\n_CFErrorGetCode\n_CFGetTypeID\n_CFRelease\n_SecTaskCopyValueForEntitlement\n_SecTaskCreateFromSelf\n__Unwind_Resume\n__ZSt9terminatev\n__ZTVN10__cxxabiv117__class_type_infoE\n__ZTVN10__cxxabiv120__si_class_type_infoE\n__ZdlPv\n___CFConstantStringClassReference\n___cxa_begin_catch\n___cxa_end_catch\n___cxa_pure_virtual\n___gxx_personality_v0\n___stack_chk_fail\n___stack_chk_guard\n___stderrp\n_bzero\n_fputs\n_getpid\n_mach_continuous_time\n_mach_port_deallocate\n_mach_task_self_\n_memcpy\n_pid_for_task\n_printf\n_pthread_self\n_puts\n_strcmp\n_task_for_pid\n_task_terminate\n"
+      },
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-debugger-caller-preparation",
+        "sha256": "8dc97277a59943b9b8cf1592f64902380082b663b72e9089292eb95fdecb8124",
+        "signature": "Executable=/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-debugger-caller-preparation\nIdentifier=com.ios3kov.aehl.debugger-caller-preparation\nFormat=Mach-O thin (arm64)\nCodeDirectory v=20500 size=461 flags=0x10002(adhoc,runtime) hashes=3+7 location=embedded\nVersionPlatform=1\nVersionMin=1703936\nVersionSDK=1769472\nHash type=sha256 size=32\nCandidateCDHash sha256=58f09f09f1c51ef2bf4e2dfc184a61515ad12c53\nCandidateCDHashFull sha256=58f09f09f1c51ef2bf4e2dfc184a61515ad12c53e70172590fd63961cd9089f8\nHash choices=sha256\nCMSDigest=58f09f09f1c51ef2bf4e2dfc184a61515ad12c53e70172590fd63961cd9089f8\nCMSDigestType=2\nExecutable Segment base=0\nExecutable Segment limit=16384\nExecutable Segment flags=0x1\nPage size=16384\nCDHash=58f09f09f1c51ef2bf4e2dfc184a61515ad12c53\nSignature=adhoc\nInfo.plist=not bound\nTeamIdentifier=not set\nRuntime Version=27.0.0\nSealed Resources=none\nInternal requirements count=0 size=12\n",
+        "signed_entitlements": {
+          "com.apple.security.cs.debugger": true
+        },
+        "self_receipt": {
+          "schema": 1,
+          "status": "SELF_ENTITLEMENT_ONLY",
+          "pid": 94718,
+          "debugger_entitlement": "BOOLEAN_TRUE",
+          "error_code": 0,
+          "AE_allowed": false,
+          "runtime_allowed": false,
+          "acquisition": "NOT_RUN",
+          "eligibility": "UNKNOWN",
+          "authorization": "NOT_RUN"
+        },
+        "description": {
+          "schema": 1,
+          "status": "SIGNED_CALLER_PREPARATION_ONLY",
+          "AE_allowed": false,
+          "runtime_allowed": false,
+          "approval_consumed": false,
+          "acquisition": "NOT_RUN",
+          "authorization": "NOT_RUN",
+          "eligibility": "UNKNOWN"
+        },
+        "CLI_refusals": 5,
+        "env_cannot_enable_runtime": "PASS",
+        "uuid": "UUID: 3B11CEB4-2C20-4DEA-AD54-5AACC360CCAA (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-debugger-caller-preparation\n",
+        "imports": "_CFBooleanGetTypeID\n_CFBooleanGetValue\n_CFErrorGetCode\n_CFGetTypeID\n_CFRelease\n_SecTaskCopyValueForEntitlement\n_SecTaskCreateFromSelf\n__Unwind_Resume\n__ZSt9terminatev\n__ZTVN10__cxxabiv117__class_type_infoE\n__ZTVN10__cxxabiv120__si_class_type_infoE\n__ZdlPv\n___CFConstantStringClassReference\n___cxa_begin_catch\n___cxa_end_catch\n___cxa_pure_virtual\n___gxx_personality_v0\n___stack_chk_fail\n___stack_chk_guard\n___stderrp\n_bzero\n_fputs\n_getpid\n_mach_continuous_time\n_mach_port_deallocate\n_mach_task_self_\n_memcpy\n_pid_for_task\n_printf\n_pthread_self\n_puts\n_strcmp\n_task_for_pid\n_task_terminate\n"
+      }
+    ],
+    "signing": "LOCAL_ADHOC_FRESH_COPIES_ONLY",
+    "eligibility": "UNKNOWN",
+    "authorization": "NOT_RUN",
+    "task_API": "NOT_RUN",
+    "AE": "NOT_RUN",
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false
+  },
+  "raw_receipts": [
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/build-receipt.json",
+      "sha256": "c5f5e101ed79b759a0f2e6f7d968bd4f9cc52a96ff4e70da3eef1eb4946244f7"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/commands.json",
+      "sha256": "f861e0a36c8c8e2ae3298d7fbd5dc39b9c4e42bfee915833be815cedcc6e0fc8"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/audit.json",
+      "sha256": "41d451ac30560da4ca2fdab0558ec56124c56ea8a84de57e41d0cb65b1157613"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/invocation.json",
+      "sha256": "4217106165eb02d3d1c2c1aeecfdfa6bf272d005301844495dd87c256ec84aac"
+    }
+  ],
+  "additional_header_pins": [
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/Security.framework/Headers/Authorization.h",
+      "sha256": "b6ed0db365724614ca40a74eef2a2a9d008e012e75a3a9b3379f0d924dc483e8"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/CoreFoundation.framework/Headers/CFBase.h",
+      "sha256": "b4cff7c99779f092e14fa6d3eea151d05c0324f106e1f103b27c5727223f023f"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/sys/_types.h",
+      "sha256": "863c4f07045775002b63b7e616742d9f746e4a02da4441442d8fe1138bbd0ff9"
+    }
+  ],
+  "scope_tests": {
+    "argv": [
+      "python3",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests",
+      "-p",
+      "test_debugger_caller_preparation.py",
+      "-v"
+    ],
+    "returncode": 0,
+    "count": 6,
+    "result": "PASS",
+    "source": {
+      "path": "tests/test_debugger_caller_preparation.py",
+      "sha256": "c94cff9e6f57ef0cb773853b459d0ee99ebb686ab1d4d643b9e18ed95885f7cb"
+    },
+    "scope": "Exact Boolean and sole-capability signing scope; no native operations"
+  },
+  "scanner": {
+    "returncode": 0,
+    "inventory": {
+      "scope_digest": "47c52ffc94cd1a2a23caeff8a85788b73056956a29d2ccd95f3d9e1642b5c596",
+      "files": 2,
+      "bytes": 9724,
+      "excluded_directories": 0,
+      "unsupported_files": 2,
+      "omissions": []
+    },
+    "verdict": "no_findings_in_scanned_scope",
+    "native_and_plist": "UNSUPPORTED_BY_SCANNER_MANUALLY_REVIEWED"
+  },
+  "preserved_pins": [
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.hpp",
+      "sha256": "53742cc039700fc28974c8d069ed918e5eaf1a552603ea42cca13701ac4573b4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.cpp",
+      "sha256": "312fe9f7db04b17a9e0763fe33d0869c5c536dc727a8bf524038eecf6234a025",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/task_control_supervisor.cpp",
+      "sha256": "506459418a96b881481f5a7e8ae797a066c5cc364bbcdeb2fe81d02198f3c5c1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_task_control_supervisor.py",
+      "sha256": "cdbfd50bca67d16420269c7b85c2e4b0a058e8b635b58d1c58577bd127a76cb5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/task_control_supervisor.cpp",
+      "sha256": "06299ae7e34359736b34269c733cd569183aed22bdc8b59319f5c808fc1ac5fa",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md",
+      "sha256": "389b51cfb69b65013474fcace11c86521f376e01d45d201d4ccc909c87829131",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md",
+      "sha256": "61773bc105a5cb61017d0e0d36658d47a44bd328fb5fd724e573004bf502c97e",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/caller-eligibility-review-qstaq82i/target-signature.json",
+      "sha256": "d61dce13f87ebac20751634135793b83b4557ae08231fe74771b9f0112e3361d",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation",
+      "sha256": "9c34e8a977501f61c47a4a94995b4a71cdbee65739711e5058c70a899eb72b77",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/build-receipt.json",
+      "sha256": "ea564046f6a54f3722b018c5305c38e9cbb31dc778e93a47811d18c3085da375",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/commands.json",
+      "sha256": "94aaa04c86eb4e2e3b5c7ab1047829a7e405b2b995355e63ac98ee79e949b4b5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/native-tests.json",
+      "sha256": "52d24227b0594b98c099173555281d7a93165c82d87171e710b081b610371382",
+      "result": "PASS_UNCHANGED"
+    }
+  ],
+  "prior_local_snapshots": "PASS_ALL_FOUR_UNCHANGED",
+  "active_preflight": {
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false,
+    "blockers": [
+      "service unresolved: async_attach_initial_stop",
+      "service unresolved: loader_runtime_stop_services",
+      "service unresolved: backend_memory_and_unwind",
+      "service unresolved: internal_breakpoints_and_resume",
+      "service unresolved: selected_site_install_restore",
+      "service unresolved: signal_and_unexpected_stop",
+      "service unresolved: normal_quit_exit",
+      "service unresolved: failure_identity_bound_disposition",
+      "live disposable launcher/controller not implemented or reviewed"
+    ],
+    "scope": "offline applicability and inventory only"
+  },
+  "report": {
+    "path": "docs/C1_SIGNED_CALLER_PREPARATION_2026-10-11.md",
+    "sha256": "1017c49146b2bd3fbc667a76843e44118e706ef26cca1ac97b009e6c72040456"
+  },
+  "reviews": {
+    "spec": "PREPARATION_CRITERIA_PASS_RUNTIME_CRITERIA_NOT_RUN",
+    "native_quality": "REVIEWED_CF_OWNERSHIP_TYPES_NULL_ERROR_SINGLE_THREAD_AND_DORMANT_GATE",
+    "builder_finding": "Python int1 vs boolTrue equality fixed with exact types; final fresh build controls and six tests PASS",
+    "dialog_deadline": "FUTURE_LIFECYCLE_UNIMPLEMENTED; timeout does not imply service cancellation"
+  },
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "profile_v2_adopted": false,
+  "approval_consumed": false,
+  "eligibility": "UNKNOWN",
+  "project_stage": {
+    "C1": "PARTIAL",
+    "C2": "NOT_RUN",
+    "DP07": "PARTIAL",
+    "DP08": "NOT_RUN"
+  },
+  "not_run": [
+    "authorization_API",
+    "authorization_dialog",
+    "task_right_API",
+    "AE",
+    "debugger",
+    "attach",
+    "D_C_capture",
+    "terminal_final_reap",
+    "new_sanitizer_run",
+    "CI",
+    "push",
+    "merge",
+    "release"
+  ],
+  "next_artifact": "Exclusive direct-child acquisition lifecycle with pending-dialog immutable-deadline and returned-right accounting"
+}

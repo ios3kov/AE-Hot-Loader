@@ -1,5 +1,17 @@
 # AE Hot Loader — current development and release plan
 
+## Signed caller prepared; direct acquisition lifecycle next — 2026-10-11
+
+[Exact separate helper](C1_SIGNED_CALLER_PREPARATION_2026-10-11.md) closes the
+missing signing/self-entitlement artifact. Standard system authorization is now
+allowed for a future applicable acquisition path; strict no-dialog continuity is
+not a requirement of this variant. Next prepare exclusive direct-child identity/
+wait ownership, pending-dialog deadline/error handling and returned-right cleanup.
+No Authorization Services preflight substitution, root fallback, AE/security change
+or admission from Boolean entitlement alone. Acquisition/AE remain NOT_RUN and
+current immutable adapter/profile refusal stays intact; later attach/final-reap/
+capture/normal-closure requirements remain. C1/DP07 PARTIAL, C2/DP08 NOT_RUN.
+
 ## Exact caller/service contract required — 2026-10-11
 
 [Completed bounded plan](C1_AUTHORIZATION_SERVICE_PLAN_2026-10-11.md): remaining

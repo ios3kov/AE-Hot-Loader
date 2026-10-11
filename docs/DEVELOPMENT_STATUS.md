@@ -1,5 +1,16 @@
 # AE Hot Loader — current development status
 
+## Separate entitled caller built and self-checked — 2026-10-11
+
+[Signed preparation](C1_SIGNED_CALLER_PREPARATION_2026-10-11.md): new local ad-hoc/
+Hardened-Runtime helper with exactly cs.debugger=true; strict signature and runtime
+self query PASS, absent/false controls distinct. Six signing-scope tests and ten
+CLI refusals PASS; Python-scoped scanner clean, native separately reviewed.
+Standard system interaction scope accepted by user's “делай”; no dialog/task call
+or AE run performed. Original21 pins and refusal unchanged; actual AE acquisition
+eligibility UNKNOWN. Next: direct-child/pending-dialog/reference lifecycle.
+C1/DP07 PARTIAL, C2/DP08 NOT_RUN; profile/AE episode unconsumed.
+
 ## Caller/service plan — finite source-review result — 2026-10-11
 
 [Eligibility and service plan](C1_AUTHORIZATION_SERVICE_PLAN_2026-10-11.md):
