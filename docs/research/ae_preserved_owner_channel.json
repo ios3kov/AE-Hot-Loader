@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "status": "DESIGN_ONLY_NOT_IMPLEMENTED_NOT_ADMITTED",
+  "channel": {
+    "transport": "prospective private inherited AF_UNIX SOCK_STREAM socketpair; no named listener or network endpoint",
+    "identity": "supervisor/collector PID,birth,executable + fresh session nonce; inherited FD creation/retention/exec provenance required",
+    "framing": "u32 length,UTF-8 JSON <=4096 bytes; exact schema,monotonic sequence,no replay; bounded buffered bytes/request count",
+    "before_target": "supervisor responsibility ACK bound to session before any debugger target creation",
+    "allowed_messages": [
+      "STATUS",
+      "HANDOFF_OFFER",
+      "ACK_HANDOFF",
+      "GET_BOUNDED_EVIDENCE"
+    ],
+    "forbidden_actions": [
+      "resume",
+      "stop",
+      "restore",
+      "Kill",
+      "detach",
+      "PC edit",
+      "Destroy",
+      "Terminate",
+      "target deletion",
+      "owner restart"
+    ],
+    "authority": "ACK transfers supervisory responsibility only; no SB object serialization or second debugger owner"
+  },
+  "owner": "one persistent collector retains debugger,target,process,listener and backend state; supervisor only sends protocol messages",
+  "preservation_states": [
+    "OWNER_RETAINED_EXECUTION_UNSECURED",
+    "PRESERVED_RUNNING",
+    "PRESERVED_STATE_UNKNOWN",
+    "PRESERVED_STOPPED only after concrete no-autonomous-resume evidence"
+  ],
+  "handoff_record": [
+    "session,sequence,offer hash",
+    "collector/target/backend pid,birth,executable",
+    "last confirmed state,StopID,PC,thread and freshness",
+    "trap installed/restored/unknown",
+    "accepted sample vs failed episode",
+    "pending API request/thread plan/callback",
+    "original budgets,failed obligation",
+    "channel/owner acknowledgement"
+  ],
+  "failure_policy": {
+    "EOF_exception_timeout": "retain sole owner and strong SB references; emit bounded disposition; no normal-exit unwinding/destruction",
+    "event_processing": "no blanket event draining in preservation; only paths with established effects may consume; ceasing consumption alone is not stop guarantee",
+    "channel_loss": "owner remains; state/ownership disposition unresolved; no supervisor timeout-kill/restart",
+    "stopped_invariant": "no in-flight request,callback,private state action or thread plan can autonomously resume at the concrete boundary; Apple2103 proof UNKNOWN",
+    "crash_limit": "collector/interpreter crash or external termination survival not guaranteed; QSetDetachOnError:0 is not universal crash safety"
+  },
+  "next_implementation": "pure channel framing/sequence/ACK and owner-retention control before any SB/AE integration; stopped-preservation admission remains separately blocked"
+}

@@ -270,7 +270,9 @@
     "default": "no execution/control/destruction after refusal except already-admitted bounded restoration if stopped and context valid; no restore-on-expired-budget",
     "authority": "user direction must specify exact session/action; do not infer termination/detach from development authorization",
     "implemented": false,
-    "silent_infinite_sleep": "PROHIBITED_AS_HANDOFF_IMPLEMENTATION"
+    "silent_infinite_sleep": "PROHIBITED_AS_HANDOFF_IMPLEMENTATION",
+    "design": "docs/research/ae_preserved_owner_channel.json",
+    "stopped_state": "not certified by retaining owner; pending private plans/auto-resume invariant UNKNOWN"
   },
   "open_required": [
     "launch_and_exception_port",
@@ -288,5 +290,7 @@
     "descriptor generation continuity",
     "startup writer identity",
     "late-add safety"
-  ]
+  ],
+  "causal_ledger": "docs/research/startup_READY_ledger.json",
+  "causal_ledger_decision": "STOP_RETAINED_LEDGER_ATTRIBUTION; sequence extracted, causal attribution UNKNOWN; no new generic fixture"
 }

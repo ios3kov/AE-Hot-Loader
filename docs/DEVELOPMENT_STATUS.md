@@ -1,5 +1,17 @@
 # AE Hot Loader — current development status
 
+## Startup ledger extracted; causal gap stopped — 2026-10-11
+
+PASS existing exec-entry→READY ordered extraction:12 installation episodes/6 addresses,
+7 c+5 steps; later selected-site episode excluded. Responsible API/plan/site roles
+remain UNKNOWN because retained logs lack causal IDs; image-list text malformed.
+STOP_RETAINED_LEDGER_ATTRIBUTION: no repeat fixture or endless same-log analysis.
+Preserved-owner channel specified; stopped state cannot be inferred from retained SB
+objects. [CL01–CL08](C1_STARTUP_CAUSAL_LEDGER_2026-10-11.md). Next: pure supervised channel
+and exact missing-diagnostic availability. AE NOT_RUN/NOT_ADMITTED; C1 PARTIAL;
+C2 NOT_RUN; late registration BLOCKED; no new D/C or startup-generation witness.
+
+
 ## AE launcher/service specification prepared — 2026-10-11
 
 PASS source-bound episode/access/failure-handoff specification; exact AE25.6.0.101

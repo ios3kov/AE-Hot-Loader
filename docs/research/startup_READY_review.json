@@ -1,0 +1,30 @@
+{
+  "status": "PASS_SCOPED_OFFLINE_REVIEW",
+  "ledger_sha256": "b01bbca7f5a222a23e2ede58e8a23e892bcdf81b9d2a0b507a6fe63830bce4de",
+  "source_pins": {
+    "experiments/ordinary_discovery/startup_causal_ledger.py": "3ce91352858a4eb5011f8bdcd4b79cfce35b465962512c40c15a9ad46e7357d6",
+    "tests/test_startup_causal_ledger.py": "459340c99e0588e5d4287974dd04896125fc1c46cc07985ff6530809791f8fde"
+  },
+  "actual_checks": [
+    "6 pure parser tests",
+    "real12 episodes/6 addresses/7c+5steps manually crosschecked",
+    "ordered backend request references,not logical owner proof",
+    "re-extraction agrees after final packet-budget bound",
+    "JSON parse and diff whitespace"
+  ],
+  "scanner": {
+    "exit_code": 1,
+    "scope_digest": "2df8fc8de218a68b455ef378e2d96f03f75a813d9976b6ac32ddd77fc919fd4a",
+    "findings": [
+      {
+        "rule": "vibe.no_ratelimit_auth",
+        "path": "run_terminal_integration.py",
+        "line": 21
+      }
+    ],
+    "interpretation": "exit1 existing run_terminal_integration.py21 no_ratelimit_auth is a reviewed false positive: local fixture journal preparation, no HTTP/auth endpoint. New helper included; no native/runtime certification."
+  },
+  "AE": "NOT_RUN_NOT_ADMITTED",
+  "finite_decision": "STOP_RETAINED_LEDGER_ATTRIBUTION; sequence extracted, causal attribution UNKNOWN; no new generic fixture",
+  "ownership": "channel design only; autonomous resume exclusion remains UNKNOWN"
+}

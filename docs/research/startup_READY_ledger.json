@@ -1,0 +1,860 @@
+{
+  "status": "PASS_OFFLINE_ORDERED_EXTRACTION_NOT_CAUSAL_ATTRIBUTION",
+  "journal_sha256": "6d3985004f9fa20e5d5d6c797e3bb4da05d0680fcaf60c59b3facb47f7b0900d",
+  "boundary": {
+    "initial_reply_line": 24,
+    "READY_reply_line": 354,
+    "basis": "T11/thread plus separate launch-event/source corroboration; no shared causal ID"
+  },
+  "site_episodes": [
+    {
+      "episode": 1,
+      "address": 4309537484,
+      "size": 4,
+      "type": "software",
+      "installation_line": 221,
+      "response": {
+        "line": 222,
+        "status": "OK"
+      },
+      "logical_owner": "UNKNOWN",
+      "role": "UNKNOWN",
+      "image": "UNKNOWN",
+      "image_offset": "UNKNOWN",
+      "raw_patch": "NOT_JOINED",
+      "hits": [
+        {
+          "line": 228,
+          "thread": 13524390,
+          "pc": 4309537484,
+          "meaning": "PC_MATCH_ONLY; logical breakpoint cause UNKNOWN"
+        }
+      ],
+      "removal_line": 239,
+      "backend_request_line": 551,
+      "backend_OK_line": 571,
+      "backend_join": "ORDERED_IDENTICAL_REQUEST_TEXT; logical client owner UNKNOWN",
+      "backend_patch_effect_lines": [
+        553,
+        559,
+        560,
+        563,
+        564,
+        569
+      ]
+    },
+    {
+      "episode": 2,
+      "address": 4309537484,
+      "size": 4,
+      "type": "software",
+      "installation_line": 243,
+      "response": {
+        "line": 244,
+        "status": "OK"
+      },
+      "logical_owner": "UNKNOWN",
+      "role": "UNKNOWN",
+      "image": "UNKNOWN",
+      "image_offset": "UNKNOWN",
+      "raw_patch": "NOT_JOINED",
+      "hits": [
+        {
+          "line": 246,
+          "thread": 13524390,
+          "pc": 4309537484,
+          "meaning": "PC_MATCH_ONLY; logical breakpoint cause UNKNOWN"
+        }
+      ],
+      "removal_line": 253,
+      "backend_request_line": 810,
+      "backend_OK_line": 829,
+      "backend_join": "ORDERED_IDENTICAL_REQUEST_TEXT; logical client owner UNKNOWN",
+      "backend_patch_effect_lines": [
+        812,
+        818,
+        821,
+        822,
+        827
+      ]
+    },
+    {
+      "episode": 3,
+      "address": 4309537484,
+      "size": 4,
+      "type": "software",
+      "installation_line": 257,
+      "response": {
+        "line": 258,
+        "status": "OK"
+      },
+      "logical_owner": "UNKNOWN",
+      "role": "UNKNOWN",
+      "image": "UNKNOWN",
+      "image_offset": "UNKNOWN",
+      "raw_patch": "NOT_JOINED",
+      "hits": [
+        {
+          "line": 260,
+          "thread": 13524390,
+          "pc": 4309537484,
+          "meaning": "PC_MATCH_ONLY; logical breakpoint cause UNKNOWN"
+        }
+      ],
+      "removal_line": 265,
+      "backend_request_line": 1060,
+      "backend_OK_line": 1079,
+      "backend_join": "ORDERED_IDENTICAL_REQUEST_TEXT; logical client owner UNKNOWN",
+      "backend_patch_effect_lines": [
+        1062,
+        1068,
+        1071,
+        1072,
+        1077
+      ]
+    },
+    {
+      "episode": 4,
+      "address": 6701355724,
+      "size": 4,
+      "type": "software",
+      "installation_line": 271,
+      "response": {
+        "line": 272,
+        "status": "OK"
+      },
+      "logical_owner": "UNKNOWN",
+      "role": "UNKNOWN",
+      "image": "UNKNOWN",
+      "image_offset": "UNKNOWN",
+      "raw_patch": "NOT_JOINED",
+      "hits": [
+        {
+          "line": 274,
+          "thread": 13524390,
+          "pc": 6701355724,
+          "meaning": "PC_MATCH_ONLY; logical breakpoint cause UNKNOWN"
+        }
+      ],
+      "removal_line": 281,
+      "backend_request_line": 1179,
+      "backend_OK_line": 1199,
+      "backend_join": "ORDERED_IDENTICAL_REQUEST_TEXT; logical client owner UNKNOWN",
+      "backend_patch_effect_lines": [
+        1181,
+        1187,
+        1188,
+        1191,
+        1192,
+        1197
+      ]
+    },
+    {
+      "episode": 5,
+      "address": 6701355724,
+      "size": 4,
+      "type": "software",
+      "installation_line": 291,
+      "response": {
+        "line": 292,
+        "status": "OK"
+      },
+      "logical_owner": "UNKNOWN",
+      "role": "UNKNOWN",
+      "image": "UNKNOWN",
+      "image_offset": "UNKNOWN",
+      "raw_patch": "NOT_JOINED",
+      "hits": [],
+      "removal_line": 293,
+      "backend_request_line": 1594,
+      "backend_OK_line": 1613,
+      "backend_join": "ORDERED_IDENTICAL_REQUEST_TEXT; logical client owner UNKNOWN",
+      "backend_patch_effect_lines": [
+        1596,
+        1602,
+        1605,
+        1606,
+        1611
+      ]
+    },
+    {
+      "episode": 6,
+      "address": 6701355724,
+      "size": 4,
+      "type": "software",
+      "installation_line": 303,
+      "response": {
+        "line": 304,
+        "status": "OK"
+      },
+      "logical_owner": "UNKNOWN",
+      "role": "UNKNOWN",
+      "image": "UNKNOWN",
+      "image_offset": "UNKNOWN",
+      "raw_patch": "NOT_JOINED",
+      "hits": [
+        {
+          "line": 306,
+          "thread": 13524390,
+          "pc": 6701355724,
+          "meaning": "PC_MATCH_ONLY; logical breakpoint cause UNKNOWN"
+        }
+      ],
+      "removal_line": 309,
+      "backend_request_line": 1717,
+      "backend_OK_line": 1736,
+      "backend_join": "ORDERED_IDENTICAL_REQUEST_TEXT; logical client owner UNKNOWN",
+      "backend_patch_effect_lines": [
+        1719,
+        1725,
+        1728,
+        1729,
+        1734
+      ]
+    },
+    {
+      "episode": 7,
+      "address": 6701355724,
+      "size": 4,
+      "type": "software",
+      "installation_line": 313,
+      "response": {
+        "line": 314,
+        "status": "OK"
+      },
+      "logical_owner": "UNKNOWN",
+      "role": "UNKNOWN",
+      "image": "UNKNOWN",
+      "image_offset": "UNKNOWN",
+      "raw_patch": "NOT_JOINED",
+      "hits": [
+        {
+          "line": 316,
+          "thread": 13524390,
+          "pc": 6701355724,
+          "meaning": "PC_MATCH_ONLY; logical breakpoint cause UNKNOWN"
+        }
+      ],
+      "removal_line": 341,
+      "backend_request_line": 1964,
+      "backend_OK_line": 1983,
+      "backend_join": "ORDERED_IDENTICAL_REQUEST_TEXT; logical client owner UNKNOWN",
+      "backend_patch_effect_lines": [
+        1966,
+        1972,
+        1975,
+        1976,
+        1981
+      ]
+    },
+    {
+      "episode": 8,
+      "address": 6705212424,
+      "size": 4,
+      "type": "software",
+      "installation_line": 325,
+      "response": {
+        "line": 326,
+        "status": "OK"
+      },
+      "logical_owner": "UNKNOWN",
+      "role": "UNKNOWN",
+      "image": "UNKNOWN",
+      "image_offset": "UNKNOWN",
+      "raw_patch": "NOT_JOINED",
+      "hits": [],
+      "removal_line": 347,
+      "backend_request_line": 6545,
+      "backend_OK_line": 6565,
+      "backend_join": "ORDERED_IDENTICAL_REQUEST_TEXT; logical client owner UNKNOWN",
+      "backend_patch_effect_lines": [
+        6547,
+        6553,
+        6554,
+        6557,
+        6558,
+        6563
+      ]
+    },
+    {
+      "episode": 9,
+      "address": 6705216924,
+      "size": 4,
+      "type": "software",
+      "installation_line": 327,
+      "response": {
+        "line": 328,
+        "status": "OK"
+      },
+      "logical_owner": "UNKNOWN",
+      "role": "UNKNOWN",
+      "image": "UNKNOWN",
+      "image_offset": "UNKNOWN",
+      "raw_patch": "NOT_JOINED",
+      "hits": [],
+      "removal_line": 349,
+      "backend_request_line": 6566,
+      "backend_OK_line": 6585,
+      "backend_join": "ORDERED_IDENTICAL_REQUEST_TEXT; logical client owner UNKNOWN",
+      "backend_patch_effect_lines": [
+        6568,
+        6574,
+        6577,
+        6578,
+        6583
+      ]
+    },
+    {
+      "episode": 10,
+      "address": 6705232848,
+      "size": 4,
+      "type": "software",
+      "installation_line": 329,
+      "response": {
+        "line": 330,
+        "status": "OK"
+      },
+      "logical_owner": "UNKNOWN",
+      "role": "UNKNOWN",
+      "image": "UNKNOWN",
+      "image_offset": "UNKNOWN",
+      "raw_patch": "NOT_JOINED",
+      "hits": [],
+      "removal_line": 351,
+      "backend_request_line": 6586,
+      "backend_OK_line": 6606,
+      "backend_join": "ORDERED_IDENTICAL_REQUEST_TEXT; logical client owner UNKNOWN",
+      "backend_patch_effect_lines": [
+        6588,
+        6594,
+        6595,
+        6598,
+        6599,
+        6604
+      ]
+    },
+    {
+      "episode": 11,
+      "address": 11094854128,
+      "size": 4,
+      "type": "software",
+      "installation_line": 331,
+      "response": {
+        "line": 332,
+        "status": "OK"
+      },
+      "logical_owner": "UNKNOWN",
+      "role": "UNKNOWN",
+      "image": "UNKNOWN",
+      "image_offset": "UNKNOWN",
+      "raw_patch": "NOT_JOINED",
+      "hits": [],
+      "removal_line": null,
+      "backend_request_line": 6607,
+      "backend_OK_line": 6627,
+      "backend_join": "ORDERED_IDENTICAL_REQUEST_TEXT; logical client owner UNKNOWN",
+      "backend_patch_effect_lines": [
+        6609,
+        6615,
+        6616,
+        6619,
+        6620,
+        6625
+      ]
+    },
+    {
+      "episode": 12,
+      "address": 6701355724,
+      "size": 4,
+      "type": "software",
+      "installation_line": 345,
+      "response": {
+        "line": 346,
+        "status": "OK"
+      },
+      "logical_owner": "UNKNOWN",
+      "role": "UNKNOWN",
+      "image": "UNKNOWN",
+      "image_offset": "UNKNOWN",
+      "raw_patch": "NOT_JOINED",
+      "hits": [],
+      "removal_line": null,
+      "backend_request_line": 6754,
+      "backend_OK_line": 6773,
+      "backend_join": "ORDERED_IDENTICAL_REQUEST_TEXT; logical client owner UNKNOWN",
+      "backend_patch_effect_lines": [
+        6756,
+        6762,
+        6765,
+        6766,
+        6771
+      ]
+    }
+  ],
+  "execution_requests": [
+    {
+      "request_line": 227,
+      "packet": "c",
+      "preceding_stop": {
+        "index": 19,
+        "line": 24,
+        "kind": "T11",
+        "thread": 13524390,
+        "pc": 4309322176
+      },
+      "ensuing_reply": {
+        "index": 46,
+        "line": 228,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 4309537484
+      },
+      "responsible_API_call_or_plan": "UNKNOWN_NO_CAUSAL_ID",
+      "public_delivery": "UNKNOWN_NO_PER_PACKET_PUBLIC_EVENT_ID"
+    },
+    {
+      "request_line": 241,
+      "packet": "vCont;s:ce5da6",
+      "preceding_stop": {
+        "index": 46,
+        "line": 228,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 4309537484
+      },
+      "ensuing_reply": {
+        "index": 60,
+        "line": 242,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 4309546156
+      },
+      "responsible_API_call_or_plan": "UNKNOWN_NO_CAUSAL_ID",
+      "public_delivery": "UNKNOWN_NO_PER_PACKET_PUBLIC_EVENT_ID"
+    },
+    {
+      "request_line": 245,
+      "packet": "c",
+      "preceding_stop": {
+        "index": 60,
+        "line": 242,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 4309546156
+      },
+      "ensuing_reply": {
+        "index": 64,
+        "line": 246,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 4309537484
+      },
+      "responsible_API_call_or_plan": "UNKNOWN_NO_CAUSAL_ID",
+      "public_delivery": "UNKNOWN_NO_PER_PACKET_PUBLIC_EVENT_ID"
+    },
+    {
+      "request_line": 255,
+      "packet": "vCont;s:ce5da6",
+      "preceding_stop": {
+        "index": 64,
+        "line": 246,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 4309537484
+      },
+      "ensuing_reply": {
+        "index": 74,
+        "line": 256,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 4309546156
+      },
+      "responsible_API_call_or_plan": "UNKNOWN_NO_CAUSAL_ID",
+      "public_delivery": "UNKNOWN_NO_PER_PACKET_PUBLIC_EVENT_ID"
+    },
+    {
+      "request_line": 259,
+      "packet": "c",
+      "preceding_stop": {
+        "index": 74,
+        "line": 256,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 4309546156
+      },
+      "ensuing_reply": {
+        "index": 78,
+        "line": 260,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 4309537484
+      },
+      "responsible_API_call_or_plan": "UNKNOWN_NO_CAUSAL_ID",
+      "public_delivery": "UNKNOWN_NO_PER_PACKET_PUBLIC_EVENT_ID"
+    },
+    {
+      "request_line": 273,
+      "packet": "c",
+      "preceding_stop": {
+        "index": 78,
+        "line": 260,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 4309537484
+      },
+      "ensuing_reply": {
+        "index": 92,
+        "line": 274,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 6701355724
+      },
+      "responsible_API_call_or_plan": "UNKNOWN_NO_CAUSAL_ID",
+      "public_delivery": "UNKNOWN_NO_PER_PACKET_PUBLIC_EVENT_ID"
+    },
+    {
+      "request_line": 295,
+      "packet": "vCont;s:ce5da6",
+      "preceding_stop": {
+        "index": 92,
+        "line": 274,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 6701355724
+      },
+      "ensuing_reply": {
+        "index": 114,
+        "line": 296,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 4309559692
+      },
+      "responsible_API_call_or_plan": "UNKNOWN_NO_CAUSAL_ID",
+      "public_delivery": "UNKNOWN_NO_PER_PACKET_PUBLIC_EVENT_ID"
+    },
+    {
+      "request_line": 305,
+      "packet": "c",
+      "preceding_stop": {
+        "index": 114,
+        "line": 296,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 4309559692
+      },
+      "ensuing_reply": {
+        "index": 124,
+        "line": 306,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 6701355724
+      },
+      "responsible_API_call_or_plan": "UNKNOWN_NO_CAUSAL_ID",
+      "public_delivery": "UNKNOWN_NO_PER_PACKET_PUBLIC_EVENT_ID"
+    },
+    {
+      "request_line": 311,
+      "packet": "vCont;s:ce5da6",
+      "preceding_stop": {
+        "index": 124,
+        "line": 306,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 6701355724
+      },
+      "ensuing_reply": {
+        "index": 130,
+        "line": 312,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 6701364396
+      },
+      "responsible_API_call_or_plan": "UNKNOWN_NO_CAUSAL_ID",
+      "public_delivery": "UNKNOWN_NO_PER_PACKET_PUBLIC_EVENT_ID"
+    },
+    {
+      "request_line": 315,
+      "packet": "c",
+      "preceding_stop": {
+        "index": 130,
+        "line": 312,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 6701364396
+      },
+      "ensuing_reply": {
+        "index": 134,
+        "line": 316,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 6701355724
+      },
+      "responsible_API_call_or_plan": "UNKNOWN_NO_CAUSAL_ID",
+      "public_delivery": "UNKNOWN_NO_PER_PACKET_PUBLIC_EVENT_ID"
+    },
+    {
+      "request_line": 343,
+      "packet": "vCont;s:ce5da6",
+      "preceding_stop": {
+        "index": 134,
+        "line": 316,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 6701355724
+      },
+      "ensuing_reply": {
+        "index": 162,
+        "line": 344,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 6701364396
+      },
+      "responsible_API_call_or_plan": "UNKNOWN_NO_CAUSAL_ID",
+      "public_delivery": "UNKNOWN_NO_PER_PACKET_PUBLIC_EVENT_ID"
+    },
+    {
+      "request_line": 353,
+      "packet": "c",
+      "preceding_stop": {
+        "index": 162,
+        "line": 344,
+        "kind": "T05",
+        "thread": 13524390,
+        "pc": 6701364396
+      },
+      "ensuing_reply": {
+        "index": 172,
+        "line": 354,
+        "kind": "T11",
+        "thread": 13524390,
+        "pc": 6704989672
+      },
+      "responsible_API_call_or_plan": "UNKNOWN_NO_CAUSAL_ID",
+      "public_delivery": "UNKNOWN_NO_PER_PACKET_PUBLIC_EVENT_ID"
+    }
+  ],
+  "service_requests": [
+    {
+      "request_line": 211,
+      "category": "jGetLoadedDynamicLibrariesInfos",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 213,
+      "category": "jGetLoadedDynamicLibrariesInfos",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 229,
+      "category": "qMemoryRegionInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 233,
+      "category": "x",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 235,
+      "category": "x",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 237,
+      "category": "jGetLoadedDynamicLibrariesInfos",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 247,
+      "category": "qMemoryRegionInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 249,
+      "category": "x",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 251,
+      "category": "jGetLoadedDynamicLibrariesInfos",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 261,
+      "category": "qMemoryRegionInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 263,
+      "category": "x",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 269,
+      "category": "x",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 275,
+      "category": "qMemoryRegionInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 277,
+      "category": "qMemoryRegionInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 279,
+      "category": "qMemoryRegionInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 283,
+      "category": "jGetLoadedDynamicLibrariesInfos",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 297,
+      "category": "qMemoryRegionInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 299,
+      "category": "qMemoryRegionInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 301,
+      "category": "qMemoryRegionInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 307,
+      "category": "qMemoryRegionInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 317,
+      "category": "qMemoryRegionInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 319,
+      "category": "jGetLoadedDynamicLibrariesInfos",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 321,
+      "category": "jGetSharedCacheInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 323,
+      "category": "jGetSharedCacheInfo",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 333,
+      "category": "MultiMemRead",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    },
+    {
+      "request_line": 335,
+      "category": "MultiMemRead",
+      "purpose": "UNKNOWN",
+      "arguments": "RETAINED_RAW_JOURNAL; no payload copied"
+    }
+  ],
+  "still_installed_at_READY": [
+    "0x2954e09f0",
+    "0x18f6e92cc"
+  ],
+  "limits": [
+    "No API-call/thread-plan IDs in retained packet journal",
+    "Signal-shaped reply alone does not certify READY",
+    "No image generation or logical breakpoint owner attribution",
+    "No packet-count subtraction",
+    "Raw patch/cache/protection effects not joined by this extraction",
+    "Batch breakpoint messages not supported by this retained-profile parser; absence checked separately",
+    "Apple2103 implementation correspondence UNKNOWN"
+  ],
+  "image_list_decode": {
+    "status": "REFUSED_MALFORMED_RETAINED_TEXT",
+    "lines": [
+      214,
+      238,
+      252,
+      284,
+      320
+    ],
+    "policy": "no repair or partial image fragments promoted to mapping evidence"
+  },
+  "owned_public_receipt": {
+    "launch_events": [
+      {
+        "type": 1,
+        "state": 5,
+        "restarted": false,
+        "unique_id": 1,
+        "stop_id": 1
+      },
+      {
+        "type": 1,
+        "state": 6,
+        "restarted": false,
+        "unique_id": 1,
+        "stop_id": 1
+      },
+      {
+        "type": 1,
+        "state": 5,
+        "restarted": false,
+        "unique_id": 1,
+        "stop_id": 13
+      }
+    ],
+    "path": "build-ae-hot-loader/continue-integration-v8drnar8/result.json",
+    "sha256": "51510be0b0538efaf2b504b1fc4b970df1da8f3aec1cddd3b788a7fa5bf5b445",
+    "attribution": "source/receipt corroborate initial StopID1 and later READY13; per-packet causal join absent"
+  },
+  "missing_diagnostics": [
+    "explicit API call ID+begin/end+requested transition",
+    "PrivateResume/resume ID and parent API/plan/stop-event ID",
+    "logical breakpoint owner/location ID,role,loaded image generation and creation reason",
+    "thread-plan ID,parent,step-over completion,stop reason and should-stop decision",
+    "public event ID,StopID,restarted/suppressed disposition joined to resume",
+    "complete service request/member address+extent+returned bytes and valid image mapping record",
+    "preserved-boundary pending execution/plan/callback status"
+  ],
+  "decision": "STOP_RETAINED_LEDGER_ATTRIBUTION; sequence extracted, causal attribution UNKNOWN; no new generic fixture",
+  "source_pins": {
+    "experiments/ordinary_discovery/startup_causal_ledger.py": "3ce91352858a4eb5011f8bdcd4b79cfce35b465962512c40c15a9ad46e7357d6",
+    "tests/test_startup_causal_ledger.py": "459340c99e0588e5d4287974dd04896125fc1c46cc07985ff6530809791f8fde"
+  }
+}
