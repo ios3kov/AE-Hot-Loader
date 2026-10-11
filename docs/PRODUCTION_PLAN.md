@@ -1,5 +1,20 @@
 # AE Hot Loader — current development and release plan
 
+## Stopped publication to register read — finite profile stop — 2026-10-11
+
+[Installed ordering review](C1_RSP_PUBLICATION_READ_2026-10-11.md): PASS: 18 new +
+8 context bodies /5072 words, 2 constant tables/72 bytes, 15 selected words,
+7 conditional targets and 20 direct edges. When enabled, notification ACK checks cleared event bits;
+it does not guard the interval through q0 completion. The exception thread can return to
+Receive; a later stopped bundle can invalidate the cache without a new stop-count.
+This is a structural gap, not an observed race/stale capture. Single-client RSP
+sequencing does not establish the required spanning guard:
+STOP_CURRENT_SINGLE_CLIENT_ALL_STOP_CAPTURE_PROFILE. No client/backend/gate
+implementation or AE/debugger/fixture run; disposable approval unconsumed.
+C1 PARTIAL, C2 NOT_RUN, hot registration BLOCKED; direct D/C/generation/writer
+identity unchanged. Reopen only for a distinct concrete serialization mechanism
+or an explicitly narrower conditional claim; no further equivalent fixture.
+
 ## Pending exception and NEON cache — finite stop — 2026-10-11
 
 [Installed bounded review](C1_PENDING_EXCEPTION_NEON_2026-10-11.md): PASS 10 new +

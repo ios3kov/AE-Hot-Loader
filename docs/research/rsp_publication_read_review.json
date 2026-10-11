@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "baseline": "1ca963f83f07ab2bce8be23b22b8e1c47eef9f39",
+  "scope": "FILE_ONLY",
+  "status": "PASS_BOUNDED_REVIEW_DECISION_STOP",
+  "acceptance": {
+    "PR01": "PASS_EXACT_FILE_BYTES",
+    "PR02": "PASS_LOCAL_NOTIFICATION_ROUTE_ACTUAL_CONFIGURATION_OPEN",
+    "PR03": "PASS_LOCAL_ARGUMENT_ROUTE_LIVE_BINDING_AND_EPOCH_OPEN",
+    "PR04": "PASS_NEXT_RECEIVE_ROUTE_NO_LIVE_INTERLEAVING_CLAIM",
+    "PR05": "PASS_LABELLED_ORDERING_DIAGRAM",
+    "PR06": "PASS_FINITE_STOP_NO_RUNTIME",
+    "PR07": "PASS_SEPARATE_FINAL_REVIEW"
+  },
+  "final_critical_review": {
+    "checked_actual_result": true,
+    "corrected": [
+      "Notify tail branch reaches HandlePacket_last_signal before SendStopReply",
+      "stopped=4 table setmask is2 and resetmask is1",
+      "ACK wait conditional; constructor zero is not actual later mask configuration",
+      "HandlePacket_p inlines suffix parser; separate helper is not its call edge",
+      "RSP main dispatch not AE main-thread assertion",
+      "direct/local notification handoff does not establish no later event"
+    ],
+    "refused_inferences": [
+      "stop reply creates capture-long lease",
+      "same stop-count identifies every exception bundle",
+      "single client serializes exception thread",
+      "reachable rebundle proves observed race or stale q0",
+      "ResetEvents without notify guarantees waiter progress",
+      "thread owner retention establishes current port/cache epoch",
+      "file symbol attribution establishes live provider or parser binding",
+      "structural review certifies AE or late registration"
+    ],
+    "remaining": [
+      "capture-long selected exception/cache serialization UNKNOWN",
+      "actual ACK configuration UNKNOWN",
+      "actual parsed p table binding not newly certified",
+      "architecture/thread-port/live binding correspondence UNKNOWN",
+      "service/failure closure independent and unadmitted"
+    ]
+  },
+  "checks": {
+    "original_ranges": "PASS_26",
+    "original_instruction_words": 5072,
+    "independent_decode": "PASS_18_NEW_8_CONTEXT",
+    "fixed_words": "PASS_15",
+    "conditional_targets": "PASS_7",
+    "direct_edges": "PASS_20",
+    "constant_tables": "PASS_2_72_BYTES",
+    "historical_artifacts": "PASS_6_UNCHANGED",
+    "changed_scope_local_links": "PASS_7",
+    "whitespace": "PASS",
+    "separate_final_review": "PASS_BOUNDED_CRITERIA",
+    "runtime": "NOT_RUN",
+    "CI": "NOT_RUN",
+    "native_product_tests": "NOT_RUN_NO_PRODUCT_CHANGE"
+  },
+  "decision": "STOP_CURRENT_SINGLE_CLIENT_ALL_STOP_CAPTURE_PROFILE",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_episode_consumed": false,
+  "C1": "PARTIAL",
+  "C2": "NOT_RUN",
+  "hot_registration": "BLOCKED",
+  "file_sha256": {
+    "AGENTS.md": "605c157131e1646fbd142ea10077ba0ceda7d0ca3fbcd98fc51a01d02540c7db",
+    "docs/DEVELOPMENT_STATUS.md": "ffc3e09947aa758867d4bc7cd4bda8548da0e807267d5f9d0f6747a553c63e76",
+    "docs/PRODUCTION_PLAN.md": "ea5270394f0e6258241cb6fed77636a42651337c192e521de84b4f2810e60944",
+    "docs/C1_RSP_PUBLICATION_READ_2026-10-11.md": "110b8529c3556933944f66741bdb0e94a62b2e48843d3c91899c648da5aac9ab",
+    "docs/research/rsp_publication_read_profile.json": "4fce83e42a55a857bece485aa048069821add27f40bf11f01fb699d39196ac50"
+  }
+}

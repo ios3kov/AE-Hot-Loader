@@ -1,0 +1,4322 @@
+{
+  "tables": [
+    {
+      "start": "0x10009e650",
+      "size": 36,
+      "slice_file_offset": 648784,
+      "fat_file_offset": 1648208,
+      "raw_hex": "010000000200000002000000010000000200000002000000010000000200000001000000",
+      "sha256": "28344578c0b267321d220c5dd26830f53256aff5d07a837ca624f00456ff980f",
+      "u32": [
+        1,
+        2,
+        2,
+        1,
+        2,
+        2,
+        1,
+        2,
+        1
+      ]
+    },
+    {
+      "start": "0x10009e674",
+      "size": 36,
+      "slice_file_offset": 648820,
+      "fat_file_offset": 1648244,
+      "raw_hex": "020000000100000001000000020000000100000001000000020000000100000002000000",
+      "sha256": "a06c1bd521f1d6505593532d819ddba410abfcefbf6e233ac2c78010f9d66248",
+      "u32": [
+        2,
+        1,
+        1,
+        2,
+        1,
+        1,
+        2,
+        1,
+        2
+      ]
+    }
+  ],
+  "baseline": "1ca963f83f07ab2bce8be23b22b8e1c47eef9f39",
+  "scope": "FILE_ONLY",
+  "binary": {
+    "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+    "fat_sha256": "6e8ab0f0a30c30834d61ab8dd21ea54e48731903d4bca1a789d09d52dadc58e9",
+    "slice_sha256": "eb12cf0c3d8d19d369bd13f6e080e40d49ab27bfd19c720cfc59c2458b5d6250",
+    "uuid": "d187fc8c-fc25-3ded-a691-4040fefd4201",
+    "cpu": 16777228,
+    "subtype": 2164260866,
+    "slice_offset": 999424
+  },
+  "ranges": [
+    {
+      "start": "0x100047e84",
+      "end": "0x100047ec4",
+      "symbol": "__ZN12PThreadEventC1Ejj",
+      "instructions": 16,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 294532,
+      "fat_file_offset": 1293956,
+      "size": 64,
+      "raw_hex": "e87495524855a672080000f900e4006f0080803c0080813c0080823c683796520896a7721fa003a90080843c0080853c1f3400f901080e291f7800b9c0035fd6",
+      "sha256": "b06f4fc7807f8df1d1016d45ca08522f1683f4e45d33b4237f4cfd67df2511d4",
+      "calls": []
+    },
+    {
+      "start": "0x100048684",
+      "end": "0x10004869c",
+      "symbol": "__ZNSt3__110__function6__funcIZNK12PThreadEvent20WaitForEventsToResetEjPK8timespecE3$_0FbvEEclEv",
+      "instructions": 6,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 296580,
+      "fat_file_offset": 1296004,
+      "size": 24,
+      "raw_hex": "08a440a9290140b9087140b91f01096ae0179f1ac0035fd6",
+      "sha256": "d7deb6e1c5ed99846f5e80bf6c348c6bcf8d5138cbaf622adc0f15b27c5dffa7",
+      "calls": []
+    },
+    {
+      "start": "0x1000619e8",
+      "end": "0x1000619ec",
+      "symbol": "__ZN9RNBRemote24NotifyThatProcessStoppedEv",
+      "instructions": 1,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 399848,
+      "fat_file_offset": 1399272,
+      "size": 4,
+      "raw_hex": "39bbff17",
+      "sha256": "484b79751d29d4284130e24d98ee248ef20c611aaa84c27534d26cff89994289",
+      "calls": [
+        {
+          "site": "0x1000619e8",
+          "target": "0x1000506cc",
+          "symbol": "__ZN9RNBRemote24HandlePacket_last_signalEPKc",
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x1000769f0",
+      "end": "0x100076b94",
+      "symbol": "__ZN11MachProcess8SetStateE11nub_state_t",
+      "instructions": 105,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 485872,
+      "fat_file_offset": 1485296,
+      "size": 420,
+      "raw_hex": "7f2303d5ff8301d1f85f02a9f65703a9f44f04a9fd7b05a9fd430191f40301aaf30300aa00601291063cfe97779244b9ff26007121010054400080520530ff9740020034e00314aac819ff9708010090082133910a000014ff02146bc102005440008052fb2fff9700010034e00314aabe19ff9708010090084d3491e00300f9e00308aa4430ff9760621291fd7b45a9f44f44a9f65743a9f85f42a9ff830191ff2303d5d0071eca5000f0b6208e38d4ee3bfe17880600511f210071080100544901009029411991365968b84901009029d11991355968b803000014350080525600805240008052da2fff9760010034e00314aa9d19ff97f80300aae00317aa9a19ff97e0d700a9f80300f900010090004035912030ff97749204b99f1200718100005468be41b90805001168be01b960621291cd3bfe9760621391e10315aa0145ff9760621591e10315aafe44ff9760621591e10316aa1345ff9760621391e10315aa020080d2fd7b45a9f44f44a9f65743a9f85f42a9ff830191ff2303d5d0071eca5000f0b6208e38d43746ff17f40300aa60621291b43bfe97e00314aa0f540094",
+      "sha256": "27511a2724c11c2d32d23c3358438aace67b89a9fd51dc363ac821536d9d54ba",
+      "calls": [
+        {
+          "site": "0x100076a18",
+          "target": "0x100005a30",
+          "symbol": "__ZNSt3__115recursive_mutex4lockEv",
+          "link": true
+        },
+        {
+          "site": "0x100076a2c",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100076a38",
+          "target": "0x10003d158",
+          "symbol": "__Z16DNBStateAsString11nub_state_t",
+          "link": true
+        },
+        {
+          "site": "0x100076a44",
+          "target": "0x100076a6c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100076a54",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100076a60",
+          "target": "0x10003d158",
+          "symbol": "__Z16DNBStateAsString11nub_state_t",
+          "link": true
+        },
+        {
+          "site": "0x100076a74",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100076aa0",
+          "target": "0x100005a58",
+          "symbol": "__ZNSt3__115recursive_mutex6unlockEv",
+          "link": false
+        },
+        {
+          "site": "0x100076ac8",
+          "target": "0x100076ad4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100076ad8",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100076ae4",
+          "target": "0x10003d158",
+          "symbol": "__Z16DNBStateAsString11nub_state_t",
+          "link": true
+        },
+        {
+          "site": "0x100076af0",
+          "target": "0x10003d158",
+          "symbol": "__Z16DNBStateAsString11nub_state_t",
+          "link": true
+        },
+        {
+          "site": "0x100076b04",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100076b24",
+          "target": "0x100005a58",
+          "symbol": "__ZNSt3__115recursive_mutex6unlockEv",
+          "link": true
+        },
+        {
+          "site": "0x100076b30",
+          "target": "0x100047f34",
+          "symbol": "__ZN12PThreadEvent9SetEventsEj",
+          "link": true
+        },
+        {
+          "site": "0x100076b3c",
+          "target": "0x100047f34",
+          "symbol": "__ZN12PThreadEvent9SetEventsEj",
+          "link": true
+        },
+        {
+          "site": "0x100076b48",
+          "target": "0x100047f94",
+          "symbol": "__ZN12PThreadEvent11ResetEventsEj",
+          "link": true
+        },
+        {
+          "site": "0x100076b7c",
+          "target": "0x100048458",
+          "symbol": "__ZNK12PThreadEvent15WaitForResetAckEjPK8timespec",
+          "link": false
+        },
+        {
+          "site": "0x100076b88",
+          "target": "0x100005a58",
+          "symbol": "__ZNSt3__115recursive_mutex6unlockEv",
+          "link": true
+        },
+        {
+          "site": "0x100076b90",
+          "target": "0x10008bbcc",
+          "symbol": null,
+          "link": true
+        }
+      ]
+    },
+    {
+      "start": "0x100047f34",
+      "end": "0x100047f94",
+      "symbol": "__ZN12PThreadEvent9SetEventsEj",
+      "instructions": 24,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 294708,
+      "fat_file_offset": 1294132,
+      "size": 96,
+      "raw_hex": "e10200347f2303d5f44fbea9fd7b01a9fd430091f40301aaf30300aa67f6fe97687240b90901142a697200b91f01096b600000546002019111f6fe97e00313aafd7b41a9f44fc2a8ff2303d5d0071eca5000f0b6208e38d462f6fe17c0035fd6",
+      "sha256": "4212d47a9615326710112ba4c89585cf8686c57bf3a6d9e79aef8863c0bcc119",
+      "calls": [
+        {
+          "site": "0x100047f50",
+          "target": "0x1000058ec",
+          "symbol": "__ZNSt3__15mutex4lockEv",
+          "link": true
+        },
+        {
+          "site": "0x100047f6c",
+          "target": "0x1000057b0",
+          "symbol": "__ZNSt3__118condition_variable10notify_allEv",
+          "link": true
+        },
+        {
+          "site": "0x100047f8c",
+          "target": "0x100005914",
+          "symbol": "__ZNSt3__15mutex6unlockEv",
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x100047f94",
+      "end": "0x100047fe4",
+      "symbol": "__ZN12PThreadEvent11ResetEventsEj",
+      "instructions": 20,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 294804,
+      "fat_file_offset": 1294228,
+      "size": 80,
+      "raw_hex": "610200347f2303d5f44fbea9fd7b01a9fd430091f30301aaf40300aa4ff6fe97887240b90801330a887200b9e00314aafd7b41a9f44fc2a8ff2303d5d0071eca5000f0b6208e38d44ef6fe17c0035fd6",
+      "sha256": "c2965a8f882834dc4f30fdf60f4e55027a8026e524c7ce70f80c7721517ee80e",
+      "calls": [
+        {
+          "site": "0x100047fb0",
+          "target": "0x1000058ec",
+          "symbol": "__ZNSt3__15mutex4lockEv",
+          "link": true
+        },
+        {
+          "site": "0x100047fdc",
+          "target": "0x100005914",
+          "symbol": "__ZNSt3__15mutex6unlockEv",
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x100047fe4",
+      "end": "0x100048220",
+      "symbol": "__ZNK12PThreadEvent17WaitForEventsImplEjPK8timespecNSt3__18functionIFbvEEE",
+      "instructions": 143,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 294884,
+      "fat_file_offset": 1294308,
+      "size": 572,
+      "raw_hex": "7f2303d5ff4302d1f65706a9f44f07a9fd7b08a9fd030291f50303aaf60302aaf30301aaf40300aaa0031df828008052a8831d3835f6fe97960300b4c82640a90a4099524a73a77208250a9be9f99ed2696abcf2a974d3f28918e4f2087d499b09fd479328fd488b097d8052087d099ba8831cf8a00e40f9200600b41f0015eb20060054100040f9f10300aa716fe2f2301ac1da080e41f87066e4f210093fd7e02300f932000014a00e40f9400c00b41f0015eb600a0054100040f9f10300aa716fe2f2301ac1da080e41f87066e4f210093fd7e01300f9c00100b4100040f9f10300aa716fe2f2301ac1da080e43f8308de2f210093fd7e000003780020191a1c300d1b9f5fe97e01340f980feffb567c9ff97e01340f9e82300911f0008eb81030054100040f9f10308aa716fe2f2301ac1da080e42f824000014ff2300f90b000014e8a30091e82300f9100040f9f10315aa716fe2f2301ac1da088e41f8e1a30091708ce2f210093fd7f5a3009180020191a1c300d1a2e300d1e3a300912f000094e02340f91f0015eb40010054000200b4100040f9f10300aa716fe2f2301ac1da088e42f8507ceaf210093fd708000014100040f9f10315aa716fe2f2301ac1da080e42f81040eaf210093fd7947240b9a8835d381f05007161000054a0035df8d3f5fe978002130afd7b48a9f44f47a9f65746a9ff430291ff0f5fd6e8230091e81300f9100040f9f10315aa716fe2f2301ac1da088e41f8e1230091708ce2f210093fd7e01340f980f5ffb5b8ffff17ff1300f91dc9ff97",
+      "sha256": "3316de276b852acd5015be1fd3058aec021fbd6afbed2ce8e7a98e3b2dd3563d",
+      "calls": [
+        {
+          "site": "0x100048018",
+          "target": "0x1000058ec",
+          "symbol": "__ZNSt3__15mutex4lockEv",
+          "link": true
+        },
+        {
+          "site": "0x100048088",
+          "target": "0x100048150",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000480e8",
+          "target": "0x1000057cc",
+          "symbol": "__ZNSt3__118condition_variable4waitERNS_11unique_lockINS_5mutexEEE",
+          "link": true
+        },
+        {
+          "site": "0x1000480f4",
+          "target": "0x10003a690",
+          "symbol": "__ZSt28__throw_bad_array_new_lengthB9nqn220106v",
+          "link": true
+        },
+        {
+          "site": "0x10004811c",
+          "target": "0x1000481ac",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100048124",
+          "target": "0x100048150",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100048164",
+          "target": "0x100048220",
+          "symbol": "__ZNSt3__118condition_variable10wait_untilB9nqn220106INS_6chrono12system_clockENS2_8durationIxNS_5ratioILl1ELl1000000000EEEEENS_8functionIFbvEEEEEbRNS_11unique_lockINS_5mutexEEERKNS2_10time_pointIT_T0_EET1_",
+          "link": true
+        },
+        {
+          "site": "0x100048194",
+          "target": "0x1000481b4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000481c8",
+          "target": "0x100005914",
+          "symbol": "__ZNSt3__15mutex6unlockEv",
+          "link": true
+        },
+        {
+          "site": "0x100048214",
+          "target": "0x1000480f4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10004821c",
+          "target": "0x10003a690",
+          "symbol": "__ZSt28__throw_bad_array_new_lengthB9nqn220106v",
+          "link": true
+        }
+      ]
+    },
+    {
+      "start": "0x100048308",
+      "end": "0x1000483b0",
+      "symbol": "__ZNK12PThreadEvent16WaitForSetEventsEjPK8timespec",
+      "instructions": 42,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 295688,
+      "fat_file_offset": 1295112,
+      "size": 168,
+      "raw_hex": "7f2303d5ff4301d1f44f03a9fd7b04a9fd030191a1c31eb8f4230091100300b010e2009110420091f10314aa716fe2f2300ac1daf08300a9a85300d1e8d301a9e323009126ffff97f30300aae01340f91f0014eb40010054e00100b4100040f9f10300aa716fe2f2301ac1da088e42f8507ceaf210093fd707000014746fe2f2100040f9901ac1da080e42f81040eaf210093fd7e00313aafd7b44a9f44f43a9ff430191ff0f5fd6",
+      "sha256": "966212209e888fa49756d9b0717895ddd460ee70d65721d60f01dcb76de2cde9",
+      "calls": [
+        {
+          "site": "0x10004834c",
+          "target": "0x100047fe4",
+          "symbol": "__ZNK12PThreadEvent17WaitForEventsImplEjPK8timespecNSt3__18functionIFbvEEE",
+          "link": true
+        },
+        {
+          "site": "0x100048380",
+          "target": "0x10004839c",
+          "symbol": null,
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x1000485c8",
+      "end": "0x1000485e0",
+      "symbol": "__ZNSt3__110__function6__funcIZNK12PThreadEvent16WaitForSetEventsEjPK8timespecE3$_0FbvEEclEv",
+      "instructions": 6,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 296392,
+      "fat_file_offset": 1295816,
+      "size": 24,
+      "raw_hex": "08a440a9290140b9087140b91f01096ae0079f1ac0035fd6",
+      "sha256": "71c4689ab4c1b736f54e5dbde7dce9f34a434330a685ec2ba72e3f2f55c89950",
+      "calls": []
+    },
+    {
+      "start": "0x10003cf98",
+      "end": "0x10003d080",
+      "symbol": "__Z23DNBProcessWaitForEventsijbP8timespec",
+      "instructions": 58,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 249752,
+      "fat_file_offset": 1249176,
+      "size": 232,
+      "raw_hex": "880300d0083142f9280200b47f2303d5f44fbea9fd7b01a9fd430091098d40f8890000b518000014290140f9c90200b42a2140b91f000a6b8bffff54c0000054290540f969ffffb50f00001400008052c0035fd63f0108eb6001005428cd42a9930000b4692200912a00805229012af80061139122010034e20303aabd2c00940800001400008052fd7b41a9f44fc2a8ff2303d5c0035fd6e20303aadf2c009453ffffb468220091090080920801e9f8c8feffb5700240f9f10313aaf169ecf2301ac1da080e41f8f40300aae00313aa9088e8f210093fd7e00313aad719ff97e00314aae9ffff17",
+      "sha256": "8ec1653796629c8e34096b050b6006361ad5296022b80d2dec7e202a8887efc4",
+      "calls": [
+        {
+          "site": "0x10003cfbc",
+          "target": "0x10003d01c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10003cfe0",
+          "target": "0x10003d01c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10003d014",
+          "target": "0x100048308",
+          "symbol": "__ZNK12PThreadEvent16WaitForSetEventsEjPK8timespec",
+          "link": true
+        },
+        {
+          "site": "0x10003d018",
+          "target": "0x10003d038",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10003d034",
+          "target": "0x1000483b0",
+          "symbol": "__ZNK12PThreadEvent20WaitForEventsToResetEjPK8timespec",
+          "link": true
+        },
+        {
+          "site": "0x10003d074",
+          "target": "0x1000037d0",
+          "symbol": "__ZNSt3__119__shared_weak_count14__release_weakEv",
+          "link": true
+        },
+        {
+          "site": "0x10003d07c",
+          "target": "0x10003d020",
+          "symbol": null,
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x100037dac",
+      "end": "0x100038060",
+      "symbol": "__Z27RNBRunLoopInferiorExecutingP9RNBRemote",
+      "instructions": 173,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 228780,
+      "fat_file_offset": 1228204,
+      "size": 692,
+      "raw_hex": "7f2303d5ff8302d1fc6f04a9fa6705a9f85f06a9f65707a9f44f08a9fd7b09a9fd430291f30300aa2000a0521a2b0094d80200b018af2a91a0000034f80300f9c00200b000f41991642b0094e00313aa2100805275ffff97f70300aab9148052b6178052d40200b0941e2b91d50200b0b5d22b91da0200b05ab32c9104000014970080529f13007141100054680e40b9e80f0034ffff02a9ff1f00f9e00313aa674500941f000071dc12991a0004a052f92a009480000034f87300a9e00314aa462b009460e20191e1031caa020080d223410094fb0300aa0004a052ee2a009420010034e2a30091e00313aae1031baaea440094fb0301a9f87300a9e00315aa362b0094bb0100347f071e7260000054e00313aa7f9a00949b012037db0128375b030037fc0317aa5b0410371b053837fb09003502000014fc0317aae8ffc03908faff364f000014e00313aaa59a00949bfe2f367b7b1a12e00313aa38450094c0000034e00313aa010080d24ba10094bbfd073605000014e00313aa010080d214a200941bfd0736e00313aa0100805226ffff97f70300aa60e2019121008052124000947b7b1f12fc0317aa1bfc1736b42a00948000003400008052e1031aaabd2a0094dc0080525bfb3f36ad2a0094a000003400008052c10200b021802d91b52a00947c0e40b91c040034e00313aa134500947722463920010034a12a009457020034c0010034fc0300f900008052c10200b0217c2e910800001477020034982a0094c0000034fc0300f900008052c10200b021ac30919f2a0094e0031caa6a16009409000014c0000034fc0300f900008052c102009021e42f91962a0094e0031caaa7160094dc00805260e20191e1031baadd3f0094e8ffc03928f0ff36e01740f9f1f6ff977effff17fc0317aae0031caafd7b49a9f44f48a9f65747a9f85f46a9fa6745a9fc6f44a9ff830291ff0f5fd6",
+      "sha256": "7d3e8d229712bf3fa14769f5ff378856d0bd54934f54dbbab1aca163e3f798f5",
+      "calls": [
+        {
+          "site": "0x100037dd8",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100037df4",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100037e00",
+          "target": "0x100037bd4",
+          "symbol": "__Z24HandleProcessStateChangeP9RNBRemoteb",
+          "link": true
+        },
+        {
+          "site": "0x100037e28",
+          "target": "0x100037e38",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100037e4c",
+          "target": "0x1000493e8",
+          "symbol": "__ZNK10RNBContext19ProcessStateRunningEv",
+          "link": true
+        },
+        {
+          "site": "0x100037e5c",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100037e6c",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100037e7c",
+          "target": "0x100048308",
+          "symbol": "__ZNK12PThreadEvent16WaitForSetEventsEjPK8timespec",
+          "link": true
+        },
+        {
+          "site": "0x100037e88",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100037e9c",
+          "target": "0x100049244",
+          "symbol": "__ZN10RNBContext14EventsAsStringEjRNSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE",
+          "link": true
+        },
+        {
+          "site": "0x100037eac",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100037ec0",
+          "target": "0x10005e8bc",
+          "symbol": "__ZN9RNBRemote10FlushSTDIOEv",
+          "link": true
+        },
+        {
+          "site": "0x100037ee0",
+          "target": "0x100037ee8",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100037ef0",
+          "target": "0x10003802c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100037ef8",
+          "target": "0x10005e98c",
+          "symbol": "__ZN9RNBRemote20SendAsyncProfileDataEv",
+          "link": true
+        },
+        {
+          "site": "0x100037f08",
+          "target": "0x1000493e8",
+          "symbol": "__ZNK10RNBContext19ProcessStateRunningEv",
+          "link": true
+        },
+        {
+          "site": "0x100037f18",
+          "target": "0x100060444",
+          "symbol": "__ZN9RNBRemote17HandleAsyncPacketEPNS_10PacketEnumE",
+          "link": true
+        },
+        {
+          "site": "0x100037f20",
+          "target": "0x100037f34",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100037f2c",
+          "target": "0x10006077c",
+          "symbol": "__ZN9RNBRemote20HandleReceivedPacketEPNS_10PacketEnumE",
+          "link": true
+        },
+        {
+          "site": "0x100037f3c",
+          "target": "0x100037bd4",
+          "symbol": "__Z24HandleProcessStateChangeP9RNBRemoteb",
+          "link": true
+        },
+        {
+          "site": "0x100037f4c",
+          "target": "0x100047f94",
+          "symbol": "__ZN12PThreadEvent11ResetEventsEj",
+          "link": true
+        },
+        {
+          "site": "0x100037f5c",
+          "target": "0x100042a2c",
+          "symbol": "_DNBLogEnabled",
+          "link": true
+        },
+        {
+          "site": "0x100037f6c",
+          "target": "0x100042a60",
+          "symbol": "__DNBLog",
+          "link": true
+        },
+        {
+          "site": "0x100037f78",
+          "target": "0x100042a2c",
+          "symbol": "_DNBLogEnabled",
+          "link": true
+        },
+        {
+          "site": "0x100037f8c",
+          "target": "0x100042a60",
+          "symbol": "__DNBLog",
+          "link": true
+        },
+        {
+          "site": "0x100037f9c",
+          "target": "0x1000493e8",
+          "symbol": "__ZNK10RNBContext19ProcessStateRunningEv",
+          "link": true
+        },
+        {
+          "site": "0x100037fa8",
+          "target": "0x100042a2c",
+          "symbol": "_DNBLogEnabled",
+          "link": true
+        },
+        {
+          "site": "0x100037fc4",
+          "target": "0x100037fe4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100037fcc",
+          "target": "0x100042a2c",
+          "symbol": "_DNBLogEnabled",
+          "link": true
+        },
+        {
+          "site": "0x100037fe4",
+          "target": "0x100042a60",
+          "symbol": "__DNBLog",
+          "link": true
+        },
+        {
+          "site": "0x100037fec",
+          "target": "0x10003d994",
+          "symbol": "__Z16DNBProcessDetachi",
+          "link": true
+        },
+        {
+          "site": "0x100037ff0",
+          "target": "0x100038014",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100038008",
+          "target": "0x100042a60",
+          "symbol": "__DNBLog",
+          "link": true
+        },
+        {
+          "site": "0x100038010",
+          "target": "0x10003daac",
+          "symbol": "__Z14DNBProcessKilli",
+          "link": true
+        },
+        {
+          "site": "0x100038020",
+          "target": "0x100047f94",
+          "symbol": "__ZN12PThreadEvent11ResetEventsEj",
+          "link": true
+        },
+        {
+          "site": "0x100038030",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100038034",
+          "target": "0x100037e2c",
+          "symbol": null,
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x100066aa8",
+      "end": "0x100066b34",
+      "symbol": "__ZN9RNBRemote31ExtractThreadIDFromThreadSuffixEPKc",
+      "instructions": 35,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 420520,
+      "fat_file_offset": 1419944,
+      "size": 140,
+      "raw_hex": "09584c393f05007181020054c10300b47f2303d5fd7bbfa9fd030091680100d008191c91e00301aae10308aa0e970094fd7bc1a8ff2303d5400200b4001c0091010080d202028052d0071eca5000f0b6208e38d420970014e80300aa001441f9090400913f0500f1c8000054000d40b9d0071eca5000f0b6208e38d44264ff17c0035fd6000080d2c0035fd6",
+      "sha256": "19bebdf38d5949d787f0714f04dcd90b320f57c8cbbce2fd201156dd799d3a07",
+      "calls": [
+        {
+          "site": "0x100066ad4",
+          "target": "0x10008c70c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100066afc",
+          "target": "0x10008c77c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100066b24",
+          "target": "0x10003fc2c",
+          "symbol": "__Z26DNBProcessGetCurrentThreadi",
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x10005a178",
+      "end": "0x10005a1dc",
+      "symbol": "__ZN9RNBRemote35HandlePacket_QThreadSuffixSupportedEPKc",
+      "instructions": 25,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 369016,
+      "fat_file_offset": 1368440,
+      "size": 100,
+      "raw_hex": "7f2303d5ff0301d1f44f02a9fd7b03a9fdc300912800805208580c3948008052e87f0039e8698952e8130079ff2b0039e123009195130094e87fc039c800f836e80740f9f30300aae00308aa8c6eff97e00313aafd7b43a9f44f42a9ff030191ff0f5fd6",
+      "sha256": "0c35b268f8d0d5217c61af36e89ff1969a2e09e3e94a2e5782a8376dc163ffd2",
+      "calls": [
+        {
+          "site": "0x10005a1ac",
+          "target": "0x10005f000",
+          "symbol": "__ZN9RNBRemote10SendPacketERKNSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE",
+          "link": true
+        },
+        {
+          "site": "0x10005a1c4",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        }
+      ]
+    },
+    {
+      "start": "0x100081f68",
+      "end": "0x100082478",
+      "symbol": "__ZN14MachThreadList16UpdateThreadListEP11MachProcessbPNSt3__16vectorINS2_10shared_ptrI10MachThreadEENS2_9allocatorIS6_EEEE",
+      "instructions": 324,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 532328,
+      "fat_file_offset": 1531752,
+      "size": 1296,
+      "raw_hex": "7f2303d5fc6fbaa9fa6701a9f85f02a9f65703a9f44f04a9fd7b05a9fd430191ff430cd1f40303aaf60302aaf50301aaf30300aa80008052a802ff9700010034a80240b9a9be41b9f6a700a9e80300f9c000009000802691f102ff97606200919a0efe97a8be41b968000034f604003629000014e80000b0006542fda08318fc28008052a90240b9a827322908518052e81b00f9a0e301d1e2830191e3c3009181008052040080d2050080d2e2290094e0000035e81b40f9a80000b4e8034239680010362800805268a2013968a2413988000036800180520020a07208000014e00315aa32d2ff97880180520840a072890180521f00086b0000891a010080523ee2fe9796000037692240a93f0108eb611e0054ff2f00f9ff5700b9b67a40b9e1630191e2530191e00316aaea29009437008052e05f0c29ff7f07a9ff3700f9800080524e02ff9760000037e86340b988010034e82f40f9e95740b9e8a700a9f60300f9a10000f021d02791e0830191f101ff97e86340b91f010071f7179f1a571a0034e85740b9081a0034190080d2ba8301d1ff7f03a9fb830091f8c30091ff2300f91c0080920500001439070091e85740b93f0308ebc2100054e82f40f9167979b8e00316aa22f9ff97f70300aa606200913d0efe97ff7f02a9682640a92a0108eb80020054090080d24afd4493eb0308aa2ced7cd30c696cf88d0540f9bf0117ebc0000054290500916b4100914a0500f101ffff5407000014680540f9880000b4092100912a00805229012af8ec2302a9606200912e0efe97e91340f9e90300b4e8ab43a9b8a339a9baef38a91f010aebe20a0054090100f9e91740f9090500f9890000b4292100912a00805229012af808410091e81f00f9f61740f976f9ffb4c82200910801fcf808f9ffb5d00240f9f10316aaf169ecf2301ac1da080e41f8e00316aa9088e8f210093fd7e00316aa6d05fe97bdffff1700308052c1250094f80300aa300100f010e2269110420091f10300aaf169ecf2300ac1da1ffc00a9108401f862a24139e10315aae30317aae40316aa4df5ff97f61740f9e06302a9d60100b4c82200910801fcf8680100b5d00240f9f10316aaf169ecf2301ac1da080e41f8e00316aa9088e8f210093fd7e00316aa4c05fe97e01340f99cf6ff97f8c30091a0f9ff34f40100b488a640a9b4a339a9baef38a91f0109eb02030054e91740f9e00bc03d0001803d890000b4292100912a00805229012af808410091880600f9e8a743a9b8a339a9baef38a91f0109ebc2000054e91740f9e00bc03d0001803d09f6ffb5b2ffff17a0e301d12b10ff97a8035af8afffff17a0e301d12710ff97a8035af8eeffff17e82340f9e00fc03d6102c03d6002803de10f803d690a40f9680a00f9e92300f9743240f97ffe05a9f40100b488220091090080920801e9f8680100b5900240f9f10314aaf169ecf2301ac1da080e41f8e00314aa9088e8f210093fd7e00314aa0e05fe97e85740b902f57ed3480100b008bd46f9000140b9e12f40f972290094f51b40f9b50300b4f61f40f9e00315aabf0216ebe00200541700809204000014d64200d1df0215eb20020054d4825ff894ffffb4882200910801f7f828ffffb5900240f9f10314aaf169ecf2301ac1da080e41f8e00314aa9088e8f210093fd7e00314aaed04fe97eeffff17e01b40f9f51f00f9f2cdfe97e8ffc1396800f836e03740f9eecdfe97692240a9080109cb14fd44d360620091820dfe97e00314aaff430c91fd7b45a9f44f44a9f65743a9f85f42a9fa6741a9fc6fc6a8ff0f5fd6",
+      "sha256": "9137b76803d37b0c3022f6d9d8afed7834d39f8ed59045433e068bc5bded8ba8",
+      "calls": [
+        {
+          "site": "0x100081fa0",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100081fc0",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100081fc8",
+          "target": "0x100005a30",
+          "symbol": "__ZNSt3__115recursive_mutex4lockEv",
+          "link": true
+        },
+        {
+          "site": "0x100081fd8",
+          "target": "0x10008207c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100082014",
+          "target": "0x10008c79c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100082044",
+          "target": "0x100082064",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10008204c",
+          "target": "0x100076914",
+          "symbol": "__ZN11MachProcess10GetCPUTypeEv",
+          "link": true
+        },
+        {
+          "site": "0x100082068",
+          "target": "0x10003a960",
+          "symbol": "__ZN15DNBArchProtocol15SetArchitectureEjj",
+          "link": true
+        },
+        {
+          "site": "0x100082094",
+          "target": "0x10008c83c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x1000820ac",
+          "target": "0x1000429e4",
+          "symbol": "_DNBLogCheckLogBit",
+          "link": true
+        },
+        {
+          "site": "0x1000820d8",
+          "target": "0x10004289c",
+          "symbol": "__ZNK8DNBError11LogThreadedEPKcz",
+          "link": true
+        },
+        {
+          "site": "0x100082110",
+          "target": "0x100082124",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100082130",
+          "target": "0x1000805b8",
+          "symbol": "__ZN10MachThread38GetGloballyUniqueThreadIDForMachPortIDEj",
+          "link": true
+        },
+        {
+          "site": "0x10008213c",
+          "target": "0x100005a30",
+          "symbol": "__ZNSt3__115recursive_mutex4lockEv",
+          "link": true
+        },
+        {
+          "site": "0x100082180",
+          "target": "0x10008219c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000821a0",
+          "target": "0x100005a58",
+          "symbol": "__ZNSt3__115recursive_mutex6unlockEv",
+          "link": true
+        },
+        {
+          "site": "0x10008221c",
+          "target": "0x1000037d0",
+          "symbol": "__ZNSt3__119__shared_weak_count14__release_weakEv",
+          "link": true
+        },
+        {
+          "site": "0x100082220",
+          "target": "0x100082114",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100082228",
+          "target": "0x10008b92c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100082260",
+          "target": "0x10007f794",
+          "symbol": "__ZN10MachThreadC1EP11MachProcessbyj",
+          "link": true
+        },
+        {
+          "site": "0x1000822a0",
+          "target": "0x1000037d0",
+          "symbol": "__ZNSt3__119__shared_weak_count14__release_weakEv",
+          "link": true
+        },
+        {
+          "site": "0x1000822a8",
+          "target": "0x10007fd18",
+          "symbol": "__ZN10MachThread11IsUserReadyEv",
+          "link": true
+        },
+        {
+          "site": "0x100082314",
+          "target": "0x1000821dc",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10008231c",
+          "target": "0x1000463c8",
+          "symbol": "__ZZNSt3__16vectorINS_10shared_ptrIN9Genealogy21ProcessExecutableInfoEEENS_9allocatorIS4_EEE12emplace_backIJRKS4_EEERS4_DpOT_ENKUlvE0_clEv",
+          "link": true
+        },
+        {
+          "site": "0x100082324",
+          "target": "0x1000821e0",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10008232c",
+          "target": "0x1000463c8",
+          "symbol": "__ZZNSt3__16vectorINS_10shared_ptrIN9Genealogy21ProcessExecutableInfoEEENS_9allocatorIS4_EEE12emplace_backIJRKS4_EEERS4_DpOT_ENKUlvE0_clEv",
+          "link": true
+        },
+        {
+          "site": "0x100082334",
+          "target": "0x1000822ec",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100082398",
+          "target": "0x1000037d0",
+          "symbol": "__ZNSt3__119__shared_weak_count14__release_weakEv",
+          "link": true
+        },
+        {
+          "site": "0x1000823b4",
+          "target": "0x10008c97c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x1000823d4",
+          "target": "0x1000823e4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10008241c",
+          "target": "0x1000037d0",
+          "symbol": "__ZNSt3__119__shared_weak_count14__release_weakEv",
+          "link": true
+        },
+        {
+          "site": "0x100082420",
+          "target": "0x1000823d8",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10008242c",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x10008243c",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100082450",
+          "target": "0x100005a58",
+          "symbol": "__ZNSt3__115recursive_mutex6unlockEv",
+          "link": true
+        }
+      ]
+    },
+    {
+      "start": "0x100037bd4",
+      "end": "0x100037dac",
+      "symbol": "__Z24HandleProcessStateChangeP9RNBRemoteb",
+      "instructions": 118,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 228308,
+      "fat_file_offset": 1227732,
+      "size": 472,
+      "raw_hex": "7f2303d5ff8301d1f65703a9f44f04a9fd7b05a9fd430191150c40b935040034f60301aaf30300aae00315aa20150094f40300aa2000a0528d2b009440010034e00314aa50150094c80200b008fd2491f68300a9e80300f9c00200b000602591d42b00949f2a0071a8030054280080520821d41a890d80521f01096ae1000054099280521f01096a00020054a80300f01fa90db91603003680008052110000142000a052722b0094a0010034c80200b008fd2491e80300f9c00200b000602491bc2b0094060000149f26007181000054e00313aa010080d288620094c0008052fd7b45a9f44f44a9f65743a9ff830191ff0f5fd6763a40f9e00315aa6d230094683a40f91f0100eb010200542000a052572b009420fcff34e00314aa1a150094683a40f9e8db01a9c90200b029fd2491ff8300a9e90300f9c00200b0002429919c2b0094d5ffff17603a00f9e00313aae69a0094753a40f92000a052442b0094bf0600f1c101005480f9ff34e00314aa05150094683a40f9e8db01a9c90200b029fd2491ff8300a9e90300f9c00200b000102691872b0094c0ffff1780010034e00314aaf8140094683a40f9e8db01a9c90200b029fd2491ff8300a9e90300f9c00200b000b027917a2b0094e00313aa11a70094b1ffff17",
+      "sha256": "00f50306f23e52dc30897c118a329f1ba7b8a4c8b9645e686cb98485567c0682",
+      "calls": [
+        {
+          "site": "0x100037c00",
+          "target": "0x10003d080",
+          "symbol": "__Z18DNBProcessGetStatei",
+          "link": true
+        },
+        {
+          "site": "0x100037c0c",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100037c18",
+          "target": "0x10003d158",
+          "symbol": "__Z16DNBStateAsString11nub_state_t",
+          "link": true
+        },
+        {
+          "site": "0x100037c34",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100037c70",
+          "target": "0x100037cb4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100037c78",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100037c94",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100037c98",
+          "target": "0x100037cb0",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100037cac",
+          "target": "0x1000506cc",
+          "symbol": "__ZN9RNBRemote24HandlePacket_last_signalEPKc",
+          "link": true
+        },
+        {
+          "site": "0x100037cd0",
+          "target": "0x100040a84",
+          "symbol": "__Z22DNBProcessGetStopCounti",
+          "link": true
+        },
+        {
+          "site": "0x100037ce4",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100037cf0",
+          "target": "0x10003d158",
+          "symbol": "__Z16DNBStateAsString11nub_state_t",
+          "link": true
+        },
+        {
+          "site": "0x100037d14",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100037d18",
+          "target": "0x100037c6c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100037d24",
+          "target": "0x10005e8bc",
+          "symbol": "__ZN9RNBRemote10FlushSTDIOEv",
+          "link": true
+        },
+        {
+          "site": "0x100037d30",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100037d44",
+          "target": "0x10003d158",
+          "symbol": "__Z16DNBStateAsString11nub_state_t",
+          "link": true
+        },
+        {
+          "site": "0x100037d68",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100037d6c",
+          "target": "0x100037c6c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100037d78",
+          "target": "0x10003d158",
+          "symbol": "__Z16DNBStateAsString11nub_state_t",
+          "link": true
+        },
+        {
+          "site": "0x100037d9c",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100037da4",
+          "target": "0x1000619e8",
+          "symbol": "__ZN9RNBRemote24NotifyThatProcessStoppedEv",
+          "link": true
+        },
+        {
+          "site": "0x100037da8",
+          "target": "0x100037c6c",
+          "symbol": null,
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x100048f6c",
+      "end": "0x100049244",
+      "symbol": "__ZN10RNBContext27ThreadFunctionProcessStatusEPv",
+      "instructions": 182,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 298860,
+      "fat_file_offset": 1298284,
+      "size": 728,
+      "raw_hex": "7f2303d5ff0302d1fa6703a9f85f04a9f65705a9f44f06a9fd7b07a9fdc30191f40300aa280300d008413691184d40a9930000b46822009129008052080129f8f81100b4150f40b90008a052a2e6ff97590200d0391b1991c0000034f4d700a9f90300f9400200d0003c1891ebe6ff9700e3019141008052d4fbff97400200d000881991370d0194320d0194e1930091e2a30091070d019460010035e8058052e82b00b92b0d0194e12740b9e2a30091300d019404000014e00315aae10316aa54d0ff970008a05283e6ff97a0000034f90300f9400200b000181a91cfe6ff97e00315aa6103805222008052030080d2cfcfff97f60300aa0008a05276e6ff97e0000035760100345602183716042037df060072c1050054e8ffff17f95b00a9400200b000ec1c91bce6ff97f6feff350008a05268e6ff9760fcff34f95700a9400200b000e01f91b4e6ff97deffff170008a05260e6ff97a0000034f95700a9400200b000042191ace6ff9700e301910101805295fbff9700e3019101018052020080d2dafcff9756fc27360008a05251e6ff97a0000034f95700a9400200b000e821919de6ff9700e301910102805286fbff9700e3019101028052020080d2cbfcff97df06007280f7ff54e00315aad1cfff97f70300aa0008a0523ee6ff9700010034e00317aa01d0ff97f58300a9f90300f9400200b000c0229187e6ff973a00805200e30191210080526ffbff9700e3019121008052020080d2b4fcff97ff260071a8f4ff544823d71a296080521f01096a20f4ff54e00315aae10316aaf4cfff970008a05223e6ff97c0000034f4d700a9f90300f9400200b000a023916ee6ff9700e30191410080526ffbff9700e301918100805254fbff97f30100b468220091090080920801e9f8680100b5700240f9f10313aaf169ecf2301ac1da080e41f8e00313aa9088e8f210093fd7e00313aa6ce9fe97000080d2fd7b47a9f44f46a9f65745a9f85f44a9fa6743a9ff030291ff0f5fd6",
+      "sha256": "b51e55a0435ef607ece2258bcf139bf4d80d6a0412185f6a37ffdbaff91882a2",
+      "calls": [
+        {
+          "site": "0x100048fb8",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100048fd8",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100048fe4",
+          "target": "0x100047f34",
+          "symbol": "__ZN12PThreadEvent9SetEventsEj",
+          "link": true
+        },
+        {
+          "site": "0x100048ff0",
+          "target": "0x10008c4cc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100048ff4",
+          "target": "0x10008c4bc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100049000",
+          "target": "0x10008c41c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100049010",
+          "target": "0x10008c4bc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10004901c",
+          "target": "0x10008c4dc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100049020",
+          "target": "0x100049030",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10004902c",
+          "target": "0x10003d17c",
+          "symbol": "__Z21DNBProcessResetEventsij",
+          "link": true
+        },
+        {
+          "site": "0x100049034",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100049048",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x10004905c",
+          "target": "0x10003cf98",
+          "symbol": "__Z23DNBProcessWaitForEventsijbP8timespec",
+          "link": true
+        },
+        {
+          "site": "0x100049068",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100049084",
+          "target": "0x100049024",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100049094",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x1000490a0",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x1000490b4",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x1000490b8",
+          "target": "0x100049030",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000490c0",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x1000490d4",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x1000490e0",
+          "target": "0x100047f34",
+          "symbol": "__ZN12PThreadEvent9SetEventsEj",
+          "link": true
+        },
+        {
+          "site": "0x1000490f0",
+          "target": "0x100048458",
+          "symbol": "__ZNK12PThreadEvent15WaitForResetAckEjPK8timespec",
+          "link": true
+        },
+        {
+          "site": "0x1000490fc",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100049110",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x10004911c",
+          "target": "0x100047f34",
+          "symbol": "__ZN12PThreadEvent9SetEventsEj",
+          "link": true
+        },
+        {
+          "site": "0x10004912c",
+          "target": "0x100048458",
+          "symbol": "__ZNK12PThreadEvent15WaitForResetAckEjPK8timespec",
+          "link": true
+        },
+        {
+          "site": "0x10004913c",
+          "target": "0x10003d080",
+          "symbol": "__Z18DNBProcessGetStatei",
+          "link": true
+        },
+        {
+          "site": "0x100049148",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100049154",
+          "target": "0x10003d158",
+          "symbol": "__Z16DNBStateAsString11nub_state_t",
+          "link": true
+        },
+        {
+          "site": "0x100049168",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100049178",
+          "target": "0x100047f34",
+          "symbol": "__ZN12PThreadEvent9SetEventsEj",
+          "link": true
+        },
+        {
+          "site": "0x100049188",
+          "target": "0x100048458",
+          "symbol": "__ZNK12PThreadEvent15WaitForResetAckEjPK8timespec",
+          "link": true
+        },
+        {
+          "site": "0x1000491ac",
+          "target": "0x10003d17c",
+          "symbol": "__Z21DNBProcessResetEventsij",
+          "link": true
+        },
+        {
+          "site": "0x1000491b4",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x1000491cc",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x1000491d8",
+          "target": "0x100047f94",
+          "symbol": "__ZN12PThreadEvent11ResetEventsEj",
+          "link": true
+        },
+        {
+          "site": "0x1000491e4",
+          "target": "0x100047f34",
+          "symbol": "__ZN12PThreadEvent9SetEventsEj",
+          "link": true
+        },
+        {
+          "site": "0x100049220",
+          "target": "0x1000037d0",
+          "symbol": "__ZNSt3__119__shared_weak_count14__release_weakEv",
+          "link": true
+        }
+      ]
+    },
+    {
+      "start": "0x100048458",
+      "end": "0x100048524",
+      "symbol": "__ZNK12PThreadEvent15WaitForResetAckEjPK8timespec",
+      "instructions": 51,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 296024,
+      "fat_file_offset": 1295448,
+      "size": 204,
+      "raw_hex": "087840b90101016a200400547f2303d5ff4301d1f44f03a9fd7b04a9fd030191a1c31eb8f3230091100300b01002029110420091f10313aa716fe2f2300ac1daf08300a9a85300d1e8cf01a9e3230091cffeff97e81340f91f0113ebc0010054c80200b4100140f9f10308aa716fe2f2301ac1da098e42f8f30300aae00308aa507ceaf230093fd70b00001400008052c0035fd6736fe2f2100140f9701ac1da090e42f8f30300aae00308aa1040eaf230093fd7e00313aafd7b44a9f44f43a9ff430191ff2303d5c0035fd6",
+      "sha256": "b76528a85cb54cf507aee40168a79a95f5c6df63b1acef9627eef54c61370c1d",
+      "calls": [
+        {
+          "site": "0x1000484a8",
+          "target": "0x100047fe4",
+          "symbol": "__ZNK12PThreadEvent17WaitForEventsImplEjPK8timespecNSt3__18functionIFbvEEE",
+          "link": true
+        },
+        {
+          "site": "0x1000484e0",
+          "target": "0x10004850c",
+          "symbol": null,
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x10003d17c",
+      "end": "0x10003d264",
+      "symbol": "__Z21DNBProcessResetEventsij",
+      "instructions": 58,
+      "scope": "NEW",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 250236,
+      "fat_file_offset": 1249660,
+      "size": 232,
+      "raw_hex": "7f2303d5f44fbea9fd7b01a9fd430091880300b0083142f9280300b4098d40f8890000b516000014290140f9890200b42a2140b91f000a6b8bffff5480000054290540f969ffffb50d0000143f0108eb6001005428cd42a9930100b47422009129008052890229f8006113916b2b0094080080928802e8f8880100b4fd7b41a9f44fc2a8ff0f5fd600611391fd7b41a9f44fc2a8ff2303d5d0071eca5000f0b6208e38d45d2b0014700240f9f10313aaf169ecf2301ac1da080e41f8e00313aa9088e8f210093fd7e00313aafd7b41a9f44fc2a8ff2303d5d0071eca5000f0b6208e38d45c19ff17",
+      "sha256": "92ca896863cf2f57e66f7f3d27a595c356e3a606a71f7101cb3d2459a22452d3",
+      "calls": [
+        {
+          "site": "0x10003d1a0",
+          "target": "0x10003d1f8",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10003d1c4",
+          "target": "0x10003d1f8",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10003d1e8",
+          "target": "0x100047f94",
+          "symbol": "__ZN12PThreadEvent11ResetEventsEj",
+          "link": true
+        },
+        {
+          "site": "0x10003d220",
+          "target": "0x100047f94",
+          "symbol": "__ZN12PThreadEvent11ResetEventsEj",
+          "link": false
+        },
+        {
+          "site": "0x10003d260",
+          "target": "0x1000037d0",
+          "symbol": "__ZNSt3__119__shared_weak_count14__release_weakEv",
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x1000506cc",
+      "end": "0x100050dd0",
+      "symbol": "__ZN9RNBRemote24HandlePacket_last_signalEPKc",
+      "instructions": 449,
+      "scope": "REUSED_CONTEXT",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 329420,
+      "fat_file_offset": 1328844,
+      "size": 1796,
+      "raw_hex": "7f2303d5ff8307d1fc6f18a9fa6719a9f85f1aa9f6571ba9f44f1ca9fd7b1da9fd430791140c40b994030034f30300aae00314aa60b2ff97e80300aa000080521f290071e8340054290080522821c81a694080521f01096ac1030054099280521f01096ae0330054e00314aa3dbdff97f40300aa600e40b9e10314aaa5bdff97741601f9e00313aae10314aaa5440094000080529301001468008052a8731a38a80886524806a072a80319b8ff5f0139ff030139a1c301d1e2030191bf3c0094a873da38e830f836a80359f881010014bf7f38a9bfc317b8a11302d1e00314aaa0b5ff9780010034a8c357b828030034091900123ffd017120010054e9010035083d0853e80300f922020090426822910d000014bfc317b80e000014087d08131f4d007160010054e80300f9220200904298229104000014e90300f92202009042802291a00302d10102805275ef0094a8035838a8000035e80a86520806a072a80318b8bff31838e00314aabbb5ff97801e00b4f60300aa08004039281e0034f7030191e8c20191ff7300f9f40301919411faf2b002009010a2159110620091f10317aa9111faf2300ac1daf50310aae81300f9b002009010a2159110020191f10308aa3172e9f2300ac1daf80310aaf05b00f9a802009008e11691fa22009110a140a9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4f10310aaf00314aa110ac1dae90311aaf12300f9f00308aaf03bc1daf10310aaf147c1da1f0211eb40000054408e38d4e00310aaf00309aaf10317aa9111faf2301ac1da08825ef8e902088bf00309aa3072e9f2f10300aa110ac1da310100f9f02340f9f10317aa9111faf2301ac1da08825ef8f902088be00319aae1031aaaecd4fe973f4700f908008012289300b9f85b00f9b002009010a2069110420091f1031aaa117de3f2300ac1daf00f00f9f54304a9e0420091993cff9700e4006fe083873ce083863ce083853cb002009010a2089110420091f1031aaa117de3f2300ac1daf0eb00a9f02700f9e083883ce083893c08028052e8ab00b9e0031aaabfd6ff97a00302d13fef0094e20300aae0030191a10302d168d5ff9768078052e8a30039e0030191e1a300912200805262d5ff97e82340f9f00308aaf10317aa9111faf2301ac1da09825ef8f902098b299340b93f05003161020054e8a30091e00319aa48d4fe97e10200d021c03391e0a30091903cff97100040f9f10300aaf169ecf2301ac1da088e43f80104805250c3eaf210093fd7e0a30091fae1fe97e82340f9f00308aaf10314aa1c0680523c9300b9301ac1daf10310aaf147c1da1f0211eb40000054408e38d4e90310aaf00308aa901ac1da08825ef8ea02088b480940b9550980120801150a08011d32480900b928815ef8e902088b280940b908751a1208011932280900b92102009021b02291e00301916201805227d5ff9748078052e8a30039e0030191e1a300912200805221d5ff97c8024039c8090034180080d2fb030191f90200d039c3339157008052220000145c9300b9f00308aaf10314aa301ac1daf10310aaf147c1da1f0211eb40000054408e38d4e90310aaf00308aa901ac1da08825ef86a03088b480940b90801150a08011d32480900b928815ef86a03088b480940b908751a1208011932480900b928815ef86903088b370d00f9c16a7838e003019142d8fe9718070091c86a7838e8040034e82340f9f00308aa901ac1da09825ef87a03098b499340b93f05003101fbff54e8a30091e0031aaae0d3fe97e0a30091e10319aa293cff97100040f9f10300aaf169ecf2301ac1da088e43f80104805250c3eaf210093fd7e0a3009193e1fe97e82340f9c6ffff17a00302d1afee009408018092e8ffeff21f0008eb620d0054f40300aa1f5800f1c8080054f45f0139f50301914e00001468078052e8a30039f5030191e0030191e1a3009122008052cbd4ff97e8a30091e00b40f94adbfe97e1a30091e00313aae5380094f30300aae8ffc0396800f836e01740f9dd93ff97b6020090d6e21691d00240f9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4f10310aaf00314aa110ac1dae80311aaf12300f9d00e40f9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4e00310aaf00308aa901ac1da08825ef8a902088bf00309aa3072e9f2f10300aa110ac1da310100f9e80740f9e82700f9e87fc239f40301916800f836e04740f9b793ff97e80f40f9e82700f98042009149e1fe97e0030191c122009199c8fe97e01340f916d4fe971a00001488ee7d9208210091290380521f6100f13601889ae00316aaf4ea0094f50300aac80241b2e05304a9e82b00f9a10302d1e00315aae20314aa14ed0094bf6a3438e1030191e00313aa9d380094e85fc139c800f836e82340f9f30300aae00308aa9493ff97e00313aafd7b5da9f44f5ca9f6575ba9f85f5aa9fa6759a9fc6f58a9ff830791ff0f5fd631a6ff97",
+      "sha256": "8b1c994fc3631b72347cf994da0fb9430a5860ed756c3e6aab9172237099b123",
+      "calls": [
+        {
+          "site": "0x100050700",
+          "target": "0x10003d080",
+          "symbol": "__Z18DNBProcessGetStatei",
+          "link": true
+        },
+        {
+          "site": "0x100050738",
+          "target": "0x10003fc2c",
+          "symbol": "__Z26DNBProcessGetCurrentThreadi",
+          "link": true
+        },
+        {
+          "site": "0x100050748",
+          "target": "0x10003fddc",
+          "symbol": "__Z26DNBProcessSetCurrentThreadiy",
+          "link": true
+        },
+        {
+          "site": "0x100050758",
+          "target": "0x1000619ec",
+          "symbol": "__ZN9RNBRemote28SendStopReplyPacketForThreadEy",
+          "link": true
+        },
+        {
+          "site": "0x100050760",
+          "target": "0x100050dac",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100050788",
+          "target": "0x10005fa84",
+          "symbol": "__ZN9RNBRemote15SendErrorPacketENSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKS6_",
+          "link": true
+        },
+        {
+          "site": "0x100050798",
+          "target": "0x100050d9c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000507ac",
+          "target": "0x10003de2c",
+          "symbol": "__Z23DNBProcessGetExitStatusiPi",
+          "link": true
+        },
+        {
+          "site": "0x1000507dc",
+          "target": "0x100050810",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000507e4",
+          "target": "0x10005081c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100050800",
+          "target": "0x100050810",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100050818",
+          "target": "0x10008c5ec",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100050838",
+          "target": "0x10003df24",
+          "symbol": "__Z21DNBProcessGetExitInfoi",
+          "link": true
+        },
+        {
+          "site": "0x100050948",
+          "target": "0x100005cf8",
+          "symbol": "__ZNSt3__18ios_base4initEPv",
+          "link": true
+        },
+        {
+          "site": "0x100050980",
+          "target": "0x10001fbe4",
+          "symbol": "__ZNSt3__16localeC1Ev",
+          "link": true
+        },
+        {
+          "site": "0x1000509c8",
+          "target": "0x1000464c4",
+          "symbol": "__ZNSt3__115basic_stringbufIcNS_11char_traitsIcEENS_9allocatorIcEEE15__init_buf_ptrsB9nqn220106Ev",
+          "link": true
+        },
+        {
+          "site": "0x1000509d0",
+          "target": "0x10008c6cc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x1000509e0",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000509f8",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100050a2c",
+          "target": "0x100005b4c",
+          "symbol": "__ZNKSt3__18ios_base6getlocEv",
+          "link": true
+        },
+        {
+          "site": "0x100050a3c",
+          "target": "0x10001fc7c",
+          "symbol": "__ZNKSt3__16locale9use_facetERNS0_2idE",
+          "link": true
+        },
+        {
+          "site": "0x100050a64",
+          "target": "0x10000924c",
+          "symbol": "__ZNSt3__16localeD1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100050ae4",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100050afc",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100050b1c",
+          "target": "0x100050ba4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100050b94",
+          "target": "0x100006c9c",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEj",
+          "link": true
+        },
+        {
+          "site": "0x100050bcc",
+          "target": "0x100005b4c",
+          "symbol": "__ZNKSt3__18ios_base6getlocEv",
+          "link": true
+        },
+        {
+          "site": "0x100050bd8",
+          "target": "0x10001fc7c",
+          "symbol": "__ZNKSt3__16locale9use_facetERNS0_2idE",
+          "link": true
+        },
+        {
+          "site": "0x100050c00",
+          "target": "0x10000924c",
+          "symbol": "__ZNSt3__16localeD1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100050c08",
+          "target": "0x100050b20",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100050c10",
+          "target": "0x10008c6cc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100050c38",
+          "target": "0x100050d70",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100050c54",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100050c60",
+          "target": "0x100007988",
+          "symbol": "__ZNKSt3__115basic_stringbufIcNS_11char_traitsIcEENS_9allocatorIcEEE3strEv",
+          "link": true
+        },
+        {
+          "site": "0x100050c6c",
+          "target": "0x10005f000",
+          "symbol": "__ZN9RNBRemote10SendPacketERKNSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE",
+          "link": true
+        },
+        {
+          "site": "0x100050c80",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100050d18",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100050d28",
+          "target": "0x10000924c",
+          "symbol": "__ZNSt3__16localeD1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100050d34",
+          "target": "0x100002f98",
+          "symbol": "__ZNSt9type_infoD2Ev",
+          "link": true
+        },
+        {
+          "site": "0x100050d3c",
+          "target": "0x100005d94",
+          "symbol": "__ZNSt3__19basic_iosIcNS_11char_traitsIcEEED2Ev",
+          "link": true
+        },
+        {
+          "site": "0x100050d40",
+          "target": "0x100050da8",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100050d5c",
+          "target": "0x10008b92c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100050d7c",
+          "target": "0x10008c1cc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100050d8c",
+          "target": "0x10005f000",
+          "symbol": "__ZN9RNBRemote10SendPacketERKNSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE",
+          "link": true
+        },
+        {
+          "site": "0x100050da4",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100050dcc",
+          "target": "0x10003a690",
+          "symbol": "__ZSt28__throw_bad_array_new_lengthB9nqn220106v",
+          "link": true
+        }
+      ]
+    },
+    {
+      "start": "0x10006077c",
+      "end": "0x1000608f4",
+      "symbol": "__ZN9RNBRemote20HandleReceivedPacketEPNS_10PacketEnumE",
+      "instructions": 94,
+      "scope": "REUSED_CONTEXT",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 395132,
+      "fat_file_offset": 1394556,
+      "size": 376,
+      "raw_hex": "7f2303d5ff8302d1f44f08a9fd7b09a9fd430291f40301aaf30300aa680200d00841169108c1bf38480a0036bfff3da9bf831ef8ff1300b900e4006fe083813ce083823ce083833ce083843ce083853ca1a300d1e2430091e00313aa030080522bfcff97a000003433008052e89fc1390806f8362d0000140002a0529288ff9740010034a8f3de38a9835df81f010071a8a300d128b1889ae80300f9a001009000140391d988ff97e8ab41a95f0100f1490140922b0108aa641940faeb079f1ac80000b5ab00003513008052e89fc1390803f83615000014740000b4eb1340b98b0200b94afd419360020a8b690000b54938835204000014090080d20a0040f9484968f8aaf3de38ab835df85f010071aaa300d161b18a9a09093fd7f30300aae89fc1396800f836e02b40f9d354ff97e83fc1390801f837a8f3de384801f837e00313aafd7b49a9f44f48a9ff830291ff0f5fd6e01f40f9c854ff97a8f3de3808ffff36a0835df8c454ff97f5ffff1799ab0094aeffff17",
+      "sha256": "4530910e0488e3f24486d7dacc98f102c7f195d75d634025761eb84eaf8a527a",
+      "calls": [
+        {
+          "site": "0x1000607dc",
+          "target": "0x10005f888",
+          "symbol": "__ZN9RNBRemote9GetPacketERNSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERNS_6PacketEb",
+          "link": true
+        },
+        {
+          "site": "0x1000607f0",
+          "target": "0x1000608a4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000607f8",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100060820",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100060850",
+          "target": "0x1000608a4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100060870",
+          "target": "0x100060880",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000608a8",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x1000608d4",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x1000608e4",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x1000608e8",
+          "target": "0x1000608bc",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000608ec",
+          "target": "0x10008b750",
+          "symbol": "__ZN9RNBRemote20HandleReceivedPacketEPNS_10PacketEnumE.cold.1",
+          "link": true
+        },
+        {
+          "site": "0x1000608f0",
+          "target": "0x1000607a8",
+          "symbol": null,
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x10004ea84",
+      "end": "0x10004f038",
+      "symbol": "__ZN9RNBRemote14HandlePacket_pEPKc",
+      "instructions": 365,
+      "scope": "REUSED_CONTEXT",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 322180,
+      "fat_file_offset": 1321604,
+      "size": 1460,
+      "raw_hex": "7f2303d5fc6fbaa9fa6701a9f85f02a9f65703a9f44f04a9fd7b05a9fd430191ff8306d1f70301aa1403009088ae42f9680000b4f70000b51c000014f30300aa01008052b4490094e00313aaf70200b4e8024039a8020034180c40b978040034f30300aa51f400941f0000b9bf8318f8e0060091a1e301d1020280521ff70094fa0300aa49f40094080040b908050034fa040035210200d021500c91e00313aa62138252c7000014210200d021500c91e2118252e30317aaff830691fd7b45a9f44f44a9f65743a9f85f42a9fa6741a9fc6fc6a8ff2303d5d0071eca5000f0b6208e38d4eb45001468008052a8731a38a8288652a806a072a80319b8ff1f0239ffc30139a1c301d1e2c30191bd430094a873da38e820f836a80359f8f30300aae00308aa139cff9701010014695a4c393f05007181010054a08358f8a01300b4210200d021181c91d0f60094201300b4001c0091010080d202028052e7f6009408000014e80313aa7b1641f9690700913f0500f1a8000054000d40b90bc4ff97fb0300aa601100b4e9031a2a88ae42f9e9a301a90803009014a942f9881e098be80b00f9eac3019148c10191ff8b00f9e9c301918911faf2b00200d010a2159110620091f1030aaa9111faf2300ac1daf50310aae81b00f9b00200d010a2159110020191f10308aa3172e9f2300ac1daf60310aaf07300f9a80200d008e116915921009110a140a9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4f10310aae91700f9f00309aa110ac1dae90311aaf13b00f9f00308aaf03bc1daf10310aaf147c1da1f0211eb40000054408e38d4e00310aaf00309aaf1030aaa9111faf2301ac1da08825ef84901088bf00309aa3072e9f2f10300aa110ac1da310100f9f03b40f9f1030aaa9111faf2301ac1da08825ef85c01088be0031caae10319aaf4dbfe979f4700f908008012889300b9fcc30191f53b00f9f67300f9b00200d010a2069110420091f10319aa117de3f2300ac1daf50310aaf03f00f9804300919f43ff9700e4006fe0838a3ce083893ce083883cb00200d010a2089110420091f10319aa117de3f2300ac1daf60310aaf03f00f9e8c301910081843c0081853c08028052e8db00b9e00319aac4ddff97e9a341a93f0108eb82040054740400b4f40b40f99a0e40b95f070031a0050054000980522000a072d3f20094f70300aa010980522100a072bff30094820a40b9e00318aae1031baae3031aaae40317aa92c5ff97e80314aab40200d094e21691e00d0034022540b9e0c30191e1220191d25b0094e00317aa25000014210200d021500c91e00313aa02148252e30317aa334500945a000014f7ceff97a0000034f76b00a9200200d000203a9196cfff97210200d021343b91e0c301910201805242dcff97b40200d094e2169111000014812640b9b40200d094e21691a1010034ff5f0139e0630191e25f01919f600094e1a345a9020101cbe0c30191af5b0094e02f40f9600000b4e03300f94c9bff97e8630191e00319aaaee2fe97e1630191e00313aa49400094e8bfc139c800f836e82f40f9f30300aae00308aa409bff97e00313aaf30300aa900240f9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4f10310aae91740f9f00309aa110ac1dae80311aaf13b00f9900e40f9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4e00310aaf00308aa3019c1da08825ef8e9c301912a01088bf0030aaa3072e9f2f10300aa110ac1da510100f9f63f00f9e83fc3396800f836e05f40f91a9bff97f53f00f980430091ade8fe97e0c3019181220091fdcffe97e01b40f97adbfe97e00313aaff830691fd7b45a9f44f44a9f65743a9f85f42a9fa6741a9fc6fc6a8ff0f5fd6e00317aa079bff97210200d021583b91e0e30091a5e9ff976102009021500391e0630191a1e9ff97e1e30091e2630191e00313aa9f420094e8bfc139c800f836e82f40f9f30300aae00308aaf59aff97e00313aae83fc13988f6ff36e81f40f9aeffff17",
+      "sha256": "8e4b654e330de68d5251fa8e092cf2b0fcc988273f2ddaf8d6d2af4b211cc08f",
+      "calls": [
+        {
+          "site": "0x10004eabc",
+          "target": "0x10004eb2c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10004eac8",
+          "target": "0x100061198",
+          "symbol": "__ZN9RNBRemote19InitializeRegistersEb",
+          "link": true
+        },
+        {
+          "site": "0x10004eae8",
+          "target": "0x10008bc2c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10004eb00",
+          "target": "0x10008c77c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10004eb08",
+          "target": "0x10008bc2c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10004eb28",
+          "target": "0x10004ee44",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10004eb68",
+          "target": "0x100060314",
+          "symbol": "__ZN9RNBRemote22HandlePacket_ILLFORMEDEPKciS1_S1_",
+          "link": false
+        },
+        {
+          "site": "0x10004eb90",
+          "target": "0x10005fa84",
+          "symbol": "__ZN9RNBRemote15SendErrorPacketENSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKS6_",
+          "link": true
+        },
+        {
+          "site": "0x10004eba8",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x10004ebac",
+          "target": "0x10004efb0",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10004ebcc",
+          "target": "0x10008c70c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10004ebe0",
+          "target": "0x10008c77c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10004ebe4",
+          "target": "0x10004ec04",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10004ec00",
+          "target": "0x10003fc2c",
+          "symbol": "__Z26DNBProcessGetCurrentThreadi",
+          "link": true
+        },
+        {
+          "site": "0x10004ed28",
+          "target": "0x100005cf8",
+          "symbol": "__ZNSt3__18ios_base4initEPv",
+          "link": true
+        },
+        {
+          "site": "0x10004ed68",
+          "target": "0x10001fbe4",
+          "symbol": "__ZNSt3__16localeC1Ev",
+          "link": true
+        },
+        {
+          "site": "0x10004edb4",
+          "target": "0x1000464c4",
+          "symbol": "__ZNSt3__115basic_stringbufIcNS_11char_traitsIcEENS_9allocatorIcEEE15__init_buf_ptrsB9nqn220106Ev",
+          "link": true
+        },
+        {
+          "site": "0x10004ede0",
+          "target": "0x10008b92c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10004edf0",
+          "target": "0x10008bcec",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10004ee08",
+          "target": "0x100040450",
+          "symbol": "__Z29DNBThreadGetRegisterValueByIDiyjjP16DNBRegisterValue",
+          "link": true
+        },
+        {
+          "site": "0x10004ee28",
+          "target": "0x100065d70",
+          "symbol": "__ZL16append_hex_valueRNSt3__113basic_ostreamIcNS_11char_traitsIcEEEEPKvmb",
+          "link": true
+        },
+        {
+          "site": "0x10004ee30",
+          "target": "0x10004eec4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10004ee48",
+          "target": "0x100060314",
+          "symbol": "__ZN9RNBRemote22HandlePacket_ILLFORMEDEPKciS1_S1_",
+          "link": true
+        },
+        {
+          "site": "0x10004ee4c",
+          "target": "0x10004efb4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10004ee50",
+          "target": "0x100042a2c",
+          "symbol": "_DNBLogEnabled",
+          "link": true
+        },
+        {
+          "site": "0x10004ee64",
+          "target": "0x100042cbc",
+          "symbol": "__DNBLogError",
+          "link": true
+        },
+        {
+          "site": "0x10004ee78",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x10004ee84",
+          "target": "0x10004eec8",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10004eea4",
+          "target": "0x100067120",
+          "symbol": "__ZNSt3__16vectorIhNS_9allocatorIhEEEC1B9nqn220106EmRKh",
+          "link": true
+        },
+        {
+          "site": "0x10004eeb4",
+          "target": "0x100065d70",
+          "symbol": "__ZL16append_hex_valueRNSt3__113basic_ostreamIcNS_11char_traitsIcEEEEPKvmb",
+          "link": true
+        },
+        {
+          "site": "0x10004eec4",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x10004eed0",
+          "target": "0x100007988",
+          "symbol": "__ZNKSt3__115basic_stringbufIcNS_11char_traitsIcEENS_9allocatorIcEEE3strEv",
+          "link": true
+        },
+        {
+          "site": "0x10004eedc",
+          "target": "0x10005f000",
+          "symbol": "__ZN9RNBRemote10SendPacketERKNSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE",
+          "link": true
+        },
+        {
+          "site": "0x10004eef4",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x10004ef8c",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x10004ef98",
+          "target": "0x10000924c",
+          "symbol": "__ZNSt3__16localeD1Ev",
+          "link": true
+        },
+        {
+          "site": "0x10004efa4",
+          "target": "0x100002f98",
+          "symbol": "__ZNSt9type_infoD2Ev",
+          "link": true
+        },
+        {
+          "site": "0x10004efac",
+          "target": "0x100005d94",
+          "symbol": "__ZNSt3__19basic_iosIcNS_11char_traitsIcEEED2Ev",
+          "link": true
+        },
+        {
+          "site": "0x10004efd8",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x10004efe8",
+          "target": "0x10004967c",
+          "symbol": "__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEC1B9nqn220106ILi0EEEPKc",
+          "link": true
+        },
+        {
+          "site": "0x10004eff8",
+          "target": "0x10004967c",
+          "symbol": "__ZNSt3__112basic_stringIcNS_11char_traitsIcEENS_9allocatorIcEEEC1B9nqn220106ILi0EEEPKc",
+          "link": true
+        },
+        {
+          "site": "0x10004f008",
+          "target": "0x10005fa84",
+          "symbol": "__ZN9RNBRemote15SendErrorPacketENSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKS6_",
+          "link": true
+        },
+        {
+          "site": "0x10004f020",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x10004f034",
+          "target": "0x10004eeec",
+          "symbol": null,
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x1000619ec",
+      "end": "0x100063958",
+      "symbol": "__ZN9RNBRemote28SendStopReplyPacketForThreadEy",
+      "instructions": 2011,
+      "scope": "REUSED_CONTEXT",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 399852,
+      "fat_file_offset": 1399276,
+      "size": 8044,
+      "raw_hex": "7f2303d5fc6fbaa9fa6701a9f85f02a9f65703a9f44f04a9fd7b05a9fd430191097a80522900a072510200d031e23691300240f9110a3fd7ff4340d1ff430fd1fb0300aafc4340919c830491180c40b958110034f30301aae243409142000991e00318aa1979ff9760120034f33f00f9882341b9e83f00b91f0d007141010054e0031baa21008052c9fdff9708008092684f01f9e0e7076f608313ad0800801268230579f6434091d6e20491c8c201919f5f00f9fa4340915ae304919a11faf2100200f010a2159110620091f10316aa9111faf2300ac1daf30310aae82f00f9100200f010a2159110020191f10308aa3172e9f2300ac1daf40310aa904700f9080200f008e11691d722009110a140a9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4f01700f9f10310aaf0031aaa110ac1dae90311aa910f00f9f00308aaf03bc1daf10310aaf147c1da1f0211eb40000054408e38d4ea0310aaf00309aaf10316aa9111faf2301ac1da08825ef8c902088bf00309aa3072e9f2ea1b00f9f1030aaa110ac1da310100f9900f40f9f10316aa9111faf2301ac1da08825ef8d502088be00315aae10317aa5790fe97bf4600f908008012a89200b9944700f9100200f010a2069110420091f10317aa117de3f2300ac1daf02b00f993c301a9c042009104f8fe9700e4006f800302ad8003833c100200f010a2089110420091f10317aa117de3f2300ac1daf74304a9901300f9800303ad08028052888300b9e00317aa2c92ff97880a8052e8630339e043409100e00491e163039122008052d490ff97942b42b90008a0528183ff97f88700b9a008003475c34739bf060071c104005473c30691e00313aa758ffe972300001468008052883f0a39a8a886520806a072887b02b9ffbf0339ff630339a12302d1e2630391e0031baa7ef7ff97883fca3988dcf836883f41f90f00001468008052e89f0239a8a886522806a072e89300b9ffbf0339ff630339e1430291e2630391e0031baa6ff7ff97e89fc239a8daf836e84b40f9f30300aae00308aac54fff97cf060014130080d2e0630391010080d29ea80094f76f40f9f6e340b968e3079179ff40f9780342b9e083cd3c0001803d75000034e00313aa4f8ffe97e80219cb09488852e901a072ca0218cb0829099b892b42b98a0100f04aa51b91f42701a9e82b00a9800100f000f41a918d83ff97f88740b9760080523600a072882b42b91f0d00716c010054291280524a1280526b1280521f0d00716b019f1a1f0900714a018b1a1f05007133018a1a130000141f110071e00000541f150071e0000054a90080521f190071f313891a0b0000149312805209000014881b41f9b31280521f0900f1a1000054881f41f91f0116eb4100005493034939880f40f9f00308aa501bc1da09825ef8f5434091b5e20491b402098b899240b93f05003161020054e8630391e00314aa508ffe97610200b021c03391e063039198f7fe97100040f9f10300aaf169ecf2301ac1da088e43f80104805250c3eaf210093fd7e0630391029dfe97880f40f9f00308aaf1031aaa09068052899200b9301ac1daf10310aaf147c1da1f0211eb40000054408e38d4e90310aaf00308aa501bc1da08825ef8aa02088b480940b9540980120801140a08011d32480900b928815ef8aa02088b480940b908751a1208011932480900b928815ef8a902088b48008052280d00f9e043409100e00491e10313aa7393fe97900f40f9501bc1da08825ef8a902088b280940b90801140a08011d32280900b9810100f021181c91e043409100e00491e20080521e90ff97f33f40f9e10313aad994fe9768078052e8630339e1630391220080521690ff97e00318aae10313aa3370ff97fb3300f9a01000b4f30300aa0800403948100034e00313aadfa90094f40300aa810100f021381c91e00313aac6a90094900f40f9501bc1da08825ef8e943409129e104912a01088b480940b9490980120801090a08011d32480900b91f0014eb81020054810100f021940f91e043409100e00491a2008052f48fff97f40300aae00313aac4a90094e20300aae00314aae10313aaed8fff9768078052e8630339e163039122008052e88fff975b000014f5434091b5820491810100f021541c91f7434091f7e20491e043409100e0049102018052dd8fff97740800b4180080d2190680525b0980125c00805223000014d99200b9f00308aaf1031aaa301ac1daf10310aaf147c1da1f0211eb40000054408e38d4e90310aaf00308aa501bc1da08825ef8ea02088b480940b908011b0a08011d32480900b928815ef8ea02088b480940b908751a1208011932480900b928815ef8e902088b3c0d00f9616a7838e043409100e00491ff92fe9718070091940600f180030054a80e40f9f00308aa501bc1da09825ef8f602098bc99240b93f050031e1faff54e8630391e00316aa9d8efe97e06303916102009021c03391e5f6fe97100040f9f10300aaf169ecf2301ac1da088e43f80104805250c3eaf210093fd7e06303914f9cfe97a80e40f9c4ffff1768078052e8630339e043409100e00491e163039122008052938fff97fc4340919c830491fb3340f9f88740b9760080523600a072685f4c391f050071a12c0054e00318aa7d76ff97402c00b4f30300aa9f7f00a99f0b00f9900f40f9501bc1da08825ef8f5434091b5e20491a902088b280940b9560980120801160a08011d32280900b9810100d021781c91e043409100e0049102018052738fff97e00318aa010080d2a777ff97f40300aa900f40f9501bc1da08825ef8a902088b280940b90801160a08011d32280900b9e043409100e00491e10314aa2194fe97e4630391e00318aae10314aa02008012030080529178ff97c0020034e89340f91f0500b160020054e9f740b93f210071800000543f110071c1010054e803082ae86300f989ab40a9e95700f9eba302918b4b01f9eb0303918b4f01f99c5301f93f010aeb62b70054288500f8890700f97f0600f1e1ae005468078052e8630339f5434091b5e20491e043409100e00491e1630391220080523c8fff97802340a9080100cb7f0e88ebfb3340f921080054900f40f9501bc1da08825ef8a902088b280940b9540980120801140a08011d32280900b9810100d0219c1c91e043409100e0049162018052288fff97900f40f9501bc1da08825ef8a902088b280940b90801140a08011d32280900b9880340f9010140f9e043409100e00491d993fe97750600f1600300543600805297058052f843409118e30491f7630339e043409100e00491e1630391220080520f8fff97900f40f9501bc1da08825ef80903088b280940b90801140a08011d32280900b9880340f9017976f8e043409100e00491c093fe97d6060091b50600f161fdff5468078052e8630339e043409100e00491e163039122008052f88eff97800340f9600000b4800700f9114eff977f0600f1760080523600a07260190054e843409108810491e0031baa210080524a060094950340f9951600b4900f40f9501bc1da08825ef8e943409129e104912a01088b480940b9490980120801090a08011d32480900b9810100d021cc1c91e043409100e0049142018052d88eff97f963039133c30191ffbf00f9fb6303919b11faf2100200d010a2159110620091f10319aa9111faf2300ac1daf40310aa100200d010a2159110020191f10313aa3172e9f2300ac1daf60310aaf0a700f937230091f11740f9f0031baa110ac1daf00311aaf16f00f9f10319aa9111faf2301ac1da08825ef82903088bf00309aa3072e9f2f11b40f9110ac1da310100f9f06f40f9f10319aa9111faf2301ac1da08825ef83803088be00318aae10317aa098efe971f4700f908008012089300b9f46f00f9f6a700f9100200d010a2069110420091f10317aa117de3f2300ac1daf40310aaf07300f920430091b5f5fe9700e4006fe86303910081833ce907009120f18f3ce0038f3c100200d010a2089110420091f10317aa117de3f2300ac1daf60310aaf07300f90081843c0081853c08028052e84301b9e00317aad98fff97b00240f9f10315aa51c1e4f2301ac1da080e42f8e1630391e00315aa7031f2f210093fd7b00240f9f10315aa51c1e4f2301ac1da088e41f8e00315aad022fdf210093fd7a8c301d1e00317aaf694fe97e043409100e00491a1c301d1180d0094889fca396800f836804b41f9894dff976807805288430a39e043409100e00491a1c301d122008052658eff97150200d0b5e21691b00240f9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4f10310aaf0031baa110ac1dae80311aaf16f00f9b00e40f9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4e00310aaf00308aa701bc1da08825ef82903088bf00309aa3072e9f2f10300aa110ac1da310100f9f67300f9e8dfc4396800f836e09340f95e4dff97f47300f920430091f19afe97e0630391a12200914182fe97e00313aabe8dfe97fb3340f9760080523600a072930740f9f30100b468220091090080920801e9f8680100b5700240f9f10313aaf169ecf2301ac1da080e41f8e00313aa9088e8f210093fd7e00313aa3a84fe97fa3700f97902009028af42f9880000b5e0031baa01008052a5faff97ff6b00f9e04303914f77ff97e03b00f9c016019184a40094e04700f9010980522100a07270a5009428af42f9a81200b4140080d23c00805278020090950100d0b5ca1d91fb4340917be304913a00001409068052c99200b9f00308aaf10313aa301ac1daf10310aaf147c1da1f0211eb40000054408e38d4e90310aaf00308aa701ac1da08825ef86a03088b480940b94b09801208010b0a08011d32480900b928815ef86a03088b480940b908751a1208011932480900b928815ef86903088b48008052280d00f941034039e043409100e004913091fe9748078052e8630339e163039122008052e48dff97422740b9e043409100e00491e84740f9012101915a0d009468078052e8630339e043409100e00491e163039122008052d78dff97f4031c2a28af42f99c0700111f0114eb890a005417ab42f9e81e148b160980b9082140f9680000b4130080520f000014c806168be93b40f93a7968f8800100d000f81c91e1031aaa7fa70094c0000034800100d000601d91e1031aaa7aa7009440feff3533008052e81e148b1a0940f9e00315aae1031aaa73a70094c0010034800100d000dc1d91e1031aaa6ea7009420010034800100d000f81d91e1031aaa69a700941f000071e8079f1a0801330a88fa0737e81e148b030d40b9e08740b9e13f40f9e20316aae44740f9d776ff9780f9ff3408ab42f91a1d148b28f9ffb4e843409108810491080d40f9f00308aaf33740f9701ac1da09825ef87603098bc99240b93f05003141f1ff54e8630391e00316aa848cfe97e06303916102009021c03391ccf4fe97100040f9f10300aaf169ecf2301ac1da088e43f80104805250c3eaf210093fd7e0630391369afe97e843409108810491080d40f975ffff17e83f40b91f0d007161010054810100d021081e91e043409100e0049182018052768dff97f943409139830491fa3f40f9d6010014f943409139830491282341b91f110071e12f0054810100d0213c1e91e043409100e0049142028052678dff97810100d021881e91e043409100e0049182018052618dff97f7630391fbc20191ffbf00f9fa6303919a11faf2100200d010a2159110620091f10317aa9111faf2300ac1daf30310aa100200d010a2159110020191f1031baa3172e9f2300ac1daf50310aaf0a700f9f4220091f11740f9f0031aaa110ac1daf00311aaf16f00f9f10317aa9111faf2301ac1da08825ef8e902088bf00309aa3072e9f2f11b40f9110ac1da310100f9f06f40f9f10317aa9111faf2301ac1da08825ef8f602088be00316aae10314aa928cfe97df4600f908008012c89200b9f5a700f9100200d010a2069110420091f10314aa117de3f2300ac1daf60310aaf3c30da9e04200913ff4fe9700e4006fe86303910081833ce907009120f18f3ce0038f3c100200d010a2089110420091f10314aa117de3f2300ac1daf30310aaf07300f90081843c0081853c08028052e84301b9e00314aa638eff97211b41f9e0630391cd91fe97950100d0b5be1e91e10315aa220080520a8dff97213b42b9e06303914e90fe97e10315aa22008052048dff97211741f9e0630391bf91fe97a8c301d1e00314aa8093fe97e043409100e00491a1c301d1a20b0094289fca396800f836204b41f9134cff97940100b094c63b91e043409100e00491e10314aa22008052ef8cff97810100d021c41e91e043409100e0049162018052e98cff97100040f9f10300aa9111faf2301ac1da08825ef80900088b280940b9580980120801180a08011d32280900b9211b41f99a91fe97e10314aa22008052d98cff97810100d021f41e91e043409100e00491c2018052d38cff97100040f9f10300aa9111faf2301ac1da08825ef80900088b280940b90801180a08011d32280900b9211741f98591fe97e10314aa22008052c48cff97810100d021301f91e043409100e0049142018052be8cff97100040f9f10300aa9111faf2301ac1da08825ef80900088b280940b90801180a08011d32280900b9213b42b9f98ffe97e10314aa22008052af8cff9728f348391f050071140200d094e21691e1110054810100d0215c1f91e043409100e0049162018052a48cff97100040f9f10300aa9111faf2301ac1da08825ef80900088b280940b90801180a08011d32280900b9214342b9df8ffe97950100b0b5c63b91e10315aa22008052938cff97810100d0218c1f91e043409100e00491620180528d8cff97100040f9f10300aa9111faf2301ac1da08825ef80900088b280940b90801180a08011d32280900b9214742b9c88ffe97e10315aa220080527e8cff97810100d021bc1f91e043409100e0049182018052788cff9721234939bc8efe97e10315aa22008052738cff97810100d021f01f91e043409100e00491620180526d8cff9721274939b18efe97e10315aa22008052688cff97810100d021202091e043409100e0049162018052628cff97212b4939a68efe97e10315aa220080525d8cff97810100d021502091e043409100e0049182018052578cff97212f49399b8efe97e10315aa22008052528cff97810100d021842091e043409100e00491620180524c8cff9721334939908efe97e10315aa22008052478cff97810100d021b42091e043409100e0049142018052418cff9721374939858efe97e10315aa220080523c8cff97810100d021e02091e043409100e0049162018052368cff97213b49397a8efe97e10315aa22008052318cff97810100d021102191e043409100e00491820180522b8cff97100040f9f10300aa9111faf2301ac1da08825ef80900088b280940b90801180a08011d32280900b9215342b9668ffe97e10315aa220080521c8cff97900240f9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4f10310aaf0031aaa110ac1dae80311aaf16f00f9900e40f9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4e00310aaf00308aa501bc1da08825ef8e96303912a01088bf0030aaa3072e9f2f10300aa110ac1da510100f9f37300f9e8dfc4396800f836e09340f9164bff97f67300f9e0420091a998fe97e063039181220091f97ffe97e0031baa768bfe97fa3f40f953000014282b42b9fa3f40f9080a0034810100d021442191e043409100e00491e2008052e68bff97100040f9f10300aa9111faf2301ac1da08825ef80900088b280940b9540980120801140a08011d32280900b9212b42b9208ffe9775078052f5630339e163039122008052d48bff97810100b021642191e043409100e0049102018052ce8bff97100040f9f10300aa9111faf2301ac1da08825ef80900088b280940b90801140a08011d32280900b9211b41f9868ffe97f5630339e163039122008052be8bff97281b41f9080400b4160080d2e84340910801099117610491930100b0738a2191e043409100e00491e10313aae2008052b18bff97100040f9f10300aa9111faf2301ac1da08825ef80900088b280940b90801140a08011d32280900b9e17a76f86390fe97f5630339e163039122008052a18bff97d6060091281b41f9df0208eb03fdff54a8c301d13f5301f9182100913f4f01f9384b01f9a2c301d1e08740b9e1031aaa43008052980a0094e943409129810491285341f9280e00b4374941f9ff0218ebc00d005416068052190f80525a098012bb0780527c078052940100b094aa219104000014f70308aa1f0118eb600c0054e043409100e00491e10314aae20080527c8bff97f6630339e163039122008052788bff97f9630339e163039122008052748bff97080040f9f00308aaf10300aa9111faf2301ac1da09825ef81500098ba99240b93f050031a1020054e8630391f30300aae00315aa598afe97e0630391410200f021c03391a1f2fe97100040f9f10300aaf169ecf2301ac1da088e43f80104805250c3eaf210093fd7e06303910b98fe97e00313aa680240f9ea0300aa8a11faf2b69200b9f00308aaf1030aaa301ac1daf10310aaf147c1da1f0211eb40000054408e38d4e90310aaf00308aa5019c1da08825ef80a00088b480940b908011a0a08011d32480900b928815ef80900088b280940b908751a1208011932280900b9e11240f9f88ffe97fb630339e163039122008052368bff97e21e40f9e043409100e00491e1a20091ad0a0094fc630339e043409100e00491e1630391220080522b8bff97e90640f9a90000b4e80309aa290140f9c9ffffb5a2ffff17e80a40f9090140f9ff0209ebf70308aa81ffff549cffff17fb4340917f7f92a97f0b00f9ff7f0ca9682b42b91f1900711c0200b09ce31691f73740f9e11c0054e243409142800491e3030391e08740b9e13f40f93979ff97001c0034700f40f9f01ac1da08825ef8e943409129e104912a01088b480940b9490980120801090a08011d32480900b9810100b021c82191e043409100e00491e2018052fd8aff97755b40a9bf0216eba0020054a18640f8e043409100e00491b48ffe97bf0216ebe0010054930100b073820f91b48640f8e043409100e00491e10313aa22008052ec8aff97e043409100e00491e10314aaa68ffe97bf0216eba1feff548101009021c43b91f343409173e20491e043409100e0049122008052de8aff97e86340f9c81500b4700f40f9f01ac1da08825ef86902088b280940b94a09801208010a0a08011d32280900b9810100b021082291e043409100e00491e2028052cd8aff97f963039133c30191ffbf00f9fa6303919a11faf2100200b010a2159110620091f10319aa9111faf2300ac1daf40310aa100200b010a2159110020191f10313aa3172e9f2300ac1daf50310aaf0a700f936230091f11740f9f0031aaa110ac1daf00311aaf16f00f9f10319aa9111faf2301ac1da08825ef82903088bf00309aa3072e9f2f11b40f9110ac1da310100f9f06f40f9f10319aa9111faf2301ac1da08825ef83703088be00317aae10316aafe89fe97ff4600f908008012e89200b9f46f00f9f5a700f9100200b010a2069110420091f10316aa117de3f2300ac1daf40310aaf07300f920430091aaf1fe9700e4006fe86303910081833ce907009120f18f3ce0038f3c100200b010a2089110420091f10316aa117de3f2300ac1daf50310aaf07300f90081843c0081853c08028052e84301b9e00316aace8bff97e06340f9100040f9f10300aa51c1e4f2301ac1da080e42f8e16303917031f2f210093fd7e06340f9100040f9f10300aa51c1e4f2301ac1da088e41f8d022fdf210093fd7e8a30291e00316aaeb90fe97e043409100e00491e1a302910d090094e8ffc2396800f836e05740f97e49ff9768078052e8a30239e043409100e00491e1a30291220080525a8aff97900340f9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4f10310aaf0031aaa110ac1dae80311aaf16f00f9900f40f9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4e00310aaf00308aa501bc1da08825ef82903088bf00309aa3072e9f2f10300aa110ac1da310100f9f57300f9e8dfc4396800f836e09340f95549ff97f47300f920430091e896fe97e063039181230091387efe97e00313aab589fe97f73740f9e8630391e02340f9ae90fe97e1630391e03340f949eeff97f30300aae8bfc3396800f836e06f40f94149ff97f46740f9f40100b488220091090080920801e9f8680100b5900240f9f10314aaf169ecf2301ac1da080e41f8e00314aa9088e8f210093fd7e00314aa2880fe97600340f9600000b4600700f92d49ff97614f41f9f86f00f9e0630391485dff97e04740f92749ff97900340f9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4f10310aaf00317aa110ac1dae80311aa710f00f9900f40f9f03bc1daf10310aaf147c1da1f0211eb40000054408e38d4e00310aaf00308aaf01ac1da08825ef8e943409129e104912a01088bf0030aaa3072e9f2f10300aa110ac1da510100f9e82740f9681300f968dfc1396800f836603340f90249ff97e82b40f9681300f9e843409108e10491004100919296fe97e043409100e0049181230091e17dfe97e02f40f95e89fe97e00313aaff434091ff430f91fd7b45a9f44f44a9f65743a9f85f42a9fa6741a9fc6fc6a8ff0f5fd63400805296058052f7434091f7e2049158098012fb03039108000014a0c301d10361ff97e95740f9890700f9940600917f0214eba04fff54f98740b9e00319aae10314aaf471ff97f50300aaf6630339e043409100e00491e163039122008052b689ff97900f40f9501bc1da08825ef8e902088b280940b90801180a08011d32280900b9e043409100e00491e10315aa688efe97e4630391e00319aae10315aa0200801203008052d872ff9700fcff34e89340f91f0500b1a0fbff54e9f740b93f210071800000543f11007101fbff54e803082ae86300f989ab40a9e95700f9eba302918b4b01f99b4f01f99c5301f93f010aeb42f9ff54288500f8cbffff17a0c301d1ca60ff97e95740f944faff17",
+      "sha256": "02c05345223c87da5869f76c99861dd00d41bebb98dba782134fd5fa0e896838",
+      "calls": [
+        {
+          "site": "0x100061a50",
+          "target": "0x10003feb4",
+          "symbol": "__Z22DNBThreadGetStopReasoniyP17DNBThreadStopInfo",
+          "link": true
+        },
+        {
+          "site": "0x100061a74",
+          "target": "0x100061198",
+          "symbol": "__ZN9RNBRemote19InitializeRegistersEb",
+          "link": true
+        },
+        {
+          "site": "0x100061b9c",
+          "target": "0x100005cf8",
+          "symbol": "__ZNSt3__18ios_base4initEPv",
+          "link": true
+        },
+        {
+          "site": "0x100061bd4",
+          "target": "0x10001fbe4",
+          "symbol": "__ZNSt3__16localeC1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100061c14",
+          "target": "0x1000464c4",
+          "symbol": "__ZNSt3__115basic_stringbufIcNS_11char_traitsIcEENS_9allocatorIcEEE15__init_buf_ptrsB9nqn220106Ev",
+          "link": true
+        },
+        {
+          "site": "0x100061c30",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100061c3c",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100061c5c",
+          "target": "0x100005a30",
+          "symbol": "__ZNSt3__115recursive_mutex4lockEv",
+          "link": true
+        },
+        {
+          "site": "0x100061c60",
+          "target": "0x100061cec",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100061c8c",
+          "target": "0x10005fa84",
+          "symbol": "__ZN9RNBRemote15SendErrorPacketENSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKS6_",
+          "link": true
+        },
+        {
+          "site": "0x100061c9c",
+          "target": "0x100061cd8",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100061cc8",
+          "target": "0x10005fa84",
+          "symbol": "__ZN9RNBRemote15SendErrorPacketENSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEERKS6_",
+          "link": true
+        },
+        {
+          "site": "0x100061ce0",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100061ce4",
+          "target": "0x100063820",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100061cf4",
+          "target": "0x10008bf6c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100061d1c",
+          "target": "0x100005a58",
+          "symbol": "__ZNSt3__115recursive_mutex6unlockEv",
+          "link": true
+        },
+        {
+          "site": "0x100061d50",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100061d90",
+          "target": "0x100061ddc",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100061db0",
+          "target": "0x100061ddc",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100061db8",
+          "target": "0x100061ddc",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100061e0c",
+          "target": "0x100005b4c",
+          "symbol": "__ZNKSt3__18ios_base6getlocEv",
+          "link": true
+        },
+        {
+          "site": "0x100061e1c",
+          "target": "0x10001fc7c",
+          "symbol": "__ZNKSt3__16locale9use_facetERNS0_2idE",
+          "link": true
+        },
+        {
+          "site": "0x100061e44",
+          "target": "0x10000924c",
+          "symbol": "__ZNSt3__16localeD1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100061ed0",
+          "target": "0x100006c9c",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEj",
+          "link": true
+        },
+        {
+          "site": "0x100061f08",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100061f14",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x100061f28",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100061f34",
+          "target": "0x10003e000",
+          "symbol": "__Z16DNBThreadGetNameiy",
+          "link": true
+        },
+        {
+          "site": "0x100061f50",
+          "target": "0x10008c6cc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100061f64",
+          "target": "0x10008c67c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100061fb0",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100061fbc",
+          "target": "0x10008c6cc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100061fcc",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100061fe0",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100061fe4",
+          "target": "0x100062150",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10006200c",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062024",
+          "target": "0x1000620b0",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000620a0",
+          "target": "0x100006c9c",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEj",
+          "link": true
+        },
+        {
+          "site": "0x1000620d8",
+          "target": "0x100005b4c",
+          "symbol": "__ZNKSt3__18ios_base6getlocEv",
+          "link": true
+        },
+        {
+          "site": "0x1000620e8",
+          "target": "0x10001fc7c",
+          "symbol": "__ZNKSt3__16locale9use_facetERNS0_2idE",
+          "link": true
+        },
+        {
+          "site": "0x100062110",
+          "target": "0x10000924c",
+          "symbol": "__ZNSt3__16localeD1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100062118",
+          "target": "0x100062028",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100062134",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062160",
+          "target": "0x10003fb54",
+          "symbol": "__Z23DNBProcessGetNumThreadsi",
+          "link": true
+        },
+        {
+          "site": "0x1000621b4",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000621c0",
+          "target": "0x10004005c",
+          "symbol": "__Z26DNBProcessGetThreadAtIndexim",
+          "link": true
+        },
+        {
+          "site": "0x1000621f4",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x10006220c",
+          "target": "0x100040450",
+          "symbol": "__Z29DNBThreadGetRegisterValueByIDiyjjP16DNBRegisterValue",
+          "link": true
+        },
+        {
+          "site": "0x100062290",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000622e0",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062314",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x100062344",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062378",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x1000623a0",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000623b0",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x1000623d4",
+          "target": "0x100063cfc",
+          "symbol": "__ZN9RNBRemote18GetJSONThreadsInfoEb",
+          "link": true
+        },
+        {
+          "site": "0x100062420",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000624d4",
+          "target": "0x100005cf8",
+          "symbol": "__ZNSt3__18ios_base4initEPv",
+          "link": true
+        },
+        {
+          "site": "0x100062510",
+          "target": "0x10001fbe4",
+          "symbol": "__ZNSt3__16localeC1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100062560",
+          "target": "0x1000464c4",
+          "symbol": "__ZNSt3__115basic_stringbufIcNS_11char_traitsIcEENS_9allocatorIcEEE15__init_buf_ptrsB9nqn220106Ev",
+          "link": true
+        },
+        {
+          "site": "0x1000625b0",
+          "target": "0x100007988",
+          "symbol": "__ZNKSt3__115basic_stringbufIcNS_11char_traitsIcEENS_9allocatorIcEEE3strEv",
+          "link": true
+        },
+        {
+          "site": "0x1000625c0",
+          "target": "0x100065a20",
+          "symbol": "__ZL22append_hexified_stringRNSt3__113basic_ostreamIcNS_11char_traitsIcEEEERKNS_12basic_stringIcS2_NS_9allocatorIcEEEE",
+          "link": true
+        },
+        {
+          "site": "0x1000625d0",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x1000625ec",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x10006267c",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100062688",
+          "target": "0x10000924c",
+          "symbol": "__ZNSt3__16localeD1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100062694",
+          "target": "0x100002f98",
+          "symbol": "__ZNSt9type_infoD2Ev",
+          "link": true
+        },
+        {
+          "site": "0x10006269c",
+          "target": "0x100005d94",
+          "symbol": "__ZNSt3__19basic_iosIcNS_11char_traitsIcEEED2Ev",
+          "link": true
+        },
+        {
+          "site": "0x1000626e8",
+          "target": "0x1000037d0",
+          "symbol": "__ZNSt3__119__shared_weak_count14__release_weakEv",
+          "link": true
+        },
+        {
+          "site": "0x100062704",
+          "target": "0x100061198",
+          "symbol": "__ZN9RNBRemote19InitializeRegistersEb",
+          "link": true
+        },
+        {
+          "site": "0x100062710",
+          "target": "0x10004044c",
+          "symbol": "__Z21DNBGetRegisterSetInfoPm",
+          "link": true
+        },
+        {
+          "site": "0x10006271c",
+          "target": "0x10008b92c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10006272c",
+          "target": "0x10008bcec",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100062754",
+          "target": "0x10006283c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000627dc",
+          "target": "0x100006c9c",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEj",
+          "link": true
+        },
+        {
+          "site": "0x1000627f0",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062808",
+          "target": "0x100065d70",
+          "symbol": "__ZL16append_hex_valueRNSt3__113basic_ostreamIcNS_11char_traitsIcEEEEPKvmb",
+          "link": true
+        },
+        {
+          "site": "0x100062824",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062854",
+          "target": "0x100062890",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100062870",
+          "target": "0x10008c66c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100062884",
+          "target": "0x10008c66c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x1000628a0",
+          "target": "0x10008c66c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x1000628b4",
+          "target": "0x10008c66c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x1000628c8",
+          "target": "0x10008c66c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x1000628f4",
+          "target": "0x100040450",
+          "symbol": "__Z29DNBThreadGetRegisterValueByIDiyjjP16DNBRegisterValue",
+          "link": true
+        },
+        {
+          "site": "0x10006293c",
+          "target": "0x100005b4c",
+          "symbol": "__ZNKSt3__18ios_base6getlocEv",
+          "link": true
+        },
+        {
+          "site": "0x10006294c",
+          "target": "0x10001fc7c",
+          "symbol": "__ZNKSt3__16locale9use_facetERNS0_2idE",
+          "link": true
+        },
+        {
+          "site": "0x100062974",
+          "target": "0x10000924c",
+          "symbol": "__ZNSt3__16localeD1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100062984",
+          "target": "0x100062758",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000629a8",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000629b8",
+          "target": "0x100063110",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000629e4",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000629fc",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062ab0",
+          "target": "0x100005cf8",
+          "symbol": "__ZNSt3__18ios_base4initEPv",
+          "link": true
+        },
+        {
+          "site": "0x100062ae8",
+          "target": "0x10001fbe4",
+          "symbol": "__ZNSt3__16localeC1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100062b38",
+          "target": "0x1000464c4",
+          "symbol": "__ZNSt3__115basic_stringbufIcNS_11char_traitsIcEENS_9allocatorIcEEE15__init_buf_ptrsB9nqn220106Ev",
+          "link": true
+        },
+        {
+          "site": "0x100062b44",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x100062b58",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062b64",
+          "target": "0x100006c9c",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEj",
+          "link": true
+        },
+        {
+          "site": "0x100062b70",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062b7c",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x100062b88",
+          "target": "0x100007988",
+          "symbol": "__ZNKSt3__115basic_stringbufIcNS_11char_traitsIcEENS_9allocatorIcEEE3strEv",
+          "link": true
+        },
+        {
+          "site": "0x100062b98",
+          "target": "0x100065a20",
+          "symbol": "__ZL22append_hexified_stringRNSt3__113basic_ostreamIcNS_11char_traitsIcEEEERKNS_12basic_stringIcS2_NS_9allocatorIcEEEE",
+          "link": true
+        },
+        {
+          "site": "0x100062ba8",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100062bc4",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062bdc",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062c10",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x100062c1c",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062c34",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062c64",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x100062c70",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062c88",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062cb8",
+          "target": "0x100006c9c",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEj",
+          "link": true
+        },
+        {
+          "site": "0x100062cc4",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062cf0",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062d20",
+          "target": "0x100006c9c",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEj",
+          "link": true
+        },
+        {
+          "site": "0x100062d34",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062d4c",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062d7c",
+          "target": "0x100006c9c",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEj",
+          "link": true
+        },
+        {
+          "site": "0x100062d88",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062da0",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062da8",
+          "target": "0x100006898",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEb",
+          "link": true
+        },
+        {
+          "site": "0x100062db4",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062dcc",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062dd4",
+          "target": "0x100006898",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEb",
+          "link": true
+        },
+        {
+          "site": "0x100062de0",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062df8",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062e00",
+          "target": "0x100006898",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEb",
+          "link": true
+        },
+        {
+          "site": "0x100062e0c",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062e24",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062e2c",
+          "target": "0x100006898",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEb",
+          "link": true
+        },
+        {
+          "site": "0x100062e38",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062e50",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062e58",
+          "target": "0x100006898",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEb",
+          "link": true
+        },
+        {
+          "site": "0x100062e64",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062e7c",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062e84",
+          "target": "0x100006898",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEb",
+          "link": true
+        },
+        {
+          "site": "0x100062e90",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062ea8",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062eb0",
+          "target": "0x100006898",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEb",
+          "link": true
+        },
+        {
+          "site": "0x100062ebc",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062ed4",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062f04",
+          "target": "0x100006c9c",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEj",
+          "link": true
+        },
+        {
+          "site": "0x100062f10",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100062f9c",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100062fa8",
+          "target": "0x10000924c",
+          "symbol": "__ZNSt3__16localeD1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100062fb4",
+          "target": "0x100002f98",
+          "symbol": "__ZNSt9type_infoD2Ev",
+          "link": true
+        },
+        {
+          "site": "0x100062fbc",
+          "target": "0x100005d94",
+          "symbol": "__ZNSt3__19basic_iosIcNS_11char_traitsIcEEED2Ev",
+          "link": true
+        },
+        {
+          "site": "0x100062fc4",
+          "target": "0x100063110",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100062fe8",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x10006301c",
+          "target": "0x100006c9c",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEj",
+          "link": true
+        },
+        {
+          "site": "0x100063030",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100063048",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100063078",
+          "target": "0x100006e90",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEm",
+          "link": true
+        },
+        {
+          "site": "0x100063088",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000630bc",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000630ec",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x1000630fc",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100063134",
+          "target": "0x100065b94",
+          "symbol": "__ZL15ReadStackMemoryiyRNSt3__13mapIy11StackMemoryNS_4lessIyEENS_9allocatorINS_4pairIKyS1_EEEEEEj",
+          "link": true
+        },
+        {
+          "site": "0x100063170",
+          "target": "0x100063180",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100063190",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000631a0",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000631b0",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000631e8",
+          "target": "0x100005b4c",
+          "symbol": "__ZNKSt3__18ios_base6getlocEv",
+          "link": true
+        },
+        {
+          "site": "0x1000631f8",
+          "target": "0x10001fc7c",
+          "symbol": "__ZNKSt3__16locale9use_facetERNS0_2idE",
+          "link": true
+        },
+        {
+          "site": "0x100063220",
+          "target": "0x10000924c",
+          "symbol": "__ZNSt3__16localeD1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100063298",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x1000632a8",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000632bc",
+          "target": "0x100065d70",
+          "symbol": "__ZL16append_hex_valueRNSt3__113basic_ostreamIcNS_11char_traitsIcEEEEPKvmb",
+          "link": true
+        },
+        {
+          "site": "0x1000632d4",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000632ec",
+          "target": "0x100063174",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100063304",
+          "target": "0x100063174",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100063344",
+          "target": "0x100041828",
+          "symbol": "__Z24DNBGetBinariesLoadedInfoiyRNSt3__16vectorIyNS_9allocatorIyEEEERNS_10shared_ptrIN13JSONGenerator6ObjectEEE",
+          "link": true
+        },
+        {
+          "site": "0x10006338c",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000633a8",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x1000633d0",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000633e0",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x100063408",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x10006344c",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x100063500",
+          "target": "0x100005cf8",
+          "symbol": "__ZNSt3__18ios_base4initEPv",
+          "link": true
+        },
+        {
+          "site": "0x10006353c",
+          "target": "0x10001fbe4",
+          "symbol": "__ZNSt3__16localeC1Ev",
+          "link": true
+        },
+        {
+          "site": "0x10006358c",
+          "target": "0x1000464c4",
+          "symbol": "__ZNSt3__115basic_stringbufIcNS_11char_traitsIcEENS_9allocatorIcEEE15__init_buf_ptrsB9nqn220106Ev",
+          "link": true
+        },
+        {
+          "site": "0x1000635dc",
+          "target": "0x100007988",
+          "symbol": "__ZNKSt3__115basic_stringbufIcNS_11char_traitsIcEENS_9allocatorIcEEE3strEv",
+          "link": true
+        },
+        {
+          "site": "0x1000635ec",
+          "target": "0x100065a20",
+          "symbol": "__ZL22append_hexified_stringRNSt3__113basic_ostreamIcNS_11char_traitsIcEEEERKNS_12basic_stringIcS2_NS_9allocatorIcEEEE",
+          "link": true
+        },
+        {
+          "site": "0x1000635fc",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100063618",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000636a0",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x1000636ac",
+          "target": "0x10000924c",
+          "symbol": "__ZNSt3__16localeD1Ev",
+          "link": true
+        },
+        {
+          "site": "0x1000636b8",
+          "target": "0x100002f98",
+          "symbol": "__ZNSt9type_infoD2Ev",
+          "link": true
+        },
+        {
+          "site": "0x1000636c0",
+          "target": "0x100005d94",
+          "symbol": "__ZNSt3__19basic_iosIcNS_11char_traitsIcEEED2Ev",
+          "link": true
+        },
+        {
+          "site": "0x1000636d0",
+          "target": "0x100007988",
+          "symbol": "__ZNKSt3__115basic_stringbufIcNS_11char_traitsIcEENS_9allocatorIcEEE3strEv",
+          "link": true
+        },
+        {
+          "site": "0x1000636dc",
+          "target": "0x10005f000",
+          "symbol": "__ZN9RNBRemote10SendPacketERKNSt3__112basic_stringIcNS0_11char_traitsIcEENS0_9allocatorIcEEEE",
+          "link": true
+        },
+        {
+          "site": "0x1000636f0",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100063730",
+          "target": "0x1000037d0",
+          "symbol": "__ZNSt3__119__shared_weak_count14__release_weakEv",
+          "link": true
+        },
+        {
+          "site": "0x100063740",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100063750",
+          "target": "0x10003ac70",
+          "symbol": "__ZNSt3__16__treeINS_12__value_typeIyyEENS_19__map_value_compareIyNS_4pairIKyyEENS_4lessIyEEEENS_9allocatorIS6_EEE14__tree_deleterclB9nqn220106EPNS_11__tree_nodeIS2_PvEE",
+          "link": true
+        },
+        {
+          "site": "0x100063758",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x1000637ec",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100063804",
+          "target": "0x10000924c",
+          "symbol": "__ZNSt3__16localeD1Ev",
+          "link": true
+        },
+        {
+          "site": "0x100063814",
+          "target": "0x100002f98",
+          "symbol": "__ZNSt9type_infoD2Ev",
+          "link": true
+        },
+        {
+          "site": "0x10006381c",
+          "target": "0x100005d94",
+          "symbol": "__ZNSt3__19basic_iosIcNS_11char_traitsIcEEED2Ev",
+          "link": true
+        },
+        {
+          "site": "0x100063860",
+          "target": "0x100063880",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100063868",
+          "target": "0x10003bc74",
+          "symbol": "__ZZNSt3__16vectorIyNS_9allocatorIyEEE12emplace_backIJRKyEEERyDpOT_ENKUlvE0_clEv",
+          "link": true
+        },
+        {
+          "site": "0x10006388c",
+          "target": "0x10004005c",
+          "symbol": "__Z26DNBProcessGetThreadAtIndexim",
+          "link": true
+        },
+        {
+          "site": "0x1000638a8",
+          "target": "0x100045f80",
+          "symbol": "__ZNSt3__124__put_character_sequenceB9nqn220106IcNS_11char_traitsIcEEEERNS_13basic_ostreamIT_T0_EES7_PKS4_m",
+          "link": true
+        },
+        {
+          "site": "0x1000638d8",
+          "target": "0x100007278",
+          "symbol": "__ZNSt3__113basic_ostreamIcNS_11char_traitsIcEEElsEy",
+          "link": true
+        },
+        {
+          "site": "0x1000638f0",
+          "target": "0x100040450",
+          "symbol": "__Z29DNBThreadGetRegisterValueByIDiyjjP16DNBRegisterValue",
+          "link": true
+        },
+        {
+          "site": "0x100063944",
+          "target": "0x100063870",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10006394c",
+          "target": "0x10003bc74",
+          "symbol": "__ZZNSt3__16vectorIyNS_9allocatorIyEEE12emplace_backIJRKyEEERyDpOT_ENKUlvE0_clEv",
+          "link": true
+        },
+        {
+          "site": "0x100063954",
+          "target": "0x100062264",
+          "symbol": null,
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x10007ef8c",
+      "end": "0x10007f30c",
+      "symbol": "__ZN8MachTask15ExceptionThreadEPv",
+      "instructions": 224,
+      "scope": "REUSED_CONTEXT",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 520076,
+      "fat_file_offset": 1519500,
+      "size": 896,
+      "raw_hex": "7f2303d5fc6fbaa9fa6701a9f85f02a9f65703a9f44f04a9fd7b05a9fd430191ff0322d1a01800b4f30300aa140440f900018052a00eff97e0000034c80000f008491291e84f00a9c00000f000941191ea0eff97c00000f0008812913935009434350094a13302d1a22302d109350094e0000035e8058052a88317b82d350094a14357b8a22302d13235009418008052e8630091771240b91b4120915c80805255a08052790088521900a272b60088521600a272080000141a00805218008052e01744f9600000b4e01b04f9e7dafe973a120037683241b9080500511f0d0031a81100541f3500947f7f00a97f0b00f9e0630091810181521a3300941f030071a2129c1ae3079f1a613241b9e06300910400805220c8ff97800500341f00196bc00200541f00166b61080054683241b9080500511f09003142090054b7000034a10302d1e00317aa46f8ff97600d003400018052580eff9780000034c00000d0000c1491a50eff97e00314aa210180523ddeff9741000014d8060034e00314aa0fe7ff97f70300aaa0000034a10302d1e00317aa33f8ff978007003400018052450eff9780000034c00000d0000c1491920eff97e00314aa210180522adeff97180080522d000014e0630091e10317aa41c8ff97e0030034e01b48b91f00176bc0070054a0070034e81f48b968070034e82348b92807003408008012a80318b8a10302d137340094e0040035880240b9a90358b81f01096b60040054210eff97c0020034c00000d000f41591c10eff9712000014000180521f0eff97e80300aac00000d000cc1491480000346b0eff971a008052e01744f980f3ffb59dffff1700018052140eff9780000034c00000d000f81291610eff973a008052e01744f940f2ffb593ffff17000180520a0eff9740f1ff34c00000d000581491570eff9786ffff1700018052030eff97c0000034e81b48b9f72300a9c00000d000c017914e0eff97f71b48b9771200b968d2443968d604397fd20439e1630091e00314aa87e6ff971a00805218070011e01744f9c0eeffb577ffff1700018052ee0dff97e80300aac00000d00048139108fa0737d0ffff1700018052e70dff97e0000034c80000d008491291e84f00a9c00000d000681891310eff97000080d2ff032291fd7b45a9f44f44a9f65743a9f85f42a9fa6741a9fc6fc6a8ff0f5fd60200001401000014f30300aae01744f9600000b4e01b04f93ddafe97e00313aa31320094",
+      "sha256": "e5e080fd7e559d00ccca3452c4a0b11fca0a27b6a471e69b02c952e28045ee7e",
+      "calls": [
+        {
+          "site": "0x10007efc0",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x10007efdc",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x10007efe8",
+          "target": "0x10008c4cc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10007efec",
+          "target": "0x10008c4bc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10007eff8",
+          "target": "0x10008c41c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10007f008",
+          "target": "0x10008c4bc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10007f014",
+          "target": "0x10008c4dc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10007f040",
+          "target": "0x10007f060",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007f058",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x10007f070",
+          "target": "0x10008c4ec",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10007f084",
+          "target": "0x10008bcec",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10007f0a0",
+          "target": "0x100071120",
+          "symbol": "__ZN13MachException7Message7ReceiveEjijj",
+          "link": true
+        },
+        {
+          "site": "0x10007f0d4",
+          "target": "0x10007d1ec",
+          "symbol": "__ZN8MachTask9BasicInfoEjP15task_basic_info",
+          "link": true
+        },
+        {
+          "site": "0x10007f0e0",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x10007f0f0",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x10007f0fc",
+          "target": "0x1000769f0",
+          "symbol": "__ZN11MachProcess8SetStateE11nub_state_t",
+          "link": true
+        },
+        {
+          "site": "0x10007f100",
+          "target": "0x10007f204",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007f10c",
+          "target": "0x100078d48",
+          "symbol": "__ZN11MachProcess30ExceptionMessageBundleCompleteEv",
+          "link": true
+        },
+        {
+          "site": "0x10007f120",
+          "target": "0x10007d1ec",
+          "symbol": "__ZN8MachTask9BasicInfoEjP15task_basic_info",
+          "link": true
+        },
+        {
+          "site": "0x10007f12c",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x10007f13c",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x10007f148",
+          "target": "0x1000769f0",
+          "symbol": "__ZN11MachProcess8SetStateE11nub_state_t",
+          "link": true
+        },
+        {
+          "site": "0x10007f150",
+          "target": "0x10007f204",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007f15c",
+          "target": "0x100071260",
+          "symbol": "__ZN13MachException7Message19CatchExceptionRaiseEj",
+          "link": true
+        },
+        {
+          "site": "0x10007f190",
+          "target": "0x10008c26c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10007f1a8",
+          "target": "0x100042a2c",
+          "symbol": "_DNBLogEnabled",
+          "link": true
+        },
+        {
+          "site": "0x10007f1b8",
+          "target": "0x100042cbc",
+          "symbol": "__DNBLogError",
+          "link": true
+        },
+        {
+          "site": "0x10007f1bc",
+          "target": "0x10007f204",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007f1c4",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x10007f1d8",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x10007f1e8",
+          "target": "0x10007f05c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007f1f0",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x10007f200",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x10007f210",
+          "target": "0x10007f05c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007f218",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x10007f228",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x10007f22c",
+          "target": "0x10007f044",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007f234",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x10007f24c",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x10007f26c",
+          "target": "0x100078c88",
+          "symbol": "__ZN11MachProcess24ExceptionMessageReceivedERKN13MachException7MessageE",
+          "link": true
+        },
+        {
+          "site": "0x10007f280",
+          "target": "0x10007f05c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007f288",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x10007f29c",
+          "target": "0x10007f1dc",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007f2a4",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x10007f2c0",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x10007f2e8",
+          "target": "0x10007f2f0",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007f2ec",
+          "target": "0x10007f2f0",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007f300",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x10007f308",
+          "target": "0x10008bbcc",
+          "symbol": null,
+          "link": true
+        }
+      ]
+    },
+    {
+      "start": "0x100078d48",
+      "end": "0x1000792c8",
+      "symbol": "__ZN11MachProcess30ExceptionMessageBundleCompleteEv",
+      "instructions": 352,
+      "scope": "REUSED_CONTEXT",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 494920,
+      "fat_file_offset": 1494344,
+      "size": 1408,
+      "raw_hex": "7f2303d5ffc302d1fa6706a9f85f07a9f65708a9f44f09a9fd7b0aa9fd830291f30300aa00600d913033fe97000180523227ff97b57994d2b5a8a4f255f2d5f235f5eef28001003468a641f969a241f9080109cb08fd4393087d159be90000f029113e91e92300a9e00000f0009c3d917327ff9768a241f96aa641f91f010aeba00b00547f221939767a40b9690240b949190034090080d218008052170080524a0108cb4afd43934a7d159b0b0581526c0080522c00a0720a0000140d0080526e4246b9df010071a0114e7aed179f1ab801182a290500914a0500f1800b00542e7d0b9b0d010e8bae0148b9df01166b21ffff54ad012091f7060011ae0940b9df150071c1fdff54ad3941a9ce010dcbdf4100f141fdff54ae0140f9df010cebe1fcff54ad0940b9bf150071a1fcff5400e4006fe08301ad60a20191e1c3009121190094e83fc139c800f836e81f40f9f40300aae00308aa55f3fe97e00314aa1f0400b14007005414100091ff1300b960a20191e3430091e10314aa82008052961100941f1000f141050054e81340b9e8050035280080526822193900e4006fe08301ad797a40b960a20191e1c300912200805290160094f40300aa3f03006b0001005440008052cc26ff97a0000034f95300a9e00000f000e43e911827ff97e83fc1394803f836e01f40f930f3fe971700001400018052c026ff974018003468a641f969a241f9080109cb08fd4393087d159be90000f029113e91e92300a90001009000c405910527ff97b6000014ad26ff97c0000034f40300f9e10000f021903f9100008052b426ff97682259391f050071c1060054740240b900e4006fe00302ade00f803d88018052e80b00f90001009000303991e1c30091e2430091fd4d0094600000341400805211000014e80b40f9e9c30091347928b801050091e10b00f988008052e81300f9e0c30091e2b30091e3830091040080d2050080d2e54d0094e82f40b91f00007114019f1a680640b91f01146ba00100548226ff97e0000034680640b9e85300a9e10000f021a00091000080528826ff97740600b9e00314aa010080524406ff9760620e919823009460221091e2d7ff97606217912409ff9760a2019170190094684246b94804003438030036400080526f26ff97c0000034684246b9e80300f9e00000f000340191ba26ff977f4206b9684646b9c8020034ff060071f4179f1a21010054400080526126ff97c0000034684646b9e80300f9e00000f000b00291ac26ff977f4606b90a000014400080525726ff97c0000034684246b9e80300f9e00000f000380491a226ff971400805260620e91e10313aab725009460221091b5d7ff9769a641f968a241f93f0108eb80030054170080d21805815209000014f706009169a641f968a241f9290108cb29fd4393297d159bff0209eb22020054ea7e189b09010a8b280148b91f01166b8100005460620e912101209110230094000180521b26ff97c0fdff3468a241f9e97e189b0001098ba6deff97e9ffff17800080521326ff976000003460620e91b5240094ff83003960620e91e1830091b1250094080000528802082a88000036e00313aa49f8ff9720000014e0c30091010080d2654b0094e81b40f9e93b80b90a7d80522a7d0a1b6bd09b526b63a872297d2b9b29fd7293297d490b08c1298b0805009129f485520997a872497d299b29fd7c93297d490b0b4099524b73a77229a90b1b297d4093e82701a960621391e2430091210080525d3cff97e00313aa81008052eaf5ff97747a40b960620d910132fe97e00314aafd7b4aa9f44f49a9f65748a9f85f47a9fa6746a9ffc30291ff0f5fd601000014f40300aae83fc139a801f836e01f40f95af2fe970a0000140800001407000014060000140500001404000014030000140200001401000014f40300aa60620d91e731fe97e00314aa424a0094",
+      "sha256": "154fa6b280fa12cbb32f2f35aebd9f160ef2f177b8f21912ddcb96d7dd54710a",
+      "calls": [
+        {
+          "site": "0x100078d70",
+          "target": "0x100005a30",
+          "symbol": "__ZNSt3__115recursive_mutex4lockEv",
+          "link": true
+        },
+        {
+          "site": "0x100078d78",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100078db8",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100078e00",
+          "target": "0x100078e28",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100078e88",
+          "target": "0x10007f30c",
+          "symbol": "__ZN8MachTask27GetDYLDAllImageInfosAddressER8DNBError",
+          "link": true
+        },
+        {
+          "site": "0x100078ea0",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100078ec8",
+          "target": "0x10007d520",
+          "symbol": "__ZN8MachTask10ReadMemoryEymPv",
+          "link": true
+        },
+        {
+          "site": "0x100078efc",
+          "target": "0x10007e93c",
+          "symbol": "__ZN8MachTask20TaskPortForProcessIDER8DNBErrorb",
+          "link": true
+        },
+        {
+          "site": "0x100078f10",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100078f24",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100078f34",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100078f38",
+          "target": "0x100078f94",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100078f40",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100078f70",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x100078f74",
+          "target": "0x10007924c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100078f78",
+          "target": "0x100042a2c",
+          "symbol": "_DNBLogEnabled",
+          "link": true
+        },
+        {
+          "site": "0x100078f90",
+          "target": "0x100042a60",
+          "symbol": "__DNBLog",
+          "link": true
+        },
+        {
+          "site": "0x100078fc8",
+          "target": "0x10008c7bc",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100078fd4",
+          "target": "0x100079018",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100079008",
+          "target": "0x10008c79c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100079024",
+          "target": "0x100042a2c",
+          "symbol": "_DNBLogEnabled",
+          "link": true
+        },
+        {
+          "site": "0x100079040",
+          "target": "0x100042a60",
+          "symbol": "__DNBLog",
+          "link": true
+        },
+        {
+          "site": "0x100079050",
+          "target": "0x10003a960",
+          "symbol": "__ZN15DNBArchProtocol15SetArchitectureEjj",
+          "link": true
+        },
+        {
+          "site": "0x100079058",
+          "target": "0x100081eb8",
+          "symbol": "__ZN14MachThreadList5ClearEv",
+          "link": true
+        },
+        {
+          "site": "0x100079060",
+          "target": "0x10006efe8",
+          "symbol": "__ZN9Genealogy5ClearEv",
+          "link": true
+        },
+        {
+          "site": "0x100079068",
+          "target": "0x10003b4f8",
+          "symbol": "__ZN17DNBBreakpointList10DisableAllEv",
+          "link": true
+        },
+        {
+          "site": "0x100079070",
+          "target": "0x10007f630",
+          "symbol": "__ZN8MachTask16ClearAllocationsEv",
+          "link": true
+        },
+        {
+          "site": "0x100079084",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x10007909c",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x1000790bc",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x1000790d4",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x1000790dc",
+          "target": "0x100079104",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000790e4",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x1000790fc",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x10007910c",
+          "target": "0x1000827e8",
+          "symbol": "__ZN14MachThreadList14ProcessDidStopEP11MachProcess",
+          "link": true
+        },
+        {
+          "site": "0x100079114",
+          "target": "0x10006efe8",
+          "symbol": "__ZN9Genealogy5ClearEv",
+          "link": true
+        },
+        {
+          "site": "0x100079130",
+          "target": "0x100079154",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100079170",
+          "target": "0x100081db0",
+          "symbol": "__ZN14MachThreadList15NotifyExceptionERN13MachException4DataE",
+          "link": true
+        },
+        {
+          "site": "0x100079178",
+          "target": "0x1000429e4",
+          "symbol": "_DNBLogCheckLogBit",
+          "link": true
+        },
+        {
+          "site": "0x10007918c",
+          "target": "0x100070c24",
+          "symbol": "__ZNK13MachException7Message4DumpEv",
+          "link": true
+        },
+        {
+          "site": "0x100079190",
+          "target": "0x100079134",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100079198",
+          "target": "0x1000429e4",
+          "symbol": "_DNBLogCheckLogBit",
+          "link": true
+        },
+        {
+          "site": "0x1000791a4",
+          "target": "0x100082478",
+          "symbol": "__ZNK14MachThreadList4DumpEv",
+          "link": true
+        },
+        {
+          "site": "0x1000791b4",
+          "target": "0x100082878",
+          "symbol": "__ZN14MachThreadList10ShouldStopERb",
+          "link": true
+        },
+        {
+          "site": "0x1000791c8",
+          "target": "0x1000772ec",
+          "symbol": "__ZN11MachProcess13PrivateResumeEv",
+          "link": true
+        },
+        {
+          "site": "0x1000791cc",
+          "target": "0x10007924c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000791d8",
+          "target": "0x10008bf6c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x10007923c",
+          "target": "0x1000483b0",
+          "symbol": "__ZNK12PThreadEvent20WaitForEventsToResetEjPK8timespec",
+          "link": true
+        },
+        {
+          "site": "0x100079248",
+          "target": "0x1000769f0",
+          "symbol": "__ZN11MachProcess8SetStateE11nub_state_t",
+          "link": true
+        },
+        {
+          "site": "0x100079254",
+          "target": "0x100005a58",
+          "symbol": "__ZNSt3__115recursive_mutex6unlockEv",
+          "link": true
+        },
+        {
+          "site": "0x100079278",
+          "target": "0x10007927c",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007928c",
+          "target": "0x100035bf4",
+          "symbol": "__ZdlPv",
+          "link": true
+        },
+        {
+          "site": "0x100079290",
+          "target": "0x1000792b8",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100079294",
+          "target": "0x1000792b4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x100079298",
+          "target": "0x1000792b4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x10007929c",
+          "target": "0x1000792b4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000792a0",
+          "target": "0x1000792b4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000792a4",
+          "target": "0x1000792b4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000792a8",
+          "target": "0x1000792b4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000792ac",
+          "target": "0x1000792b4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000792b0",
+          "target": "0x1000792b4",
+          "symbol": null,
+          "link": false
+        },
+        {
+          "site": "0x1000792bc",
+          "target": "0x100005a58",
+          "symbol": "__ZNSt3__115recursive_mutex6unlockEv",
+          "link": true
+        },
+        {
+          "site": "0x1000792c4",
+          "target": "0x10008bbcc",
+          "symbol": null,
+          "link": true
+        }
+      ]
+    },
+    {
+      "start": "0x100081740",
+      "end": "0x100081848",
+      "symbol": "__ZNK14MachThreadList16GetRegisterValueEyjjP16DNBRegisterValue",
+      "instructions": 66,
+      "scope": "REUSED_CONTEXT",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 530240,
+      "fat_file_offset": 1529664,
+      "size": 264,
+      "raw_hex": "7f2303d5f85fbca9f65701a9f44f02a9fd7b03a9fdc30091f30304aaf40303aaf50302aaf70301aaf60300aa00600091b010fe97c82640a92a0108eba0010054090080d24afd4493eb0308aa2ced7cd318696cf80c0740f99f0117eba0010054290500916b4100914a0500f101ffff54c0620091a910fe9700008052fd7b43a9f44f42a9f65741a9f85fc4a8ff0f5fd6770540f9970000b4e822009129008052080129f8c06200919c10fe97e00318aae10315aae20314aae30313aadafaff97f7fdffb4e8220091090080920801e9f868fdffb5f00240f9f10317aaf169ecf2301ac1da080e41f8f30300aae00317aa9088e8f210093fd7e00317aae507fe97e00313aadeffff17",
+      "sha256": "775b6bd77f3de7f2b4ab63de09438599d82a634f4e647204a3337b6cec50cc90",
+      "calls": [
+        {
+          "site": "0x100081770",
+          "target": "0x100005a30",
+          "symbol": "__ZNSt3__115recursive_mutex4lockEv",
+          "link": true
+        },
+        {
+          "site": "0x1000817b4",
+          "target": "0x100005a58",
+          "symbol": "__ZNSt3__115recursive_mutex6unlockEv",
+          "link": true
+        },
+        {
+          "site": "0x1000817e8",
+          "target": "0x100005a58",
+          "symbol": "__ZNSt3__115recursive_mutex6unlockEv",
+          "link": true
+        },
+        {
+          "site": "0x1000817fc",
+          "target": "0x100080364",
+          "symbol": "__ZN10MachThread16GetRegisterValueEjjP16DNBRegisterValue",
+          "link": true
+        },
+        {
+          "site": "0x10008183c",
+          "target": "0x1000037d0",
+          "symbol": "__ZNSt3__119__shared_weak_count14__release_weakEv",
+          "link": true
+        },
+        {
+          "site": "0x100081844",
+          "target": "0x1000817bc",
+          "symbol": null,
+          "link": false
+        }
+      ]
+    },
+    {
+      "start": "0x100084e50",
+      "end": "0x100085040",
+      "symbol": "__ZN16DNBArchMachARM6411GetVFPStateEb",
+      "instructions": 124,
+      "scope": "REUSED_CONTEXT",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "slice_file_offset": 544336,
+      "fat_file_offset": 1543760,
+      "size": 496,
+      "raw_hex": "7f2303d5ef3bb96ded33016deb2b026de923036dfc6f04a9f44f05a9fd7b06a9fd830191ff0309d1f30300aa6100003768d267b9a80d003488108052a8c319b8680a40f9001140b962c20491a39301d1210280527a1e0094f40300aa80008052e4f6fe97c00a0034ddf6fe97800a0034680a40f971ca49ad73d24aad75da4bad77e24cad79ea4dad7bf24ead7dfa4fad608650ad628e51ad649652ad669e53ad70fe54ad68a655ad6aae56ad6cb657ad6ec6c03d699241f96a9641f9081140b9abc359b86c3243b96d3643b9ed1b01f9ec1701f9ea1301f9e90f01f9fe838f3cfd838e3cfc838d3cfb838c3cfa838b3cf9838a3cf883893cf783883cf683873cf583863cf483853cf383843cf283833cf183823cf4af01a989108052e90b00f949008052e82700a9e82308910e01803de8e307910d01803de8a307910c01803de86307910b01803de82307910a01803de8e306910901803de8a306910801803de86306911f01803de82306911001803de8e305910701803de8a305910601803de86305910501803de82305910401803de8e304910301803de8a304910201803de86304910101803de8230491a00000d000ec10910001803ddff6fe9774d227b9e00314aaff030991fd7b46a9f44f45a9fc6f44a9e923436deb2b426ded33416def3bc76cff0f5fd614008052f5ffff17",
+      "sha256": "40ca26357aa6a868838ac12dc22aaa59a7e6c235116ef30a154925477efb5e56",
+      "calls": [
+        {
+          "site": "0x100084ea4",
+          "target": "0x10008c88c",
+          "symbol": null,
+          "link": true
+        },
+        {
+          "site": "0x100084eb0",
+          "target": "0x100042a40",
+          "symbol": "_DNBLogEnabledForAny",
+          "link": true
+        },
+        {
+          "site": "0x100084eb8",
+          "target": "0x100042a2c",
+          "symbol": "_DNBLogEnabled",
+          "link": true
+        },
+        {
+          "site": "0x100085008",
+          "target": "0x100042b84",
+          "symbol": "__DNBLogThreaded",
+          "link": true
+        },
+        {
+          "site": "0x10008503c",
+          "target": "0x100085010",
+          "symbol": null,
+          "link": false
+        }
+      ]
+    }
+  ],
+  "schema": 1,
+  "decision": "STOP_CURRENT_SINGLE_CLIENT_ALL_STOP_CAPTURE_PROFILE",
+  "verification": {
+    "fixed_words": 15,
+    "branches": 7,
+    "direct_edges": 20,
+    "instruction_ranges": 26,
+    "instruction_words": 5072,
+    "constant_tables": 2,
+    "table_bytes": 72,
+    "raw_hashes": "PASS",
+    "independent_decode": "PASS",
+    "runtime": "NOT_RUN"
+  },
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_episode_consumed": false,
+  "C1": "PARTIAL",
+  "C2": "NOT_RUN",
+  "hot_registration": "BLOCKED",
+  "direct_DC": "UNKNOWN",
+  "generation_continuity": "UNKNOWN",
+  "startup_writer_correspondence": "UNKNOWN",
+  "prior_evidence_sha256": {
+    "docs/C1_PENDING_EXCEPTION_NEON_2026-10-11.md": "02dedd5af2b2c79c2cf4c26eb785ea68196fc54e691c3df0c2024368f770d2b3",
+    "docs/research/pending_exception_neon_profile.json": "98ead53cee110860daccc0600df397d9cf65d4a5e94b7629d87ea281b585a02c",
+    "docs/research/pending_exception_neon_review.json": "46d9fdf184775af00bdf4a469e7e52fb9c5efe7b10809c1dccd73c3416e2524d",
+    "docs/C1_RSP_SERVICE_PROFILE_2026-10-11.md": "9d9483fd077e9b18abe1fa5f2ed5cfe6389371b7570292dd96099e9f8436fa5b",
+    "docs/C1_MINIMAL_RSP_DECISION_2026-10-11.md": "114017b13e420eda7b93f7c4497887c6e2cf4d817c2058710f4e53967b4d8e4d",
+    "docs/C1_DEBUGSERVER_PRESERVATION_2026-10-11.md": "3b69032344dd7c4aa6b2f9901b70589deb9a76da2b783c3c437766f78f23d77f"
+  },
+  "ordering_edges": [
+    {
+      "from": "bundle_invalidation",
+      "to": "SetState",
+      "basis": "INSTALLED_LOCAL",
+      "premise": "selected route and applicable architecture callback"
+    },
+    {
+      "from": "SetState",
+      "to": "process_event",
+      "basis": "INSTALLED_LOCAL",
+      "stopped_set_mask": 2,
+      "stopped_reset_mask": 1
+    },
+    {
+      "from": "process_event",
+      "to": "status_thread",
+      "basis": "CONTRACT",
+      "premise": "valid same event object, applicable bindings, ordinary mutex/CV and predicate semantics"
+    },
+    {
+      "from": "status_thread",
+      "to": "context_event",
+      "basis": "INSTALLED_LOCAL",
+      "premise": "selected state branch"
+    },
+    {
+      "from": "context_event",
+      "to": "state_handler",
+      "basis": "CONTRACT",
+      "premise": "valid same event object and selected branch"
+    },
+    {
+      "from": "state_handler",
+      "to": "stop_reply",
+      "basis": "INSTALLED_LOCAL",
+      "via": [
+        "NotifyThatProcessStopped",
+        "HandlePacket_last_signal",
+        "SendStopReplyPacketForThread"
+      ],
+      "premise": "count notify route and stopped state"
+    },
+    {
+      "from": "stop_reply",
+      "to": "p_dispatch",
+      "basis": "ASSUMPTION_NOT_OBSERVED",
+      "premise": "client completes reply transaction before p; correct parsed handler"
+    },
+    {
+      "from": "p_dispatch",
+      "to": "selected_thread_getter",
+      "basis": "INSTALLED_LOCAL",
+      "premise": "successful suffix negotiation, valid wellformed thread ID, applicable register mapping"
+    },
+    {
+      "from": "selected_thread_getter",
+      "to": "q0_response",
+      "basis": "ASSUMPTION_NOT_ESTABLISHED",
+      "premise": "selected stop continuity, architecture/port binding, successful applicable current-stop acquisition"
+    },
+    {
+      "from": "bundle_return",
+      "to": "next_receive",
+      "basis": "INSTALLED_LOCAL",
+      "premise": "ACK returned if enabled and live-task successful BasicInfo route"
+    },
+    {
+      "from": "next_receive",
+      "to": "rebundle_invalidation",
+      "basis": "ASSUMPTION_NOT_OBSERVED",
+      "premise": "additional message and completed selected bundle"
+    },
+    {
+      "from": "rebundle_invalidation",
+      "to": "redundant_stopped_no_publication",
+      "basis": "INSTALLED_LOCAL",
+      "premise": "SetState(4) with prior state4"
+    }
+  ],
+  "remaining": [
+    "capture-long selected exception/cache serialization UNKNOWN",
+    "actual ACK configuration UNKNOWN",
+    "actual parsed p table binding not newly certified",
+    "architecture/thread-port/live binding correspondence UNKNOWN",
+    "service/failure closure independent and unadmitted"
+  ]
+}
