@@ -1,5 +1,7 @@
 # AE Hot Loader development instructions
 
+Latest owned control block: [Native child lifecycle](docs/C1_NATIVE_CHILD_LIFECYCLE_2026-10-11.md). Eight scenarios in three builds PASS;21 control children reaped after accounting/join,24 supervisors exit0. Real processes, injected acquisition/disposal/clock only. Both diagnostics retained,39 protected pins unchanged and nine original blockers remain. Do not repeat fixtures, infer task eligibility/cancellation or enable AE; next real pending supervisor/child retention and late-right policy. C1/DP07 PARTIAL; native/task/dialog/AE NOT_RUN, episode/profile unchanged.
+
 Latest offline implementation: [Pending acquisition owner](docs/C1_PENDING_ACQUISITION_OWNER_2026-10-11.md). Separate worker/late cleanup, irreversible expiry and accounting/join/reap prerequisite;21 scenarios plus ASan/UBSan/TSan,26 legacy native and42 Python regressions PASS. Original core/caller and operational files unchanged. Durable native supervisor/child lifecycle and pending failure policy still open; no task/dialog/AE run. Do not destroy a pending owner, infer bounded shutdown or enable the adapter from these tests. C1/DP07 PARTIAL, episode/profile unchanged.
 
 Start with [AE Development Rules AI_ENTRYPOINT](https://github.com/ios3kov/AE-Development-Rules/blob/04b606845e0f73ab28b9807bb45682eae4d6ce34/AI_ENTRYPOINT.md)

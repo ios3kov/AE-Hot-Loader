@@ -1,5 +1,9 @@
 # AE Hot Loader — current development status
 
+## Owned native child lifecycle checked — 2026-10-11
+
+[NC01–NC07](C1_NATIVE_CHILD_LIFECYCLE_2026-10-11.md): eight scenarios each on plain, ASan/UBSan and TSan;21 real control children reaped after worker join,24 supervisors exit0. Acquisition/disposal/clock injected; no real task/dialog/AE operation. Final diagnostics retained and empty;39 protected anchors unchanged, nine preflight blockers remain. Real pending-operation policy and rights cleanup open; C1/DP07 PARTIAL, C2/DP08 NOT_RUN; profile/runtime/episode unchanged.
+
 ## Pending acquisition and late cleanup prepared — 2026-10-11
 
 [Separate owner](C1_PENDING_ACQUISITION_OWNER_2026-10-11.md):21 blocking/late-result

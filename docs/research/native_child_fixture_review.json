@@ -1,0 +1,862 @@
+{
+  "schema": 1,
+  "timestamp_utc": "2026-10-11T20:21:16.436772+00:00",
+  "baseline": "d7c31c81860fe5fc0871c5eb8f8b4bddc57ead10",
+  "branch": "research/ordinary-plugin-discovery",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "scope": "OWNED_NATIVE_CHILD_WITH_INJECTED_ACQUISITION",
+  "decision": "PASS_EIGHT_EXERCISED_FIXTURE_SCENARIOS_AE_NOT_ADMITTED",
+  "build_receipt": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/build-receipt.json",
+  "build_receipt_sha256": "797aef59798ad8f66993ac6aba5635895e915146b8cd3c0acf670b776f45af09",
+  "source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/native_child_fixture.cpp",
+      "sha256": "21d49cbd593541359fc927398a2366becec714cc7b6905ec546dd011ecff0b3e"
+    },
+    {
+      "path": "experiments/ordinary_discovery/check_native_child_fixture.py",
+      "sha256": "fca6d2cbb10e62c83396f9277605acd5a5dac77105adb2572203c2a45cd33a5d"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_native_child_fixture.py",
+      "sha256": "8ce49742684980a927e7949f6750535e7a281de4f0545e27368118b638c05f78"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingAcquisition.hpp",
+      "sha256": "0433f43847295d9b57ba6f819ef0cf1c8350a0742bff92a33a4b1a631f8c00e8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-plain",
+      "sha256": "b969b54d1297f879b8c76f227eb320c72654754fc66088e7d3f597d7a777b275",
+      "kind": "plain",
+      "uuid": "UUID: C87C92EE-791C-4FC2-BE9A-810CA60D5E2A (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-plain\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-asan-ubsan",
+      "sha256": "6f27033609f46db808969a2ffeed93b3e0b5eadfe7269d166ccb1b8fd823b902",
+      "kind": "asan-ubsan",
+      "uuid": "UUID: FCAA9D8F-E1B1-4908-B534-1ADB3824C7B7 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-asan-ubsan\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-tsan",
+      "sha256": "229f81a2ee2a524e45ad1f37e449f5bc1bd7db116aa1845b87de5c5a000514eb",
+      "kind": "tsan",
+      "uuid": "UUID: C593ACBE-F072-4875-ACB0-F29DADEAF5B8 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-tsan\n",
+      "direct_forbidden_imports": []
+    }
+  ],
+  "case_evidence": [
+    {
+      "build": "plain",
+      "case": "late_success",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/late_success/native.jsonl",
+      "sha256": "fb86161fb0bc452318e40d44393147658414c34ba422ef7b450aa6dc4cccc61e",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/late_success/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/late_success/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "plain",
+      "case": "immediate_exit",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/immediate_exit/native.jsonl",
+      "sha256": "b54f6e44b7d648da6c77f7f2febbca4ff0c4944fdd895a41359a7dd3c9c51c62",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/immediate_exit/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/immediate_exit/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "plain",
+      "case": "client_disconnect",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/client_disconnect/native.jsonl",
+      "sha256": "358cb4a9ba8ee27ff0f93af13f4ac82997e5cbd9e61a6d665c047a953cf70e82",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/client_disconnect/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/client_disconnect/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "plain",
+      "case": "no_right",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/no_right/native.jsonl",
+      "sha256": "98a04b094b5b1cddf6a23fb7256367e243f4a127088ab5e5ce57527be35dd057",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/no_right/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/no_right/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "plain",
+      "case": "ambiguous",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/ambiguous/native.jsonl",
+      "sha256": "3bfdf770b9973ab10dd1a86d715d042929709f6a4d2ab7f47e80cc624b7498ad",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/ambiguous/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/ambiguous/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "plain",
+      "case": "pending_shutdown",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/pending_shutdown/native.jsonl",
+      "sha256": "1e9b0542943c80cf11deda989c5e0be8f4916a95d5ab7fe6cb791df2522bb15f",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/pending_shutdown/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/pending_shutdown/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "plain",
+      "case": "duplicate_release",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/duplicate_release/native.jsonl",
+      "sha256": "d5a1561f5d988fdb17da7d4ad2f00307ca11fad6cbaceb7941cf1b051f85e879",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/duplicate_release/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/duplicate_release/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "plain",
+      "case": "spawn_failure",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/spawn_failure/native.jsonl",
+      "sha256": "c577064553d4aa2bb5e01be0d77d4cb28425e57d7c689f9cafac18659d0ddfdf",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/spawn_failure/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/plain/spawn_failure/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 0,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "asan-ubsan",
+      "case": "late_success",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/late_success/native.jsonl",
+      "sha256": "d92e0038746d2206f9934817b71dc3fce9ccc4d08b7063301504e0d1ab0ff558",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/late_success/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/late_success/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "asan-ubsan",
+      "case": "immediate_exit",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/immediate_exit/native.jsonl",
+      "sha256": "66b6b6225cc19e93e2a8fb283d0cda4fdf3f79761456131e9003903909360a57",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/immediate_exit/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/immediate_exit/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "asan-ubsan",
+      "case": "client_disconnect",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/client_disconnect/native.jsonl",
+      "sha256": "7121e338e6d55e960e126fac2de0b98808095c7b256a55becfa460b8fabd9400",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/client_disconnect/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/client_disconnect/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "asan-ubsan",
+      "case": "no_right",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/no_right/native.jsonl",
+      "sha256": "ddd18b3a7804175a8849f75114a5fb9761026c83f3d93487740a787eebba1e1d",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/no_right/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/no_right/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "asan-ubsan",
+      "case": "ambiguous",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/ambiguous/native.jsonl",
+      "sha256": "1c9c9d19f99d135a7d1923cb1f6f64a9e8e661f4d173a920a19e33ff68419196",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/ambiguous/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/ambiguous/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "asan-ubsan",
+      "case": "pending_shutdown",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/pending_shutdown/native.jsonl",
+      "sha256": "5c634c649e59f951899416f26d068048f5c6f586314c6ff64f2a9c2426e15f20",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/pending_shutdown/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/pending_shutdown/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "asan-ubsan",
+      "case": "duplicate_release",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/duplicate_release/native.jsonl",
+      "sha256": "8d9af14f80654866bd3805f68a3b6473831353d8d2dc711d923403dc812c1332",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/duplicate_release/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/duplicate_release/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "asan-ubsan",
+      "case": "spawn_failure",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/spawn_failure/native.jsonl",
+      "sha256": "4f95ec6c8c8caf35632973131e1726dcda2ba8d07416f7f5bc0f688ed5a1209a",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/spawn_failure/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/asan-ubsan/spawn_failure/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 0,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "tsan",
+      "case": "late_success",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/late_success/native.jsonl",
+      "sha256": "106b5ad1f7f5398e5e2affab442ea01a87d622ff9f675da3f8b4fc16323c9610",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/late_success/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/late_success/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "tsan",
+      "case": "immediate_exit",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/immediate_exit/native.jsonl",
+      "sha256": "4556750568d1c4898c08f249c4bfb349ff89978b0790a9e47a47945937fc92d2",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/immediate_exit/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/immediate_exit/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "tsan",
+      "case": "client_disconnect",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/client_disconnect/native.jsonl",
+      "sha256": "b72c7f39959eef82fa4bf153d9e7bad6e6c52e8c6d2d9dc7d442e77c85089c4f",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/client_disconnect/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/client_disconnect/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "tsan",
+      "case": "no_right",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/no_right/native.jsonl",
+      "sha256": "36b8dceca85de1a85048148c353140f6c367895233554d6dde450e5c3138c331",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/no_right/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/no_right/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "tsan",
+      "case": "ambiguous",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/ambiguous/native.jsonl",
+      "sha256": "e5e7a53b417c1dd1c4c71e22872d7ff00591b99a188e4305a084cca8f571fd3d",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/ambiguous/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/ambiguous/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "tsan",
+      "case": "pending_shutdown",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/pending_shutdown/native.jsonl",
+      "sha256": "8d38cb3cbfa2c5f6a77189aa89487a45986710ffd633177b12e87c950f6ad8bc",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/pending_shutdown/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/pending_shutdown/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "tsan",
+      "case": "duplicate_release",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/duplicate_release/native.jsonl",
+      "sha256": "284dc9f2bbd20bdd226bb2fa603e0ccb85f875df872f1ff37ee1f7c4e4c6019f",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/duplicate_release/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/duplicate_release/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 1,
+      "supervisor_reaped": true
+    },
+    {
+      "build": "tsan",
+      "case": "spawn_failure",
+      "ledger": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/spawn_failure/native.jsonl",
+      "sha256": "9641fa145f245f521ba4dfd74ac7258e2e4212bbada83acf07c690932f328ff4",
+      "diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/spawn_failure/stderr.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/tsan/spawn_failure/native.jsonl.child-stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "empty": true
+        }
+      ],
+      "selected_child_waits": 0,
+      "supervisor_reaped": true
+    }
+  ],
+  "preserved_pins": [
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.hpp",
+      "sha256": "53742cc039700fc28974c8d069ed918e5eaf1a552603ea42cca13701ac4573b4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.cpp",
+      "sha256": "312fe9f7db04b17a9e0763fe33d0869c5c536dc727a8bf524038eecf6234a025",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/task_control_supervisor.cpp",
+      "sha256": "506459418a96b881481f5a7e8ae797a066c5cc364bbcdeb2fe81d02198f3c5c1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_task_control_supervisor.py",
+      "sha256": "cdbfd50bca67d16420269c7b85c2e4b0a058e8b635b58d1c58577bd127a76cb5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/task_control_supervisor.cpp",
+      "sha256": "06299ae7e34359736b34269c733cd569183aed22bdc8b59319f5c808fc1ac5fa",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md",
+      "sha256": "389b51cfb69b65013474fcace11c86521f376e01d45d201d4ccc909c87829131",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md",
+      "sha256": "61773bc105a5cb61017d0e0d36658d47a44bd328fb5fd724e573004bf502c97e",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/caller-eligibility-review-qstaq82i/target-signature.json",
+      "sha256": "d61dce13f87ebac20751634135793b83b4557ae08231fe74771b9f0112e3361d",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation",
+      "sha256": "9c34e8a977501f61c47a4a94995b4a71cdbee65739711e5058c70a899eb72b77",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/build-receipt.json",
+      "sha256": "ea564046f6a54f3722b018c5305c38e9cbb31dc778e93a47811d18c3085da375",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/commands.json",
+      "sha256": "94aaa04c86eb4e2e3b5c7ab1047829a7e405b2b995355e63ac98ee79e949b4b5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/native-tests.json",
+      "sha256": "52d24227b0594b98c099173555281d7a93165c82d87171e710b081b610371382",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller_preparation.cpp",
+      "sha256": "7b0a436313f7979c322477e27fc7da33e1d3046194412606bfb2eb4e5b214062",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller.entitlements",
+      "sha256": "2b101b67591d1fa9f654369b44d49303af51a3458f02052673c02b7e5b717c94",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_debugger_caller.py",
+      "sha256": "8ec9f882b72ce4dab85670f715d81f62aa6fc666943ab911790bf0995922657f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/build-receipt.json",
+      "sha256": "c5f5e101ed79b759a0f2e6f7d968bd4f9cc52a96ff4e70da3eef1eb4946244f7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/commands.json",
+      "sha256": "f861e0a36c8c8e2ae3298d7fbd5dc39b9c4e42bfee915833be815cedcc6e0fc8",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/audit.json",
+      "sha256": "41d451ac30560da4ca2fdab0558ec56124c56ea8a84de57e41d0cb65b1157613",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/invocation.json",
+      "sha256": "4217106165eb02d3d1c2c1aeecfdfa6bf272d005301844495dd87c256ec84aac",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-caller-false-control",
+      "sha256": "7dda4841d4ecfeab27d3ed0206e98e2a984a0ca7aeed2b1b1112ec4c60619830",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-debugger-caller-preparation",
+      "sha256": "8dc97277a59943b9b8cf1592f64902380082b663b72e9089292eb95fdecb8124",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_SIGNED_CALLER_PREPARATION_2026-10-11.md",
+      "sha256": "1017c49146b2bd3fbc667a76843e44118e706ef26cca1ac97b009e6c72040456",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/signed_caller_preparation_review.json",
+      "sha256": "022f64b2d85951552d90dc2b99f080c21a4ce428ca92a4361583c262ad5e0ec7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_debugger_caller_preparation.py",
+      "sha256": "c94cff9e6f57ef0cb773853b459d0ee99ebb686ab1d4d643b9e18ed95885f7cb",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated.8",
+      "sha256": "37aa252de817a85f0d8ddf10f7cf710c4b5785f4864a9854dc095e38c9929de4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated-helper.8",
+      "sha256": "d95e1c1af55d61593763c97931fb348f0b232e86cdbb22ee06857a62aeaaf127",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/DevToolsSecurity.8",
+      "sha256": "43005b50412d963c08fc667f5876adc3e1aee082c10ec47b3f36acb31f0f7a17",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/Security.framework/Headers/Authorization.h",
+      "sha256": "b6ed0db365724614ca40a74eef2a2a9d008e012e75a3a9b3379f0d924dc483e8",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingAcquisition.hpp",
+      "sha256": "0433f43847295d9b57ba6f819ef0cf1c8350a0742bff92a33a4b1a631f8c00e8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_pending_acquisition.py",
+      "sha256": "ea40cb2728a263252d3521f14379dac9124ec6118317cdae91e967dd0035b031"
+    }
+  ],
+  "requirements": {
+    "NC01": {
+      "criterion": "sole direct-child spawn/signal/wait lifecycle authority",
+      "check": "native ledgers; real child PID/PPID handshake; exact PID wait",
+      "result": "PASS_EXERCISED_PATHS"
+    },
+    "NC02": {
+      "criterion": "child exit before release with no consuming wait while pending",
+      "check": "nonconsuming exit timestamp; pending snapshot; early wait refusal; final exact-child status37",
+      "result": "PASS_EXERCISED_PATHS"
+    },
+    "NC03": {
+      "criterion": "expiry/EOF/pending shutdown retire but keep owner through cleanup and join",
+      "check": "late_success/client_disconnect/pending_shutdown; zero late corroboration; one fake disposal",
+      "result": "PASS_EXERCISED_PATHS"
+    },
+    "NC04": {
+      "criterion": "no-right/ambiguity/replay remain distinct",
+      "check": "no_right/ambiguous/duplicate_release; Unknown reap gate remains false; explicit fake-only drain",
+      "result": "PASS_EXERCISED_PATHS"
+    },
+    "NC05": {
+      "criterion": "immediate exit and failed spawn preserve authority",
+      "check": "immediate_exit status37 after join; spawn_failure no worker/wait/PID record",
+      "result": "PASS_EXERCISED_PATHS"
+    },
+    "NC06": {
+      "criterion": "signal masks/defaults and narrow child descriptor inheritance",
+      "check": "supervisor/worker blocked SIGCHLD; child unblocked mask/default; one deliberately inheritable sentinel absent; spawn actions reviewed",
+      "result": "PASS_OBSERVED_SENTINEL_AND_SIGNAL_CASE"
+    },
+    "NC07": {
+      "criterion": "source/artifact identity and operational refusal preserved",
+      "check": "five source pins; three UUID/hash builds;39 protected anchors; nine original blockers",
+      "result": "PASS"
+    }
+  },
+  "scanner": {
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-final-scan-vqxx9g1s/audit.json",
+    "sha256": "e72e073e8688763e291df6398101c4dce780aafbdb3074a62e62fa9216512597",
+    "exit_code": 0,
+    "inventory": {
+      "scope_digest": "e8406cbb7fdcf3372a0f8a8e91455887e661176204f0adcb3800e741cb534800",
+      "files": 2,
+      "bytes": 18320,
+      "excluded_directories": 0,
+      "unsupported_files": 1,
+      "omissions": []
+    },
+    "scope": "TWO_NEW_PYTHON_FILES",
+    "cpp": "UNSUPPORTED_SEPARATE_MANUAL_REVIEW"
+  },
+  "preflight": {
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/preflight.json",
+    "sha256": "e3d938c9c1030ebdc02f35f76ed31ebbba53756d4fa14f45b714b4fcf21b45b0",
+    "expected_exit": 2,
+    "blocker_count": 9,
+    "result": "STOP_BEFORE_AE_LAUNCH"
+  },
+  "separate_final_review": {
+    "native_reviewed": [
+      "write_all/Fd/pipe and spawn actions",
+      "bounded packet/journal numeric ranges",
+      "self-image hash and real child relationship",
+      "shared-state barrier and worker lifetime",
+      "nonconsuming rusage birth/exit metadata",
+      "gated exact wait and immediate authority retirement",
+      "command EOF/expiry/replay and fake-only drain",
+      "no-worker start refusal and pre-spawn dependency allocation",
+      "explicit child stderr and restricted PATH environment"
+    ],
+    "python_reviewed": [
+      "direct Popen supervisor ownership and original recovery channel",
+      "read-only journal inspection versus consuming waits",
+      "no native fixture timeout-kill wrapper",
+      "failure-drain/channel receipts",
+      "status/ordering/diagnostic assertions"
+    ],
+    "corrections": [
+      "do not rely on pending SIGCHLD under SIG_DFL",
+      "do not treat proc_pidinfo ESRCH on zombie as disappearance",
+      "dependencies allocated before spawn",
+      "no-worker start refusal drains selected child",
+      "one-shot metadata refusal avoids log flood",
+      "journal integer bounds",
+      "failure-drain receipts without duplicate exit request",
+      "preserve child diagnostics and set fixed PATH for symbolizer"
+    ],
+    "unperformed": [
+      "allocation/thread-creation infrastructure failure execution",
+      "journal/device failure closure",
+      "loss of both controller channels with permanently pending fake operation",
+      "supervisor crash/external reaper/privileged interference",
+      "real continuous-clock integration",
+      "real Mach right acquisition/cleanup",
+      "AE/debugger/SDK observer integration",
+      "C to D ownership or startup generation continuity"
+    ],
+    "sanitizers": "PASS_EXERCISED_INSTRUMENTED_CODE_NO_STDERR; uninstrumented OS libraries and child _exit leak tail not certified"
+  },
+  "prior_negative_evidence": [
+    {
+      "directory": "build-ae-hot-loader/native-child-first-h3j7jp_a",
+      "result": "FAIL_SIGNAL_PENDING_ASSUMPTION",
+      "closure": "CHILD_REAPED_37_SUPERVISOR_EXIT_77"
+    },
+    {
+      "directory": "build-ae-hot-loader/native-child-bsd-7mi4zuo8",
+      "result": "FAIL_BSDINFO_ZOMBIE_ASSUMPTION",
+      "closure": "CHILD_REAPED_37_SUPERVISOR_EXIT_77"
+    },
+    {
+      "directory": "build-ae-hot-loader/native-child-rusage-vd6430u4",
+      "result": "FAIL_INITIAL_PENDING_INSPECTION_DEADLINE_IN_SANDBOX",
+      "closure": "CHILD_REAPED_37_SUPERVISOR_EXIT_0_EXACT_PIDS_ABSENT"
+    },
+    {
+      "directory": "build-ae-hot-loader/native-child-fixture-6efanxne",
+      "result": "PASS_BEHAVIOR_SYMBOLIZER_WARNING_CHILD_DIAGNOSTICS_UNRETAINED",
+      "superseded_for_final_sanitizer_claim": true
+    }
+  ],
+  "environment_comparison": "Unchanged rusage candidate missed the five-second readiness inspection in restricted environment; same binary completed eight cases in authorized unrestricted environment. Exact delay cause UNKNOWN.",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "profile_v2_adopted": false,
+  "approval_consumed": false,
+  "native_acquisition": "NOT_RUN",
+  "authorization_dialog": "NOT_RUN"
+}

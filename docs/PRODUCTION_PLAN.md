@@ -1,5 +1,9 @@
 # AE Hot Loader — current development and release plan
 
+## Native child fixture closed; real pending policy next — 2026-10-11
+
+[Native lifecycle evidence](C1_NATIVE_CHILD_LIFECYCLE_2026-10-11.md) closes the selected owned-child test gap: delayed consuming wait, late fake cleanup, worker join and exact terminal reap. Next prepare the signed supervisor real-operation lifetime/failure contract; no cancellation or fixed complete shutdown established. Indefinite real pending retention remains unadopted. Standard authorization permission persists, but native task eligibility and all independent observer/closure gates remain open. No further generic fixture or AE trial justified by this PASS; C1/DP07 PARTIAL.
+
 ## Acquisition-owner offline block closed; live lifecycle next — 2026-10-11
 
 [PA01–PA08 and exact verification](C1_PENDING_ACQUISITION_OWNER_2026-10-11.md)
