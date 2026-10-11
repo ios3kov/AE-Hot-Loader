@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "profile": "C1_DISPOSABLE_SESSION_PROPOSAL",
+  "baseline": "fda0a43e2bb07c134f9e217c28fbc9d6c0a8b6b4",
+  "status": "PREPARED_AWAITING_EXPLICIT_DISPOSITION_APPROVAL",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_received": false,
+  "objective": "One executed FLT+0x4c00 q0 load-result receipt attributed to one own-marker typed acquired-suite Match invocation; then restoration/completion/closure if possible.",
+  "scope": "One fresh launch of owned blank AE; no existing AE session, no user project, no Apply/render/hot registration. No automatic retry.",
+  "backend_candidate": "Pinned Apple LLDB/debugserver; exact-PID asynchronous READY attach remains a candidate only. No claim of preserved session on failures.",
+  "proposed_authority_change": {
+    "backend_failure": "Accept incidental backend kill/detach/resume on attach/transport/owner failure for this verified disposable target only. Includes failure before policy acknowledgement; does not require preserving debugger ownership.",
+    "controller_failure": "After fixed deadline or refusal, permit explicit termination of this still-verified owned target and identified owned backend/collector when normal closure cannot safely complete. No live detach as routine success closure; no continuation from ambiguous stopped site.",
+    "not_authorized_yet": true,
+    "does_not_change": [
+      "No unrelated process actions",
+      "No forced save/discard of foreign project",
+      "No preferences/cache/security/third-party-plugin changes",
+      "No private host calls or PC edits",
+      "No hardware fallback",
+      "No claim of host-wide isolation from ordinary crash/prefs/log writes"
+    ]
+  },
+  "identity": {
+    "initial": "No other AE process; direct owned child PID with birth/executable/hash and episode nonce, not name/time matching; blank unmodified project confirmed before attachment.",
+    "continuous": "Track ownership and project exclusivity through selected episode; foreign project/reentry invalidates success. If unexpected foreign work appears, preservation takes precedence over controller force cleanup.",
+    "termination": "Immediately reverify PID/birth/executable against frozen session; recycled PID, ambiguity or unknown project forbids controller termination. Backend failure is not made safe retroactively by this check.",
+    "warning": "Once debugserver is attached, incidental backend disposition is not guaranteed interceptable; approve only after blank/exclusive prerequisites have passed."
+  },
+  "sequence": [
+    "implement independent producer-authoritative RELEASE/refusal before plugin integration; fixed deadline, one-shot call",
+    "verify meaningful owned gate controls without AE; existing unrelated fixture results remain historical",
+    "build configured artifact and recalculate actual ancestry, anchor/frame extents, typed call dataflow and final return",
+    "close bounded backend service envelope, installation/restoration/cache/protection and unexpected-stop policies; record remaining gates",
+    "only after approval AND technical admission: one fresh verified blank launch; READY before exact-PID attach",
+    "confirm accepted policy packet and activation prerequisites; missing/ambiguous receipt causes refusal, not RELEASE",
+    "install one selected software reader site; independent RELEASE authorizes one Match, not future hit/completion",
+    "consume one non-restarted public stop, validate thread/ancestry/anchor and q0/effective-address provenance",
+    "restore original selected bytes and verify cache/protection/unchanged PC before explicit normal continuation",
+    "paired Match/cleanup/later Idle; normal quit and target/backend absence on success. On failure apply only approved identity-bound disposition; no second attempt"
+  ],
+  "success": [
+    "executed 4bfc load result q0 observed at validated 4c00 stop",
+    "exact own Match invocation attribution plus paired normal completion",
+    "restoration and later callback receipts separately verified",
+    "target/backend absence independently confirmed; overall episode PASS only with required closure"
+  ],
+  "failure_reporting": "A valid accepted local sample can survive later closure failure as LOCAL_SAMPLE_ACCEPTED_EPISODE_FAILED. Termination is closure evidence only, never Match success, safe registration or callback cleanup.",
+  "remaining_gates": [
+    "explicit disposition approval",
+    "independent RELEASE transport and guarded refusal implementation",
+    "fresh configured binary identity and ancestry",
+    "AE-specific bounded backend service/access/exception envelope",
+    "actual observer install/restore and q0 extraction",
+    "identity-bound exceptional closure implementation and tests"
+  ],
+  "limits": [
+    "C manages D UNKNOWN",
+    "strong acquisition UNKNOWN",
+    "live vector bounds UNKNOWN",
+    "descriptor generation continuity UNKNOWN",
+    "startup writer correspondence UNKNOWN",
+    "late-add safety UNKNOWN"
+  ],
+  "expiry": "Proposed approval scoped to one reviewed episode; ends at closure/refusal. No future sessions, retries or publication implied.",
+  "budgets_proposed_seconds": {
+    "launch_to_verified_READY": 180,
+    "attach_ack": 20,
+    "selected_episode_from_READY": 40,
+    "paired_return_to_cleanup": 10,
+    "cleanup_to_later_Idle": 10,
+    "normal_quit": 10,
+    "failure_cleanup": 10
+  },
+  "deadline_policy": "Use continuous elapsed time including sleep; set once per phase and preserve episode cap. No renewal on stop/attach/EINTR. Timers are refusal/cleanup triggers, not promises that the OS completes kill/quit. If closure remains unconfirmed, stop without a new launch."
+}

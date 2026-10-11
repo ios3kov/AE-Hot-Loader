@@ -1,5 +1,15 @@
 # AE Hot Loader — current development status
 
+## One disposable observation episode proposed — 2026-10-11
+
+[DS01–DS10 proposal](C1_DISPOSABLE_SESSION_PROPOSAL_2026-10-11.md) prepared for explicit
+user decision: accept backend kill/detach/resume and identity-bound failure termination
+only in one fresh verified blank owned session. NOT APPROVED / NOT IMPLEMENTED.
+Existing backend STOP and all AE/runtime flags remain false. Independent RELEASE,
+fresh candidate/ancestry and bounded service envelope still required after approval.
+Docs/spec review PASS; AE NOT_RUN; C1 PARTIAL; C2 NOT_RUN; no new D/C observation.
+
+
 ## Exact debugserver preservation profile stopped — 2026-10-11
 
 PASS file-only arm64e policy/default/disconnect inspection and retained policy0/OK logs.

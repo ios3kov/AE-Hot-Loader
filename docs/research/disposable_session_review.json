@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "baseline": "fda0a43e2bb07c134f9e217c28fbc9d6c0a8b6b4",
+  "proposal_sha256": "1e83079ffa98ca5bfa6fbf9b2f4ae886ed849cf3667183d5d103bf9df07dcf85",
+  "checks": {
+    "scope_and_ten_tasks": "PASS document review",
+    "six_open_gates": "PASS no admission inferred",
+    "existing_four_admission_contracts": "PASS unchanged/false",
+    "source_defect_not_hidden": "PASS stop return still marks Released; implementation deferred",
+    "links": "PASS",
+    "authority": "PENDING_EXPLICIT_APPROVAL",
+    "runtime": "NOT_RUN",
+    "native": "NOT_RUN docs-only"
+  },
+  "critical_review": [
+    "backend default detach possibility included; not only policy0 kill",
+    "controller cleanup requires fresh process identity and protected-work checks",
+    "backend incidental failure is not interceptable cleanup",
+    "ordinary host shared writes are not excluded",
+    "sample acceptance separate from episode success",
+    "current profile STOP is not superseded without explicit scope change",
+    "approval does not close RELEASE/service/ancestry gates"
+  ]
+}
