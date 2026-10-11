@@ -1,5 +1,18 @@
 # AE Hot Loader — current development and release plan
 
+## Callback ABI — finite target-validation boundary — 2026-10-11
+
+[File-only result](C1_CALLBACK_ABI_TARGET_FRONTIER_2026-10-11.md) establishes
+conditional scalar passage and reaches the target-identity validation boundary.
+Do not infer resolution from self-thread intent, cast the unmatched public identity
+encoding, or expand every policy. Any further analysis needs a bounded success/
+lifetime invariant for this dispatcher-produced identity or an explicitly
+conditional downstream claim. Actual AE resolution, provider applicability,
+registered set and whole-operation permission remain UNKNOWN; observer delivery/
+reply/restoration/closure remains unadmitted. AE_allowed=false;
+runtime_allowed=false; disposable approval unconsumed. C1 PARTIAL/C2 NOT_RUN;
+hot registration BLOCKED; main startup-writer/D/C/lifetime obligations retained.
+
 ## Preboot provider arguments — next bounded decision — 2026-10-11
 
 [File-only result](C1_PREBOOT_POLICY_PROVIDERS_2026-10-11.md) closes the

@@ -1,5 +1,18 @@
 # AE Hot Loader — current development status
 
+## Callback ABI and target-validation frontier — 2026-10-11
+
+[Bounded consultation reconciliation](C1_CALLBACK_ABI_TARGET_FRONTIER_2026-10-11.md):
+PASS six retained ranges/399 words (299 new,100 reused), three defined symbols,
+five direct calls and27 selected dataflow words. Selected mask0x40 produces
+exception6; behavior1 and0x80000001 pass the callback's scalar predicates.
+Fresh non-null context reaches `_proc_find_ident_validated`; actual AE resolution,
+identity encoding and output ownership remain UNKNOWN. Helper's null-identity
+return0 is outside the selected fresh route. STOP_AT_ACTUAL_TARGET_IDENTITY_LOOKUP,
+conditional on provider/path applicability; earlier eligibility gates stay open.
+No evaluator expansion, product implementation or AE/debugger/Mach operation;
+approval unconsumed. C1 PARTIAL/C2 NOT_RUN; writer/D/C/generation goals unchanged.
+
 ## Preboot policy providers — 2026-10-11
 
 [Bounded file continuation](C1_PREBOOT_POLICY_PROVIDERS_2026-10-11.md): PASS

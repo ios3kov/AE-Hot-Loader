@@ -1,0 +1,545 @@
+{
+  "schema": "C1_CALLBACK_ABI_TARGET_FRONTIER_V1",
+  "baseline": "872f2a21890ed7fbd6377445e345bcc0e29973b1",
+  "branch": "research/ordinary-plugin-discovery",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "scope": "FILE_ONLY: caller input dataflow, scalar checks, fresh-context target derivation; no evaluator expansion",
+  "decision": "CONDITIONAL_CALLBACK_ABI_AND_SCALAR_PASS",
+  "frontier": "STOP_AT_ACTUAL_TARGET_IDENTITY_LOOKUP",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_episode_consumed": false,
+  "prior_packet": {
+    "path": "docs/research/preboot_policy_providers.json",
+    "sha256": "6c04bc5177783c46e90a9134b0bed37c3c90ff6a915935537ea8c22a59268abe",
+    "decoded": {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/preboot-provider-e19537b/kernelcache.macho",
+      "size": 118226944,
+      "sha256": "4878c4e744b009098aba791e9b79d22f5f99f88156845b1520db0e85433082e3",
+      "cpu_type": "0x100000c",
+      "cpu_subtype": "0xc0000002",
+      "filetype": 12,
+      "uuid": "6394b470-1fd0-ba0c-2ea1-10d8061dc341",
+      "member_count": 349
+    },
+    "selected_members": [
+      {
+        "name": "com.apple.kernel",
+        "vm": "0xfffffe000700c000",
+        "fileoffset": 32768,
+        "cpu_type": "0x100000c",
+        "cpu_subtype": "0xc0000002",
+        "uuid": "12a0d395-dbb9-3050-b357-f0f9f3185660",
+        "header_commands_sha256": "2988b178b3cd805f6fc883168537ec2c9a00593afdf6b0b49aab28bc8fe93330"
+      },
+      {
+        "name": "com.apple.driver.AppleMobileFileIntegrity",
+        "vm": "0xfffffe00075d6380",
+        "fileoffset": 6103936,
+        "cpu_type": "0x100000c",
+        "cpu_subtype": "0xc0000002",
+        "uuid": "da71449d-bb1f-35c2-8809-313cad833325",
+        "header_commands_sha256": "85eac70a632996ba260e72eb7e1d48de109b77b902d83a4b83a60035754e81f8"
+      },
+      {
+        "name": "com.apple.security.sandbox",
+        "vm": "0xfffffe0007ba4c40",
+        "fileoffset": 12192832,
+        "cpu_type": "0x100000c",
+        "cpu_subtype": "0xc0000002",
+        "uuid": "d4780e99-68d4-3902-8072-5151727abd4c",
+        "header_commands_sha256": "04f9ec293b0454076485fbd63d868bb263a584ce6c1fcb30a29455ceda090317"
+      }
+    ]
+  },
+  "supplied_consultation": {
+    "path": "/Users/os3kov/.codex/attachments/f3108d4d-0968-4499-b69b-8957ab68fba5/\u0412\u0441\u0442\u0430\u0432\u043b\u0435\u043d\u043d\u044b\u0439 \u0442\u0435\u043a\u0441\u0442.txt",
+    "sha256": "e8a44e3bc8baaed60932b0bea32da59904e32825de855ed210a5794ff8aaaeba",
+    "role": "Claims to reconcile, not runtime evidence or authority"
+  },
+  "ranges": [
+    {
+      "member": "com.apple.kernel",
+      "start": "0xfffffe000c034214",
+      "end": "0xfffffe000c034598",
+      "fileoffset": 84083220,
+      "size": 900,
+      "raw_hex": "7f2303d5ffc301d1fc6f01a9fa6702a9f85f03a9f65704a9f44f05a9fd7b06a9fd830191f30303aaf40302aaf60301aa466dde97150840f9e00316aa447bdd976001003437008052e00317aafd7b46a9f44f45a9f65744a9f85f43a9fa6742a9fc6f41a9ffc30191ff0f5fd680d038d5966fde97df0200eb00020054560200b4d09241f9300100b4d1820c91f123f7f2301ac1daf10310aaf147c1da1f0211eb40000054408e38d4001a40b999a4f297000100b5b000001475aaf297000200b5ad0000140000801292a4f297401500b4c82500b008d945f90801008b09a051393f011f72e803889a1f0116eb8000005448a6f29777008052d4ffff17f60300aa0100805201a7f297e00700a9e00316aa40a6f29736008052192c00901c2c00909c6310911a2c00905a73109108000014f80317aa9547ff97f70318aa77f8ff35d6060011df3a0071a01100548826d61a88ff0736281f44b9280800341b0080d217008052092c0090291542f9070000147701805249c340f8480340b97b0700917f0308eb020700542a0d1b8b580140f978ffffb40a1340f94ab940f90affffb4e17e4093e00318aa020080d21f2003d5081340f908b940f9e1030091e00315aae20316aae30313aaf11f8fd211093fd7e80300aae00318aa017d40931f2003d51f2d0071e41a4b7a40fcff541f590071e41a567a61000054d7028052deffff171f0d0071e41a437a6100005477008052d9ffff171f090071e41a427a6100005457008052d4ffff171f350071e41a4d7a61000054b7018052cfffff171f050071e41a417a6100005437008052caffff171f010071f702881ac7ffff171b008052170080520e47ff97a0f6ff34082c0090081944b97f03086bc8f5ff54092c0090291542f9f80317aa0700001478018052890b40f9880340b97b0700117f03086ba8f4ff5437597bf897ffffb4ea1240f94ab940f92affffb4017f4093e00317aa020080d21f2003d5e81240f908b940f9e1030091e00315aae20316aae30313aaf11f8fd211093fd7e80300aae00317aa017d40931f2003d51f2d0071041b4b7a60fcff541f590071041b567a61000054d8028052dfffff171f0d0071041b437a6100005478008052daffff171f090071041b427a6100005458008052d5ffff171f350071041b4d7a61000054b8018052d0ffff171f050071041b417a6100005438008052cbffff171f0100711803881ac8ffff177700805234ffff171700805232ffff17",
+      "sha256": "0d538e08313fa6be58ed36b76d39ebb80cc55f0e4eb1a638ddf577c86c87b578",
+      "scope": "DISPATCHER_BOUNDED_BODY",
+      "disassembly": "fffffe000c034214: d503237f     \tpacibsp\nfffffe000c034218: d101c3ff     \tsub\tsp, sp, #0x70\nfffffe000c03421c: a9016ffc     \tstp\tx28, x27, [sp, #0x10]\nfffffe000c034220: a90267fa     \tstp\tx26, x25, [sp, #0x20]\nfffffe000c034224: a9035ff8     \tstp\tx24, x23, [sp, #0x30]\nfffffe000c034228: a90457f6     \tstp\tx22, x21, [sp, #0x40]\nfffffe000c03422c: a9054ff4     \tstp\tx20, x19, [sp, #0x50]\nfffffe000c034230: a9067bfd     \tstp\tx29, x30, [sp, #0x60]\nfffffe000c034234: 910183fd     \tadd\tx29, sp, #0x60\nfffffe000c034238: aa0303f3     \tmov\tx19, x3\nfffffe000c03423c: aa0203f4     \tmov\tx20, x2\nfffffe000c034240: aa0103f6     \tmov\tx22, x1\nfffffe000c034244: 97de6d46     \tbl\t0xfffffe000b7cf75c\nfffffe000c034248: f9400815     \tldr\tx21, [x0, #0x10]\nfffffe000c03424c: aa1603e0     \tmov\tx0, x22\nfffffe000c034250: 97dd7b44     \tbl\t0xfffffe000b792f60\nfffffe000c034254: 34000160     \tcbz\tw0, 0xfffffe000c034280 <__text+0x6c>\nfffffe000c034258: 52800037     \tmov\tw23, #0x1       ; =1\nfffffe000c03425c: aa1703e0     \tmov\tx0, x23\nfffffe000c034260: a9467bfd     \tldp\tx29, x30, [sp, #0x60]\nfffffe000c034264: a9454ff4     \tldp\tx20, x19, [sp, #0x50]\nfffffe000c034268: a94457f6     \tldp\tx22, x21, [sp, #0x40]\nfffffe000c03426c: a9435ff8     \tldp\tx24, x23, [sp, #0x30]\nfffffe000c034270: a94267fa     \tldp\tx26, x25, [sp, #0x20]\nfffffe000c034274: a9416ffc     \tldp\tx28, x27, [sp, #0x10]\nfffffe000c034278: 9101c3ff     \tadd\tsp, sp, #0x70\nfffffe000c03427c: d65f0fff     \tretab\nfffffe000c034280: d538d080     \tmrs\tx0, TPIDR_EL1\nfffffe000c034284: 97de6f96     \tbl\t0xfffffe000b7d00dc\nfffffe000c034288: eb0002df     \tcmp\tx22, x0\nfffffe000c03428c: 54000200     \tb.eq\t0xfffffe000c0342cc <__text+0xb8>\nfffffe000c034290: b4000256     \tcbz\tx22, 0xfffffe000c0342d8 <__text+0xc4>\nfffffe000c034294: f94192d0     \tldr\tx16, [x22, #0x320]\nfffffe000c034298: b4000130     \tcbz\tx16, 0xfffffe000c0342bc <__text+0xa8>\nfffffe000c03429c: 910c82d1     \tadd\tx17, x22, #0x320\nfffffe000c0342a0: f2f723f1     \tmovk\tx17, #0xb91f, lsl #48\nfffffe000c0342a4: dac11a30     \tautda\tx16, x17\nfffffe000c0342a8: aa1003f1     \tmov\tx17, x16\nfffffe000c0342ac: dac147f1     \txpacd\tx17\nfffffe000c0342b0: eb11021f     \tcmp\tx16, x17\nfffffe000c0342b4: 54000040     \tb.eq\t0xfffffe000c0342bc <__text+0xa8>\nfffffe000c0342b8: d4388e40     \tbrk\t#0xc472\nfffffe000c0342bc: b9401a00     \tldr\tw0, [x16, #0x18]\nfffffe000c0342c0: 97f2a499     \tbl\t0xfffffe000bcdd524\nfffffe000c0342c4: b5000100     \tcbnz\tx0, 0xfffffe000c0342e4 <__text+0xd0>\nfffffe000c0342c8: 140000b0     \tb\t0xfffffe000c034588 <__text+0x374>\nfffffe000c0342cc: 97f2aa75     \tbl\t0xfffffe000bcdeca0\nfffffe000c0342d0: b5000200     \tcbnz\tx0, 0xfffffe000c034310 <__text+0xfc>\nfffffe000c0342d4: 140000ad     \tb\t0xfffffe000c034588 <__text+0x374>\nfffffe000c0342d8: 12800000     \tmov\tw0, #-0x1       ; =-1\nfffffe000c0342dc: 97f2a492     \tbl\t0xfffffe000bcdd524\nfffffe000c0342e0: b4001540     \tcbz\tx0, 0xfffffe000c034588 <__text+0x374>\nfffffe000c0342e4: b00025c8     \tadrp\tx8, 0xfffffe000c4ed000 <__text+0x4b8dec>\nfffffe000c0342e8: f945d908     \tldr\tx8, [x8, #0xbb0]\nfffffe000c0342ec: 8b000108     \tadd\tx8, x8, x0\nfffffe000c0342f0: 3951a009     \tldrb\tw9, [x0, #0x468]\nfffffe000c0342f4: 721f013f     \ttst\tw9, #0x2\nfffffe000c0342f8: 9a8803e8     \tcsel\tx8, xzr, x8, eq\nfffffe000c0342fc: eb16011f     \tcmp\tx8, x22\nfffffe000c034300: 54000080     \tb.eq\t0xfffffe000c034310 <__text+0xfc>\nfffffe000c034304: 97f2a648     \tbl\t0xfffffe000bcddc24\nfffffe000c034308: 52800077     \tmov\tw23, #0x3       ; =3\nfffffe000c03430c: 17ffffd4     \tb\t0xfffffe000c03425c <__text+0x48>\nfffffe000c034310: aa0003f6     \tmov\tx22, x0\nfffffe000c034314: 52800001     \tmov\tw1, #0x0        ; =0\nfffffe000c034318: 97f2a701     \tbl\t0xfffffe000bcddf1c\nfffffe000c03431c: a90007e0     \tstp\tx0, x1, [sp]\nfffffe000c034320: aa1603e0     \tmov\tx0, x22\nfffffe000c034324: 97f2a640     \tbl\t0xfffffe000bcddc24\nfffffe000c034328: 52800036     \tmov\tw22, #0x1       ; =1\nfffffe000c03432c: 90002c19     \tadrp\tx25, 0xfffffe000c5b4000 <__text+0x57fdec>\nfffffe000c034330: 90002c1c     \tadrp\tx28, 0xfffffe000c5b4000 <__text+0x57fdec>\nfffffe000c034334: 9110639c     \tadd\tx28, x28, #0x418\nfffffe000c034338: 90002c1a     \tadrp\tx26, 0xfffffe000c5b4000 <__text+0x57fdec>\nfffffe000c03433c: 9110735a     \tadd\tx26, x26, #0x41c\nfffffe000c034340: 14000008     \tb\t0xfffffe000c034360 <__text+0x14c>\nfffffe000c034344: aa1703f8     \tmov\tx24, x23\nfffffe000c034348: 97ff4795     \tbl\t0xfffffe000c00619c\nfffffe000c03434c: aa1803f7     \tmov\tx23, x24\nfffffe000c034350: 35fff877     \tcbnz\tw23, 0xfffffe000c03425c <__text+0x48>\nfffffe000c034354: 110006d6     \tadd\tw22, w22, #0x1\nfffffe000c034358: 71003adf     \tcmp\tw22, #0xe\nfffffe000c03435c: 540011a0     \tb.eq\t0xfffffe000c034590 <__text+0x37c>\nfffffe000c034360: 1ad62688     \tlsr\tw8, w20, w22\nfffffe000c034364: 3607ff88     \ttbz\tw8, #0x0, 0xfffffe000c034354 <__text+0x140>\nfffffe000c034368: b9441f28     \tldr\tw8, [x25, #0x41c]\nfffffe000c03436c: 34000828     \tcbz\tw8, 0xfffffe000c034470 <__text+0x25c>\nfffffe000c034370: d280001b     \tmov\tx27, #0x0       ; =0\nfffffe000c034374: 52800017     \tmov\tw23, #0x0       ; =0\nfffffe000c034378: 90002c09     \tadrp\tx9, 0xfffffe000c5b4000 <__text+0x57fdec>\nfffffe000c03437c: f9421529     \tldr\tx9, [x9, #0x428]\nfffffe000c034380: 14000007     \tb\t0xfffffe000c03439c <__text+0x188>\nfffffe000c034384: 52800177     \tmov\tw23, #0xb       ; =11\nfffffe000c034388: f840c349     \tldur\tx9, [x26, #0xc]\nfffffe000c03438c: b9400348     \tldr\tw8, [x26]\nfffffe000c034390: 9100077b     \tadd\tx27, x27, #0x1\nfffffe000c034394: eb08037f     \tcmp\tx27, x8\nfffffe000c034398: 54000702     \tb.hs\t0xfffffe000c034478 <__text+0x264>\nfffffe000c03439c: 8b1b0d2a     \tadd\tx10, x9, x27, lsl #3\nfffffe000c0343a0: f9400158     \tldr\tx24, [x10]\nfffffe000c0343a4: b4ffff78     \tcbz\tx24, 0xfffffe000c034390 <__text+0x17c>\nfffffe000c0343a8: f940130a     \tldr\tx10, [x24, #0x20]\nfffffe000c0343ac: f940b94a     \tldr\tx10, [x10, #0x170]\nfffffe000c0343b0: b4ffff0a     \tcbz\tx10, 0xfffffe000c034390 <__text+0x17c>\nfffffe000c0343b4: 93407ee1     \tsxtw\tx1, w23\nfffffe000c0343b8: aa1803e0     \tmov\tx0, x24\nfffffe000c0343bc: d2800002     \tmov\tx2, #0x0        ; =0\nfffffe000c0343c0: d503201f     \tnop\nfffffe000c0343c4: f9401308     \tldr\tx8, [x24, #0x20]\nfffffe000c0343c8: f940b908     \tldr\tx8, [x8, #0x170]\nfffffe000c0343cc: 910003e1     \tmov\tx1, sp\nfffffe000c0343d0: aa1503e0     \tmov\tx0, x21\nfffffe000c0343d4: aa1603e2     \tmov\tx2, x22\nfffffe000c0343d8: aa1303e3     \tmov\tx3, x19\nfffffe000c0343dc: d28f1ff1     \tmov\tx17, #0x78ff    ; =30975\nfffffe000c0343e0: d73f0911     \tblraa\tx8, x17\nfffffe000c0343e4: aa0003e8     \tmov\tx8, x0\nfffffe000c0343e8: aa1803e0     \tmov\tx0, x24\nfffffe000c0343ec: 93407d01     \tsxtw\tx1, w8\nfffffe000c0343f0: d503201f     \tnop\nfffffe000c0343f4: 71002d1f     \tcmp\tw8, #0xb\nfffffe000c0343f8: 7a4b1ae4     \tccmp\tw23, #0xb, #0x4, ne\nfffffe000c0343fc: 54fffc40     \tb.eq\t0xfffffe000c034384 <__text+0x170>\nfffffe000c034400: 7100591f     \tcmp\tw8, #0x16\nfffffe000c034404: 7a561ae4     \tccmp\tw23, #0x16, #0x4, ne\nfffffe000c034408: 54000061     \tb.ne\t0xfffffe000c034414 <__text+0x200>\nfffffe000c03440c: 528002d7     \tmov\tw23, #0x16      ; =22\nfffffe000c034410: 17ffffde     \tb\t0xfffffe000c034388 <__text+0x174>\nfffffe000c034414: 71000d1f     \tcmp\tw8, #0x3\nfffffe000c034418: 7a431ae4     \tccmp\tw23, #0x3, #0x4, ne\nfffffe000c03441c: 54000061     \tb.ne\t0xfffffe000c034428 <__text+0x214>\nfffffe000c034420: 52800077     \tmov\tw23, #0x3       ; =3\nfffffe000c034424: 17ffffd9     \tb\t0xfffffe000c034388 <__text+0x174>\nfffffe000c034428: 7100091f     \tcmp\tw8, #0x2\nfffffe000c03442c: 7a421ae4     \tccmp\tw23, #0x2, #0x4, ne\nfffffe000c034430: 54000061     \tb.ne\t0xfffffe000c03443c <__text+0x228>\nfffffe000c034434: 52800057     \tmov\tw23, #0x2       ; =2\nfffffe000c034438: 17ffffd4     \tb\t0xfffffe000c034388 <__text+0x174>\nfffffe000c03443c: 7100351f     \tcmp\tw8, #0xd\nfffffe000c034440: 7a4d1ae4     \tccmp\tw23, #0xd, #0x4, ne\nfffffe000c034444: 54000061     \tb.ne\t0xfffffe000c034450 <__text+0x23c>\nfffffe000c034448: 528001b7     \tmov\tw23, #0xd       ; =13\nfffffe000c03444c: 17ffffcf     \tb\t0xfffffe000c034388 <__text+0x174>\nfffffe000c034450: 7100051f     \tcmp\tw8, #0x1\nfffffe000c034454: 7a411ae4     \tccmp\tw23, #0x1, #0x4, ne\nfffffe000c034458: 54000061     \tb.ne\t0xfffffe000c034464 <__text+0x250>\nfffffe000c03445c: 52800037     \tmov\tw23, #0x1       ; =1\nfffffe000c034460: 17ffffca     \tb\t0xfffffe000c034388 <__text+0x174>\nfffffe000c034464: 7100011f     \tcmp\tw8, #0x0\nfffffe000c034468: 1a8802f7     \tcsel\tw23, w23, w8, eq\nfffffe000c03446c: 17ffffc7     \tb\t0xfffffe000c034388 <__text+0x174>\nfffffe000c034470: 5280001b     \tmov\tw27, #0x0       ; =0\nfffffe000c034474: 52800017     \tmov\tw23, #0x0       ; =0\nfffffe000c034478: 97ff470e     \tbl\t0xfffffe000c0060b0\nfffffe000c03447c: 34fff6a0     \tcbz\tw0, 0xfffffe000c034350 <__text+0x13c>\nfffffe000c034480: 90002c08     \tadrp\tx8, 0xfffffe000c5b4000 <__text+0x57fdec>\nfffffe000c034484: b9441908     \tldr\tw8, [x8, #0x418]\nfffffe000c034488: 6b08037f     \tcmp\tw27, w8\nfffffe000c03448c: 54fff5c8     \tb.hi\t0xfffffe000c034344 <__text+0x130>\nfffffe000c034490: 90002c09     \tadrp\tx9, 0xfffffe000c5b4000 <__text+0x57fdec>\nfffffe000c034494: f9421529     \tldr\tx9, [x9, #0x428]\nfffffe000c034498: aa1703f8     \tmov\tx24, x23\nfffffe000c03449c: 14000007     \tb\t0xfffffe000c0344b8 <__text+0x2a4>\nfffffe000c0344a0: 52800178     \tmov\tw24, #0xb       ; =11\nfffffe000c0344a4: f9400b89     \tldr\tx9, [x28, #0x10]\nfffffe000c0344a8: b9400388     \tldr\tw8, [x28]\nfffffe000c0344ac: 1100077b     \tadd\tw27, w27, #0x1\nfffffe000c0344b0: 6b08037f     \tcmp\tw27, w8\nfffffe000c0344b4: 54fff4a8     \tb.hi\t0xfffffe000c034348 <__text+0x134>\nfffffe000c0344b8: f87b5937     \tldr\tx23, [x9, w27, uxtw #3]\nfffffe000c0344bc: b4ffff97     \tcbz\tx23, 0xfffffe000c0344ac <__text+0x298>\nfffffe000c0344c0: f94012ea     \tldr\tx10, [x23, #0x20]\nfffffe000c0344c4: f940b94a     \tldr\tx10, [x10, #0x170]\nfffffe000c0344c8: b4ffff2a     \tcbz\tx10, 0xfffffe000c0344ac <__text+0x298>\nfffffe000c0344cc: 93407f01     \tsxtw\tx1, w24\nfffffe000c0344d0: aa1703e0     \tmov\tx0, x23\nfffffe000c0344d4: d2800002     \tmov\tx2, #0x0        ; =0\nfffffe000c0344d8: d503201f     \tnop\nfffffe000c0344dc: f94012e8     \tldr\tx8, [x23, #0x20]\nfffffe000c0344e0: f940b908     \tldr\tx8, [x8, #0x170]\nfffffe000c0344e4: 910003e1     \tmov\tx1, sp\nfffffe000c0344e8: aa1503e0     \tmov\tx0, x21\nfffffe000c0344ec: aa1603e2     \tmov\tx2, x22\nfffffe000c0344f0: aa1303e3     \tmov\tx3, x19\nfffffe000c0344f4: d28f1ff1     \tmov\tx17, #0x78ff    ; =30975\nfffffe000c0344f8: d73f0911     \tblraa\tx8, x17\nfffffe000c0344fc: aa0003e8     \tmov\tx8, x0\nfffffe000c034500: aa1703e0     \tmov\tx0, x23\nfffffe000c034504: 93407d01     \tsxtw\tx1, w8\nfffffe000c034508: d503201f     \tnop\nfffffe000c03450c: 71002d1f     \tcmp\tw8, #0xb\nfffffe000c034510: 7a4b1b04     \tccmp\tw24, #0xb, #0x4, ne\nfffffe000c034514: 54fffc60     \tb.eq\t0xfffffe000c0344a0 <__text+0x28c>\nfffffe000c034518: 7100591f     \tcmp\tw8, #0x16\nfffffe000c03451c: 7a561b04     \tccmp\tw24, #0x16, #0x4, ne\nfffffe000c034520: 54000061     \tb.ne\t0xfffffe000c03452c <__text+0x318>\nfffffe000c034524: 528002d8     \tmov\tw24, #0x16      ; =22\nfffffe000c034528: 17ffffdf     \tb\t0xfffffe000c0344a4 <__text+0x290>\nfffffe000c03452c: 71000d1f     \tcmp\tw8, #0x3\nfffffe000c034530: 7a431b04     \tccmp\tw24, #0x3, #0x4, ne\nfffffe000c034534: 54000061     \tb.ne\t0xfffffe000c034540 <__text+0x32c>\nfffffe000c034538: 52800078     \tmov\tw24, #0x3       ; =3\nfffffe000c03453c: 17ffffda     \tb\t0xfffffe000c0344a4 <__text+0x290>\nfffffe000c034540: 7100091f     \tcmp\tw8, #0x2\nfffffe000c034544: 7a421b04     \tccmp\tw24, #0x2, #0x4, ne\nfffffe000c034548: 54000061     \tb.ne\t0xfffffe000c034554 <__text+0x340>\nfffffe000c03454c: 52800058     \tmov\tw24, #0x2       ; =2\nfffffe000c034550: 17ffffd5     \tb\t0xfffffe000c0344a4 <__text+0x290>\nfffffe000c034554: 7100351f     \tcmp\tw8, #0xd\nfffffe000c034558: 7a4d1b04     \tccmp\tw24, #0xd, #0x4, ne\nfffffe000c03455c: 54000061     \tb.ne\t0xfffffe000c034568 <__text+0x354>\nfffffe000c034560: 528001b8     \tmov\tw24, #0xd       ; =13\nfffffe000c034564: 17ffffd0     \tb\t0xfffffe000c0344a4 <__text+0x290>\nfffffe000c034568: 7100051f     \tcmp\tw8, #0x1\nfffffe000c03456c: 7a411b04     \tccmp\tw24, #0x1, #0x4, ne\nfffffe000c034570: 54000061     \tb.ne\t0xfffffe000c03457c <__text+0x368>\nfffffe000c034574: 52800038     \tmov\tw24, #0x1       ; =1\nfffffe000c034578: 17ffffcb     \tb\t0xfffffe000c0344a4 <__text+0x290>\nfffffe000c03457c: 7100011f     \tcmp\tw8, #0x0\nfffffe000c034580: 1a880318     \tcsel\tw24, w24, w8, eq\nfffffe000c034584: 17ffffc8     \tb\t0xfffffe000c0344a4 <__text+0x290>\nfffffe000c034588: 52800077     \tmov\tw23, #0x3       ; =3\nfffffe000c03458c: 17ffff34     \tb\t0xfffffe000c03425c <__text+0x48>\nfffffe000c034590: 52800017     \tmov\tw23, #0x0       ; =0\nfffffe000c034594: 17ffff32     \tb\t0xfffffe000c03425c <__text+0x48>\n"
+    },
+    {
+      "member": "com.apple.kernel",
+      "start": "0xfffffe000bc9c22c",
+      "end": "0xfffffe000bc9c26c",
+      "fileoffset": 80314924,
+      "size": 64,
+      "raw_hex": "7f2303d5f44fbea9fd7b01a9fd430091f30300aa47cdec97930000b4080c40f91f0113eba1000054000840f9fd7b41a9f44fc2a8ff0f5fd6e00313aa88ed0e94",
+      "sha256": "988b6dc8e971cc49fdaefcb74936cb8b1cf86a9dd36b9392d10720fa81e72f9d",
+      "scope": "SYMBOL_BOUNDED_BODY",
+      "disassembly": "fffffe000bc9c22c: d503237f     \tpacibsp\nfffffe000bc9c230: a9be4ff4     \tstp\tx20, x19, [sp, #-0x20]!\nfffffe000bc9c234: a9017bfd     \tstp\tx29, x30, [sp, #0x10]\nfffffe000bc9c238: 910043fd     \tadd\tx29, sp, #0x10\nfffffe000bc9c23c: aa0003f3     \tmov\tx19, x0\nfffffe000bc9c240: 97eccd47     \tbl\t0xfffffe000b7cf75c\nfffffe000bc9c244: b4000093     \tcbz\tx19, 0xfffffe000bc9c254 <__text+0x28>\nfffffe000bc9c248: f9400c08     \tldr\tx8, [x0, #0x18]\nfffffe000bc9c24c: eb13011f     \tcmp\tx8, x19\nfffffe000bc9c250: 540000a1     \tb.ne\t0xfffffe000bc9c264 <__text+0x38>\nfffffe000bc9c254: f9400800     \tldr\tx0, [x0, #0x10]\nfffffe000bc9c258: a9417bfd     \tldp\tx29, x30, [sp, #0x10]\nfffffe000bc9c25c: a8c24ff4     \tldp\tx20, x19, [sp], #0x20\nfffffe000bc9c260: d65f0fff     \tretab\nfffffe000bc9c264: aa1303e0     \tmov\tx0, x19\nfffffe000bc9c268: 940eed88     \tbl\t0xfffffe000c057888 <__text+0x3bb65c>\n"
+    },
+    {
+      "member": "com.apple.security.sandbox",
+      "start": "0xfffffe000b1cf6e8",
+      "end": "0xfffffe000b1cf770",
+      "fileoffset": 68990696,
+      "size": 136,
+      "raw_hex": "5f2403d5e10300aa280c47f8680000b400008052c0035fd67f2303d5f44fbea9fd7b01a9fd430091f30300aa08144039a8012037603640f9000200b4153b2c9460010034680640b9090084521f18017129019f1a087912120801092a60008052050000146000805204000014680640b908011632680600b9fd7b41a9f44fc2a8ff2303d5c0035fd6",
+      "sha256": "b0cc22902c642a6510a5059203da9677b9b606b8e787f6674eccde52017bcef7",
+      "scope": "SYMBOL_BOUNDED_BODY",
+      "disassembly": "fffffe000b1cf6e8: d503245f     \thint\t#0x22\nfffffe000b1cf6ec: aa0003e1     \tmov\tx1, x0\nfffffe000b1cf6f0: f8470c28     \tldr\tx8, [x1, #0x70]!\nfffffe000b1cf6f4: b4000068     \tcbz\tx8, 0xfffffe000b1cf700 <__text+0x18>\nfffffe000b1cf6f8: 52800000     \tmov\tw0, #0x0        ; =0\nfffffe000b1cf6fc: d65f03c0     \tret\nfffffe000b1cf700: d503237f     \tpacibsp\nfffffe000b1cf704: a9be4ff4     \tstp\tx20, x19, [sp, #-0x20]!\nfffffe000b1cf708: a9017bfd     \tstp\tx29, x30, [sp, #0x10]\nfffffe000b1cf70c: 910043fd     \tadd\tx29, sp, #0x10\nfffffe000b1cf710: aa0003f3     \tmov\tx19, x0\nfffffe000b1cf714: 39401408     \tldrb\tw8, [x0, #0x5]\nfffffe000b1cf718: 372001a8     \ttbnz\tw8, #0x4, 0xfffffe000b1cf74c <__text+0x64>\nfffffe000b1cf71c: f9403660     \tldr\tx0, [x19, #0x68]\nfffffe000b1cf720: b4000200     \tcbz\tx0, 0xfffffe000b1cf760 <__text+0x78>\nfffffe000b1cf724: 942c3b15     \tbl\t0xfffffe000bcde378 <__text+0xb0ec90>\nfffffe000b1cf728: 34000160     \tcbz\tw0, 0xfffffe000b1cf754 <__text+0x6c>\nfffffe000b1cf72c: b9400668     \tldr\tw8, [x19, #0x4]\nfffffe000b1cf730: 52840009     \tmov\tw9, #0x2000     ; =8192\nfffffe000b1cf734: 7101181f     \tcmp\tw0, #0x46\nfffffe000b1cf738: 1a9f0129     \tcsel\tw9, w9, wzr, eq\nfffffe000b1cf73c: 12127908     \tand\tw8, w8, #0xffffdfff\nfffffe000b1cf740: 2a090108     \torr\tw8, w8, w9\nfffffe000b1cf744: 52800060     \tmov\tw0, #0x3        ; =3\nfffffe000b1cf748: 14000005     \tb\t0xfffffe000b1cf75c <__text+0x74>\nfffffe000b1cf74c: 52800060     \tmov\tw0, #0x3        ; =3\nfffffe000b1cf750: 14000004     \tb\t0xfffffe000b1cf760 <__text+0x78>\nfffffe000b1cf754: b9400668     \tldr\tw8, [x19, #0x4]\nfffffe000b1cf758: 32160108     \torr\tw8, w8, #0x400\nfffffe000b1cf75c: b9000668     \tstr\tw8, [x19, #0x4]\nfffffe000b1cf760: a9417bfd     \tldp\tx29, x30, [sp, #0x10]\nfffffe000b1cf764: a8c24ff4     \tldp\tx20, x19, [sp], #0x20\nfffffe000b1cf768: d50323ff     \tautibsp\nfffffe000b1cf76c: d65f03c0     \tret\n"
+    },
+    {
+      "member": "com.apple.kernel",
+      "start": "0xfffffe000bcde378",
+      "end": "0xfffffe000bcde3d8",
+      "fileoffset": 80585592,
+      "size": 96,
+      "raw_hex": "7f2303d5f44fbea9fd7b01a9fd430091f30300aac0028052b31400b4811400b4f40301aa680a40b9007d041360fcff97690a40b9200800b4a801fe90e9030837010c40f9a901fe9029e135912a2540a95f0101eb209141fa49140054c901fed0",
+      "sha256": "fef5dbeb0a811464bef929f751926ca89687d0466e0c75f237b894b53f4f2c49",
+      "scope": "ENTRY_CONTEXT_ONLY",
+      "disassembly": "fffffe000bcde378: d503237f     \tpacibsp\nfffffe000bcde37c: a9be4ff4     \tstp\tx20, x19, [sp, #-0x20]!\nfffffe000bcde380: a9017bfd     \tstp\tx29, x30, [sp, #0x10]\nfffffe000bcde384: 910043fd     \tadd\tx29, sp, #0x10\nfffffe000bcde388: aa0003f3     \tmov\tx19, x0\nfffffe000bcde38c: 528002c0     \tmov\tw0, #0x16       ; =22\nfffffe000bcde390: b40014b3     \tcbz\tx19, 0xfffffe000bcde624 <__text+0x2ac>\nfffffe000bcde394: b4001481     \tcbz\tx1, 0xfffffe000bcde624 <__text+0x2ac>\nfffffe000bcde398: aa0103f4     \tmov\tx20, x1\nfffffe000bcde39c: b9400a68     \tldr\tw8, [x19, #0x8]\nfffffe000bcde3a0: 13047d00     \tasr\tw0, w8, #4\nfffffe000bcde3a4: 97fffc60     \tbl\t0xfffffe000bcdd524\nfffffe000bcde3a8: b9400a69     \tldr\tw9, [x19, #0x8]\nfffffe000bcde3ac: b4000820     \tcbz\tx0, 0xfffffe000bcde4b0 <__text+0x138>\nfffffe000bcde3b0: 90fe01a8     \tadrp\tx8, 0xfffffe0007d12000\nfffffe000bcde3b4: 370803e9     \ttbnz\tw9, #0x1, 0xfffffe000bcde430 <__text+0xb8>\nfffffe000bcde3b8: f9400c01     \tldr\tx1, [x0, #0x18]\nfffffe000bcde3bc: 90fe01a9     \tadrp\tx9, 0xfffffe0007d12000\nfffffe000bcde3c0: 9135e129     \tadd\tx9, x9, #0xd78\nfffffe000bcde3c4: a940252a     \tldp\tx10, x9, [x9]\nfffffe000bcde3c8: eb01015f     \tcmp\tx10, x1\nfffffe000bcde3cc: fa419120     \tccmp\tx9, x1, #0x0, ls\nfffffe000bcde3d0: 54001449     \tb.ls\t0xfffffe000bcde658 <__text+0x2e0>\nfffffe000bcde3d4: d0fe01c9     \tadrp\tx9, 0xfffffe0007d18000\n"
+    },
+    {
+      "member": "com.apple.security.sandbox",
+      "start": "0xfffffe000b1cc000",
+      "end": "0xfffffe000b1cc008",
+      "fileoffset": 68976640,
+      "size": 8,
+      "raw_hex": "5f2403d501000014",
+      "sha256": "224d4df0836ae187285a713f6eab38d506f106d5205135a58ab1548d5684fce9",
+      "scope": "REUSED_TRAMPOLINE",
+      "disassembly": "fffffe000b1cc000: d503245f     \thint\t#0x22\nfffffe000b1cc004: 14000001     \tb\t0xfffffe000b1cc008 <__text+0x8>\n"
+    },
+    {
+      "member": "com.apple.security.sandbox",
+      "start": "0xfffffe000b1cc008",
+      "end": "0xfffffe000b1cc190",
+      "fileoffset": 68976648,
+      "size": 392,
+      "raw_hex": "7f2303d5f44fbea9fd7b01a9fd430091ff8307d1a8b5fef0089545f9080140f9a8831ef8ffeb00f9e803019100e4006f00810bad00810aad008109ad008108ad008107ad008106ad008105ad008104ad008103ad008102ade08303ade08302ade013803de8008052e84300b9e15700f9e32b02797f30107281000054e2270279487c105388010034a0058052a8835ef8a9b5fef0299545f9290140f93f0108eb21070054ff830791fd7b41a9f44fc2a8ff0f5fd6f30300aae0030191890d009460feff35f32f00f9680600911f0900f162000054000080d20c000014708e47f8f10313aa1172f1f2301ac1daf10310aaf147c1da1f0211eb40000054408e38d4e00310aa2eb0ff97e8230091b0b5fef0105e45f9f10308aa315cedf2300ac1daf00700f9c94efef0206942fde00b00fd09410091100000f010722e913001c1daf00f00f908610091d0b5fe9010a22c91f10308aa7117f8f2300ac1daf00302a9e80c8052e83b00b9e8030191e81b00f9e2030191e3230091e10c80528b0e0094c3ffff17f3e93994",
+      "sha256": "59959cc8daf4715bd0e7725a5287f27a98b0d1035936effdf1d5248453ed881f",
+      "scope": "REUSED_BODY",
+      "disassembly": "fffffe000b1cc008: d503237f     \tpacibsp\nfffffe000b1cc00c: a9be4ff4     \tstp\tx20, x19, [sp, #-0x20]!\nfffffe000b1cc010: a9017bfd     \tstp\tx29, x30, [sp, #0x10]\nfffffe000b1cc014: 910043fd     \tadd\tx29, sp, #0x10\nfffffe000b1cc018: d10783ff     \tsub\tsp, sp, #0x1e0\nfffffe000b1cc01c: f0feb5a8     \tadrp\tx8, 0xfffffe0008883000\nfffffe000b1cc020: f9459508     \tldr\tx8, [x8, #0xb28]\nfffffe000b1cc024: f9400108     \tldr\tx8, [x8]\nfffffe000b1cc028: f81e83a8     \tstur\tx8, [x29, #-0x18]\nfffffe000b1cc02c: f900ebff     \tstr\txzr, [sp, #0x1d0]\nfffffe000b1cc030: 910103e8     \tadd\tx8, sp, #0x40\nfffffe000b1cc034: 6f00e400     \tmovi.2d\tv0, #0000000000000000\nfffffe000b1cc038: ad0b8100     \tstp\tq0, q0, [x8, #0x170]\nfffffe000b1cc03c: ad0a8100     \tstp\tq0, q0, [x8, #0x150]\nfffffe000b1cc040: ad098100     \tstp\tq0, q0, [x8, #0x130]\nfffffe000b1cc044: ad088100     \tstp\tq0, q0, [x8, #0x110]\nfffffe000b1cc048: ad078100     \tstp\tq0, q0, [x8, #0xf0]\nfffffe000b1cc04c: ad068100     \tstp\tq0, q0, [x8, #0xd0]\nfffffe000b1cc050: ad058100     \tstp\tq0, q0, [x8, #0xb0]\nfffffe000b1cc054: ad048100     \tstp\tq0, q0, [x8, #0x90]\nfffffe000b1cc058: ad038100     \tstp\tq0, q0, [x8, #0x70]\nfffffe000b1cc05c: ad028100     \tstp\tq0, q0, [x8, #0x50]\nfffffe000b1cc060: ad0383e0     \tstp\tq0, q0, [sp, #0x70]\nfffffe000b1cc064: ad0283e0     \tstp\tq0, q0, [sp, #0x50]\nfffffe000b1cc068: 3d8013e0     \tstr\tq0, [sp, #0x40]\nfffffe000b1cc06c: 528000e8     \tmov\tw8, #0x7        ; =7\nfffffe000b1cc070: b90043e8     \tstr\tw8, [sp, #0x40]\nfffffe000b1cc074: f90057e1     \tstr\tx1, [sp, #0xa8]\nfffffe000b1cc078: 79022be3     \tstrh\tw3, [sp, #0x114]\nfffffe000b1cc07c: 7210307f     \ttst\tw3, #0x1fff0000\nfffffe000b1cc080: 54000081     \tb.ne\t0xfffffe000b1cc090 <__text+0x88>\nfffffe000b1cc084: 790227e2     \tstrh\tw2, [sp, #0x112]\nfffffe000b1cc088: 53107c48     \tlsr\tw8, w2, #16\nfffffe000b1cc08c: 34000188     \tcbz\tw8, 0xfffffe000b1cc0bc <__text+0xb4>\nfffffe000b1cc090: 528005a0     \tmov\tw0, #0x2d       ; =45\nfffffe000b1cc094: f85e83a8     \tldur\tx8, [x29, #-0x18]\nfffffe000b1cc098: f0feb5a9     \tadrp\tx9, 0xfffffe0008883000\nfffffe000b1cc09c: f9459529     \tldr\tx9, [x9, #0xb28]\nfffffe000b1cc0a0: f9400129     \tldr\tx9, [x9]\nfffffe000b1cc0a4: eb08013f     \tcmp\tx9, x8\nfffffe000b1cc0a8: 54000721     \tb.ne\t0xfffffe000b1cc18c <__text+0x184>\nfffffe000b1cc0ac: 910783ff     \tadd\tsp, sp, #0x1e0\nfffffe000b1cc0b0: a9417bfd     \tldp\tx29, x30, [sp, #0x10]\nfffffe000b1cc0b4: a8c24ff4     \tldp\tx20, x19, [sp], #0x20\nfffffe000b1cc0b8: d65f0fff     \tretab\nfffffe000b1cc0bc: aa0003f3     \tmov\tx19, x0\nfffffe000b1cc0c0: 910103e0     \tadd\tx0, sp, #0x40\nfffffe000b1cc0c4: 94000d89     \tbl\t0xfffffe000b1cf6e8 <__text+0x36e0>\nfffffe000b1cc0c8: 35fffe60     \tcbnz\tw0, 0xfffffe000b1cc094 <__text+0x8c>\nfffffe000b1cc0cc: f9002ff3     \tstr\tx19, [sp, #0x58]\nfffffe000b1cc0d0: 91000668     \tadd\tx8, x19, #0x1\nfffffe000b1cc0d4: f100091f     \tcmp\tx8, #0x2\nfffffe000b1cc0d8: 54000062     \tb.hs\t0xfffffe000b1cc0e4 <__text+0xdc>\nfffffe000b1cc0dc: d2800000     \tmov\tx0, #0x0        ; =0\nfffffe000b1cc0e0: 1400000c     \tb\t0xfffffe000b1cc110 <__text+0x108>\nfffffe000b1cc0e4: f8478e70     \tldr\tx16, [x19, #0x78]!\nfffffe000b1cc0e8: aa1303f1     \tmov\tx17, x19\nfffffe000b1cc0ec: f2f17211     \tmovk\tx17, #0x8b90, lsl #48\nfffffe000b1cc0f0: dac11a30     \tautda\tx16, x17\nfffffe000b1cc0f4: aa1003f1     \tmov\tx17, x16\nfffffe000b1cc0f8: dac147f1     \txpacd\tx17\nfffffe000b1cc0fc: eb11021f     \tcmp\tx16, x17\nfffffe000b1cc100: 54000040     \tb.eq\t0xfffffe000b1cc108 <__text+0x100>\nfffffe000b1cc104: d4388e40     \tbrk\t#0xc472\nfffffe000b1cc108: aa1003e0     \tmov\tx0, x16\nfffffe000b1cc10c: 97ffb02e     \tbl\t0xfffffe000b1b81c4\nfffffe000b1cc110: 910023e8     \tadd\tx8, sp, #0x8\nfffffe000b1cc114: f0feb5b0     \tadrp\tx16, 0xfffffe0008883000\nfffffe000b1cc118: f9455e10     \tldr\tx16, [x16, #0xab8]\nfffffe000b1cc11c: aa0803f1     \tmov\tx17, x8\nfffffe000b1cc120: f2ed5c31     \tmovk\tx17, #0x6ae1, lsl #48\nfffffe000b1cc124: dac10a30     \tpacda\tx16, x17\nfffffe000b1cc128: f90007f0     \tstr\tx16, [sp, #0x8]\nfffffe000b1cc12c: f0fe4ec9     \tadrp\tx9, 0xfffffe0007ba7000\nfffffe000b1cc130: fd426920     \tldr\td0, [x9, #0x4d0]\nfffffe000b1cc134: fd000be0     \tstr\td0, [sp, #0x10]\nfffffe000b1cc138: 91004109     \tadd\tx9, x8, #0x10\nfffffe000b1cc13c: f0000010     \tadrp\tx16, 0xfffffe000b1cf000 <__text+0x2ff8>\nfffffe000b1cc140: 912e7210     \tadd\tx16, x16, #0xb9c\nfffffe000b1cc144: dac10130     \tpacia\tx16, x9\nfffffe000b1cc148: f9000ff0     \tstr\tx16, [sp, #0x18]\nfffffe000b1cc14c: 91006108     \tadd\tx8, x8, #0x18\nfffffe000b1cc150: 90feb5d0     \tadrp\tx16, 0xfffffe0008884000\nfffffe000b1cc154: 912ca210     \tadd\tx16, x16, #0xb28\nfffffe000b1cc158: aa0803f1     \tmov\tx17, x8\nfffffe000b1cc15c: f2f81771     \tmovk\tx17, #0xc0bb, lsl #48\nfffffe000b1cc160: dac10a30     \tpacda\tx16, x17\nfffffe000b1cc164: a90203f0     \tstp\tx16, x0, [sp, #0x20]\nfffffe000b1cc168: 52800ce8     \tmov\tw8, #0x67       ; =103\nfffffe000b1cc16c: b9003be8     \tstr\tw8, [sp, #0x38]\nfffffe000b1cc170: 910103e8     \tadd\tx8, sp, #0x40\nfffffe000b1cc174: f9001be8     \tstr\tx8, [sp, #0x30]\nfffffe000b1cc178: 910103e2     \tadd\tx2, sp, #0x40\nfffffe000b1cc17c: 910023e3     \tadd\tx3, sp, #0x8\nfffffe000b1cc180: 52800ce1     \tmov\tw1, #0x67       ; =103\nfffffe000b1cc184: 94000e8b     \tbl\t0xfffffe000b1cfbb0 <__text+0x3ba8>\nfffffe000b1cc188: 17ffffc3     \tb\t0xfffffe000b1cc094 <__text+0x8c>\nfffffe000b1cc18c: 9439e9f3     \tbl\t0xfffffe000c046958 <__text+0xe7a950>\n"
+    }
+  ],
+  "range_count": 6,
+  "range_bytes": 1596,
+  "range_words": 399,
+  "new_range_words": 299,
+  "reused_range_words": 100,
+  "defined_symbols": [
+    {
+      "member": "com.apple.kernel",
+      "name": "_current_cached_proc_cred",
+      "address": "0xfffffe000bc9c22c",
+      "nlist_fileoffset": 93589680,
+      "nlist_raw_hex": "f826ed000f1200002cc2c90b00feffff",
+      "type": "0xf",
+      "section": 18
+    },
+    {
+      "member": "com.apple.kernel",
+      "name": "_proc_find_ident_validated",
+      "address": "0xfffffe000bcde378",
+      "nlist_fileoffset": 93612208,
+      "nlist_raw_hex": "e809f4000f12000078e3cd0b00feffff",
+      "type": "0xf",
+      "section": 18
+    },
+    {
+      "member": "com.apple.security.sandbox",
+      "name": "_derive_target",
+      "address": "0xfffffe000b1cf6e8",
+      "nlist_fileoffset": 100732352,
+      "nlist_raw_hex": "b783ed000e040000e8f61c0b00feffff",
+      "type": "0xe",
+      "section": 4
+    }
+  ],
+  "sdk_headers": [
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/exception_types.h",
+      "sha256": "8b7c3999787e8017b1127faac0e7d6885524a6b7ca05fb88a705773e0dd1e64a",
+      "selected_definitions": [
+        {
+          "line": 87,
+          "text": "#define EXC_BREAKPOINT          6       /* Trace, breakpoint, etc. */"
+        },
+        {
+          "line": 110,
+          "text": "#define EXCEPTION_DEFAULT              1"
+        },
+        {
+          "line": 140,
+          "text": "#define MACH_EXCEPTION_CODES            0x80000000"
+        },
+        {
+          "line": 156,
+          "text": "#define EXC_MASK_BREAKPOINT             (1 << EXC_BREAKPOINT)"
+        }
+      ]
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/sys/errno.h",
+      "sha256": "109ace10e79b9467dee3b8c7890f1d5bea1102d982c521922e9d372ab9863c97",
+      "selected_definitions": [
+        {
+          "line": 144,
+          "text": "#define ENOTSUP         45              /* Operation not supported */"
+        }
+      ]
+    }
+  ],
+  "disassembler": {
+    "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/llvm-objdump",
+    "sha256": "83b32f39e5475ee168927eb1509c82978e08e0100ec8c6fafeca588d9960773c",
+    "version": "Apple LLVM version 21.0.0\n  Optimized build.\n\n\n  Registered Targets:\n    aarch64    - AArch64 (little endian)\n    aarch64_32 - AArch64 (little endian ILP32)\n    aarch64_be - AArch64 (big endian)\n    arm        - ARM\n    arm64      - ARM64 (little endian)\n    arm64_32   - ARM64 (little endian ILP32)\n    armeb      - ARM (big endian)\n    thumb      - Thumb\n    thumbeb    - Thumb (big endian)\n    wasm32     - WebAssembly 32-bit\n    wasm64     - WebAssembly 64-bit\n    x86        - 32-bit X86: Pentium-Pro and above\n    x86-64     - 64-bit X86: EM64T and AMD64\n",
+    "flags": [
+      "--disassemble",
+      "--mattr=+pauth,+lse"
+    ],
+    "projection": "Owned copied-byte synthetic MH_OBJECT for disassembly only; never executed"
+  },
+  "premises": [
+    "Selected callback provider/dispatch route applicable; no actual target binding or invocation established",
+    "Ordinary arm64 ABI and valid local storage; saved inputs remain applicable on the analyzed normal paths",
+    "No unrelated writes into the fresh stack context before target derivation",
+    "Intended mask/behavior forms are explicit hypotheses, not a runtime input receipt"
+  ],
+  "argument_dataflow": {
+    "dispatcher": "0xfffffe000c034214..0xfffffe000c034598",
+    "saved_behavior": "x19 <- incoming x3 at 0xfffffe000c034238",
+    "saved_mask": "x20 <- incoming x2 at 0xfffffe000c03423c",
+    "credential": "x21 <- [result of 0xfffffe000b7cf75c +0x10]; same route in _current_cached_proc_cred",
+    "identity": "pair result of 0xfffffe000bcddf1c ->16-byte [sp] object; opaque encoding",
+    "selection": "index starts1, increments; test bit0 of mask>>index",
+    "sites": [
+      "0xfffffe000c0343e0",
+      "0xfffffe000c0344f8"
+    ],
+    "schema": {
+      "x0": "cached credential route x21",
+      "x1": "sp, identity-object address",
+      "w2": "individual index w22, not mask",
+      "w3": "saved registration behavior w19"
+    }
+  },
+  "fresh_context": {
+    "base": "callback sp+0x40",
+    "zeroed_range": "C+0x00..C+0x18f",
+    "fields": {
+      "C+0x00": 7,
+      "C+0x68": "identity pointer",
+      "C+0x70": "initial zero",
+      "C+0xd2": "low16 exception",
+      "C+0xd4": "low16 behavior"
+    }
+  },
+  "derive_target": {
+    "symbol": "_derive_target",
+    "start": "0xfffffe000b1cf6e8",
+    "end": "0xfffffe000b1cf770",
+    "alternatives": [
+      {
+        "predicate": "C+0x70 nonzero",
+        "result": 0,
+        "selected_fresh_context": "EXCLUDED"
+      },
+      {
+        "predicate": "C+0x05 bit4 set",
+        "result": 3,
+        "selected_fresh_context": "EXCLUDED"
+      },
+      {
+        "predicate": "identity pointer null",
+        "result": 0,
+        "selected_fresh_context": "EXCLUDED_NON_NULL_STACK_ADDRESS"
+      },
+      {
+        "predicate": "fresh nonnull normal route",
+        "call": "0xfffffe000b1cf724 ->0xfffffe000bcde378",
+        "arguments": {
+          "x0": "identity",
+          "x1": "&C[0x70]"
+        },
+        "nonzero_lookup_result": "set/clear result0x46 flag, return3",
+        "zero_lookup_result": "set flag0x400, return0"
+      }
+    ],
+    "actual_AE_lookup_result": "UNKNOWN",
+    "lookup_contract_and_reference_lifetime": "NOT_CERTIFIED"
+  },
+  "lookup_entry": {
+    "start": "0xfffffe000bcde378",
+    "end": "0xfffffe000bcde3d8",
+    "scope": "ENTRY_CONTEXT_ONLY",
+    "observed_file_dataflow": "load identity+8 -> ASR4 ->process helper call",
+    "identity_encoding": "OPAQUE; do not import unmatched public struct encoding"
+  },
+  "final_review": {
+    "result": "PASS_BOUNDED_STATIC_REVIEW",
+    "checks": [
+      "independent outer-segment raw-range mapping",
+      "three exact defined symbol records",
+      "five direct calls",
+      "27 selected argument/field words",
+      "logical-immediate mask decoding",
+      "fresh-context zero coverage and local branch review",
+      "two intended scalar cases",
+      "four unchanged historical artifacts"
+    ],
+    "selected_words": [
+      {
+        "address": "0xfffffe000c034238",
+        "word": "0xaa0303f3"
+      },
+      {
+        "address": "0xfffffe000c03423c",
+        "word": "0xaa0203f4"
+      },
+      {
+        "address": "0xfffffe000c034248",
+        "word": "0xf9400815"
+      },
+      {
+        "address": "0xfffffe000bc9c254",
+        "word": "0xf9400800"
+      },
+      {
+        "address": "0xfffffe000c03431c",
+        "word": "0xa90007e0"
+      },
+      {
+        "address": "0xfffffe000c034328",
+        "word": "0x52800036"
+      },
+      {
+        "address": "0xfffffe000c034354",
+        "word": "0x110006d6"
+      },
+      {
+        "address": "0xfffffe000c034360",
+        "word": "0x1ad62688"
+      },
+      {
+        "address": "0xfffffe000c034364",
+        "word": "0x3607ff88"
+      },
+      {
+        "address": "0xfffffe000c0343cc",
+        "word": "0x910003e1"
+      },
+      {
+        "address": "0xfffffe000c0343d0",
+        "word": "0xaa1503e0"
+      },
+      {
+        "address": "0xfffffe000c0343d4",
+        "word": "0xaa1603e2"
+      },
+      {
+        "address": "0xfffffe000c0343d8",
+        "word": "0xaa1303e3"
+      },
+      {
+        "address": "0xfffffe000c0344e4",
+        "word": "0x910003e1"
+      },
+      {
+        "address": "0xfffffe000c0344e8",
+        "word": "0xaa1503e0"
+      },
+      {
+        "address": "0xfffffe000c0344ec",
+        "word": "0xaa1603e2"
+      },
+      {
+        "address": "0xfffffe000c0344f0",
+        "word": "0xaa1303e3"
+      },
+      {
+        "address": "0xfffffe000b1cc074",
+        "word": "0xf90057e1"
+      },
+      {
+        "address": "0xfffffe000b1cc078",
+        "word": "0x79022be3"
+      },
+      {
+        "address": "0xfffffe000b1cc084",
+        "word": "0x790227e2"
+      },
+      {
+        "address": "0xfffffe000b1cc088",
+        "word": "0x53107c48"
+      },
+      {
+        "address": "0xfffffe000b1cf6f0",
+        "word": "0xf8470c28"
+      },
+      {
+        "address": "0xfffffe000b1cf714",
+        "word": "0x39401408"
+      },
+      {
+        "address": "0xfffffe000b1cf71c",
+        "word": "0xf9403660"
+      },
+      {
+        "address": "0xfffffe000b1cf744",
+        "word": "0x52800060"
+      },
+      {
+        "address": "0xfffffe000bcde39c",
+        "word": "0xb9400a68"
+      },
+      {
+        "address": "0xfffffe000bcde3a0",
+        "word": "0x13047d00"
+      }
+    ],
+    "scalar_cases": [
+      {
+        "mask": 64,
+        "exception": 6,
+        "behavior": 1,
+        "behavior_masked": 0,
+        "exception_high16": 0,
+        "result": "PASS_SELECTED_SCALAR_PREDICATES_ONLY"
+      },
+      {
+        "mask": 64,
+        "exception": 6,
+        "behavior": 2147483649,
+        "behavior_masked": 0,
+        "exception_high16": 0,
+        "result": "PASS_SELECTED_SCALAR_PREDICATES_ONLY"
+      }
+    ],
+    "zero_coverage_intervals": [
+      [
+        368,
+        400
+      ],
+      [
+        336,
+        368
+      ],
+      [
+        304,
+        336
+      ],
+      [
+        272,
+        304
+      ],
+      [
+        240,
+        272
+      ],
+      [
+        208,
+        240
+      ],
+      [
+        176,
+        208
+      ],
+      [
+        144,
+        176
+      ],
+      [
+        112,
+        144
+      ],
+      [
+        80,
+        112
+      ],
+      [
+        48,
+        80
+      ],
+      [
+        16,
+        48
+      ],
+      [
+        0,
+        16
+      ]
+    ],
+    "history": [
+      {
+        "path": "docs/C1_PREBOOT_POLICY_PROVIDERS_2026-10-11.md",
+        "sha256": "cb22a638dc9cafe9e085c4e0e9d13168b6f53f4deead78387593e4042a35343b",
+        "unchanged": true
+      },
+      {
+        "path": "docs/research/preboot_policy_providers.json",
+        "sha256": "6c04bc5177783c46e90a9134b0bed37c3c90ff6a915935537ea8c22a59268abe",
+        "unchanged": true
+      },
+      {
+        "path": "docs/C1_POLICY_TABLE_ROOTS_2026-10-11.md",
+        "sha256": "913bd4d169243a8be9a142739654dd3f60d8a4dfa2515e1c2f4d31ca1aa87f4b",
+        "unchanged": true
+      },
+      {
+        "path": "docs/research/kernel_policy_roots.json",
+        "sha256": "13d84928d86d5bc61b77874d4249ab54d2266cbec82618745e04258cb1c4a0d9",
+        "unchanged": true
+      }
+    ],
+    "limitation": "Normal applicable-path premises; no target-lookup success, policy decision or runtime execution verified"
+  },
+  "reproduction_sources": [
+    {
+      "name": "capture.py",
+      "sha256": "32b6eddd88b19505bf2d2745d616b513b39a8f214e096f5d51e9a2410ea5e630",
+      "source": "from pathlib import Path\nimport hashlib,json,re,struct,subprocess\nD=Path(__file__).resolve().parent\nR=D.parent.parent\nprior_path=R/'docs/research/preboot_policy_providers.json'\nprior=json.loads(prior_path.read_text())\nb=Path(prior['artifact']['decoded']['path']).read_bytes()\nassert hashlib.sha256(b).hexdigest()==prior['artifact']['decoded']['sha256']\nmembers=prior['members']\nllvm=Path(prior['disassembler']['path'])\nassert hashlib.sha256(llvm.read_bytes()).hexdigest()==prior['disassembler']['sha256']\ndef read(address,size):\n    candidates=[]\n    for m in members:\n        for s in m['segments']:\n            low=int(s['vm'],16)\n            if low<=address and address+size<=low+s['filesize']:\n                at=s['fileoffset']+address-low\n                assert at+size<=len(b)\n                candidates.append((b[at:at+size],at,m['entry']['name']))\n    assert len(candidates)==1,hex(address)\n    return candidates[0]\nranges=[\n    (0xfffffe000c034214,0xfffffe000c034598,'DISPATCHER_BOUNDED_BODY'),\n    (0xfffffe000bc9c22c,0xfffffe000bc9c26c,'SYMBOL_BOUNDED_BODY'),\n    (0xfffffe000b1cf6e8,0xfffffe000b1cf770,'SYMBOL_BOUNDED_BODY'),\n    (0xfffffe000bcde378,0xfffffe000bcde3d8,'ENTRY_CONTEXT_ONLY'),\n    (0xfffffe000b1cc000,0xfffffe000b1cc008,'REUSED_TRAMPOLINE'),\n    (0xfffffe000b1cc008,0xfffffe000b1cc190,'REUSED_BODY'),\n]\nrecords=[]\nfor a,z,scope in ranges:\n    raw,offset,member=read(a,z-a)\n    assert len(raw)%4==0\n    if scope.startswith('REUSED'):\n        old=next(x for x in prior['ranges'] if int(x['start'],16)==a)\n        assert raw.hex()==old['raw_hex']\n    h=struct.pack('<8I',0xfeedfacf,0x100000c,2,1,1,152,0,0)\n    seg=struct.pack('<II16sQQQQIIII',0x19,152,b'__TEXT',a,len(raw),4096,len(raw),5,5,1,0)\n    sec=struct.pack('<16s16sQQIIIIIIII',b'__text',b'__TEXT',a,len(raw),4096,2,0,0,0x80000400,0,0,0)\n    projection=D/(hex(a)+'.projection.macho')\n    projection.write_bytes((h+seg+sec).ljust(4096,b'\\0')+raw)\n    dis=subprocess.run([str(llvm),'--disassemble','--mattr=+pauth,+lse',str(projection)],check=True,capture_output=True,text=True).stdout\n    lines=[x for x in dis.splitlines() if re.match(r'^\\s*[0-9a-f]+:',x)]\n    words=[(int(m[1],16),struct.pack('<I',int(m[2],16))) for x in lines if(m:=re.match(r'^\\s*([0-9a-f]+):\\s*([0-9a-f]{8})',x))]\n    assert [v for v,_ in words]==list(range(a,z,4))\n    assert b''.join(v for _,v in words)==raw and not any('<unknown>' in x for x in lines)\n    (D/(hex(a)+'.txt')).write_text('\\n'.join(lines)+'\\n')\n    records.append(dict(member=member,start=hex(a),end=hex(z),fileoffset=offset,size=len(raw),\n                        raw_hex=raw.hex(),sha256=hashlib.sha256(raw).hexdigest(),scope=scope,\n                        disassembly='\\n'.join(lines)+'\\n'))\nexpected={'_current_cached_proc_cred','_proc_find_ident_validated','_derive_target'}\nsymbols=[]\nfor m in members:\n    offset=m['entry']['fileoffset']; count=struct.unpack_from('<I',b,offset+16)[0]; pos=offset+32\n    for _ in range(count):\n        cmd,size=struct.unpack_from('<II',b,pos)\n        if cmd==2: symoff,n,stroff,strsize=struct.unpack_from('<4I',b,pos+8)\n        pos+=size\n    assert symoff+n*16<=len(b) and stroff+strsize<=len(b)\n    for i in range(n):\n        at=symoff+16*i; si,t,se,d,v=struct.unpack_from('<IBBHQ',b,at)\n        assert si<strsize\n        end=b.find(b'\\0',stroff+si,stroff+strsize);assert end>=0\n        name=b[stroff+si:end].decode(errors='replace')\n        if name in expected and t & 0xe == 0xe and v != 0:\n            symbols.append(dict(member=m['entry']['name'],name=name,address=hex(v),nlist_fileoffset=at,\n                                nlist_raw_hex=b[at:at+16].hex(),type=hex(t),section=se))\nassert {x['name'] for x in symbols}==expected\n(D/'ranges.json').write_text(json.dumps(records,indent=2)+'\\n')\n(D/'symbols.json').write_text(json.dumps(symbols,indent=2)+'\\n')\nprint(json.dumps(dict(ranges=len(records),bytes=sum(x['size'] for x in records),words=sum(x['size']//4 for x in records),symbols=symbols),indent=2))\n"
+    },
+    {
+      "name": "review.py",
+      "sha256": "1ae2a50e170099c4f84def47e9fe60a9fad31f94501f1fe110fd0aab6842bdcd",
+      "source": "from pathlib import Path\nimport hashlib,json,struct,subprocess\nD=Path(__file__).resolve().parent;R=D.parent.parent\nprior=json.loads((R/'docs/research/preboot_policy_providers.json').read_text())\nb=Path(prior['artifact']['decoded']['path']).read_bytes()\nsha=lambda v:hashlib.sha256(v).hexdigest()\nassert sha(b)==prior['artifact']['decoded']['sha256']\nsegments=[];pos=32\nfor _ in range(struct.unpack_from('<I',b,16)[0]):\n    cmd,size=struct.unpack_from('<II',b,pos)\n    assert size>=8 and pos+size<=32+struct.unpack_from('<I',b,20)[0]\n    if cmd==0x19:\n        name,va,vs,fo,fs=struct.unpack_from('<16sQQQQ',b,pos+8)\n        assert fo+fs<=len(b);segments.append((va,fo,fs))\n    pos+=size\ndef read(address,size):\n    xs=[fo+address-va for va,fo,fs in segments if va<=address and address+size<=va+fs]\n    assert len(xs)==1\n    return b[xs[0]:xs[0]+size],xs[0]\nrows=json.loads((D/'ranges.json').read_text())\nfor x in rows:\n    raw,fo=read(int(x['start'],16),x['size'])\n    assert fo==x['fileoffset'] and raw.hex()==x['raw_hex'] and sha(raw)==x['sha256']\nsymbols=json.loads((D/'symbols.json').read_text())\nfor x in symbols:\n    assert b[x['nlist_fileoffset']:x['nlist_fileoffset']+16].hex()==x['nlist_raw_hex']\n    assert x['type'] in ('0xe','0xf') and x['section']!=0\ndef word(a):return struct.unpack('<I',read(a,4)[0])[0]\ndef call(a,target):\n    w=word(a);assert w>>26==0b100101\n    imm=w&0x3ffffff\n    if imm&0x2000000:imm-=0x4000000\n    assert a+4*imm==target\ncall(0xfffffe000c034244,0xfffffe000b7cf75c)\ncall(0xfffffe000bc9c240,0xfffffe000b7cf75c)\ncall(0xfffffe000c034318,0xfffffe000bcddf1c)\ncall(0xfffffe000b1cc0c4,0xfffffe000b1cf6e8)\ncall(0xfffffe000b1cf724,0xfffffe000bcde378)\nselected={\n    0xfffffe000c034238:0xaa0303f3, # x19 <- behavior x3\n    0xfffffe000c03423c:0xaa0203f4, # x20 <- mask x2\n    0xfffffe000c034248:0xf9400815, # cached credential x21 <- [helper result +0x10]\n    0xfffffe000bc9c254:0xf9400800, # same load in named cached-cred function\n    0xfffffe000c03431c:0xa90007e0, # identity result pair -> [sp]\n    0xfffffe000c034328:0x52800036, # index initially1\n    0xfffffe000c034354:0x110006d6, # index +=1\n    0xfffffe000c034360:0x1ad62688, # mask >> index\n    0xfffffe000c034364:0x3607ff88, # bit0 predicate\n    0xfffffe000c0343cc:0x910003e1, # x1 <- sp\n    0xfffffe000c0343d0:0xaa1503e0, # x0 <- x21\n    0xfffffe000c0343d4:0xaa1603e2, # x2 <- x22\n    0xfffffe000c0343d8:0xaa1303e3, # x3 <- x19\n    0xfffffe000c0344e4:0x910003e1,\n    0xfffffe000c0344e8:0xaa1503e0,\n    0xfffffe000c0344ec:0xaa1603e2,\n    0xfffffe000c0344f0:0xaa1303e3,\n    0xfffffe000b1cc074:0xf90057e1, # identity pointer at C+0x68\n    0xfffffe000b1cc078:0x79022be3, # behavior low16 at C+0xd4\n    0xfffffe000b1cc084:0x790227e2, # exception low16 at C+0xd2\n    0xfffffe000b1cc088:0x53107c48, # w2>>16\n    0xfffffe000b1cf6f0:0xf8470c28, # preindex x1=C+0x70\n    0xfffffe000b1cf714:0x39401408,\n    0xfffffe000b1cf71c:0xf9403660, # x0 <- C+0x68\n    0xfffffe000b1cf744:0x52800060, # failure result3\n    0xfffffe000bcde39c:0xb9400a68, # installed identity+8\n    0xfffffe000bcde3a0:0x13047d00, # ASR4, no public layout substitution\n}\nfor a,v in selected.items():assert word(a)==v,hex(a)\n# Independently decode the logical-immediate mask instead of relying only on disassembly.\ntst=word(0xfffffe000b1cc07c)\nassert tst==0x7210307f\nN=(tst>>22)&1;imms=(tst>>10)&63;immr=(tst>>16)&63\nlength=((N<<6)|((~imms)&63)).bit_length()-1\nesize=1<<length;levels=esize-1;S=imms&levels;rot=immr&levels\nassert S!=levels and esize<=32\nones=(1<<(S+1))-1\nelement=((ones>>rot)|(ones<<(esize-rot)))&((1<<esize)-1)\nmask=sum(element<<o for o in range(0,32,esize))\nassert mask==0x1fff0000\ncases=[dict(mask=0x40,exception=6,behavior=v,behavior_masked=v&mask,exception_high16=6>>16,\n            result='PASS_SELECTED_SCALAR_PREDICATES_ONLY') for v in (1,0x80000001)]\nassert all(x['behavior_masked']==0 and x['exception_high16']==0 for x in cases)\n# Fresh callback context: verify zero-store coverage of fields used before target derivation.\nzero=[]\nassert word(0xfffffe000b1cc030)==0x910103e8\nassert word(0xfffffe000b1cc034)==0x6f00e400\nassert word(0xfffffe000b1cc060)==0xad0383e0\nassert word(0xfffffe000b1cc064)==0xad0283e0\nassert word(0xfffffe000b1cc068)==0x3d8013e0\nfor a in range(0xfffffe000b1cc038,0xfffffe000b1cc05c+4,4):\n    w=word(a);assert w&0xffc00000==0xad000000\n    imm=(w>>15)&127\n    if imm&64:imm-=128\n    assert (w&31)==0 and ((w>>10)&31)==0 and ((w>>5)&31)==8\n    zero.append((imm*16,imm*16+32))\n# Two lower stores use sp while C=sp+0x40.\nzero.extend([(0x70-0x40,0x70-0x40+32),(0x50-0x40,0x50-0x40+32),(0,16)])\nassert all(any(low<=offset<high for low,high in zero) for offset in range(0,0x190))\nhistory=[]\nfor rel in ['docs/C1_PREBOOT_POLICY_PROVIDERS_2026-10-11.md','docs/research/preboot_policy_providers.json',\n            'docs/C1_POLICY_TABLE_ROOTS_2026-10-11.md','docs/research/kernel_policy_roots.json']:\n    old=subprocess.run(['git','show','HEAD:'+rel],cwd=R,check=True,capture_output=True).stdout\n    now=(R/rel).read_bytes();assert old==now\n    history.append(dict(path=rel,sha256=sha(now),unchanged=True))\nresult=dict(result='PASS_BOUNDED_STATIC_REVIEW',\n    checks=['independent outer-segment raw-range mapping','three exact defined symbol records',\n            'five direct calls',f'{len(selected)} selected argument/field words',\n            'logical-immediate mask decoding','fresh-context zero coverage and local branch review',\n            'two intended scalar cases','four unchanged historical artifacts'],\n    selected_words=[dict(address=hex(a),word=hex(v)) for a,v in selected.items()],\n    scalar_cases=cases,zero_coverage_intervals=zero,history=history,\n    limitation='Normal applicable-path premises; no target-lookup success, policy decision or runtime execution verified')\n(D/'review.json').write_text(json.dumps(result,indent=2)+'\\n')\nprint(json.dumps(dict(result=result['result'],ranges=len(rows),words=sum(x['size']//4 for x in rows),\n                      defined_symbols=len(symbols),selected_words=len(selected),scalar_cases=cases),indent=2))\n"
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://github.com/apple-oss-distributions/xnu/blob/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/security/mac_policy.h#L2317-L2322",
+      "role": "Public callback schema; installed-source match UNKNOWN"
+    },
+    {
+      "url": "https://github.com/apple-oss-distributions/xnu/blob/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/security/mac_mach.c#L244-L275",
+      "role": "Mask iteration interpretation; installed-source match UNKNOWN"
+    },
+    {
+      "url": "https://github.com/apple-oss-distributions/xnu/blob/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/bsd/sys/proc.h#L235-L247",
+      "role": "Unmatched public identity layout, not substituted into installed input"
+    }
+  ],
+  "remaining": [
+    "running provider applicability",
+    "registered-set completeness",
+    "actual AE identity and validated resolution",
+    "validated output ownership/lifetime",
+    "sandbox evaluator decision",
+    "whole-operation permission",
+    "observer delivery/reply/restoration/closure",
+    "D/C ownership/generation/startup-writer bridge"
+  ],
+  "verification": {
+    "static_slice": "PASS_BOUNDED_STATIC_REVIEW",
+    "AE": "NOT_RUN",
+    "debugger": "NOT_RUN",
+    "Mach_operations": "NOT_RUN",
+    "product_build": "NOT_RUN",
+    "product_tests": "NOT_RUN",
+    "CI": "NOT_RUN"
+  }
+}
