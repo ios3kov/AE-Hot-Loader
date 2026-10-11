@@ -1,5 +1,17 @@
 # AE Hot Loader — current development status
 
+## Practical disposable reader profile v2 — 2026-10-11
+
+[Concrete proposal](C1_DISPOSABLE_PROFILE_V2_2026-10-11.md): role-based normal
+debugger service allowance and explicit stop/cache assumptions for a conditional
+reader-load receipt. PROFILE_PREPARED_CHANGE_NOT_ADOPTED; direct certification
+remains unavailable. Five existing artifact pins freshly checked; twelve-frame
+ancestry/264-byte payload reused. Historical STOP, active preflight and one-episode
+authorization unchanged/unconsumed. Next DP07: dedicated offline launcher/identity/
+RELEASE/failure-closure preparation; no kernel or repeated fixture expansion.
+AE_allowed=false; runtime_allowed=false; AE/debugger/Mach/CI NOT_RUN.
+C1 PARTIAL/C2 NOT_RUN; D/C and startup-writer/generation bridge unchanged.
+
 ## Registration refusal — finite file-only decision — 2026-10-11
 
 [Bounded five-step result](C1_REGISTRATION_REFUSAL_2026-10-11.md): PASS for

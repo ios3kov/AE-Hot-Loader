@@ -1,5 +1,19 @@
 # AE Hot Loader — current development and release plan
 
+## Practical disposable reader profile v2 — next offline implementation — 2026-10-11
+
+[Proposed delta and acceptance](C1_DISPOSABLE_PROFILE_V2_2026-10-11.md): DP01–DP03/
+DP06 replace advance service-footprint/continuous-stop proof with role allowance
+and explicit assumptions for a conditional sample; not adopted or runtime-admitted.
+DP04 preserves existing approved disposable consequences; DP05 preserves actual
+raw install/restore. DP07 prepares one dedicated launcher with separate pipe RELEASE
+and Continue, implemented owned-child identity/disposition, sleep-inclusive deadlines
+and targeted offline checks. DP08 actual AE episode needs adopted delta plus reviewed
+launcher/adapter/pins and successful prelaunch prerequisites. No second generic
+fixture, automatic target run or broad kernel/tree analysis. C1 PARTIAL/C2 NOT_RUN;
+AE_allowed=false; runtime_allowed=false; authority unconsumed. Full writer/member/
+ownership/generation requirements stay open.
+
 ## Registration refusal — finite stop before observer admission — 2026-10-11
 
 [Five-step file-only result](C1_REGISTRATION_REFUSAL_2026-10-11.md): normal

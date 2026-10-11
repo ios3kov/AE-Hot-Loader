@@ -1,0 +1,171 @@
+{
+  "schema": 1,
+  "baseline": "5a94611a1c61ba736201d523cfaa33fa30f814e9",
+  "decision": "PASS_PROFILE_PREPARATION_ONLY",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "profile_adopted": false,
+  "approval_consumed": false,
+  "checks": [
+    {
+      "id": "PREPARATION_NOT_ADOPTION",
+      "result": "PASS",
+      "scope": "Proposal cannot enable a live runner."
+    },
+    {
+      "id": "SINGLE_APPROVED_EPISODE_UNCONSUMED",
+      "result": "PASS",
+      "scope": "Existing approval retained; no new authority."
+    },
+    {
+      "id": "ONE_SOFTWARE_SITE",
+      "result": "PASS",
+      "scope": "One declared collector mutation; service points separate."
+    },
+    {
+      "id": "SERVICE_SCOPE_IS_EXPLICIT_DELTA",
+      "result": "PASS",
+      "scope": "Role allowance not an invented total bound or generic command permission."
+    },
+    {
+      "id": "CONDITIONAL_GRADE_NO_FALSE_FRESHNESS",
+      "result": "PASS",
+      "scope": "Four assumptions attached; direct certification unavailable."
+    },
+    {
+      "id": "CURRENT_TWELVE_FRAME_SCOPE",
+      "result": "PASS",
+      "scope": "Exact fresh manifest counts; capture payload is not total traffic."
+    },
+    {
+      "id": "NO_POINTEE_OR_SLOT_READ",
+      "result": "PASS",
+      "scope": "Read profile excludes these intentional accesses."
+    },
+    {
+      "id": "COMPLETE_PHASE_AND_FAILURE_LEDGER",
+      "result": "PASS",
+      "scope": "Authorization, execution, restore and disposition remain separate."
+    },
+    {
+      "id": "DEADLINE_NOT_IMPLEMENTATION_CLAIM",
+      "result": "PASS",
+      "scope": "Existing time helpers are not claimed sleep-inclusive."
+    },
+    {
+      "id": "FULL_BRIDGE_REQUIREMENTS_RETAINED",
+      "result": "PASS",
+      "scope": "Product/lifetime and native runtime requirements remain open."
+    },
+    {
+      "id": "PIN_configured_observer",
+      "result": "PASS",
+      "scope": "Current file bytes only; no loaded image claim."
+    },
+    {
+      "id": "PIN_fresh_ancestry",
+      "result": "PASS",
+      "scope": "Current file bytes only; no loaded image claim."
+    },
+    {
+      "id": "PIN_debugserver",
+      "result": "PASS",
+      "scope": "Current file bytes only; no loaded image claim."
+    },
+    {
+      "id": "PIN_LLDB_framework",
+      "result": "PASS",
+      "scope": "Current file bytes only; no loaded image claim."
+    },
+    {
+      "id": "PIN_AE_host_file",
+      "result": "PASS",
+      "scope": "Current file bytes only; no loaded image claim."
+    },
+    {
+      "id": "HISTORY_AND_PREFLIGHT_UNCHANGED",
+      "result": "PASS",
+      "scope": "18 retained docs/JSON/helpers byte-identical to baseline, including refusing preflight and authority."
+    },
+    {
+      "id": "MANIFEST_ARITHMETIC_AND_SOURCE_MATCH",
+      "result": "PASS",
+      "scope": "Collector bytes are an anchor/frames object in source; explicit sum used."
+    },
+    {
+      "id": "ACTIVE_PREFLIGHT_STILL_REFUSES",
+      "result": "PASS",
+      "scope": "Offline applicability check intentionally exits2; no target API."
+    },
+    {
+      "id": "NEW_LINKS_EXIST",
+      "result": "PASS",
+      "scope": "Local new-document and current-pointer links; review destination created by this script."
+    },
+    {
+      "id": "WHITESPACE",
+      "result": "PASS",
+      "scope": "Actual tracked diff; newly created artifacts separately parsed/read."
+    }
+  ],
+  "file_pins": [
+    {
+      "role": "configured observer",
+      "sha256": "bb9816fc65d4e163908de8542cb634123fdbbdd4b5a59936e6c5a684aaca37d1",
+      "result": "PASS_FILE_ONLY"
+    },
+    {
+      "role": "fresh ancestry",
+      "sha256": "b9b6880cabdf8c0148544c5dda13fe7e39bb18488a57d5759d055b7ada246898",
+      "result": "PASS_FILE_ONLY"
+    },
+    {
+      "role": "debugserver",
+      "sha256": "6e8ab0f0a30c30834d61ab8dd21ea54e48731903d4bca1a789d09d52dadc58e9",
+      "result": "PASS_FILE_ONLY"
+    },
+    {
+      "role": "LLDB framework",
+      "sha256": "59a092a94971b6282269ee2c7763e58e31c8a2819a51cce17c8813e64c934086",
+      "result": "PASS_FILE_ONLY"
+    },
+    {
+      "role": "AE host file",
+      "sha256": "464ad678ca19ba78478e2989c42f42bea3fd95e51c9180c1556c53c973457df6",
+      "result": "PASS_FILE_ONLY"
+    }
+  ],
+  "historical_files_preserved": 18,
+  "profile_sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+  "report_sha256": "b33040df5935c785042b6ca5258522ffa4afcdd8396dd7156810fac6ee43f8a7",
+  "review_script_sha256": "5b8d97fa0b441da77387a3223cb873b664503b19ac0dcc01fd11dd18f0bbebef",
+  "generator_sha256": "89d160cb72ffa7aaf647b07a27af694ddf68ade656040bdf647a1d7b2585fb52",
+  "active_preflight": {
+    "exit_code": 2,
+    "scope": "offline applicability refusal only",
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "blocker_count": 9,
+    "raw_receipt": "build-ae-hot-loader/disposable-profile-v2-5a94611/active-preflight.json",
+    "sha256": "a23e68e5d8b05201cbcacaa86c8f3ad2f5eef54a454d1f03c96ca971c65a0f6b"
+  },
+  "separate_human_review": [
+    "Explicit new service allowance distinguished from prior admission and authority.",
+    "Stop/cache continuity remains an assumption even if StopID and endpoints agree.",
+    "Fresh12-frame candidate retained; historical7-frame offsets not applied.",
+    "Pipe RELEASE differs from current SBAdapter.release Continue.",
+    "Unknown identity/project prevents controller termination; backend behavior not promised interceptable.",
+    "Offline implementation may precede adoption; live operation requires adoption and real readiness.",
+    "Initial collector_bytes object/scalar assertion refused generation; corrected to explicit sum and verified source."
+  ],
+  "fixed_during_review": [
+    "Offline-preparation phase initially required adoption even for independent coding; clarified live-only adoption prerequisite.",
+    "Direct certification label narrowed from unconditional wording to stop/cache evidence under remaining premises.",
+    "No sleep-inclusive implementation claimed for existing monotonic helpers."
+  ],
+  "runtime_checks": "NOT_RUN",
+  "native_build": "NOT_RUN (no native code changed)",
+  "CI": "NOT_RUN (proposal/file-only preparation)",
+  "scanner": "NOT_APPLICABLE (no behavior source edited; profile/links/pins/diff checked)",
+  "next_task": "DP07 offline dedicated launcher preparation; no generic debugger fixture or AE run.",
+  "runtime_admission": "BLOCKED: delta not adopted; dedicated launcher/identity disposition and actual adapters/readiness not implemented/reviewed."
+}

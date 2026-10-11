@@ -1,0 +1,526 @@
+{
+  "schema": 1,
+  "profile": "C1_DISPOSABLE_READER_PROFILE_V2",
+  "baseline": "5a94611a1c61ba736201d523cfaa33fa30f814e9",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "decision": "PROFILE_PREPARED_CHANGE_NOT_ADOPTED",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "profile_adopted": false,
+  "launch_implemented": false,
+  "approval_consumed": false,
+  "preparation_authorization": {
+    "source": "direct user request",
+    "verbatim": "делай",
+    "scope": "Prepare concrete practical disposable profile; no target run in this block."
+  },
+  "disposition_authorization": {
+    "source": "docs/research/disposable_session_proposal.json",
+    "approval_received": true,
+    "AE_episodes_started": 0,
+    "consumed": false,
+    "scope": "One verified blank owned AE episode only: incidental backend kill/detach/resume and explicit identity-bound failure termination. No retries, user project loss, unrelated process actions or publication.",
+    "launch_consumes_even_if_READY_fails": true
+  },
+  "backend": {
+    "framework": "Pinned Apple LLDB",
+    "server": "Pinned Apple debugserver",
+    "attach": "Exact-PID asynchronous READY candidate; not a tested recipe",
+    "single_debugger": true,
+    "primary_public_listeners": 1,
+    "single_target": true,
+    "user_init_files": false,
+    "stop_hooks": false,
+    "expression_evaluation": false,
+    "hardware_fallback": false,
+    "delayed_breakpoints": false
+  },
+  "site": {
+    "image": "FLT",
+    "offset": 19456,
+    "preceding_load_offset": 19452,
+    "software_bytes": 4,
+    "intentional_sites": 1,
+    "trap_hex": "000020d4",
+    "physical_hardware_state_required": false,
+    "instruction_step_after_selected_stop": false
+  },
+  "file_pins": [
+    {
+      "role": "configured observer",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/startup-calibration-f0f76671ab2446aea6ad8f8025bc5ca8/AEHLCalibrationf0f76671ab24.plugin/Contents/MacOS/AEHLCalibrationf0f76671ab24",
+      "sha256": "bb9816fc65d4e163908de8542cb634123fdbbdd4b5a59936e6c5a684aaca37d1",
+      "current_file_check": "PASS_FILE_ONLY"
+    },
+    {
+      "role": "fresh ancestry",
+      "path": "docs/research/release_guarded_ancestry.json",
+      "sha256": "b9b6880cabdf8c0148544c5dda13fe7e39bb18488a57d5759d055b7ada246898",
+      "current_file_check": "PASS_FILE_ONLY"
+    },
+    {
+      "role": "debugserver",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/Resources/debugserver",
+      "sha256": "6e8ab0f0a30c30834d61ab8dd21ea54e48731903d4bca1a789d09d52dadc58e9",
+      "current_file_check": "PASS_FILE_ONLY"
+    },
+    {
+      "role": "LLDB framework",
+      "path": "/Applications/Xcode.app/Contents/SharedFrameworks/LLDB.framework/Versions/A/LLDB",
+      "sha256": "59a092a94971b6282269ee2c7763e58e31c8a2819a51cce17c8813e64c934086",
+      "current_file_check": "PASS_FILE_ONLY"
+    },
+    {
+      "role": "AE host file",
+      "path": "/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects",
+      "sha256": "464ad678ca19ba78478e2989c42f42bea3fd95e51c9180c1556c53c973457df6",
+      "current_file_check": "PASS_FILE_ONLY"
+    }
+  ],
+  "external_image_expectations": {
+    "FLT": {
+      "sha256": "227f0688d4272b1c0be2b2066d53b702e2363fca6002f873ea0acdc6a4d01256",
+      "uuid": "c8786a71-e313-3b20-9494-359fb56d705a"
+    },
+    "AEGP": {
+      "sha256": "3d7a4a24505bb06d19509da4bacf963cf5e0b2b647a0791cbfdeccf6f496e778",
+      "uuid": "a1e61d11-11e0-31e5-80fc-1a594c5d1f31"
+    }
+  },
+  "ancestry": {
+    "manifest": "docs/research/release_guarded_ancestry.json",
+    "sha256": "b9b6880cabdf8c0148544c5dda13fe7e39bb18488a57d5759d055b7ada246898",
+    "frame_records": 12,
+    "anchor_bytes": 72,
+    "frame_bytes": 192,
+    "collector_payload_bytes": 264,
+    "anchor_fp_from_reader_sp": 880,
+    "anchor_sp_from_reader_sp": 496,
+    "historical_seven_frames_inapplicable": true,
+    "new_build_requires_new_manifest": true
+  },
+  "service_delta": {
+    "status": "PROPOSED_NOT_ADOPTED",
+    "generic_arbitrary_commands_allowed": false,
+    "roles": [
+      {
+        "id": "bootstrap_attach",
+        "scope": "Exact direct child; task/exception/thread acquisition and normal attach services",
+        "phase": "BEFORE_SELECTED_SAMPLE",
+        "evidence_and_limit": "Log identity, actual backend slice, public events and available wire/service traffic.",
+        "status": "PROPOSED_ALLOWANCE"
+      },
+      {
+        "id": "image_binding",
+        "scope": "Target image/shared-cache/import metadata; named dyld APIs; symbol discovery",
+        "phase": "SERVICE",
+        "evidence_and_limit": "No promised aggregate byte bound; distinguish endpoint attribution from continuous stability.",
+        "status": "PROPOSED_ALLOWANCE"
+      },
+      {
+        "id": "unwind_register",
+        "scope": "Backend thread/FP stack and full architectural state acquisition",
+        "phase": "SERVICE",
+        "evidence_and_limit": "Exact 16-byte q0 extraction; incidental service reads separate from collector manifest.",
+        "status": "PROPOSED_ALLOWANCE"
+      },
+      {
+        "id": "internal_loader_execution",
+        "scope": "Backend loader/runtime breakpoints and execution during bootstrap/attach",
+        "phase": "BEFORE_SELECTED_SAMPLE",
+        "evidence_and_limit": "Available site/transition logs; producer-authoritative RELEASE still controls selected Match.",
+        "status": "PROPOSED_ALLOWANCE"
+      },
+      {
+        "id": "selected_site_mutation",
+        "scope": "One intentional four-byte software breakpoint at FLT+0x4c00; raw install/restore/cache/protection",
+        "phase": "STOPPED",
+        "evidence_and_limit": "Lower raw bytes plus independent operation results; substituted SB memory is insufficient.",
+        "status": "PROPOSED_ALLOWANCE"
+      },
+      {
+        "id": "collector_capture",
+        "scope": "Frozen anchor, twelve saved frame pairs, declared code/binding reads, scalar registers and q0",
+        "phase": "SELECTED_STOP",
+        "evidence_and_limit": "Exact arithmetic, invocation, frames and metadata; no slot or D/C dereference.",
+        "status": "PROPOSED_ALLOWANCE"
+      },
+      {
+        "id": "exit_cleanup",
+        "scope": "Ordinary successful quit; approved owned-session failure consequences",
+        "phase": "CLOSURE",
+        "evidence_and_limit": "Implemented identity-bound disposition and independent absence, or closure UNKNOWN.",
+        "status": "PROPOSED_ALLOWANCE"
+      }
+    ],
+    "total_backend_read_bytes_cap": null,
+    "transitive_provider_footprint_required_before_launch": false,
+    "dynamic_violation_is_refusal": true,
+    "missing_logs_do_not_prove_absence": true,
+    "shared_host_effects_possible": true
+  },
+  "sample_assumptions": [
+    {
+      "id": "A01",
+      "predicate": "Selected reader remains stopped without internal exception reply/resume/context replacement/register mutation throughout extraction.",
+      "status": "ASSUMPTION_NOT_PROVED"
+    },
+    {
+      "id": "A02",
+      "predicate": "Actual thread/object/architecture/port and q0 cache correspond to the selected stop.",
+      "status": "ASSUMPTION_NOT_PROVED"
+    },
+    {
+      "id": "A03",
+      "predicate": "Validated code/bindings remain applicable during this invocation; endpoint equality does not prove continuous stability.",
+      "status": "ASSUMPTION_NOT_PROVED"
+    },
+    {
+      "id": "A04",
+      "predicate": "Valid active frames and anchor; ordinary pairing without fabricated PC/nonlocal completion/asynchronous interference.",
+      "status": "ASSUMPTION_NOT_PROVED"
+    }
+  ],
+  "grades": [
+    {
+      "id": "RAW_PARTIAL",
+      "claim": "Retained incomplete data only",
+      "requires": []
+    },
+    {
+      "id": "DEBUGGER_REPORTED_SELECTED_Q0",
+      "claim": "Raw backend-reported q0 attributed through selected public stop, frozen anchor and exact ancestry",
+      "requires": [
+        "selected_stop",
+        "anchor",
+        "ancestry",
+        "raw_q0_16_bytes",
+        "applicable_code_and_mapping",
+        "receiver_index_operands"
+      ],
+      "freshness_certified": false
+    },
+    {
+      "id": "CONDITIONAL_ATTRIBUTED_READER_LOAD",
+      "claim": "Reported pair interpreted as executed4bfc result under explicit A01-A04",
+      "requires": [
+        "DEBUGGER_REPORTED_SELECTED_Q0",
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "paired_normal_Match_completion"
+      ],
+      "assumptions_must_be_reported": true,
+      "direct_certification": false
+    },
+    {
+      "id": "DIRECT_READER_LOAD_CERTIFIED",
+      "claim": "Stop/cache continuity established for selected executed load under the other stated premises",
+      "status": "UNAVAILABLE",
+      "requires": [
+        "new_admitted_evidence_for_A01_A02"
+      ]
+    }
+  ],
+  "phases": [
+    {
+      "id": "OFFLINE_READY",
+      "requires": [
+        "delta reviewed; explicit adoption required before live use",
+        "dedicated launcher and identity-bound cleanup reviewed",
+        "exact current candidate/tool/frame/adapter pins"
+      ],
+      "forbids": []
+    },
+    {
+      "id": "LAUNCH",
+      "requires": [
+        "no existing AE",
+        "reserve one episode immediately before launch",
+        "direct owned child; private read-only inherited endpoint",
+        "fresh blank/exclusive project before attach"
+      ],
+      "forbids": [
+        "MATCH"
+      ]
+    },
+    {
+      "id": "READY_ATTACH",
+      "requires": [
+        "frozen producer activation",
+        "exact-PID asynchronous selector; resume_count=0",
+        "consume matching non-restarted public stop"
+      ],
+      "forbids": [
+        "RELEASE before install"
+      ]
+    },
+    {
+      "id": "ARM",
+      "requires": [
+        "actual lower raw trap receipt",
+        "separate write/cache/protection evidence",
+        "known current mappings/typed call"
+      ],
+      "forbids": [
+        "RELEASE on ambiguous installation"
+      ]
+    },
+    {
+      "id": "AUTHORIZE",
+      "requires": [
+        "one atomic RELEASE write plus EOF",
+        "producer compares frozen state",
+        "separate Continue from known stopped state"
+      ],
+      "forbids": [
+        "second RELEASE",
+        "reuse SBAdapter.release as pipe write"
+      ]
+    },
+    {
+      "id": "CAPTURE",
+      "requires": [
+        "one exact breakpoint/location/thread/PC",
+        "fresh12-frame ancestry and immutable72-byte anchor",
+        "16 raw q0 bytes; operands",
+        "before/after state/StopID/context"
+      ],
+      "forbids": [
+        "controller execution",
+        "unexpected stop",
+        "slot/D/C dereference",
+        "unqualified direct-load certification"
+      ]
+    },
+    {
+      "id": "RESTORE",
+      "requires": [
+        "raw original bytes and separate statuses",
+        "same stopped PC/context before one explicit Continue"
+      ],
+      "forbids": [
+        "Continue on ambiguous restore"
+      ]
+    },
+    {
+      "id": "COMPLETE",
+      "requires": [
+        "paired typed Match/status/output",
+        "guarded cleanup",
+        "later natural same-hook Idle"
+      ],
+      "forbids": [
+        "second Match",
+        "rearm"
+      ]
+    },
+    {
+      "id": "NORMAL_CLOSE",
+      "requires": [
+        "fresh blank/exclusive proof",
+        "ordinary quit while attached",
+        "matching exit and independent target/backend/collector absence"
+      ],
+      "forbids": [
+        "invented quit-time Continue"
+      ]
+    },
+    {
+      "id": "FAILURE_CLOSE",
+      "requires": [
+        "revoke future RELEASE",
+        "close unsent writer",
+        "owned identity and allowed disposition",
+        "absence or explicit CLOSURE_UNKNOWN"
+      ],
+      "forbids": [
+        "automatic retry",
+        "ambiguous termination",
+        "discard foreign work"
+      ]
+    }
+  ],
+  "collector": {
+    "intentional_D_or_C_dereference": false,
+    "slot_dereference": false,
+    "receiver_dereference": false,
+    "arbitrary_stack_follow": false,
+    "anchor_bytes": 72,
+    "each_frame_bytes": 16,
+    "frames": 12,
+    "payload_bytes": 264,
+    "payload_not_total_requests": true,
+    "scope_note": "Repeated anchor checks, code/binding snapshots, registers and backend service work are separately declared; no fixed total asserted."
+  },
+  "refusal": [
+    "wrong process/birth/executable/nonce",
+    "unknown or foreign project",
+    "identity lost",
+    "unexpected/duplicate/nested hit",
+    "restarted or foreign stopped event",
+    "selected site/PC/context/provider drift",
+    "bad anchor/frame/typed-call/key",
+    "missing raw install/restore/cache/protection evidence",
+    "missing/partial register data",
+    "detected internal resume or stale context",
+    "EOF/invalid/expired/replayed RELEASE",
+    "deadline or budget exceeded",
+    "missing paired completion or later Idle",
+    "unknown exit/absence",
+    "unsupported actual backend mapping"
+  ],
+  "closure": {
+    "normal": [
+      "accepted conditional sample",
+      "raw restoration at unchanged PC",
+      "one explicit post-restore Continue",
+      "paired Match and cleanup",
+      "later natural Idle",
+      "fresh blank/exclusive check",
+      "normal quit while attached",
+      "exit event and independent target/backend/collector absence"
+    ],
+    "failure": [
+      "no more RELEASE",
+      "close unsent writer",
+      "no Continue from ambiguous stop",
+      "only implemented approved identity-bound disposition",
+      "preserve unknown work",
+      "confirm absence or CLOSURE_UNKNOWN",
+      "no retry"
+    ],
+    "sample_and_episode_separate": true,
+    "sample_after_later_failure": "LOCAL_SAMPLE_ACCEPTED_EPISODE_FAILED only if sample prerequisites independently satisfied; sample grade/assumptions remain attached.",
+    "identity_action_gap": "PID/birth recheck alone is not atomic binding; implementation/review mandatory before launch.",
+    "child_original_read_fd": "session-scoped; native duplicate cleanup is insufficient",
+    "termination_is_not_Match_completion": true
+  },
+  "deadlines_seconds": {
+    "launch_to_verified_READY": 180,
+    "attach_ack": 20,
+    "selected_episode_from_READY": 40,
+    "paired_return_to_cleanup": 10,
+    "cleanup_to_later_Idle": 10,
+    "normal_quit": 10,
+    "failure_cleanup": 10
+  },
+  "deadline_policy": {
+    "includes_sleep": true,
+    "renew_on_stop": false,
+    "nested_caps_cannot_extend_episode": true,
+    "implemented": false,
+    "existing_monotonic_helpers_need_review": true,
+    "deadline_not_completion_guarantee": true
+  },
+  "implementation_tasks": [
+    {
+      "id": "DP07",
+      "scope": "Offline dedicated launcher/child identity/pipe RELEASE/control and failure cleanup",
+      "status": "NOT_IMPLEMENTED",
+      "launch": false
+    },
+    {
+      "id": "DP08",
+      "scope": "Actual same-run install/capture/restore/completion/closure",
+      "status": "NOT_RUN",
+      "depends": [
+        "DP07",
+        "explicit_profile_delta_adoption",
+        "current_pin_and_adapter_review"
+      ]
+    }
+  ],
+  "retained_unknown": [
+    "C manages D",
+    "strong retain completion",
+    "live vector bounds",
+    "descriptor generation continuity",
+    "startup writer correspondence",
+    "safe late registration"
+  ],
+  "historical_stops_preserved": [
+    "hardware observer",
+    "guaranteed debugserver failure preservation",
+    "single-client all-stop continuity",
+    "self-thread registration failure disposition",
+    "static publication-to-lookup continuity"
+  ],
+  "finite_stop": "Prepare this delta once. Next DP07 is offline only; no kernel/tree/fixture expansion. No target run without adopted delta and actual launcher/adapter/identity/raw-restoration readiness.",
+  "references": [
+    {
+      "path": "docs/C1_DISPOSABLE_SESSION_PROPOSAL_2026-10-11.md",
+      "sha256": "b77ee9f18772531929f86288f7bc051462df82d527dd6191daded45aaf591f6b"
+    },
+    {
+      "path": "docs/C1_DISPOSABLE_PREPARATION_2026-10-11.md",
+      "sha256": "75b9445074e4f324fcce4be7b016ae2ecc2b034b22ff2a92ec48dbd2af88c767"
+    },
+    {
+      "path": "docs/C1_RSP_SERVICE_PROFILE_2026-10-11.md",
+      "sha256": "9d9483fd077e9b18abe1fa5f2ed5cfe6389371b7570292dd96099e9f8436fa5b"
+    },
+    {
+      "path": "docs/C1_RSP_PUBLICATION_READ_2026-10-11.md",
+      "sha256": "110b8529c3556933944f66741bdb0e94a62b2e48843d3c91899c648da5aac9ab"
+    },
+    {
+      "path": "docs/C1_PENDING_EXCEPTION_NEON_2026-10-11.md",
+      "sha256": "02dedd5af2b2c79c2cf4c26eb785ea68196fc54e691c3df0c2024368f770d2b3"
+    },
+    {
+      "path": "docs/C1_RELEASE_CANDIDATE_2026-10-11.md",
+      "sha256": "ec9c8ac5a124563dd46bed3de2fbe421c2d1ed743f0d6582cc194be946f7ef5d"
+    },
+    {
+      "path": "docs/C1_EVENT_RESTORATION_2026-10-11.md",
+      "sha256": "cbd50d1b1d709fc9a9585c01a5dc96487ce8202a800989b7899abc6874fabbcd"
+    },
+    {
+      "path": "docs/C1_ASYNC_READY_ATTACH_2026-10-11.md",
+      "sha256": "08c74b73a3ee83be7da8472d46876fba701e077817af311517387d63447f8dab"
+    },
+    {
+      "path": "docs/C1_REGISTRATION_REFUSAL_2026-10-11.md",
+      "sha256": "899a804605268efe161a6d526fa17fc862d7a3709814266f49275244a912f217"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1"
+    },
+    {
+      "path": "docs/research/release_guarded_ancestry.json",
+      "sha256": "b9b6880cabdf8c0148544c5dda13fe7e39bb18488a57d5759d055b7ada246898"
+    },
+    {
+      "path": "docs/research/ae_idle_completion_contract.json",
+      "sha256": "94efcf693cb45db66cc2b11e52e447c3906e806998fe68d2dce414ed84cbf5be"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9"
+    },
+    {
+      "path": "experiments/ordinary_discovery/terminal_sb_adapter.py",
+      "sha256": "e19aa1112bce828b2330e05f1604be34b12d9b3d87a620fc185672e7dbbe379b"
+    },
+    {
+      "path": "experiments/ordinary_discovery/terminal_stop_events.py",
+      "sha256": "7254bb5dab90a5518028dd0639620852a02374a35f3eaf2793bd20afe7d2f821"
+    },
+    {
+      "path": "experiments/ordinary_discovery/sw_terminal_receipt.py",
+      "sha256": "d8ccd77ef725fca41d6dc72486383e4691a6fdc274cd019e63b87791a6aa7b56"
+    }
+  ],
+  "verification_scope": "Specification/file applicability only; no runtime receipt produced."
+}
