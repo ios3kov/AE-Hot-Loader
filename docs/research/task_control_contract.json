@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "baseline": "befe041623ff58b3f139302259a4b7d778315941",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "decision": "TASK_CONTROL_IDENTITY_CANDIDATE",
+  "acquisition": "ACQUISITION_NOT_ADMITTED",
+  "operational_stop": "STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY",
+  "prior_route_stop": "STOP_NO_NEW_SPANNING_RETENTION_EDGE",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_consumed": false,
+  "implementation_change": false,
+  "profile_v2_adopted": false,
+  "consultation": {
+    "path": "/Users/os3kov/.codex/attachments/445e86cd-5bed-4811-9a9e-65893560360d/\u0412\u0441\u0442\u0430\u0432\u043b\u0435\u043d\u043d\u044b\u0439 \u0442\u0435\u043a\u0441\u0442.txt",
+    "sha256": "51d5d7de6af7fc152045c1021c5e33cd5a914ebd1d4a1a0d5612126ec1d7f873"
+  },
+  "local_pins": [
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debug_state_readback.cpp",
+      "sha256": "7ffd9a00620d6c993ecffe84c532a7b3ebc479ea3f7619bfffdd5f0df09407c1"
+    },
+    {
+      "path": "docs/C1_EAGER_RESTORATION_2026-10-10.md",
+      "sha256": "e4ca27d6b65394751de58b2d4e1a09281ec7aa609b5a4730cbdfa6b63ff9a5da"
+    },
+    {
+      "path": "docs/C1_OWNED_SW_TERMINAL_2026-10-11.md",
+      "sha256": "b3304dd2bbe2035abc9381279fc93c32c0d86a20fbcdb5b91c3d4a59d0bd9005"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79"
+    },
+    {
+      "path": "docs/research/selected_wait_handback.json",
+      "sha256": "908bc1466f3ff57567247fadb305d44c272980b6641fe3cbe329a1bfe8d02f84"
+    },
+    {
+      "path": "docs/research/selected_wait_handback_review.json",
+      "sha256": "148fe138fa7954c019b7fece5008df1163c0a57353187be755a0db4af1f9397f"
+    }
+  ],
+  "historical_readbacks": [
+    {
+      "path": "build-ae-hot-loader/scalar-step-p5p7gxs2/capture/readback-0.json",
+      "sha256": "99c842992d1890e08a0cd11d0d397195906e4f28ba23b906925aaef5587046c8",
+      "result": 5,
+      "scope": "Historical external fixture-only observer; not prospective supervisor or AE acquisition"
+    },
+    {
+      "path": "build-ae-hot-loader/scalar-step-p5p7gxs2/capture/readback-1.json",
+      "sha256": "63d985481c9a3d15fe379c77aa56c12b13efc22da6ed02a7ae66f3f6dd8323fa",
+      "result": 5,
+      "scope": "Historical external fixture-only observer; not prospective supervisor or AE acquisition"
+    },
+    {
+      "path": "build-ae-hot-loader/scalar-step-p5p7gxs2/capture/readback-2.json",
+      "sha256": "ac791adbcbf1715ea61623cae4a3ba98825b4924988b7de3e4f03adae204636f",
+      "result": 5,
+      "scope": "Historical external fixture-only observer; not prospective supervisor or AE acquisition"
+    },
+    {
+      "path": "build-ae-hot-loader/scalar-step-p5p7gxs2/capture/readback-3.json",
+      "sha256": "547599b91ad70a6903b70212e348486fdb1900db819b52f8c891fcadfd987ec0",
+      "result": 5,
+      "scope": "Historical external fixture-only observer; not prospective supervisor or AE acquisition"
+    }
+  ],
+  "clauses": [
+    {
+      "id": "TC01",
+      "name": "Caller binary and acquisition admission",
+      "requires": "Exact native supervisor/hash/arch/signing/entitlements; target image policy; permitted service/authorization scope",
+      "status": "NOT_PREPARED"
+    },
+    {
+      "id": "TC02",
+      "name": "Pre-attach identity interval",
+      "requires": "Direct spawn; one lifecycle owner; child unreaped; SIGCHLD/autoreap/competing waits/exec accounted; image/episode continuity through acceptance",
+      "status": "NOT_IMPLEMENTED_NOT_PROVED"
+    },
+    {
+      "id": "TC03",
+      "name": "One acquisition and binding receipt",
+      "requires": "Supervisor task_for_pid once before attach; usable own control send-right; pid_for_task corroboration under intact interval",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "TC04",
+      "name": "Separate authorities",
+      "requires": "Retained task-capability state independent of BSD child/wait authority; no post-attach PID fallback or stale-name/reacquisition",
+      "status": "SPECIFIED_ONLY"
+    },
+    {
+      "id": "TC05",
+      "name": "Irreversible exceptional termination",
+      "requires": "Still-bound applicable right plus owned disposable scope; reserve one task_terminate attempt; result does not prove BSD status/reap",
+      "status": "SPECIFIED_ONLY"
+    },
+    {
+      "id": "TC06",
+      "name": "Independent closure axes",
+      "requires": "Task-termination result; target terminal status; supervisor final-reap result; backend status/reap; every resource disposition",
+      "status": "SPECIFIED_ONLY_UNRESOLVED_TERMINAL_ROUTE"
+    },
+    {
+      "id": "TC07",
+      "name": "Reference disposal",
+      "requires": "Exactly each supervisor-owned send/dead-name reference; retire queued names before release; ambiguity unknown/no replay; no added notifications",
+      "status": "SPECIFIED_ONLY"
+    },
+    {
+      "id": "TC08",
+      "name": "Existing failure policy",
+      "requires": "Normal success requires existing completion/restoration/quit/closure; explicit failure CLOSURE_UNKNOWN is already represented and is not success",
+      "status": "PASS_LOCAL_RECONCILIATION_ONLY"
+    }
+  ],
+  "capability_states": [
+    "EMPTY",
+    "ACQUIRE_ATTEMPTED",
+    "BOUND",
+    "TERMINATION_ATTEMPTED",
+    "RETIRED"
+  ],
+  "separate_axes": [
+    "task_capability",
+    "BSD_wait_authority",
+    "task_termination_result",
+    "target_terminal_status",
+    "supervisor_final_reap",
+    "backend_terminal_and_reap",
+    "per_resource_disposition",
+    "normal_completion"
+  ],
+  "forbids": [
+    "post_attach_PID_fallback",
+    "reacquire_old_PID_after_loss",
+    "export_self_task_right",
+    "reuse_debugserver_right",
+    "use_external_readback_helper_as_supervisor",
+    "stale_port_name_commands",
+    "ambiguous_attempt_replay",
+    "scope_lost_termination",
+    "automatic_second_launch",
+    "reinterpret_ECHILD_as_death",
+    "dead_name_or_backend_status_as_final_reap",
+    "change_security_or_target_signing"
+  ],
+  "closure_reconciliation": {
+    "existing_model": "finalize incomplete state => CLOSURE_UNKNOWN; result is not MODEL_SUCCESS",
+    "existing_profile_v2": "FAILURE_CLOSE: absence or explicit CLOSURE_UNKNOWN; v2 not adopted",
+    "existing_authorization": "One owned disposable episode consequences approved, unconsumed; no fresh blanket approval needed to report unknown failure.",
+    "not_implied": [
+      "native capability",
+      "acquisition authorization/service admission",
+      "successful acquisition",
+      "final reaping",
+      "profile adoption",
+      "runtime admission"
+    ]
+  },
+  "first_gap": "Actual pinned supervisor binary/signing and acquisition eligibility/service/ownership plan absent; existing external fixture acquisitions returned5.",
+  "next_artifact": "Pinned actual supervisor acquisition plan with direct-child binding and right cleanup; independent closure path; no prospective run before review.",
+  "sources": [
+    {
+      "url": "https://developer.apple.com/documentation/BundleResources/Entitlements/com.apple.security.cs.debugger?language=objc",
+      "status": "VERIFIED_PRIMARY_DOCUMENTATION",
+      "scope": "Acquisition entitlement/target/authorization context; exact caller eligibility UNKNOWN"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/xnu/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/osfmk/man/task_terminate.html",
+      "status": "VERIFIED_PRIMARY_MANUAL",
+      "scope": "Task send-right target; BSD lifecycle not supplied"
+    },
+    {
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/xnu/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/osfmk/man/mach_port_deallocate.html",
+      "status": "VERIFIED_PRIMARY_MANUAL",
+      "scope": "User-reference release, including dead name"
+    },
+    {
+      "url": "https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/wait.2.html",
+      "status": "VERIFIED_PRIMARY_ARCHIVED_MANUAL",
+      "scope": "Terminal/stopped/ECHILD distinctions; no installed post-attach topology proof"
+    }
+  ],
+  "source_correspondence": "API/published context only; no installed kernel/AE policy correspondence claimed"
+}

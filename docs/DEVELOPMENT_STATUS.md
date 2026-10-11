@@ -1,5 +1,18 @@
 # AE Hot Loader — current development status
 
+## Task-control acquisition candidate — 2026-10-11
+
+[Candidate contract](C1_TASK_CONTROL_CONTRACT_2026-10-11.md): eight obligations
+separate task-object termination identity from BSD wait/reap and resource closure.
+CLOSURE_UNKNOWN already exists in controller/proposed v2; no new blanket failure
+approval inferred or requested. Existing readback-helper acquisitions returned5
+in historical fixture records, not a result for this prospective supervisor.
+ACQUISITION_NOT_ADMITTED: actual supervisor binary/eligibility/service/child binding
+not prepared; independent terminal/final-reap route unresolved. No code/runtime
+change; eight protected files/prior byte packets unchanged; preflight nine blockers.
+AE_allowed=false/runtime_allowed=false, profile v2 not adopted, episode unconsumed.
+C1 PARTIAL/C2 NOT_RUN; DP07 PARTIAL/DP08 NOT_RUN; direct D/C/bridge unchanged.
+
 ## Wait annotation corrected; retention route stopped — 2026-10-11
 
 [Correction and finite closure](C1_SELECTED_WAIT_HANDBACK_2026-10-11.md#review-correction-and-finite-closure--2026-10-11):

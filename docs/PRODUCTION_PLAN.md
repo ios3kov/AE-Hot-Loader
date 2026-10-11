@@ -1,5 +1,21 @@
 # AE Hot Loader — current development and release plan
 
+## Task-control candidate — actual caller artifact next — 2026-10-11
+
+[Finite acquisition contract](C1_TASK_CONTROL_CONTRACT_2026-10-11.md) is design
+preparation only. Next artifact: exact native supervisor/signing/entitlements,
+unchanged-security eligibility/service scope, direct-child pre-attach binding and
+owned-right failure cleanup, plus independent terminal/resource closure design.
+Do not repeat the historical observer-helper query, reuse its PID/birth guard as
+exclusive-child proof, or reopen broad kernel retention analysis. Stop this
+candidate if concrete eligibility/service/identity premises remain unavailable.
+CLOSURE_UNKNOWN already reports exceptional failure; it does not admit launch or
+replace normal-success closure. Existing disposition approval is unconsumed and
+need not be requested again for its same scope. New concrete authorization
+interactions, if actually required, must be resolved separately. No live adapter,
+profile adoption or task-port call is enabled by this document.
+STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY remains; AE_allowed=false/runtime_allowed=false.
+
 ## Retention route closed; alternative contract only — 2026-10-11
 
 [Reviewed correction and stop](C1_SELECTED_WAIT_HANDBACK_2026-10-11.md#review-correction-and-finite-closure--2026-10-11):
