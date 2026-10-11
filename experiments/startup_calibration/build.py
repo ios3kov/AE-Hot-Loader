@@ -228,6 +228,7 @@ def main():
              ("recorded_match", ROOT / "tests/startup_recorded_match.cpp")]
     if args.terminal_reader:
         tests.append(("terminal_reader_gate", ROOT / "tests/terminal_reader_gate.cpp"))
+        tests.append(("independent_release", ROOT / "tests/independent_release.cpp"))
     if args.guarded_idle:
         tests.append(("idle_completion", ROOT / "tests/idle_completion.cpp"))
         tests.append(("guarded_idle", ROOT / "tests/guarded_idle.cpp"))
@@ -264,7 +265,7 @@ def main():
         if label in ("backend", "request", "guarded_idle"):
             test_control = output / (label + "-test-control"); test_control.mkdir(mode=0o700)
             test_args = [str(test_control)]
-        elif label in ("frame", "recorded_match", "terminal_reader_gate", "idle_completion"):
+        elif label in ("frame", "recorded_match", "terminal_reader_gate", "independent_release", "idle_completion"):
             test_args = []
         else:
             test_args = [str(observer_module), token] if label == "inert" else [str(marker_binary), build, "AEHL Marker " + run_id[:12], match]

@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "baseline": "4031bc7",
+  "approval": "direct user: \u0440\u0430\u0437\u0440\u0435\u0448\u0430\u044e; one AE episode, unconsumed",
+  "gate_tests": "PASS 12 modes normal and ASan/UBSan",
+  "release_tests": "PASS 19 paths normal and ASan/UBSan",
+  "inherited_pipe": "PASS 4 fresh direct owned fixture processes; no AE/debugserver",
+  "regression": "PASS normal launcher refuses terminal profile; 6 Match snapshot decoder tests",
+  "evidence": "build-ae-hot-loader/independent-release-validation-v2-4031bc7/manifest.json",
+  "evidence_sha256": "616dbd1d0abd33afe5b2ae38ab3ff806eb1c054fab5a8917aa7573beaafd39ac",
+  "manual_native_review": [
+    "frozen anchor, copied deadline and context state cannot be renewed/forged by callback",
+    "all terminal gate exceptions become Refusal; dedicated Idle catch avoids ObserveMarkerStartup",
+    "one-shot bounded pipe stream requires exact full producer frame and EOF; duplicate/truncation/extra bytes refuse",
+    "poll loops recheck continuous absolute deadline; no event pumping",
+    "read-only FIFO fd checked before duplicate; launch provenance remains unproved",
+    "existing normal runner remains rejecting terminal profile"
+  ],
+  "scanner": "PASS completed selected text scope; native hpp unsupported by scanner, covered by manual/native controls",
+  "fresh_plugin_build": "PENDING",
+  "runtime_allowed": false,
+  "AE": "NOT_RUN"
+}

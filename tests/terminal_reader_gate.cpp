@@ -5,7 +5,7 @@ using namespace startup_terminal;
 static int calls=0;
 int Match(int key,char* out) { ++calls;std::strcpy(out,"marker");return key; }
 int main() {
-    for(int mode=0;mode<6;++mode) {
+    for(int mode=0;mode<12;++mode) {
         char output[16]{};calls=0;Anchor observed{};bool permitted=true;
         Context context{5,1,Clock::now()+std::chrono::seconds(1),
           [&](const Anchor* p,const Anchor& a){assert(*p==a);observed=a;},
@@ -15,6 +15,15 @@ int main() {
             if(mode==3) context.deadline=Clock::now();
             if(mode==4) throw Refusal("stop exception");
             return 0;
+          },[&](const Anchor& a,Clock::time_point deadline){
+            assert(a==observed && deadline==context.deadline);
+            if(mode==6) return false; // Stop returned, but no independent authorization.
+            if(mode==7) context.deadline=Clock::now();
+            if(mode==8) throw Refusal("RELEASE exception");
+            if(mode==9) context.deadline+=std::chrono::seconds(10); // No renewal.
+            if(mode==10) context.state=State::Released; // No callback-forged state.
+            if(mode==11) throw std::runtime_error("foreign release exception");
+            return true;
           }};
         if(mode==5) context.deadline=Clock::now();
         Scope scope(context);

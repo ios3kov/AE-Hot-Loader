@@ -2,17 +2,17 @@
   "schema": 1,
   "profile": "C1_DISPOSABLE_SESSION_PROPOSAL",
   "baseline": "fda0a43e2bb07c134f9e217c28fbc9d6c0a8b6b4",
-  "status": "PREPARED_AWAITING_EXPLICIT_DISPOSITION_APPROVAL",
+  "status": "APPROVED_ONE_EPISODE_TECHNICAL_ADMISSION_PENDING",
   "AE_allowed": false,
   "runtime_allowed": false,
-  "approval_received": false,
+  "approval_received": true,
   "objective": "One executed FLT+0x4c00 q0 load-result receipt attributed to one own-marker typed acquired-suite Match invocation; then restoration/completion/closure if possible.",
   "scope": "One fresh launch of owned blank AE; no existing AE session, no user project, no Apply/render/hot registration. No automatic retry.",
   "backend_candidate": "Pinned Apple LLDB/debugserver; exact-PID asynchronous READY attach remains a candidate only. No claim of preserved session on failures.",
   "proposed_authority_change": {
     "backend_failure": "Accept incidental backend kill/detach/resume on attach/transport/owner failure for this verified disposable target only. Includes failure before policy acknowledgement; does not require preserving debugger ownership.",
     "controller_failure": "After fixed deadline or refusal, permit explicit termination of this still-verified owned target and identified owned backend/collector when normal closure cannot safely complete. No live detach as routine success closure; no continuation from ambiguous stopped site.",
-    "not_authorized_yet": true,
+    "not_authorized_yet": false,
     "does_not_change": [
       "No unrelated process actions",
       "No forced save/discard of foreign project",
@@ -73,5 +73,12 @@
     "normal_quit": 10,
     "failure_cleanup": 10
   },
-  "deadline_policy": "Use continuous elapsed time including sleep; set once per phase and preserve episode cap. No renewal on stop/attach/EINTR. Timers are refusal/cleanup triggers, not promises that the OS completes kill/quit. If closure remains unconfirmed, stop without a new launch."
+  "deadline_policy": "Use continuous elapsed time including sleep; set once per phase and preserve episode cap. No renewal on stop/attach/EINTR. Timers are refusal/cleanup triggers, not promises that the OS completes kill/quit. If closure remains unconfirmed, stop without a new launch.",
+  "authorization": {
+    "source": "direct user reply to concrete disposition question",
+    "verbatim": "\u0440\u0430\u0437\u0440\u0435\u0448\u0430\u044e",
+    "scope": "One verified blank owned AE episode only: incidental backend kill/detach/resume and explicit identity-bound failure termination. No retries, user project loss, unrelated process actions or publication.",
+    "AE_episodes_started": 0,
+    "consumed": false
+  }
 }

@@ -10,6 +10,9 @@
 #include "QueueControl.hpp"
 #include "ImageProvenance.hpp"
 #include "RecordedMatch.hpp"
+#ifdef AEHL_TERMINAL_READER
+#include "IndependentRelease.hpp"
+#endif
 #ifdef AEHL_LEASED_MATCH
 #include "../module_lease/Lease.hpp"
 #include "../module_lease/Metadata.hpp"
@@ -564,16 +567,24 @@ public:
             match_call_active = true;
             struct MatchReset { ~MatchReset() { match_call_active = false; } } reset;
 #ifdef AEHL_TERMINAL_READER
+            startup_terminal::ReleasePipe release_pipe(startup_terminal::ReleaseDescriptorFromEnvironment());
+            const auto release_pid=static_cast<std::uint64_t>(getpid()), release_birth=Birth();
             startup_terminal::Context terminal_context{episode,1,
                 startup_terminal::Clock::now()+std::chrono::seconds(30),
                 [&](const startup_terminal::Anchor* location,const startup_terminal::Anchor& anchor) {
                     Require(MainThread() && OperationAllowed() && !match_call_reentry);
                     std::string fields="anchor="+std::to_string(reinterpret_cast<std::uintptr_t>(location))+"\n";
                     for(std::size_t i=0;i<anchor.size();++i) fields+="word"+std::to_string(i)+"="+std::to_string(anchor[i])+"\n";
+                    fields+="deadline_ns="+std::to_string(terminal_context.deadline.time_since_epoch().count())+
+                        "\nanchor_sha256="+startup_terminal::AnchorDigest(anchor)+"\nrelease_protocol=AEHL-RELEASE-1_EOF\n";
                     Save("reader-ready",prefix+"phase=TERMINAL_READY\nmechanism=SIGSTOP_SW_PREPARED\n"+fields);
                 },
                 [this]() { return MainThread() && OperationAllowed() && !match_call_reentry; },
-                startup_terminal::SignalStop};
+                startup_terminal::SignalStop,
+                [&](const startup_terminal::Anchor& anchor,startup_terminal::Clock::time_point deadline) {
+                    return release_pipe.Consume(startup_terminal::ReleaseFrame(calibration_token,
+                        release_pid,release_birth,anchor,deadline),deadline);
+                }};
             startup_terminal::Scope terminal_scope(terminal_context);
 #endif
             match_error = startup_match::Once(effect_.value->AEGP_GetEffectMatchName, key, text,
@@ -1196,6 +1207,17 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         DiagnosticStage("backend-prepare");
         names->backend=std::make_unique<Backend>(request.deadline);
         PollNames();
+#ifdef AEHL_TERMINAL_READER
+    } catch (const startup_terminal::Refusal&) {
+#ifdef AEHL_GUARDED_IDLE
+        if(idle_protocol) idle_protocol->Fail();
+#endif
+        consumed=true;
+        names.reset(); // Guarded owner cleanup; never retry Match or scan on RELEASE refusal.
+        try { Save("result",std::string("AEHL-CAL-RESULT-2\nbuild=")+calibration_build+
+            "\nstatus=REFUSED\nstage=terminal-gate-refusal\ncleanup="+(cleanup_ok?"PASS":"FAIL")+"\n"); }
+        catch(...) {}
+#endif
     } catch (...) {
 #ifdef AEHL_GUARDED_IDLE
         if(idle_protocol) idle_protocol->Fail();

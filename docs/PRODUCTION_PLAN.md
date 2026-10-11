@@ -1,5 +1,15 @@
 # AE Hot Loader — current development and release plan
 
+## Independent RELEASE implemented; one-session disposition approved — 2026-10-11
+
+[IR01–IR07](C1_INDEPENDENT_RELEASE_2026-10-11.md): stop return alone cannot authorize
+Match; exact producer-bound EOF-terminated pipe RELEASE and dedicated guarded refusal.
+PASS 12 native gate modes, 19 pipe paths, ASan/UBSan, 4 inherited-pipe processes and
+launcher/snapshot regressions. Fresh configured plugin/ancestry PENDING.
+User accepted disposable failure consequences for one owned blank AE episode;
+unconsumed. AE/service/channel admission remains BLOCKED; AE NOT_RUN, C1 PARTIAL.
+
+
 ## One disposable observation episode proposed — 2026-10-11
 
 [DS01–DS10 proposal](C1_DISPOSABLE_SESSION_PROPOSAL_2026-10-11.md) prepared for explicit
