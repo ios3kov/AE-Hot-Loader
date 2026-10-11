@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "baseline": "1654bbfb72504fe622ad66b0c3411832c16eafdd",
+  "decision": "PASS_OFFLINE_CONTROLLER_CORE",
+  "DP07": "PARTIAL",
+  "DP08": "NOT_RUN",
+  "stop": "STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "profile_adopted": false,
+  "approval_consumed": false,
+  "checks": [
+    {
+      "id": "DC01",
+      "result": "PASS_OFFLINE_ONLY",
+      "scope": "Frozen per-role state and ordered receipts; no RELEASE frame stored."
+    },
+    {
+      "id": "DC02",
+      "result": "PASS_OFFLINE_ONLY",
+      "scope": "Cross-thread and recursive effects rejected before adapter dispatch."
+    },
+    {
+      "id": "DC03",
+      "result": "PASS_OFFLINE_ONLY",
+      "scope": "Separate irreversible RELEASE/Continue/signal attempts; no uncertain replay."
+    },
+    {
+      "id": "DC04",
+      "result": "PASS_OFFLINE_ONLY",
+      "scope": "Wait PID/status validation, atomic retirement, unrecoverable ownership loss."
+    },
+    {
+      "id": "DC05",
+      "result": "PASS_OFFLINE_ONLY",
+      "scope": "Both process/resource closures required; request success is not terminal evidence."
+    },
+    {
+      "id": "DC06",
+      "result": "PASS_OFFLINE_ONLY",
+      "scope": "Fault injection, fixed deadline, foreign-work and restoration refusal."
+    },
+    {
+      "id": "DC07",
+      "result": "PASS_OFFLINE_ONLY",
+      "scope": "Default runtime disabled; unchanged real preflight refuses; protected bytes match."
+    },
+    {
+      "id": "DC08",
+      "result": "PASS_OFFLINE_ONLY",
+      "scope": "Separate critical result review and affected tests repeated after fixes."
+    }
+  ],
+  "verification": {
+    "controller_tests": 32,
+    "targeted_regression_tests": 5,
+    "controller_command": "python3 -m unittest tests.test_disposable_controller -v",
+    "regression_module": "tests.test_disposable_preparation.PreparationTests",
+    "regression_selection": [
+      "test_real_preflight_refuses",
+      "test_status_labels_never_admit_runtime",
+      "test_parent_end_flags_and_single_child",
+      "test_failed_or_partial_write_consumes_channel",
+      "test_refusal_closes_writer_without_release"
+    ],
+    "syntax": "PASS_TWO_NEW_PYTHON_FILES",
+    "scanner": {
+      "exit_code": 0,
+      "inventory": {
+        "scope_digest": "b888f2c91f51cf8618799f67ba5b48ab53b2bbf87b41f5666255baf64b233c9c",
+        "files": 2,
+        "bytes": 45391,
+        "excluded_directories": 0,
+        "unsupported_files": 0,
+        "omissions": []
+      },
+      "verdict": "no_findings_in_scanned_scope",
+      "release_readiness": "not_assessed"
+    }
+  },
+  "candidate_pins": [
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7"
+    },
+    {
+      "path": "docs/C1_DISPOSABLE_CONTROLLER_2026-10-11.md",
+      "sha256": "edb0cb7272fe08266c7cd4f277af362e371f7a31cfa3c2eb5d878ee50836a177"
+    }
+  ],
+  "evidence_pins": [
+    {
+      "path": "build-ae-hot-loader/disposable-controller-1654bbf/controller-tests.log",
+      "sha256": "63c512e6beba91e49f764cae4fb472c958dacbdf43da11b3c3501afb67a544a3"
+    },
+    {
+      "path": "build-ae-hot-loader/disposable-controller-1654bbf/preparation-regression.log",
+      "sha256": "b9710631f57dfca09557c7798eb8ea9c774aa7a767ecdcce69f5170e3f916640"
+    },
+    {
+      "path": "build-ae-hot-loader/disposable-controller-1654bbf/scanner.json",
+      "sha256": "97fe8ae49a4c0cfcff05a22d65f3444a4fb15ee3aa9e77a4ab60ef373d8f8d60"
+    },
+    {
+      "path": "build-ae-hot-loader/disposable-controller-1654bbf/active-preflight.json",
+      "sha256": "a23e68e5d8b05201cbcacaa86c8f3ad2f5eef54a454d1f03c96ca971c65a0f6b"
+    },
+    {
+      "path": "build-ae-hot-loader/disposable-controller-1654bbf/preservation.json",
+      "sha256": "f0d55eda7142798a77d04bbcfdc14a2e9c4bc1ed5996a98b122e9af674f23c90"
+    }
+  ],
+  "protected_baseline_files": [
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_BASELINE_BYTES_UNCHANGED"
+    }
+  ],
+  "active_preflight": {
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "blocker_count": 9,
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false
+  },
+  "separate_final_review": [
+    "Review immutable receipt/state and process-role attribution independently of initial tests.",
+    "Check all ownership-loss and foreign-work paths for indirect target effects.",
+    "Check late successful labels cannot reopen a refused lifecycle.",
+    "Check partial send, interrupted operation and terminal wait cannot replay or imply closure.",
+    "Keep trusted model facts distinct from installed topology, raw validation and OS authority.",
+    "Keep supplied-clock checks distinct from actual sleep-inclusive clock, phase caps and blocking-call timeouts."
+  ],
+  "fixed_during_review": [
+    "Topology labels could restore lost authority.",
+    "Foreign work did not block backend termination/control-channel close.",
+    "Wait reports lacked exact requested-PID validation.",
+    "Backend ownership loss did not revoke target disposition.",
+    "Late install/spawn receipts could reopen refusal.",
+    "Receipts lacked process role and immutable outcome snapshot.",
+    "Test hardcoded SIGSTOP from another OS; use local signal constant."
+  ],
+  "not_implemented": [
+    "real spawn/wait/signal/LLDB/raw capture/restoration/quit adapters",
+    "installed attach/teardown parent and reaper topology",
+    "sleep-inclusive clock, nested phase caps and blocking-call timeouts",
+    "actual watchdog/event-queue integration"
+  ],
+  "runtime_checks": "NOT_RUN",
+  "native_build": "NOT_RUN (no native change)",
+  "CI": "NOT_RUN",
+  "claim_boundary": "Model lifecycle/refusal behavior only; no direct D/C, ownership, member/generation continuity or startup-writer bridge.",
+  "next_task": "Establish concrete child/backend ownership topology or permitted identity-bound action mechanism before real adapter integration."
+}

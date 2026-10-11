@@ -1,5 +1,17 @@
 # AE Hot Loader — current development status
 
+## Offline disposable supervisor core — 2026-10-11
+
+[Implementation and bounded review](C1_DISPOSABLE_CONTROLLER_2026-10-11.md): PASS
+32 new model tests and five targeted preparation regressions; immutable per-role
+receipts/resources, serialized one-shot RELEASE/Continue/disposition, ownership-loss
+refusal and conservative closure. DP07 PARTIAL; real OS/LLDB/observation adapters,
+actual parent/wait topology and sleep-inclusive clock/phase caps NOT_IMPLEMENTED.
+STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY. Existing preflight still refuses with nine
+blockers; six protected artifacts unchanged. Profile v2 not adopted, approval
+unconsumed; AE_allowed=false/runtime_allowed=false; AE/debugger/Mach/fixture/CI
+NOT_RUN. C1 PARTIAL/C2 NOT_RUN; D/C/writer/member/generation bridge unchanged.
+
 ## Practical disposable reader profile v2 — 2026-10-11
 
 [Concrete proposal](C1_DISPOSABLE_PROFILE_V2_2026-10-11.md): role-based normal

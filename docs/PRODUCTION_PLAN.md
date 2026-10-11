@@ -1,5 +1,18 @@
 # AE Hot Loader — current development and release plan
 
+## Disposable supervisor — offline core complete, DP07 partial — 2026-10-11
+
+[Implemented model boundary](C1_DISPOSABLE_CONTROLLER_2026-10-11.md): state/resource
+ledger, serialized command owner, irreversible attempts and refusal tests are
+implemented. Next finite gate: selected launcher/backend parent and wait ownership
+across attach/teardown, or a concrete permitted identity-bound action mechanism.
+STOP_AT_CHILD_BACKEND_OWNERSHIP_TOPOLOGY; do not recover authority from PID/birth
+checks, repeat a generic fixture or expand kernel trees. No real adapter may be
+attached merely by changing profile labels. Actual OS/LLDB/clock/phase-cap/capture/
+restoration/shutdown integration remains NOT_IMPLEMENTED; DP08 NOT_RUN. Profile v2
+not adopted; approved episode unconsumed. AE_allowed=false/runtime_allowed=false;
+C1 PARTIAL/C2 NOT_RUN; full ownership/writer/generation requirements retained.
+
 ## Practical disposable reader profile v2 — next offline implementation — 2026-10-11
 
 [Proposed delta and acceptance](C1_DISPOSABLE_PROFILE_V2_2026-10-11.md): DP01–DP03/
