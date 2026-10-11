@@ -1,5 +1,19 @@
 # AE Hot Loader — current development and release plan
 
+## Session owner integrated; actual child adapter next — 2026-10-11
+
+[Scoped integration and final review](C1_SESSION_OWNER_INTEGRATION_2026-10-11.md)
+close the six authorized preparation changes, with54 case executions over three
+builds. This supersedes the previous integration-next milestone only. The actual
+native child/spawn/binding/exclusive-wait backend is still missing: implement it
+inside the acquisition-inert supervisor and bind it to the persistent driver.
+Establish observed image/child continuity, authority retirement and exact terminal
+wait; injected records are not native evidence. Then review concrete caller/service
+admission before any real task acquisition. Do not repeat pending fixtures or infer
+eligibility from signing. All independent observer/capture/exit gates remain;
+nine preflight blockers, C1/DP07 PARTIAL, C2/DP08 NOT_RUN and the unconsumed AE
+episode are unchanged. No fixed completion/cancellation or recovery guarantee.
+
 ## Separate real-pending preparation closed; supervisor integration next — 2026-10-11
 
 [Adapter/clock/journal and evidence](C1_REAL_PENDING_PREPARATION_2026-10-11.md)

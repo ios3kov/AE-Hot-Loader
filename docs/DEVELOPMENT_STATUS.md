@@ -1,5 +1,19 @@
 # AE Hot Loader — current development status
 
+## Persistent session-owner integration prepared — 2026-10-11
+
+[SI01–SI08](C1_SESSION_OWNER_INTEGRATION_2026-10-11.md): retained acquisition/I/O/child
+scope, irreversible refusal, fixed16-cell journal queue, owned EOF/error controls,
+checked joins and private exact-child wait gate implemented.18 cases each in plain,
+ASan+UBSan and TSan PASS; real threads/pipes/files, injected acquisition and child
+records. Blocked writer/acquisition/cleanup remain retained; terminal reap rejects
+later commands. Final source review and corrected candidate verified.62 protected
+pins unchanged, Python-only scanner clean; nine original blockers remain. Actual
+SessionChild lifecycle backend is not implemented/admitted. Task acquisition,
+Mach cleanup, authorization, new native-child fixture and AE/debugger NOT_RUN.
+C1/DP07 PARTIAL, C2/DP08 NOT_RUN; profile/runtime/episode unchanged. Next actual
+exclusive child adapter in the inert supervisor, then independent acquisition review.
+
 ## Pending retention accepted; separate adapter/clock/journal prepared — 2026-10-11
 
 [RP01–RP06](C1_REAL_PENDING_PREPARATION_2026-10-11.md): one diagnostic episode may

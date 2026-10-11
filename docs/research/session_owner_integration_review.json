@@ -1,0 +1,1486 @@
+{
+  "schema": 1,
+  "timestamp_utc": "2026-10-11T21:31:02.884898+00:00",
+  "baseline": "1e90ece54e04442e0fe0408fe125d4bdc8697d31",
+  "branch": "research/ordinary-plugin-discovery",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "scope": "PERSISTENT_SESSION_OWNER_ASYNC_JOURNAL_PREPARATION",
+  "decision": "PASS_SCOPED_INTEGRATION_NATIVE_CHILD_AND_ACQUISITION_NOT_ADMITTED",
+  "build_receipt": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/build-receipt.json",
+  "build_receipt_sha256": "29b8d14856c2ad80f4e6e0eea013a571fd5bacfefeff74a013d10efc3d0f290c",
+  "source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/AsyncStateJournal.hpp",
+      "sha256": "d508702ec68e0ebf0f1b0a4e2b13ff91a09522a9a38ff4f1cf2116d5f97eaff7"
+    },
+    {
+      "path": "experiments/ordinary_discovery/SessionOwner.hpp",
+      "sha256": "7e85aa219fc89ed416b64425188079dda975def92452016e4f13eaf6be2554e0"
+    },
+    {
+      "path": "experiments/ordinary_discovery/SessionChannels.hpp",
+      "sha256": "7e6c796688338bf1216d7561d7862785c8b12cae582b30a82f106d0201de8e94"
+    },
+    {
+      "path": "experiments/ordinary_discovery/session_owner_preparation.cpp",
+      "sha256": "34cc2660fa75d09c1963cd9de00df6fbdf3e1dbdb712e6bd9a5e4d7cbe64ea06"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_session_owner_integration.py",
+      "sha256": "8710e12d80a39bba0daf7ba7a6e78856f2f2bf123e34e996564a5759f7c09d5b"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingAcquisition.hpp",
+      "sha256": "0433f43847295d9b57ba6f819ef0cf1c8350a0742bff92a33a4b1a631f8c00e8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.hpp",
+      "sha256": "c402f932993804a60de63910fb6bd8b2298f85a848d8de8ddbff3373b498b8b8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.cpp",
+      "sha256": "4d0c6d85fa76c29901111678bf71b3bb1291b400a182aaf2b7ac866e0fd8774c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/ContinuousDeadline.hpp",
+      "sha256": "ad2514f901dbc7b61be0095990e26064781b8437fe534d9c18efaef0ebb879ad"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingStateJournal.hpp",
+      "sha256": "01707aa52e2a071e582463f2747fddf00b1b87972a4fd8e1e2f9d4738c79f38c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038"
+    },
+    {
+      "path": "tests/session_owner_integration.cpp",
+      "sha256": "059c93c448f55d212aacf778b499d5173b40cf9eb1f5bbaa49908b427cd74137"
+    }
+  ],
+  "preserved_pins": [
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.hpp",
+      "sha256": "53742cc039700fc28974c8d069ed918e5eaf1a552603ea42cca13701ac4573b4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.cpp",
+      "sha256": "312fe9f7db04b17a9e0763fe33d0869c5c536dc727a8bf524038eecf6234a025",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/task_control_supervisor.cpp",
+      "sha256": "506459418a96b881481f5a7e8ae797a066c5cc364bbcdeb2fe81d02198f3c5c1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_task_control_supervisor.py",
+      "sha256": "cdbfd50bca67d16420269c7b85c2e4b0a058e8b635b58d1c58577bd127a76cb5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/task_control_supervisor.cpp",
+      "sha256": "06299ae7e34359736b34269c733cd569183aed22bdc8b59319f5c808fc1ac5fa",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md",
+      "sha256": "389b51cfb69b65013474fcace11c86521f376e01d45d201d4ccc909c87829131",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md",
+      "sha256": "61773bc105a5cb61017d0e0d36658d47a44bd328fb5fd724e573004bf502c97e",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/caller-eligibility-review-qstaq82i/target-signature.json",
+      "sha256": "d61dce13f87ebac20751634135793b83b4557ae08231fe74771b9f0112e3361d",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation",
+      "sha256": "9c34e8a977501f61c47a4a94995b4a71cdbee65739711e5058c70a899eb72b77",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/build-receipt.json",
+      "sha256": "ea564046f6a54f3722b018c5305c38e9cbb31dc778e93a47811d18c3085da375",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/commands.json",
+      "sha256": "94aaa04c86eb4e2e3b5c7ab1047829a7e405b2b995355e63ac98ee79e949b4b5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/native-tests.json",
+      "sha256": "52d24227b0594b98c099173555281d7a93165c82d87171e710b081b610371382",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller_preparation.cpp",
+      "sha256": "7b0a436313f7979c322477e27fc7da33e1d3046194412606bfb2eb4e5b214062",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller.entitlements",
+      "sha256": "2b101b67591d1fa9f654369b44d49303af51a3458f02052673c02b7e5b717c94"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_debugger_caller.py",
+      "sha256": "8ec9f882b72ce4dab85670f715d81f62aa6fc666943ab911790bf0995922657f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/build-receipt.json",
+      "sha256": "c5f5e101ed79b759a0f2e6f7d968bd4f9cc52a96ff4e70da3eef1eb4946244f7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/commands.json",
+      "sha256": "f861e0a36c8c8e2ae3298d7fbd5dc39b9c4e42bfee915833be815cedcc6e0fc8",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/audit.json",
+      "sha256": "41d451ac30560da4ca2fdab0558ec56124c56ea8a84de57e41d0cb65b1157613",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/invocation.json",
+      "sha256": "4217106165eb02d3d1c2c1aeecfdfa6bf272d005301844495dd87c256ec84aac",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-caller-false-control",
+      "sha256": "7dda4841d4ecfeab27d3ed0206e98e2a984a0ca7aeed2b1b1112ec4c60619830",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-debugger-caller-preparation",
+      "sha256": "8dc97277a59943b9b8cf1592f64902380082b663b72e9089292eb95fdecb8124",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_SIGNED_CALLER_PREPARATION_2026-10-11.md",
+      "sha256": "1017c49146b2bd3fbc667a76843e44118e706ef26cca1ac97b009e6c72040456",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/signed_caller_preparation_review.json",
+      "sha256": "022f64b2d85951552d90dc2b99f080c21a4ce428ca92a4361583c262ad5e0ec7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_debugger_caller_preparation.py",
+      "sha256": "c94cff9e6f57ef0cb773853b459d0ee99ebb686ab1d4d643b9e18ed95885f7cb",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated.8",
+      "sha256": "37aa252de817a85f0d8ddf10f7cf710c4b5785f4864a9854dc095e38c9929de4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated-helper.8",
+      "sha256": "d95e1c1af55d61593763c97931fb348f0b232e86cdbb22ee06857a62aeaaf127",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/DevToolsSecurity.8",
+      "sha256": "43005b50412d963c08fc667f5876adc3e1aee082c10ec47b3f36acb31f0f7a17",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/Security.framework/Headers/Authorization.h",
+      "sha256": "b6ed0db365724614ca40a74eef2a2a9d008e012e75a3a9b3379f0d924dc483e8",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingAcquisition.hpp",
+      "sha256": "0433f43847295d9b57ba6f819ef0cf1c8350a0742bff92a33a4b1a631f8c00e8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_pending_acquisition.py",
+      "sha256": "ea40cb2728a263252d3521f14379dac9124ec6118317cdae91e967dd0035b031"
+    },
+    {
+      "path": "experiments/ordinary_discovery/native_child_fixture.cpp",
+      "sha256": "21d49cbd593541359fc927398a2366becec714cc7b6905ec546dd011ecff0b3e"
+    },
+    {
+      "path": "experiments/ordinary_discovery/check_native_child_fixture.py",
+      "sha256": "fca6d2cbb10e62c83396f9277605acd5a5dac77105adb2572203c2a45cd33a5d"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_native_child_fixture.py",
+      "sha256": "8ce49742684980a927e7949f6750535e7a281de4f0545e27368118b638c05f78"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-plain",
+      "sha256": "b969b54d1297f879b8c76f227eb320c72654754fc66088e7d3f597d7a777b275",
+      "kind": "plain",
+      "uuid": "UUID: C87C92EE-791C-4FC2-BE9A-810CA60D5E2A (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-plain\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-asan-ubsan",
+      "sha256": "6f27033609f46db808969a2ffeed93b3e0b5eadfe7269d166ccb1b8fd823b902",
+      "kind": "asan-ubsan",
+      "uuid": "UUID: FCAA9D8F-E1B1-4908-B534-1ADB3824C7B7 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-asan-ubsan\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-tsan",
+      "sha256": "229f81a2ee2a524e45ad1f37e449f5bc1bd7db116aa1845b87de5c5a000514eb",
+      "kind": "tsan",
+      "uuid": "UUID: C593ACBE-F072-4875-ACB0-F29DADEAF5B8 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-tsan\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "docs/research/native_child_fixture_review.json",
+      "sha256": "7a6bdf9ea8f45398aa48d3f977c43550c9c58008f3e6c7c134a7fec2c15ff07b"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/build-receipt.json",
+      "sha256": "797aef59798ad8f66993ac6aba5635895e915146b8cd3c0acf670b776f45af09"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.hpp",
+      "sha256": "c402f932993804a60de63910fb6bd8b2298f85a848d8de8ddbff3373b498b8b8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.cpp",
+      "sha256": "4d0c6d85fa76c29901111678bf71b3bb1291b400a182aaf2b7ac866e0fd8774c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/ContinuousDeadline.hpp",
+      "sha256": "ad2514f901dbc7b61be0095990e26064781b8437fe534d9c18efaef0ebb879ad"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingStateJournal.hpp",
+      "sha256": "01707aa52e2a071e582463f2747fddf00b1b87972a4fd8e1e2f9d4738c79f38c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/pending_native_preparation.cpp",
+      "sha256": "12b185f5912759fcd7a726fc2aa14b30759ac96f13495fa930f387dc6a9cdc6b"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_pending_native_preparation.py",
+      "sha256": "7461f72e2814ab59ccc4ae31b1760bb1797ece99020f13c51a468c9cf20f5710"
+    },
+    {
+      "path": "tests/pending_native_preparation.cpp",
+      "sha256": "2b7413568ab295d6cd6d83dfc4dbabe929540fb0d749a3265d6c4682e06c113a"
+    },
+    {
+      "path": "docs/research/real_pending_retention_policy.json",
+      "sha256": "cb11f41020c396172f34b92acac245c9771a16410a181a920e04e6d91e9e5c06"
+    },
+    {
+      "kind": "plain",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-plain",
+      "sha256": "46d85f173d354c3f5ebe51d7b8e57b11ccbdd108e2998b460f9cc6d56b87b2a4",
+      "uuid": "UUID: AE012C04-4E7F-4E8D-8E08-ED1C27C9B91A (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-plain\n"
+    },
+    {
+      "kind": "asan-ubsan",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-asan-ubsan",
+      "sha256": "89eb66f75646f53b5b45cad250e2685008920d1805d2b6e9741d9fb132ab778e",
+      "uuid": "UUID: E3169B77-F338-4081-AE9E-393F6557F04D (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-asan-ubsan\n"
+    },
+    {
+      "kind": "tsan",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-tsan",
+      "sha256": "6f99cb779befb49391ade3ea866d2ae0414ea172f477b737512680502ff9710c",
+      "uuid": "UUID: C86CF555-1E1A-402D-85DF-6EE061935262 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-tsan\n"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/aehl-pending-native-preparation",
+      "sha256": "3b5491db047ed889042a1b9b017a38f083be86ae08fe550384773296cb732817"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/build-receipt.json",
+      "sha256": "ee738a6453d58d832e90879b9a59f8e6535bc14bef0ab87a30e079d08bf4925f"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/docs/research/real_pending_preparation_review.json",
+      "sha256": "dd37f9fdfd7849c985c4397ddb53a661e8a606eb3597811656f9c28f8ea50375"
+    },
+    {
+      "path": "docs/C1_REAL_PENDING_PREPARATION_2026-10-11.md",
+      "sha256": "a5ca82931d9f40de3a8835602c637eda98ca14ffc0920dab52a7fc85db0efc3c"
+    }
+  ],
+  "artifacts": [
+    {
+      "partial_write": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/plain/partial-write.txt",
+        "sha256": "378bfce5cda2599a6cda399f1cacef861e4e575ec794744dcf0e55e9c4780633",
+        "size": 3
+      },
+      "kind": "plain",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-tests-plain",
+      "sha256": "ca197ff6e06fc2746bec59740ece5ead806d38de47f9749d09c97de28e65a369",
+      "uuid": "UUID: 3A1C0FB7-0030-4EF4-897F-AAC19A31E8EE (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-tests-plain\n",
+      "cases": [
+        {
+          "test": "both_real_pipe_EOF_retires_pending_and_late_cleanup_once",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "POLLNVAL_removed_without_recovery_command",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "transient_channel_input_does_not_retire_wrong_thread_has_no_effect",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "blocked_writer_budget_retires_without_disk_or_acquisition_wait",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "journal_failed_invalid_wrongthread_or_throw_latches_before_reporting",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "deadline_immutable_pending_disposal_keeps_final_wait_closed",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "ambiguous_acquisition_joined_but_record_and_wait_remain_unknown",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "failed_disposal_joined_without_replay_or_final_wait",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "normal_acceptance_shutdown_join_then_terminal_exit_other_than37",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "EINTR_stopped_and_running_are_not_terminal_reap",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "ECHILD_retains_unknown_record_not_closure",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "unvalidated_binding_refuses_before_worker_and_no_child_distinct",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "bounded_SPSC_queue_full_duplicate_and_worker_only_sink",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "full_queue_retires_combined_owner_and_retains_blocked_writer",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "real_file_created_and_written_only_by_IO_worker",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "persistent_driver_services_owned_EOF_and_retains_both_pending_workers",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "controlled_partial_file_write_retires_and_never_replays",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "actual_Mach_provider_stays_inert_through_combined_owner",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        }
+      ],
+      "journal": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/plain/session.jsonl",
+        "sha256": "ed1b28be76470a636b70686a98d2c59218a3804a06b3d4d9470c152fb0956d59",
+        "rows": [
+          {
+            "sequence": 1,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 0,
+            "phase": 0,
+            "result": 1,
+            "reference": 0,
+            "retired": false,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": []
+          },
+          {
+            "sequence": 2,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 1,
+            "phase": 1,
+            "result": 1,
+            "reference": 0,
+            "retired": false,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": []
+          },
+          {
+            "sequence": 3,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 8,
+            "phase": 4,
+            "result": 0,
+            "reference": 1,
+            "retired": false,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": [
+              {
+                "action": 0,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 42,
+                "pid": 0
+              },
+              {
+                "action": 1,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 0,
+                "pid": 101
+              }
+            ]
+          },
+          {
+            "sequence": 4,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 9,
+            "phase": 4,
+            "result": 1,
+            "reference": 1,
+            "retired": true,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": [
+              {
+                "action": 0,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 42,
+                "pid": 0
+              },
+              {
+                "action": 1,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 0,
+                "pid": 101
+              }
+            ]
+          },
+          {
+            "sequence": 5,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 14,
+            "phase": 7,
+            "result": 1,
+            "reference": 2,
+            "retired": true,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": true,
+            "joined": true,
+            "reap_prerequisite": true,
+            "closure": "READY_FOR_SEPARATE_FINAL_WAIT",
+            "AE_allowed": false,
+            "receipts": [
+              {
+                "action": 0,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 42,
+                "pid": 0
+              },
+              {
+                "action": 1,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 0,
+                "pid": 101
+              },
+              {
+                "action": 5,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 0,
+                "pid": 0
+              }
+            ]
+          }
+        ]
+      },
+      "diagnostics": "EMPTY"
+    },
+    {
+      "partial_write": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/asan-ubsan/partial-write.txt",
+        "sha256": "378bfce5cda2599a6cda399f1cacef861e4e575ec794744dcf0e55e9c4780633",
+        "size": 3
+      },
+      "kind": "asan-ubsan",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-tests-asan-ubsan",
+      "sha256": "7e8720f716695eed1cf26219045d3993862cf4ef230bccbd5adefb2ddcbf29d4",
+      "uuid": "UUID: 091EAF5C-9F47-4BCD-BACE-5FF7FEF3F2C4 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-tests-asan-ubsan\n",
+      "cases": [
+        {
+          "test": "both_real_pipe_EOF_retires_pending_and_late_cleanup_once",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "POLLNVAL_removed_without_recovery_command",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "transient_channel_input_does_not_retire_wrong_thread_has_no_effect",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "blocked_writer_budget_retires_without_disk_or_acquisition_wait",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "journal_failed_invalid_wrongthread_or_throw_latches_before_reporting",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "deadline_immutable_pending_disposal_keeps_final_wait_closed",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "ambiguous_acquisition_joined_but_record_and_wait_remain_unknown",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "failed_disposal_joined_without_replay_or_final_wait",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "normal_acceptance_shutdown_join_then_terminal_exit_other_than37",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "EINTR_stopped_and_running_are_not_terminal_reap",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "ECHILD_retains_unknown_record_not_closure",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "unvalidated_binding_refuses_before_worker_and_no_child_distinct",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "bounded_SPSC_queue_full_duplicate_and_worker_only_sink",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "full_queue_retires_combined_owner_and_retains_blocked_writer",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "real_file_created_and_written_only_by_IO_worker",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "persistent_driver_services_owned_EOF_and_retains_both_pending_workers",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "controlled_partial_file_write_retires_and_never_replays",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "actual_Mach_provider_stays_inert_through_combined_owner",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        }
+      ],
+      "journal": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/asan-ubsan/session.jsonl",
+        "sha256": "ed1b28be76470a636b70686a98d2c59218a3804a06b3d4d9470c152fb0956d59",
+        "rows": [
+          {
+            "sequence": 1,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 0,
+            "phase": 0,
+            "result": 1,
+            "reference": 0,
+            "retired": false,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": []
+          },
+          {
+            "sequence": 2,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 1,
+            "phase": 1,
+            "result": 1,
+            "reference": 0,
+            "retired": false,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": []
+          },
+          {
+            "sequence": 3,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 8,
+            "phase": 4,
+            "result": 0,
+            "reference": 1,
+            "retired": false,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": [
+              {
+                "action": 0,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 42,
+                "pid": 0
+              },
+              {
+                "action": 1,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 0,
+                "pid": 101
+              }
+            ]
+          },
+          {
+            "sequence": 4,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 9,
+            "phase": 4,
+            "result": 1,
+            "reference": 1,
+            "retired": true,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": [
+              {
+                "action": 0,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 42,
+                "pid": 0
+              },
+              {
+                "action": 1,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 0,
+                "pid": 101
+              }
+            ]
+          },
+          {
+            "sequence": 5,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 14,
+            "phase": 7,
+            "result": 1,
+            "reference": 2,
+            "retired": true,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": true,
+            "joined": true,
+            "reap_prerequisite": true,
+            "closure": "READY_FOR_SEPARATE_FINAL_WAIT",
+            "AE_allowed": false,
+            "receipts": [
+              {
+                "action": 0,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 42,
+                "pid": 0
+              },
+              {
+                "action": 1,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 0,
+                "pid": 101
+              },
+              {
+                "action": 5,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 0,
+                "pid": 0
+              }
+            ]
+          }
+        ]
+      },
+      "diagnostics": "EMPTY"
+    },
+    {
+      "partial_write": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/tsan/partial-write.txt",
+        "sha256": "378bfce5cda2599a6cda399f1cacef861e4e575ec794744dcf0e55e9c4780633",
+        "size": 3
+      },
+      "kind": "tsan",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-tests-tsan",
+      "sha256": "8f0596caffcd65b99612468b9041f9d581a19a46a91007904501faf1b6505ce6",
+      "uuid": "UUID: F6FB6A60-874D-4FCF-A120-AF08769BE2BF (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-tests-tsan\n",
+      "cases": [
+        {
+          "test": "both_real_pipe_EOF_retires_pending_and_late_cleanup_once",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "POLLNVAL_removed_without_recovery_command",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "transient_channel_input_does_not_retire_wrong_thread_has_no_effect",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "blocked_writer_budget_retires_without_disk_or_acquisition_wait",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "journal_failed_invalid_wrongthread_or_throw_latches_before_reporting",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "deadline_immutable_pending_disposal_keeps_final_wait_closed",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "ambiguous_acquisition_joined_but_record_and_wait_remain_unknown",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "failed_disposal_joined_without_replay_or_final_wait",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "normal_acceptance_shutdown_join_then_terminal_exit_other_than37",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "EINTR_stopped_and_running_are_not_terminal_reap",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "ECHILD_retains_unknown_record_not_closure",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "unvalidated_binding_refuses_before_worker_and_no_child_distinct",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "bounded_SPSC_queue_full_duplicate_and_worker_only_sink",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "full_queue_retires_combined_owner_and_retains_blocked_writer",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "real_file_created_and_written_only_by_IO_worker",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "persistent_driver_services_owned_EOF_and_retains_both_pending_workers",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "controlled_partial_file_write_retires_and_never_replays",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "actual_Mach_provider_stays_inert_through_combined_owner",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        }
+      ],
+      "journal": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/tsan/session.jsonl",
+        "sha256": "5341a29d8bc2e5303f7d7fc8f516953d382d206126d27e7e1d374bab43699dc9",
+        "rows": [
+          {
+            "sequence": 1,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 0,
+            "phase": 0,
+            "result": 1,
+            "reference": 0,
+            "retired": false,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": []
+          },
+          {
+            "sequence": 2,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 1,
+            "phase": 1,
+            "result": 1,
+            "reference": 0,
+            "retired": false,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": []
+          },
+          {
+            "sequence": 3,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 6,
+            "phase": 3,
+            "result": 1,
+            "reference": 1,
+            "retired": false,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": [
+              {
+                "action": 0,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 42,
+                "pid": 0
+              },
+              {
+                "action": 1,
+                "returned": false,
+                "completion": 1,
+                "code": -1,
+                "name": 0,
+                "pid": 0
+              }
+            ]
+          },
+          {
+            "sequence": 4,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 8,
+            "phase": 4,
+            "result": 0,
+            "reference": 1,
+            "retired": false,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": [
+              {
+                "action": 0,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 42,
+                "pid": 0
+              },
+              {
+                "action": 1,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 0,
+                "pid": 101
+              }
+            ]
+          },
+          {
+            "sequence": 5,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 9,
+            "phase": 4,
+            "result": 1,
+            "reference": 1,
+            "retired": true,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": false,
+            "joined": false,
+            "reap_prerequisite": false,
+            "closure": "CLOSURE_UNKNOWN",
+            "AE_allowed": false,
+            "receipts": [
+              {
+                "action": 0,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 42,
+                "pid": 0
+              },
+              {
+                "action": 1,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 0,
+                "pid": 101
+              }
+            ]
+          },
+          {
+            "sequence": 6,
+            "episode": 9,
+            "pid": 101,
+            "birth": 7,
+            "image_sha256": "0100000000000000000000000000000000000000000000000000000000000000",
+            "deadline_ticks": 1000,
+            "sampled_ticks": 1,
+            "ns_per_tick_numer": 1,
+            "ns_per_tick_denom": 1,
+            "revision": 14,
+            "phase": 7,
+            "result": 1,
+            "reference": 2,
+            "retired": true,
+            "expired": false,
+            "scope_intact": true,
+            "accounted": true,
+            "joined": true,
+            "reap_prerequisite": true,
+            "closure": "READY_FOR_SEPARATE_FINAL_WAIT",
+            "AE_allowed": false,
+            "receipts": [
+              {
+                "action": 0,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 42,
+                "pid": 0
+              },
+              {
+                "action": 1,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 0,
+                "pid": 101
+              },
+              {
+                "action": 5,
+                "returned": true,
+                "completion": 0,
+                "code": 0,
+                "name": 0,
+                "pid": 0
+              }
+            ]
+          }
+        ]
+      },
+      "diagnostics": "EMPTY"
+    }
+  ],
+  "helper": {
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-preparation",
+    "sha256": "37bdef8a768af1ae380e146b1c225120c7455391341335b03e912d4f582f3913",
+    "description": {
+      "status": "SESSION_OWNER_PREPARATION_ONLY",
+      "AE_allowed": false,
+      "native_acquisition": "NOT_RUN",
+      "native_child": "NOT_ADMITTED",
+      "approval_consumed": false
+    },
+    "imports": "__Unwind_Resume\n__ZNSt3__15mutex4lockEv\n__ZNSt3__15mutex6unlockEv\n__ZNSt3__15mutexD1Ev\n__ZSt9terminatev\n__ZTVN10__cxxabiv117__class_type_infoE\n__ZTVN10__cxxabiv120__si_class_type_infoE\n__ZdlPv\n__Znwm\n___cxa_begin_catch\n___cxa_end_catch\n___cxa_pure_virtual\n___gxx_personality_v0\n___stack_chk_fail\n___stack_chk_guard\n___stderrp\n_fputs\n_mach_port_deallocate\n_mach_task_self_\n_memcpy\n_memset\n_pid_for_task\n_pthread_self\n_puts\n_strcmp\n_task_for_pid\n",
+    "CLI_refusals": 5
+  },
+  "requirements": {
+    "SI01": {
+      "result": "PASS_INJECTED_INTEGRATION",
+      "evidence": "Deadline, both owned control EOFs, POLLNVAL, invalid input, writer error and queue/budget exhaustion retire before further acquisition; no recovery command."
+    },
+    "SI02": {
+      "result": "PASS_REAL_THREADS_AND_OWNED_FILE_IO",
+      "evidence": "Fixed 16-cell SPSC queue; all sink calls on a separate I/O worker. Blocked open/write and four-cell pressure tested. In-flight write counts in budget; no disk wait on lifecycle."
+    },
+    "SI03": {
+      "result": "PASS_INJECTED_BINDING",
+      "evidence": "Frozen identity, deadline and timebase verified at factories; malformed/unknown bindings refuse before workers. Actual native facts NOT_RUN."
+    },
+    "SI04": {
+      "result": "PASS_INJECTED_API",
+      "evidence": "Known late reference disposed exactly once on acquisition worker; uncertain acquisition/failed disposal keep wait closed and do not retry."
+    },
+    "SI05": {
+      "result": "PASS_INJECTED_CHILD_REAL_JOIN",
+      "evidence": "Private exact-child wait is reached only after processing and actual successful join plus known reference disposition, or confirmed no-worker path. No fixture B/bye/exit37 dependency."
+    },
+    "SI06": {
+      "result": "PASS_INJECTED_WAIT",
+      "evidence": "Raw terminal exit17 and signal status accepted; EINTR/running/stopped are nonterminal, ECHILD is unknown without retry. Reap retires child commands in same transition."
+    },
+    "SI07": {
+      "result": "PASS_PERSISTENT_DRIVER_WITH_INJECTED_RESOURCES",
+      "evidence": "Real lifecycle driver, both control pipes and acquisition/disposal/I/O barriers; driver remains alive until workers joined and model child reaped. Unknown record remains open; native owner not wired."
+    },
+    "SI08": {
+      "result": "PASS_SCOPED_PREPARATION",
+      "evidence": "18 cases on each of plain/ASan+UBSan/TSan; empty diagnostics. 62 preserved pins unchanged. Inert provider, five CLI refusals, Python-only scanner and independent native final review."
+    }
+  },
+  "verification": {
+    "cases_per_build": 18,
+    "total_case_executions": 54,
+    "builds": [
+      "plain",
+      "ASan+UBSan",
+      "TSan"
+    ],
+    "test_stderr": "EMPTY",
+    "CLI_refusals": 5,
+    "real_owned_pipe_tests": "PASS",
+    "real_owned_regular_file_tests": "PASS",
+    "native_child": "NOT_RUN_INJECTED_RECORDS_ONLY",
+    "native_acquisition": "NOT_RUN"
+  },
+  "scanner": {
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/scanner.json",
+    "sha256": "d99ad5a04b526b3059ca1955e22b5102e498728c7421973eb575b91b66f8c416",
+    "exit_code": 0,
+    "scope": "One new Python builder snapshot; C++/headers separately source-reviewed",
+    "release_readiness": "not_assessed"
+  },
+  "preflight": {
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/preflight.json",
+    "sha256": "a23e68e5d8b05201cbcacaa86c8f3ad2f5eef54a454d1f03c96ca971c65a0f6b",
+    "exit_code": 2,
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "unchanged_blockers": 9
+  },
+  "separate_final_review": {
+    "performed": true,
+    "coverage": [
+      "Ownership and destruction/lifetime contracts",
+      "Fixed buffer bounds and atomic SPSC publication",
+      "FFI result/wait status and raw error handling",
+      "Immutable deadline units and queue budget",
+      "Thread/reentry constraints and irreversible refusal",
+      "Journal/worker cleanup and final-wait authority separation",
+      "Native inertness and prior evidence preservation"
+    ],
+    "corrections": [
+      "Accurate no-worker state separate from start reservation",
+      "Integrated owned channels into persistent lifecycle driver",
+      "Default fixed capacity16 with separate four-cell pressure control",
+      "Initial journal start refusal latches diagnostic failure",
+      "Read-only FIFO and standard-descriptor validation; POLLNVAL never closes recycled number",
+      "Partial-write propagation test and no automatic replay"
+    ],
+    "known_limits": [
+      "Native SessionChild spawn/binding/image continuity/signaling/exclusive wait adapter is not implemented or admitted. Test child records and flags are injected contracts, not observed native identity.",
+      "No task_for_pid, actual Mach contribution cleanup, task termination, new system authorization, AE/debugger or new native-child fixture run.",
+      "Persistent retention depends on surviving lifecycle process and exclusive ownership. A caller that destroys a joinable worker violates its contract; no crash recovery, cancellation or finite completion guarantee.",
+      "Queue acceptance is not disk completion. A blocked I/O worker stays retained; no fsync/power-loss durability guarantee.",
+      "Controlled partial sink writes an actual three-byte owned file then reports failure: integration retirement/no replay tested. Protected PendingStateJournal raw partial-syscall loop not fault-injected.",
+      "Actual std::thread creation failure and join failure paths reviewed, not physically fault-induced. Factory/start refusal and thrown open tested.",
+      "Unknown-model teardown occurs only after mock workers joined; it is not claimed as production child/right closure.",
+      "No direct reader D/C observation, C-to-D binding, strong ownership completion, generation continuity or startup-writer correspondence."
+    ]
+  },
+  "prior_negative_evidence": [
+    {
+      "path": "build-ae-hot-loader/session-owner-bvpy7zig",
+      "status": "RETAINED_FAIL_SDK_WAIT_MACRO_TEMPORARY"
+    },
+    {
+      "path": "build-ae-hot-loader/session-owner-gjoaoaw3",
+      "status": "RETAINED_FAIL_NORMAL_JOURNAL_QUEUE_EXHAUSTION"
+    },
+    {
+      "path": "build-ae-hot-loader/session-owner-3rng51_o",
+      "status": "RETAINED_FAIL_STALE_QUEUE_TEST_REVISION_ABORT"
+    },
+    {
+      "path": "build-ae-hot-loader/session-owner-3zfpr2xu",
+      "status": "RETAINED_17_CASE_PASS_SUPERSEDED"
+    },
+    {
+      "path": "build-ae-hot-loader/session-owner-p9nrw8qj",
+      "status": "RETAINED_FAIL_NESTED_OPEN_NAME_RESOLUTION"
+    },
+    {
+      "path": "build-ae-hot-loader/session-owner-ubsgfsre",
+      "status": "RETAINED_18_CASE_PASS_SUPERSEDED_FINAL_REVIEW"
+    }
+  ],
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "native_reference_cleanup": "NOT_RUN",
+  "authorization_dialog": "NOT_RUN",
+  "profile_v2_adopted": false,
+  "approval_consumed": false,
+  "C1": "PARTIAL",
+  "DP07": "PARTIAL",
+  "C2": "NOT_RUN",
+  "DP08": "NOT_RUN",
+  "next": "Implement actual exclusive SessionChild lifecycle adapter in an acquisition-inert supervisor, preserving original fixture. Review its observed binding/command/wait authority and persistent driver ownership; actual task acquisition/service admission remains separate.",
+  "reviewed_local_ABI_headers": [
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/sys/wait.h",
+      "sha256": "59742f1ebee76c58ce7c36a44f4ee7cbf4faa6edfaad7a32208190e193d76bf6"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/poll.h",
+      "sha256": "dc10a7ff3e8952c80305a099fa247a572f636b5b8f9f6b82f7e6b7d999fc6af3"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/fcntl.h",
+      "sha256": "289f3be20c07d8eae5589f43994cfdb5fb33b3b099a6aee67f63e00d90039a8f"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/errno.h",
+      "sha256": "ff95a158e0799dcf0622e83882e64d88f1783b98a91d9b206bcba2a12f8425e6"
+    }
+  ]
+}
