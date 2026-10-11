@@ -1,5 +1,18 @@
 # AE Hot Loader — current development status
 
+## Builder failure/unwind delta — finite stop reached — 2026-10-11
+
+[File-only delta](C1_BUILDER_FAILURE_DELTA_2026-10-11.md): three new helper bodies
+PASS: 3 functions / 175 words; 12 reused context bodies rechecked. PASS: 15 unwind scopes,
+4 DWARF FDE/CIE joins, 3 cleanup-only LSDA tables and 4 selected callsite joins.
+INIT/new REFRESH call rows have no landing pad; legacy REFRESH has object cleanup.
+None supplies an established fallback task-resume guarantee. Local constructor calls
+mandatory capacity helper `0x241717b98`; it was not automatically expanded.
+STOP_AT_BUILDER_RESERVE_CALLEE; local failure summary PARTIAL, service admission BLOCKED.
+AE/debugger NOT_RUN; approval unconsumed; C1 PARTIAL/C2 NOT_RUN; D/C/generation and
+startup-writer correspondence unchanged. No further fixture or attach under this profile.
+
+
 ## Installed Dyld methods and suspend/resume fallback identified — 2026-10-11
 
 [File-only method review](C1_DYLD_METHOD_SCOPE_2026-10-11.md): installed `_DYProcess`

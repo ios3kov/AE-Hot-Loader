@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "baseline": "0ec3db06f00e3d300cc7a6eb74845ad04f465080",
+  "scope": "FILE_ONLY",
+  "status": "PASS_SCOPED_RECONCILIATION",
+  "final_critical_review": {
+    "checked_actual_result": true,
+    "corrected": [
+      "actual selected call-site LSDA join replaces broad wrapper-cleanup inference",
+      "coalesced compact rows distinguished from per-function scopes",
+      "vtable stores are not virtual callbacks",
+      "local no-LSDA evidence does not imply nounwind",
+      "zeroed initial counts do not establish later live members",
+      "nullable SDK allocator declaration is not observed failure",
+      "fallback Boolean does not establish task-resume success",
+      "constructor count-before-member store is not transactional publication",
+      "file personality/export attribution is not a live binding",
+      "mandatory capacity helper left unexpanded under finite stop"
+    ],
+    "residual_defects": [
+      "capacity helper footprint, failure and throw summary UNKNOWN",
+      "all-native/fatal suspension restoration UNKNOWN",
+      "task-control return values and stopped-state freshness unresolved",
+      "other service envelope and actual runtime bindings unadmitted"
+    ]
+  },
+  "checks": {
+    "new_body_decode": "PASS_3_FUNCTIONS_175_WORDS",
+    "reused_context_bytes": "PASS_12_FUNCTIONS",
+    "compact_rows": "PASS_15_FUNCTION_SCOPES",
+    "dwarf_cie_fde": "PASS_4",
+    "wrapper_lsda": "PASS_3_CLEANUP_TABLES",
+    "selected_callsite_join": "PASS_4",
+    "numeric_edge": "PASS_1",
+    "fixed_words": "PASS_5",
+    "runtime": "NOT_RUN",
+    "packet_internal_hashes": "PASS_6_ORIGINAL_RANGES_AND_ARTIFACT_HASHES",
+    "prior_evidence_unchanged": "PASS_3_FILES",
+    "local_links": "PASS_369",
+    "whitespace": "PASS_CHANGED_LINES_AND_NEW_FILES",
+    "native_product_tests": "NOT_RUN_NO_IMPLEMENTATION_CHANGE",
+    "scanner": "NOT_RUN_FILE_ONLY",
+    "CI": "NOT_RUN",
+    "separate_final_review": "PASS_BOUNDED_CRITERIA"
+  },
+  "decision": "STOP_AT_BUILDER_RESERVE_CALLEE",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_episode_consumed": false,
+  "C1": "PARTIAL",
+  "C2": "NOT_RUN",
+  "hot_registration": "BLOCKED",
+  "file_sha256": {
+    "AGENTS.md": "da4bef8e36b95b8f4bf4dc016276c04e6a6402bd7b7ff5636043f5235ed50c3c",
+    "docs/DEVELOPMENT_STATUS.md": "f87ad73247cf3fb21d177dbe1edbc4511df94014f28d89dd3d59a908f5385a2c",
+    "docs/PRODUCTION_PLAN.md": "5229d6a9bd18f3890a695cc0a9aa0ad2df905e9aee9f467caa61591f4dc96e8e",
+    "docs/C1_BUILDER_FAILURE_DELTA_2026-10-11.md": "edc4d14665fdba832df2736243cd96f7dba4a216b1dafc63250590caaca9ac08",
+    "docs/research/builder_failure_delta_profile.json": "8fea747b9f55a415bdc77e3a9ea8bed1966d76af83aea1e0da716870af11e798"
+  }
+}
