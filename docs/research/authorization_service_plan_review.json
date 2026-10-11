@@ -1,0 +1,235 @@
+{
+  "schema": 1,
+  "baseline": "f0aac1332cdc1abad3b5494391abe6382f2e7517",
+  "timestamp_utc": "2026-10-11T19:27:48.020952+00:00",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "scope": "BOUNDED_CALLER_SIGNING_AUTHORIZATION_SERVICE_DESIGN_ONLY",
+  "decision": "PREPARATION_COMPLETE_ACQUISITION_NOT_ADMITTED",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_consumed": false,
+  "profile_v2_adopted": false,
+  "source_findings": [
+    {
+      "url": "https://developer.apple.com/forums/thread/791270",
+      "author": "Apple Developer Tools Engineer, September2025; Apple DTS follow-up January2026",
+      "finding": "Ad-hoc/unsigned target tracing policy described as matching debugging policy; version discrepancy discussed",
+      "limit": "Not exact task_for_pid eligibility, caller privilege or installed policy proof"
+    },
+    {
+      "url": "https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.security.cs.debugger",
+      "finding": "Caller debugging entitlement, target restrictions and possible administrator interaction",
+      "limit": "Not effective ad-hoc caller grant or exact noninteractive pair contract"
+    },
+    {
+      "url": "https://developer.apple.com/documentation/security/authorizationcopyrights(_:_:_:_:_:)?language=objc",
+      "finding": "No InteractionAllowed means refusal when user interaction required",
+      "limit": "Applies to that API, not automatically to task_for_pid; linked Markdown fetch failed, indexed official text cross-checked with pinned local header"
+    }
+  ],
+  "local_source_pins": [
+    {
+      "path": "/usr/share/man/man8/taskgated.8",
+      "sha256": "37aa252de817a85f0d8ddf10f7cf710c4b5785f4864a9854dc095e38c9929de4",
+      "retained_path": "build-ae-hot-loader/authorization-service-review-we1m8g58/taskgated.8",
+      "retained_sha256": "37aa252de817a85f0d8ddf10f7cf710c4b5785f4864a9854dc095e38c9929de4"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated-helper.8",
+      "sha256": "d95e1c1af55d61593763c97931fb348f0b232e86cdbb22ee06857a62aeaaf127",
+      "retained_path": "build-ae-hot-loader/authorization-service-review-we1m8g58/taskgated-helper.8",
+      "retained_sha256": "d95e1c1af55d61593763c97931fb348f0b232e86cdbb22ee06857a62aeaaf127"
+    },
+    {
+      "path": "/usr/share/man/man8/DevToolsSecurity.8",
+      "sha256": "43005b50412d963c08fc667f5876adc3e1aee082c10ec47b3f36acb31f0f7a17",
+      "retained_path": "build-ae-hot-loader/authorization-service-review-we1m8g58/DevToolsSecurity.8",
+      "retained_sha256": "43005b50412d963c08fc667f5876adc3e1aee082c10ec47b3f36acb31f0f7a17"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/Security.framework/Headers/Authorization.h",
+      "sha256": "b6ed0db365724614ca40a74eef2a2a9d008e012e75a3a9b3379f0d924dc483e8",
+      "retained_path": "build-ae-hot-loader/authorization-service-review-we1m8g58/Authorization.h",
+      "retained_sha256": "b6ed0db365724614ca40a74eef2a2a9d008e012e75a3a9b3379f0d924dc483e8"
+    }
+  ],
+  "protected_and_candidate_checks": [
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.hpp",
+      "sha256": "53742cc039700fc28974c8d069ed918e5eaf1a552603ea42cca13701ac4573b4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.cpp",
+      "sha256": "312fe9f7db04b17a9e0763fe33d0869c5c536dc727a8bf524038eecf6234a025",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/task_control_supervisor.cpp",
+      "sha256": "506459418a96b881481f5a7e8ae797a066c5cc364bbcdeb2fe81d02198f3c5c1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_task_control_supervisor.py",
+      "sha256": "cdbfd50bca67d16420269c7b85c2e4b0a058e8b635b58d1c58577bd127a76cb5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/task_control_supervisor.cpp",
+      "sha256": "06299ae7e34359736b34269c733cd569183aed22bdc8b59319f5c808fc1ac5fa",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md",
+      "sha256": "389b51cfb69b65013474fcace11c86521f376e01d45d201d4ccc909c87829131",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md",
+      "sha256": "61773bc105a5cb61017d0e0d36658d47a44bd328fb5fd724e573004bf502c97e",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/caller-eligibility-review-qstaq82i/target-signature.json",
+      "sha256": "d61dce13f87ebac20751634135793b83b4557ae08231fe74771b9f0112e3361d",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation",
+      "sha256": "9c34e8a977501f61c47a4a94995b4a71cdbee65739711e5058c70a899eb72b77",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/build-receipt.json",
+      "sha256": "ea564046f6a54f3722b018c5305c38e9cbb31dc778e93a47811d18c3085da375",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/commands.json",
+      "sha256": "94aaa04c86eb4e2e3b5c7ab1047829a7e405b2b995355e63ac98ee79e949b4b5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/native-tests.json",
+      "sha256": "52d24227b0594b98c099173555281d7a93165c82d87171e710b081b610371382",
+      "result": "PASS_UNCHANGED"
+    }
+  ],
+  "active_preflight": {
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false,
+    "blockers": [
+      "service unresolved: async_attach_initial_stop",
+      "service unresolved: loader_runtime_stop_services",
+      "service unresolved: backend_memory_and_unwind",
+      "service unresolved: internal_breakpoints_and_resume",
+      "service unresolved: selected_site_install_restore",
+      "service unresolved: signal_and_unexpected_stop",
+      "service unresolved: normal_quit_exit",
+      "service unresolved: failure_identity_bound_disposition",
+      "live disposable launcher/controller not implemented or reviewed"
+    ],
+    "scope": "offline applicability and inventory only"
+  },
+  "proposed_service_contract": {
+    "status": "NOT_IMPLEMENTED_NOT_ADOPTED",
+    "right": "system.privilege.taskport",
+    "caller_entitlement": "com.apple.security.cs.debugger=true",
+    "no_dialog_API": "AuthorizationCopyRights without InteractionAllowed, PartialRights or PreAuthorize shortcut",
+    "handoff_to_taskgated": "UNKNOWN",
+    "effective_caller_signing": "UNKNOWN",
+    "target_entitlement_absence": "NOT_A_DENIAL_PROOF",
+    "interactive_retry": "NOT_AUTOMATIC",
+    "target_security_change": "EXCLUDED"
+  },
+  "checks": [
+    {
+      "id": "AS01",
+      "result": "PASS_SOURCE_REVIEW",
+      "scope": "Distinct caller/target/service findings and explicit applicability limits"
+    },
+    {
+      "id": "AS02",
+      "result": "PASS_PRESERVATION",
+      "scope": "All retained pins match; active preflight unchanged"
+    },
+    {
+      "id": "AS03",
+      "result": "PASS_SEPARATE_FINAL_REVIEW",
+      "scope": "Rejected Processor Trace-to-task_for_pid and PreAuthorize-to-carried-grant substitutions"
+    }
+  ],
+  "project_stage": {
+    "C1": "PARTIAL",
+    "C2": "NOT_RUN",
+    "DP07": "PARTIAL",
+    "DP08": "NOT_RUN"
+  },
+  "not_run": [
+    "signing",
+    "authorization_API",
+    "authorization_dialog",
+    "task_API",
+    "AE",
+    "debugger",
+    "build",
+    "tests (documentation only)",
+    "scanner (documentation only)",
+    "CI",
+    "push",
+    "merge",
+    "release"
+  ],
+  "next_artifact": "Applicable effective-caller signing and caller-to-taskgated authorization continuity contract; no unchanged generic trial",
+  "report": {
+    "path": "docs/C1_AUTHORIZATION_SERVICE_PLAN_2026-10-11.md",
+    "sha256": "b0c4b2280197e51a90a6175e0e66ac4546b80be4b91a545f8097da605e93f2a4"
+  }
+}

@@ -1,5 +1,15 @@
 # AE Hot Loader — current development and release plan
 
+## Exact caller/service contract required — 2026-10-11
+
+[Completed bounded plan](C1_AUTHORIZATION_SERVICE_PLAN_2026-10-11.md): remaining
+artifact is applicable caller-only signing eligibility plus authorization continuity
+to taskgated's task_for_pid decision. Empty target entitlements are not a denial
+proof; an Authorization Services success is not a demonstrated no-dialog handoff.
+No more unchanged trials or file-only policy expansion. Separate caller-signing
+and standard-dialog variants are unadopted; current adapter stays disabled and
+all independent child/final-wait/capture/closure obligations remain.
+
 ## Current caller route stopped; authorization delta unadopted — 2026-10-11
 
 [Finite eligibility decision and proposed scope](C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md):

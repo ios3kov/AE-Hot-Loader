@@ -1,5 +1,15 @@
 # AE Hot Loader — current development status
 
+## Caller/service plan — finite source-review result — 2026-10-11
+
+[Eligibility and service plan](C1_AUTHORIZATION_SERVICE_PLAN_2026-10-11.md):
+installed taskgated documents system.privilege.taskport; Authorization Services
+documents no-dialog refusal but no established handoff to later task_for_pid.
+Apple staff's ad-hoc target policy context prevents an entitlement-absence denial
+inference; it does not grant this caller access. Separate signing/dialog variants
+remain design only. ACQUISITION_NOT_ADMITTED; no native/profile/runtime change,
+nine preflight blockers, approval unconsumed; C1/DP07 PARTIAL, C2/DP08 NOT_RUN.
+
 ## Caller eligibility — finite acquisition stop — 2026-10-11
 
 [Read-only reconciliation](C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md): current
