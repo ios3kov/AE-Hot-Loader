@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "baseline": "830d63d3fbcf779e1762d5f77ed0b23d36a4ec06",
+  "branch": "research/ordinary-plugin-discovery",
+  "scope": "separate terminal disposition: offline preparation only",
+  "result": "PASS_OFFLINE_TERMINAL_CONTRACT_NATIVE_TRANSACTION_UNESTABLISHED",
+  "AE_allowed": false,
+  "live_authorization_consumed": false,
+  "normal_continuation": "STOP_BEFORE_ROUTE_MUTATION",
+  "terminal_candidate": "BLOCKED_BEFORE_MUTATION",
+  "receipt": "build-ae-hot-loader/terminal-disposition-dvi9gq2m/review-receipt.json",
+  "receipt_sha256": "f7b230216d1336ecad0ae8429ceffa8289868fb28ebab0ff5894588563b4f6b6",
+  "source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/terminal_disposition_contract.py",
+      "sha256": "7ec004f68b563b9119200d1fe8ca4aa242e0febce044d20f2b67aa9018d30958"
+    },
+    {
+      "path": "experiments/ordinary_discovery/prepare_terminal_disposition.py",
+      "sha256": "684654d1b8c9fc55733aa55de23e7a49c638603c705611a680cbf7b8ae0c8577"
+    },
+    {
+      "path": "tests/test_terminal_disposition_contract.py",
+      "sha256": "bf52b2deb816ba19b624fc9af435a3cdbb407ecb393586fbbd4558a44eb8c734"
+    },
+    {
+      "path": "tests/terminal_disposition_api_syntax.c",
+      "sha256": "39055db6cfa9a8e3f8c1aa6df3ae7b19be301b8a7be767e2b4342f421f271eb4"
+    }
+  ],
+  "prior_receipt": {
+    "path": "docs/research/mach_collector_protocol_review.json",
+    "sha256": "6f145c34bbabdf49c43a201d58699bd75b64b9b8c7ed6aa0b119f90353cc9316"
+  },
+  "preserved_pin_count": 87,
+  "SDK_pin_count": 211,
+  "checks": {
+    "offline_test_methods": 19,
+    "offline_ordering": "PASS",
+    "arm64_API_syntax": "PASS",
+    "scanner_exit": 0,
+    "preservation": "PASS",
+    "original_preflight_blockers": 9
+  },
+  "native": {
+    "task_terminate": "NOT_RUN",
+    "final_child_wait": "NOT_RUN",
+    "Mach_disposal": "NOT_RUN",
+    "Mach_IPC": "NOT_RUN",
+    "AE_launch": "NOT_RUN"
+  },
+  "acceptance": {
+    "TD01": "PASS_SEPARATE_PROFILE",
+    "TD02": "PASS_OFFLINE_ORDER_NATIVE_BINDING_NOT_RUN",
+    "TD03": "PASS_OFFLINE_DISTINCT_EVIDENCE_NATIVE_NOT_RUN",
+    "TD04": "PASS_OFFLINE_RETENTION_NATIVE_NOT_RUN",
+    "TD05": "PASS_OFFLINE_CONTRIBUTIONS_RECEIVE_OWNERSHIP_NOT_RUN",
+    "TD06": "PASS_OFFLINE_DISPOSAL_AND_API_SYNTAX_NATIVE_NOT_RUN",
+    "TD07": "PASS_PRESERVED_PINS_AND_PREFLIGHT_OBSERVER_BLOCKED"
+  },
+  "remaining": [
+    "applicable newly retained task-child association and termination admission",
+    "actual receive/output ownership and joined-worker disposal transaction",
+    "global patch exposure and remote cache coherence while arming",
+    "selected invocation/q0 attribution and actual task/child terminal closure"
+  ],
+  "final_review": [
+    "late imports retained after capture retirement",
+    "receive join before endpoint disposal",
+    "ECHILD retires future wait/target requests",
+    "task result, exact reap, joins and disposal are separate",
+    "positive ledger authenticates no supplied receipt and authorizes no operation"
+  ]
+}
