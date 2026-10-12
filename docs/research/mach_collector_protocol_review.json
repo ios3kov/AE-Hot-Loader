@@ -1,0 +1,881 @@
+{
+  "schema": 1,
+  "timestamp_utc": "2026-10-12T06:39:21.046924+00:00",
+  "baseline": "4188c8fe8932ce557906e92399081abb40741e1d",
+  "branch": "research/ordinary-plugin-discovery",
+  "scope": "SDK generated dispatcher and synthetic storage only",
+  "source_pins": [
+    {
+      "path": "tests/mach_exception_dispatch_review.c",
+      "sha256": "add18cf9e525331ce56aa7d226d5d24eb01977183759f1994c4ae9d595ec9cda"
+    },
+    {
+      "path": "experiments/ordinary_discovery/prepare_mach_collector_review.py",
+      "sha256": "99010e6ae1235815bcd5badcccd77cf1976ab051e254e17927f9fde341737406"
+    }
+  ],
+  "preserved_pins": [
+    {
+      "path": "experiments/ordinary_discovery/OriginalChildAcquisition.hpp",
+      "sha256": "25fef1605164ba51c64572c5b699b01bb553c5a85cf962de6f4d51e1d647ab15"
+    },
+    {
+      "path": "experiments/ordinary_discovery/OriginalChildOperations.hpp",
+      "sha256": "fcf3fddfbe5574c7a4da4623101c8ada6d7dbbcd7b378d27ec0bd4578399f3c7"
+    },
+    {
+      "path": "experiments/ordinary_discovery/original_child_acquisition.cpp",
+      "sha256": "be5072fbf8f0cd91e1bedb1b47e88837592853d1f9eacb846bf7bec8d97f663b"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_original_child_acquisition.py",
+      "sha256": "023f8b6858374953e2d97236c90b9e6b6329fe042a4f60cd7ca21afaf97faed7"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingAcquisition.hpp",
+      "sha256": "0433f43847295d9b57ba6f819ef0cf1c8350a0742bff92a33a4b1a631f8c00e8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.hpp",
+      "sha256": "c402f932993804a60de63910fb6bd8b2298f85a848d8de8ddbff3373b498b8b8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.cpp",
+      "sha256": "4d0c6d85fa76c29901111678bf71b3bb1291b400a182aaf2b7ac866e0fd8774c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038"
+    },
+    {
+      "path": "experiments/ordinary_discovery/ContinuousDeadline.hpp",
+      "sha256": "ad2514f901dbc7b61be0095990e26064781b8437fe534d9c18efaef0ebb879ad"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller.entitlements",
+      "sha256": "2b101b67591d1fa9f654369b44d49303af51a3458f02052673c02b7e5b717c94"
+    },
+    {
+      "path": "tests/original_child_acquisition.cpp",
+      "sha256": "4d154ad8570da8ece0515e1677532403d35611f728c4abcbc5e51a9b0b0c73f0"
+    },
+    {
+      "path": "tests/pending_acquisition.cpp",
+      "sha256": "01d0151a94f5517d3c7c2aa24a72fc81aa5c7c47a6b064704dc179bd4c779d90"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeSessionChild.hpp",
+      "sha256": "8a991d444b7018042489ada14af657590a86139efb80b1244bcbc855f15bf141"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeSessionChild.cpp",
+      "sha256": "45c4b2efdb4b1f070f2a76d29bc54661d6b21242a24bae79338a3d5db9818805"
+    },
+    {
+      "path": "experiments/ordinary_discovery/SessionOwner.hpp",
+      "sha256": "a432cb5b5b3f7af5a00a0c11ebb13aca05232ec06178e3dbeb923eb5ba487367"
+    },
+    {
+      "path": "experiments/ordinary_discovery/session_control_child.cpp",
+      "sha256": "d2d23b07efb0969b2eb5e61aff6d4d3582e38d3dc37529ff9ef2468e1468c2d3"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_native_session_child.py",
+      "sha256": "137ffdad8fc0097c7a92a5de9085272d8e2962425911f3e1e49af9234c4c0298"
+    },
+    {
+      "path": "experiments/ordinary_discovery/SessionChannels.hpp",
+      "sha256": "7e6c796688338bf1216d7561d7862785c8b12cae582b30a82f106d0201de8e94"
+    },
+    {
+      "path": "experiments/ordinary_discovery/AsyncStateJournal.hpp",
+      "sha256": "d508702ec68e0ebf0f1b0a4e2b13ff91a09522a9a38ff4f1cf2116d5f97eaff7"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingStateJournal.hpp",
+      "sha256": "01707aa52e2a071e582463f2747fddf00b1b87972a4fd8e1e2f9d4738c79f38c"
+    },
+    {
+      "path": "tests/native_session_child.cpp",
+      "sha256": "065b7902dfe7815be741bad4f7456ab511733358a35db13053236b36a9cdb1a6"
+    },
+    {
+      "path": "tests/session_owner_integration.cpp",
+      "sha256": "5e6487fcf45f9e7fe1988d5e269b99dcefc18d62afaa6ff4233373f2193c3193"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.hpp",
+      "sha256": "53742cc039700fc28974c8d069ed918e5eaf1a552603ea42cca13701ac4573b4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.cpp",
+      "sha256": "312fe9f7db04b17a9e0763fe33d0869c5c536dc727a8bf524038eecf6234a025",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/task_control_supervisor.cpp",
+      "sha256": "506459418a96b881481f5a7e8ae797a066c5cc364bbcdeb2fe81d02198f3c5c1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_task_control_supervisor.py",
+      "sha256": "cdbfd50bca67d16420269c7b85c2e4b0a058e8b635b58d1c58577bd127a76cb5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/task_control_supervisor.cpp",
+      "sha256": "06299ae7e34359736b34269c733cd569183aed22bdc8b59319f5c808fc1ac5fa",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md",
+      "sha256": "389b51cfb69b65013474fcace11c86521f376e01d45d201d4ccc909c87829131",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md",
+      "sha256": "61773bc105a5cb61017d0e0d36658d47a44bd328fb5fd724e573004bf502c97e",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/caller-eligibility-review-qstaq82i/target-signature.json",
+      "sha256": "d61dce13f87ebac20751634135793b83b4557ae08231fe74771b9f0112e3361d",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation",
+      "sha256": "9c34e8a977501f61c47a4a94995b4a71cdbee65739711e5058c70a899eb72b77",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/build-receipt.json",
+      "sha256": "ea564046f6a54f3722b018c5305c38e9cbb31dc778e93a47811d18c3085da375",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/commands.json",
+      "sha256": "94aaa04c86eb4e2e3b5c7ab1047829a7e405b2b995355e63ac98ee79e949b4b5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/native-tests.json",
+      "sha256": "52d24227b0594b98c099173555281d7a93165c82d87171e710b081b610371382",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller_preparation.cpp",
+      "sha256": "7b0a436313f7979c322477e27fc7da33e1d3046194412606bfb2eb4e5b214062",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_debugger_caller.py",
+      "sha256": "8ec9f882b72ce4dab85670f715d81f62aa6fc666943ab911790bf0995922657f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/build-receipt.json",
+      "sha256": "c5f5e101ed79b759a0f2e6f7d968bd4f9cc52a96ff4e70da3eef1eb4946244f7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/commands.json",
+      "sha256": "f861e0a36c8c8e2ae3298d7fbd5dc39b9c4e42bfee915833be815cedcc6e0fc8",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/audit.json",
+      "sha256": "41d451ac30560da4ca2fdab0558ec56124c56ea8a84de57e41d0cb65b1157613",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/invocation.json",
+      "sha256": "4217106165eb02d3d1c2c1aeecfdfa6bf272d005301844495dd87c256ec84aac",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-caller-false-control",
+      "sha256": "7dda4841d4ecfeab27d3ed0206e98e2a984a0ca7aeed2b1b1112ec4c60619830",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-debugger-caller-preparation",
+      "sha256": "8dc97277a59943b9b8cf1592f64902380082b663b72e9089292eb95fdecb8124",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_SIGNED_CALLER_PREPARATION_2026-10-11.md",
+      "sha256": "1017c49146b2bd3fbc667a76843e44118e706ef26cca1ac97b009e6c72040456",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/signed_caller_preparation_review.json",
+      "sha256": "022f64b2d85951552d90dc2b99f080c21a4ce428ca92a4361583c262ad5e0ec7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_debugger_caller_preparation.py",
+      "sha256": "c94cff9e6f57ef0cb773853b459d0ee99ebb686ab1d4d643b9e18ed95885f7cb",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated.8",
+      "sha256": "37aa252de817a85f0d8ddf10f7cf710c4b5785f4864a9854dc095e38c9929de4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated-helper.8",
+      "sha256": "d95e1c1af55d61593763c97931fb348f0b232e86cdbb22ee06857a62aeaaf127",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/DevToolsSecurity.8",
+      "sha256": "43005b50412d963c08fc667f5876adc3e1aee082c10ec47b3f36acb31f0f7a17",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/Security.framework/Headers/Authorization.h",
+      "sha256": "b6ed0db365724614ca40a74eef2a2a9d008e012e75a3a9b3379f0d924dc483e8",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_pending_acquisition.py",
+      "sha256": "ea40cb2728a263252d3521f14379dac9124ec6118317cdae91e967dd0035b031"
+    },
+    {
+      "path": "experiments/ordinary_discovery/native_child_fixture.cpp",
+      "sha256": "21d49cbd593541359fc927398a2366becec714cc7b6905ec546dd011ecff0b3e"
+    },
+    {
+      "path": "experiments/ordinary_discovery/check_native_child_fixture.py",
+      "sha256": "fca6d2cbb10e62c83396f9277605acd5a5dac77105adb2572203c2a45cd33a5d"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_native_child_fixture.py",
+      "sha256": "8ce49742684980a927e7949f6750535e7a281de4f0545e27368118b638c05f78"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-plain",
+      "sha256": "b969b54d1297f879b8c76f227eb320c72654754fc66088e7d3f597d7a777b275",
+      "kind": "plain",
+      "uuid": "UUID: C87C92EE-791C-4FC2-BE9A-810CA60D5E2A (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-plain\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-asan-ubsan",
+      "sha256": "6f27033609f46db808969a2ffeed93b3e0b5eadfe7269d166ccb1b8fd823b902",
+      "kind": "asan-ubsan",
+      "uuid": "UUID: FCAA9D8F-E1B1-4908-B534-1ADB3824C7B7 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-asan-ubsan\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-tsan",
+      "sha256": "229f81a2ee2a524e45ad1f37e449f5bc1bd7db116aa1845b87de5c5a000514eb",
+      "kind": "tsan",
+      "uuid": "UUID: C593ACBE-F072-4875-ACB0-F29DADEAF5B8 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-tsan\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "docs/research/native_child_fixture_review.json",
+      "sha256": "7a6bdf9ea8f45398aa48d3f977c43550c9c58008f3e6c7c134a7fec2c15ff07b"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/build-receipt.json",
+      "sha256": "797aef59798ad8f66993ac6aba5635895e915146b8cd3c0acf670b776f45af09"
+    },
+    {
+      "path": "experiments/ordinary_discovery/pending_native_preparation.cpp",
+      "sha256": "12b185f5912759fcd7a726fc2aa14b30759ac96f13495fa930f387dc6a9cdc6b"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_pending_native_preparation.py",
+      "sha256": "7461f72e2814ab59ccc4ae31b1760bb1797ece99020f13c51a468c9cf20f5710"
+    },
+    {
+      "path": "tests/pending_native_preparation.cpp",
+      "sha256": "2b7413568ab295d6cd6d83dfc4dbabe929540fb0d749a3265d6c4682e06c113a"
+    },
+    {
+      "path": "docs/research/real_pending_retention_policy.json",
+      "sha256": "cb11f41020c396172f34b92acac245c9771a16410a181a920e04e6d91e9e5c06"
+    },
+    {
+      "kind": "plain",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-plain",
+      "sha256": "46d85f173d354c3f5ebe51d7b8e57b11ccbdd108e2998b460f9cc6d56b87b2a4",
+      "uuid": "UUID: AE012C04-4E7F-4E8D-8E08-ED1C27C9B91A (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-plain\n"
+    },
+    {
+      "kind": "asan-ubsan",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-asan-ubsan",
+      "sha256": "89eb66f75646f53b5b45cad250e2685008920d1805d2b6e9741d9fb132ab778e",
+      "uuid": "UUID: E3169B77-F338-4081-AE9E-393F6557F04D (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-asan-ubsan\n"
+    },
+    {
+      "kind": "tsan",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-tsan",
+      "sha256": "6f99cb779befb49391ade3ea866d2ae0414ea172f477b737512680502ff9710c",
+      "uuid": "UUID: C86CF555-1E1A-402D-85DF-6EE061935262 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-tsan\n"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/aehl-pending-native-preparation",
+      "sha256": "3b5491db047ed889042a1b9b017a38f083be86ae08fe550384773296cb732817"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/build-receipt.json",
+      "sha256": "ee738a6453d58d832e90879b9a59f8e6535bc14bef0ab87a30e079d08bf4925f"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/docs/research/real_pending_preparation_review.json",
+      "sha256": "dd37f9fdfd7849c985c4397ddb53a661e8a606eb3597811656f9c28f8ea50375"
+    },
+    {
+      "path": "docs/C1_REAL_PENDING_PREPARATION_2026-10-11.md",
+      "sha256": "a5ca82931d9f40de3a8835602c637eda98ca14ffc0920dab52a7fc85db0efc3c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/session_owner_preparation.cpp",
+      "sha256": "34cc2660fa75d09c1963cd9de00df6fbdf3e1dbdb712e6bd9a5e4d7cbe64ea06"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_session_owner_integration.py",
+      "sha256": "8710e12d80a39bba0daf7ba7a6e78856f2f2bf123e34e996564a5759f7c09d5b"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-tests-plain",
+      "sha256": "ca197ff6e06fc2746bec59740ece5ead806d38de47f9749d09c97de28e65a369"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-tests-asan-ubsan",
+      "sha256": "7e8720f716695eed1cf26219045d3993862cf4ef230bccbd5adefb2ddcbf29d4"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-tests-tsan",
+      "sha256": "8f0596caffcd65b99612468b9041f9d581a19a46a91007904501faf1b6505ce6"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-preparation",
+      "sha256": "37bdef8a768af1ae380e146b1c225120c7455391341335b03e912d4f582f3913"
+    },
+    {
+      "path": "docs/research/session_owner_integration_review.json",
+      "sha256": "0c9293fcd169ec66db6c670745767449b641b0806a060dbd1cbaa8bf3eae63cf"
+    },
+    {
+      "path": "docs/C1_SESSION_OWNER_INTEGRATION_2026-10-11.md",
+      "sha256": "3ac5abaa99c1897817e8e34f916a6df9ccfa5f9d7a0c804ed95768c3f64a8f9e"
+    }
+  ],
+  "SDK": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+  "SDK_pins": [
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/SDKSettings.json",
+      "sha256": "7b93ad7e534cc4b31c6a4e39d19b5e0288acf2168c2649479a796d1cb51939fb"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/thread_act.defs",
+      "sha256": "18ec96dfe22ceb39400102d94dd62dfbd3b3aa47a8ff72e4fdb437c2714b00aa"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/task.defs",
+      "sha256": "73db450692164bb85e7f8d1c7425c577428d096b46aaa87b03bf9e4e2aff81b4"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/thread_info.h",
+      "sha256": "b61e3b2d08a3e618e2467b631048e9ed5e787c0b1ced11819f493ef698157d30"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/message.h",
+      "sha256": "86e9e87ba2a736236613f2c0a8563dbacaeec1a761654b12812eaf8599b55e67"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/mig_errors.h",
+      "sha256": "5f9b82c31996cb2929d7bca5acb91ff5ffb1959e74da7e47deef1e25033a89c6"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/arm/thread_status.h",
+      "sha256": "652760f46ee3b456efdcfcc5b5710a0bbc3aa30e0a1495f45ebdd038b323a693"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/mach_exc.defs",
+      "sha256": "3ddbd5d01091643dab842d6b153fe3ae0de65498f28fb4afc51dd3c6d6637b4d"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/std_types.defs",
+      "sha256": "b1430ce3525e3509c76867c9303f8930e391784d3115634f7233b7d766d5cdef"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/machine/machine_types.defs",
+      "sha256": "a5c4ff0d4e6d243dc88b8cc150439fbf8b579ace9629b6a9263c2773b6147911"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/mach_types.defs",
+      "sha256": "d9044e9b9d7c0d7cd867b5987cf19e0acb4aa99f869fefd6d5c4768f0bf130f2"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/machine/thread_state.h",
+      "sha256": "c8b6a465623bee017fbaecb5fffbe86d96b34bc657f026950389e0f760ad02f3"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/mach/arm/thread_state.h",
+      "sha256": "ab91af1d14bd3ff1e028709e7d4db215eac0df620ff81ad3aa38ae295a50aed0"
+    }
+  ],
+  "tools": [
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang",
+      "sha256": "1590ac950a3d627817d09ade5cb60b2115f17a72182a3141e010b4bcc482a0c9"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/mig",
+      "sha256": "72210518ef314ef0517869283f6fe1cf990844eefaa15e76c007f9b97d4abcdd"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/libexec/migcom",
+      "sha256": "0c73adc210be05228ec0f69e06084f9381904836e37497018f3505b2553f6294"
+    }
+  ],
+  "compiler_version": "Apple clang version 21.0.0 (clang-2100.3.34.2)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+  "environment": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+  "generated": {
+    "plain": [
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/mach-collector-review-h95auptt/plain/mach_excServer.c",
+        "sha256": "cda7a9a2f356781cfe3befe167810ba3fa8cf1b775af0a218927e04227c6c0a2"
+      },
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/mach-collector-review-h95auptt/plain/mach_excServer.h",
+        "sha256": "1faaa5e7440ed21007e65d115e74c43ba31297ab5c0f1f4c5e14f16e2b637a15"
+      },
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/mach-collector-review-h95auptt/plain/mach_excUser.c",
+        "sha256": "03abff4ff464dc9ab408ca1ff3f81b19a893d22410d79babec470df6ae607ec2"
+      },
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/mach-collector-review-h95auptt/plain/mach_excUser.h",
+        "sha256": "ef6998738f74aa1fa8fce52fa2215c7d9639d7db869b7748ef3b6eb5f3727c83"
+      }
+    ],
+    "audit": [
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/mach-collector-review-h95auptt/audit/mach_excServer.c",
+        "sha256": "618f8aaca815a50094b7e34c348d82c224a2db3273ec5aeeea6c9ffff921c98b"
+      },
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/mach-collector-review-h95auptt/audit/mach_excServer.h",
+        "sha256": "29c44127a5c80b739d66cc3a10f5b48ec63747a0f651fc9885574a56f095e0a1"
+      },
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/mach-collector-review-h95auptt/audit/mach_excUser.c",
+        "sha256": "03abff4ff464dc9ab408ca1ff3f81b19a893d22410d79babec470df6ae607ec2"
+      },
+      {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/mach-collector-review-h95auptt/audit/mach_excUser.h",
+        "sha256": "ef6998738f74aa1fa8fce52fa2215c7d9639d7db869b7748ef3b6eb5f3727c83"
+      }
+    ]
+  },
+  "object_imports": [
+    "_NDR_record",
+    "_catch_mach_exception_raise",
+    "_catch_mach_exception_raise_state",
+    "_catch_mach_exception_raise_state_identity"
+  ],
+  "tests": [
+    {
+      "configuration": "plain",
+      "binary": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/mach-collector-review-h95auptt/dispatch-plain",
+      "sha256": "2da09cbc4af1ca76b091e24d061e9651911b016d30e5cd6e6ddd25a412d25e6f",
+      "rows": [
+        {
+          "case": "deferred_reply_is_only_local_output_request_unchanged",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "success_return_constructs_output_without_consuming_fake_rights",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "generated_accepts_declared_32_byte_trailer_wrapper_refuses",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "actual_receive_extent_short_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "claimed_trailer_exceeds_actual_extent_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "unknown_trailer_format_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "unknown_mig_id_no_callback",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "bad_descriptor_count_generated_refusal",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "bad_descriptor_kind_generated_refusal",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "code_array_overflow_generated_refusal",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "missing_reply_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "dead_task_descriptor_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "non_send_once_reply_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "unexpected_exception_not_normalized_to_success",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "unknown_ndr_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "oversize_header_refused_before_trailer_arithmetic",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "claimed_receive_extent_exceeds_owned_storage_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        }
+      ]
+    },
+    {
+      "configuration": "asan-ubsan",
+      "binary": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/mach-collector-review-h95auptt/dispatch-asan-ubsan",
+      "sha256": "4fbee82e3a80e478a722d0f420a948ad349d08ec6763124af2a6fe380a142cfa",
+      "rows": [
+        {
+          "case": "deferred_reply_is_only_local_output_request_unchanged",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "success_return_constructs_output_without_consuming_fake_rights",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "generated_accepts_declared_32_byte_trailer_wrapper_refuses",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "actual_receive_extent_short_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "claimed_trailer_exceeds_actual_extent_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "unknown_trailer_format_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "unknown_mig_id_no_callback",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "bad_descriptor_count_generated_refusal",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "bad_descriptor_kind_generated_refusal",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "code_array_overflow_generated_refusal",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "missing_reply_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "dead_task_descriptor_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "non_send_once_reply_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "unexpected_exception_not_normalized_to_success",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "unknown_ndr_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "oversize_header_refused_before_trailer_arithmetic",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        },
+        {
+          "case": "claimed_receive_extent_exceeds_owned_storage_refused",
+          "result": "PASS",
+          "scope": "synthetic_local_dispatch"
+        }
+      ]
+    }
+  ],
+  "case_executions": 34,
+  "old_preflight": {
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "AE_allowed": false,
+    "runtime_allowed": false,
+    "approval_consumed": false,
+    "blockers": [
+      "service unresolved: async_attach_initial_stop",
+      "service unresolved: loader_runtime_stop_services",
+      "service unresolved: backend_memory_and_unwind",
+      "service unresolved: internal_breakpoints_and_resume",
+      "service unresolved: selected_site_install_restore",
+      "service unresolved: signal_and_unexpected_stop",
+      "service unresolved: normal_quit_exit",
+      "service unresolved: failure_identity_bound_disposition",
+      "live disposable launcher/controller not implemented or reviewed"
+    ],
+    "scope": "offline applicability and inventory only"
+  },
+  "AE_allowed": false,
+  "native_acquisition": "NOT_RUN",
+  "Mach_IPC": "NOT_RUN",
+  "route_mutation": "NOT_RUN",
+  "patch": "NOT_RUN",
+  "register_reads": "NOT_RUN",
+  "AE_launch": "NOT_RUN",
+  "live_authorization_consumed": false,
+  "result": "PASS_LOCAL_DISPATCH_REVIEW_STOP_BEFORE_ROUTE_MUTATION",
+  "raw_receipt": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/mach-collector-review-h95auptt/review-receipt.json",
+  "raw_receipt_sha256": "573f2fb9feb9166cc28255da802f3021dea15293d0a4ab481c8963afbe55e181",
+  "selected_route": "external_exact_thread",
+  "selected_behavior": "EXCEPTION_DEFAULT | MACH_EXCEPTION_CODES",
+  "selected_mask": "EXC_MASK_BREAKPOINT",
+  "decision": "STOP_BEFORE_ROUTE_MUTATION",
+  "first_missing_premise": "concrete routing exclusivity/cooperation interval from swap to restoration; saved tuples are not a compare-and-restore lease",
+  "criteria": {
+    "MP01": {
+      "result": "PASS_DESIGN",
+      "evidence": "one external exact-thread route, no task-level/self fallback"
+    },
+    "MP02": {
+      "result": "SPECIFIED_LIVE_BLOCKED",
+      "evidence": "retained task/thread, checked THREAD_IDENTIFIER_INFO and frozen own anchor required"
+    },
+    "MP03": {
+      "result": "PASS_LOCAL",
+      "evidence": "exact generated dispatcher/object imports plus34 synthetic case executions"
+    },
+    "MP04": {
+      "result": "PASS_DESIGN_REAL_NOT_RUN",
+      "evidence": "ledger in checkpoint; callback borrows, request/output reply alias is one contribution"
+    },
+    "MP05": {
+      "result": "BLOCKED",
+      "evidence": "routing cooperation interval and applicable unexpected-message forwarding/closure absent"
+    },
+    "MP06": {
+      "result": "BLOCKED",
+      "evidence": "remote cache/protection restoration and other executors disposition absent"
+    },
+    "MP07": {
+      "result": "PASS_INERT_BOUNDARY_RUNTIME_NOT_RUN",
+      "evidence": "no sender,receiver,launcher; no timeout reply or continuation path"
+    },
+    "MP08": {
+      "result": "SPECIFIED_NOT_RUN",
+      "evidence": "same invocation direct successful state/counts/raw q0; new ancestry required"
+    }
+  },
+  "ownership_ledger": [
+    {
+      "resource": "task_acquisition",
+      "owner": "supervisor",
+      "boundary": "through routing/patch/reply/resource closure",
+      "live": "NOT_RUN"
+    },
+    {
+      "resource": "selected_thread",
+      "owner": "supervisor",
+      "boundary": "retain independently of enumeration-array destruction",
+      "live": "NOT_RUN"
+    },
+    {
+      "resource": "receive_endpoint",
+      "owner": "single_receiver",
+      "boundary": "through routing restore and pending queue disposition",
+      "live": "NOT_RUN"
+    },
+    {
+      "resource": "saved_handlers",
+      "owner": "swap_record",
+      "boundary": "one contribution per returned element, null masks need explicit restoration contract",
+      "live": "NOT_RUN"
+    },
+    {
+      "resource": "message_descriptors",
+      "owner": "envelope",
+      "boundary": "separate task/thread contributions, including equal-name urefs",
+      "live": "NOT_RUN"
+    },
+    {
+      "resource": "reply_send_once",
+      "owner": "envelope",
+      "boundary": "output aliases contribution; never destroy both request/output copies",
+      "live": "NOT_RUN"
+    },
+    {
+      "resource": "codes",
+      "owner": "envelope_borrow_then_copy",
+      "boundary": "packed4-byte wire -> byte-addressed memcpy -> aligned64-bit storage",
+      "live": "NOT_RUN"
+    },
+    {
+      "resource": "register_storage",
+      "owner": "capture",
+      "boundary": "direct reads/count checks and immutable sample before reply",
+      "live": "NOT_RUN"
+    }
+  ],
+  "scanner": {
+    "result": "PASS_SCANNED_SCOPE",
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/mach-collector-review-h95auptt/scanner.json",
+    "sha256": "7621983f10fb86b48ab4bc8588b5bdb2969d5501cdff1fdbdd48db0042438ed9",
+    "native_semantics": "separate manual review"
+  },
+  "initial_failures": [
+    {
+      "path": "build-ae-hot-loader/mach-collector-review-8s3ww2ho/commands.json",
+      "result": "FAIL_UBSAN_OWN_CALLBACK",
+      "fix": "replace direct packed int64 code access"
+    },
+    {
+      "path": "build-ae-hot-loader/mach-collector-review-llm0r9yg/commands.json",
+      "result": "FAIL_UBSAN_OWN_CALLBACK",
+      "fix": "byte-addressed source for memcpy; retain complete sanitizer instrumentation"
+    }
+  ],
+  "review_corrections": [
+    "final precheck also rejects received extent larger than owned Storage; final34 cases rebuilt after change"
+  ],
+  "limits": [
+    "synthetic storage only, no real port operation",
+    "fabricated audit data accepted structurally; kernel sender provenance not established",
+    "holding reply name is not uninterrupted kernel wait",
+    "generated SDK not installed kernel correspondence",
+    "no continuous task/image identity from prior late acquisition",
+    "no new live authorization",
+    "C1 PARTIAL C2 NOT_RUN"
+  ],
+  "primary_context": [
+    "https://github.com/apple-oss-distributions/xnu/blob/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/osfmk/mach/mach_exc.defs",
+    "https://github.com/apple-oss-distributions/xnu/blob/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/osfmk/mach/thread_act.defs",
+    "https://github.com/apple-oss-distributions/xnu/blob/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/osfmk/mach/task.defs"
+  ],
+  "final_review": {
+    "performed": true,
+    "topics": [
+      "request/output reply alias",
+      "callback reply omission",
+      "generated imports no IPC",
+      "full trailer extent",
+      "packed code alignment",
+      "owned buffer capacity",
+      "route race",
+      "queued messages",
+      "global patch and remote cache",
+      "historical ancestry",
+      "no live activation path"
+    ],
+    "runtime_admission": false
+  }
+}
