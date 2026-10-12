@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "baseline": "0959de05ce40cd2515ada02894f71d5384004f58",
+  "branch": "research/ordinary-plugin-discovery",
+  "result": "PASS_BOUNDED_FILE_REVIEW_R2_ORIGIN_NOT_ADMITTED",
+  "review": "docs/C1_R2_EXCEPTION_ORIGIN_2026-10-12.md",
+  "review_sha256": "4b3b92767940c5d3b4e8ce7eef215f75ae4fe1851b951f6df5a8b6a4853128d0",
+  "review_receipt": "build-ae-hot-loader/r2-origin-review-dw4j0df1/review-receipt.json",
+  "review_receipt_sha256": "44f3a9ac990c2fd4e8badedab9b369329919846507bab91e95326ab21ad698ed",
+  "published_revision": "43a90889846e00bfb5cf1d255cdc0a701a1e05a4",
+  "sources": [
+    {
+      "path": "build-ae-hot-loader/r2-origin-review-dw4j0df1/published-source/osfmk/ipc/ipc_kmsg.c",
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/xnu/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/osfmk/ipc/ipc_kmsg.c",
+      "sha256": "568b519b2eb3438630c4084376a46a9bceb24bb66d32fb699f3c823c9b520ad8",
+      "bytes": 169073
+    },
+    {
+      "path": "build-ae-hot-loader/r2-origin-review-dw4j0df1/published-source/osfmk/kern/exception.c",
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/xnu/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/osfmk/kern/exception.c",
+      "sha256": "5d2898693d555d4ab6e918e9409dc6e559d280a686ce05bde25f78aa42285051",
+      "bytes": 31670
+    },
+    {
+      "path": "build-ae-hot-loader/r2-origin-review-dw4j0df1/published-source/osfmk/mach/message.h",
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/xnu/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/osfmk/mach/message.h",
+      "sha256": "b72246a1d470ba650a1c63873a136318120b6b73f1c7a71287dc4dc85c9c9523",
+      "bytes": 62286
+    },
+    {
+      "path": "build-ae-hot-loader/r2-origin-review-dw4j0df1/published-source/osfmk/mach/mach_exc.defs",
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/xnu/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/osfmk/mach/mach_exc.defs",
+      "sha256": "63e9ffb6a722d0e44024ebfd3e634bd05f3880a6e1ef96a524f65b8399645dae",
+      "bytes": 6009
+    },
+    {
+      "path": "build-ae-hot-loader/r2-origin-review-dw4j0df1/published-source/osfmk/ipc/mach_msg.c",
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/xnu/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/osfmk/ipc/mach_msg.c",
+      "sha256": "5553e8f8128dc458f096e01b294e803198c152e6f68c70314bb4806af2afaeb7",
+      "bytes": 35826
+    },
+    {
+      "path": "build-ae-hot-loader/r2-origin-review-dw4j0df1/published-source/osfmk/kern/ipc_mig.c",
+      "url": "https://raw.githubusercontent.com/apple-oss-distributions/xnu/43a90889846e00bfb5cf1d255cdc0a701a1e05a4/osfmk/kern/ipc_mig.c",
+      "sha256": "ec1b869e4e9d9f0ec2fa2422de5667f3b045bd7fec281c05f9547df3c7189a8a",
+      "bytes": 21892
+    }
+  ],
+  "SDK_pins": [
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/usr/include/mach/message.h",
+      "sha256": "86e9e87ba2a736236613f2c0a8563dbacaeec1a761654b12812eaf8599b55e67"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX27.0.sdk/SDKSettings.json",
+      "sha256": "7b93ad7e534cc4b31c6a4e39d19b5e0288acf2168c2649479a796d1cb51939fb"
+    }
+  ],
+  "preserved_pin_count": 127,
+  "acceptance": {
+    "R201": "PASS_SYNTAX_ONLY",
+    "R202": "PASS_PUBLISHED_SOURCE_ONLY",
+    "R203": "PASS_PUBLISHED_SOURCE_ONLY",
+    "R204": "PASS_BOUNDED_REVIEW",
+    "R205": "PASS_LIMITS_RECORDED",
+    "R206": "PASS_PRESERVATION_AND_FINAL_REVIEW"
+  },
+  "installed_correspondence": "UNKNOWN",
+  "kernel_token_candidate": "NAMED_SDK_INITIALIZERS_SYNTAX_VERIFIED",
+  "DEFAULT_subject_pairing": "PUBLISHED_FORWARD_ROUTE_ONLY",
+  "installed_generated_client_binding": "UNKNOWN",
+  "authenticator_implemented": false,
+  "A01": "ADOPTED_ASSUMPTION_UNCHANGED",
+  "A02": "PROPOSED_NOT_ADOPTED",
+  "gate": "STOP_R2_KERNEL_EXCEPTION_ORIGIN_UNESTABLISHED",
+  "R1_native_admission": "NOT_ADMITTED",
+  "R2_attribution": "UNKNOWN",
+  "R3_endpoint_scope": "UNKNOWN",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "live_authorization_consumed": false,
+  "native": "NOT_RUN",
+  "direct_D_C": "NOT_OBSERVED",
+  "startup_writer_bridge": "UNKNOWN",
+  "next": "Concrete endpoint capability/registration history for exception specificity; stop at first missing receipt, no native trial.",
+  "review_input_pins": [
+    {
+      "path": "build-ae-hot-loader/mach-collector-review-u27dpz7x/mach_excUser.c",
+      "sha256": "03abff4ff464dc9ab408ca1ff3f81b19a893d22410d79babec470df6ae607ec2"
+    },
+    {
+      "path": "/Users/os3kov/.codex/attachments/9f9f620d-6a0d-42b6-a355-46f7559ef8e4/\u0412\u0441\u0442\u0430\u0432\u043b\u0435\u043d\u043d\u044b\u0439 \u0442\u0435\u043a\u0441\u0442.txt",
+      "sha256": "d7b2b79a63bae11b08d8477bdc135cae860c9a59f071ea237d3d1ffab26e6297"
+    }
+  ]
+}
