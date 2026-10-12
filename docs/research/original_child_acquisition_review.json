@@ -1,0 +1,279 @@
+{
+  "schema": 1,
+  "baseline": "df1559aec29056a1558aca145539ea660e1d7329",
+  "scope": "ORIGINAL_UNREAPED_CHILD_ACQUISITION_AND_IMMEDIATE_CLEANUP_ONLY",
+  "decision": "PASS_SCOPED_REAL_LATE_ACQUIRE_RELEASE_AND_FINAL_REAP_OBSERVER_NOT_ADMITTED",
+  "observer_AE_allowed": false,
+  "build_receipt": "build-ae-hot-loader/original-acquisition-oav9efz3/build-receipt.json",
+  "build_receipt_sha256": "1e78231cad7155182d2a8a2e0eb0a93edd8509fa5a414b40d95f0cb67611f05b",
+  "criteria": {
+    "OA01": "PASS_SEPARATE_IDENTITY_TYPE_OLD_GATES_UNCHANGED",
+    "OA02": "PASS_EXACT_SIGNED_COMBINED_SELF_CALLER_TARGET_LAUNCH_PINNED_LIVE_NOT_RUN",
+    "OA03": "PASS_INJECTED_17_CASES_THREE_BUILDS_REAL_MACH_NOT_RUN",
+    "OA04": "PASS_WORKER_BARRIER_DEADLINE_EOF_MODE_SOURCE_REVIEW_LIVE_PENDING_NOT_RUN",
+    "OA05": "REVIEWED_EXCLUSIVE_DIRECT_CHILD_NO_ATTACH_FINAL_WAIT_GATE_ORDINARY_UI_QUIT_REQUIRED",
+    "OA06": "PASS_51_CHECKS_63_LEGACY_REGRESSIONS_79_PRESERVED_PINS_LIVE_NOT_RUN"
+  },
+  "source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/OriginalChildAcquisition.hpp",
+      "sha256": "25fef1605164ba51c64572c5b699b01bb553c5a85cf962de6f4d51e1d647ab15"
+    },
+    {
+      "path": "experiments/ordinary_discovery/OriginalChildOperations.hpp",
+      "sha256": "fcf3fddfbe5574c7a4da4623101c8ada6d7dbbcd7b378d27ec0bd4578399f3c7"
+    },
+    {
+      "path": "experiments/ordinary_discovery/original_child_acquisition.cpp",
+      "sha256": "be5072fbf8f0cd91e1bedb1b47e88837592853d1f9eacb846bf7bec8d97f663b"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_original_child_acquisition.py",
+      "sha256": "023f8b6858374953e2d97236c90b9e6b6329fe042a4f60cd7ca21afaf97faed7"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingAcquisition.hpp",
+      "sha256": "0433f43847295d9b57ba6f819ef0cf1c8350a0742bff92a33a4b1a631f8c00e8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.hpp",
+      "sha256": "c402f932993804a60de63910fb6bd8b2298f85a848d8de8ddbff3373b498b8b8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.cpp",
+      "sha256": "4d0c6d85fa76c29901111678bf71b3bb1291b400a182aaf2b7ac866e0fd8774c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038"
+    },
+    {
+      "path": "experiments/ordinary_discovery/ContinuousDeadline.hpp",
+      "sha256": "ad2514f901dbc7b61be0095990e26064781b8437fe534d9c18efaef0ebb879ad"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller.entitlements",
+      "sha256": "2b101b67591d1fa9f654369b44d49303af51a3458f02052673c02b7e5b717c94"
+    },
+    {
+      "path": "tests/original_child_acquisition.cpp",
+      "sha256": "4d154ad8570da8ece0515e1677532403d35611f728c4abcbc5e51a9b0b0c73f0"
+    },
+    {
+      "path": "tests/pending_acquisition.cpp",
+      "sha256": "01d0151a94f5517d3c7c2aa24a72fc81aa5c7c47a6b064704dc179bd4c779d90"
+    }
+  ],
+  "candidate": {
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/original-acquisition-oav9efz3/aehl-original-child-acquisition",
+    "sha256": "8abf8dc8e7edc37d6e9075f1da9b3ba8dee5922f03614fa4b5d22a74b8fafdbe",
+    "uuid": "UUID: C17DD5F3-B32F-4165-B496-B28702FAF4D9 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/original-acquisition-oav9efz3/aehl-original-child-acquisition\n",
+    "signature": "Executable=/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/original-acquisition-oav9efz3/aehl-original-child-acquisition\nIdentifier=com.ios3kov.aehl.original-child-acquisition\nFormat=Mach-O thin (arm64)\nCodeDirectory v=20500 size=652 flags=0x10002(adhoc,runtime) hashes=9+7 location=embedded\nVersionPlatform=1\nVersionMin=1703936\nVersionSDK=1769472\nHash type=sha256 size=32\nCandidateCDHash sha256=d2421ce12a75633da8ff79cc840e0a0434e19a19\nCandidateCDHashFull sha256=d2421ce12a75633da8ff79cc840e0a0434e19a19e22fa7284c5e66623f24c861\nHash choices=sha256\nCMSDigest=d2421ce12a75633da8ff79cc840e0a0434e19a19e22fa7284c5e66623f24c861\nCMSDigestType=2\nExecutable Segment base=0\nExecutable Segment limit=49152\nExecutable Segment flags=0x1\nPage size=16384\nCDHash=d2421ce12a75633da8ff79cc840e0a0434e19a19\nSignature=adhoc\nInfo.plist=not bound\nTeamIdentifier=not set\nRuntime Version=27.0.0\nSealed Resources=none\nInternal requirements count=0 size=12\n",
+    "self_receipt": "{\"event\":\"SELF_DEBUGGER_TRUE\",\"supervisor\":94394,\"pid\":0,\"code\":0,\"value\":0}\n{\"event\":\"SELF_CDHASH\",\"hex\":\"d2421ce12a75633da8ff79cc840e0a0434e19a19\"}\n",
+    "entitlements": {
+      "com.apple.security.cs.debugger": true
+    }
+  },
+  "target": {
+    "path": "/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects",
+    "sha256": "464ad678ca19ba78478e2989c42f42bea3fd95e51c9180c1556c53c973457df6",
+    "uuid": "UUID: 36ED044C-8D84-3147-AD00-78B62BBC5732 (arm64) /Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects\n",
+    "signature": "Executable=/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects\nIdentifier=com.adobe.AfterEffects.application\nFormat=app bundle with Mach-O universal (arm64)\nCodeDirectory v=20400 size=731 flags=0x2(adhoc) hashes=16+3 location=embedded\nVersionPlatform=1\nVersionMin=786432\nVersionSDK=983552\nHash type=sha256 size=32\nCandidateCDHash sha256=6b333b7b3172d6610275fb4fc4db9ada757aaa38\nCandidateCDHashFull sha256=6b333b7b3172d6610275fb4fc4db9ada757aaa38018b139184fb786bba3df267\nHash choices=sha256\nCMSDigest=6b333b7b3172d6610275fb4fc4db9ada757aaa38018b139184fb786bba3df267\nCMSDigestType=2\nExecutable Segment base=0\nExecutable Segment limit=16384\nExecutable Segment flags=0x1\nPage size=4096\nCDHash=6b333b7b3172d6610275fb4fc4db9ada757aaa38\nSignature=adhoc\nNotarization Ticket=stapled\nInfo.plist entries=39\nTeamIdentifier=not set\nSealed Resources version=2 rules=13 files=5683\nInternal requirements count=0 size=12\n",
+    "entitlements": ""
+  },
+  "service_ledger": [
+    "own Security entitlement/code-sign queries before spawn",
+    "own regular launch-input hash, selected runtime metadata via libproc",
+    "direct posix_spawn with explicit environment/default signals/CLOEXEC",
+    "one worker task_for_pid; genuine authorization UI allowed",
+    "at most one pid_for_task; known late result skips it",
+    "one owned contribution mach_port_deallocate; no speculative release/retry",
+    "owned stdin gate/EOF; regular diagnostic writes no crash-recovery guarantee",
+    "original-child waitpid(WNOHANG) only after accounting plus actual join",
+    "external normal app UI quit only after known blank/identity; no debugger or task control"
+  ],
+  "failure_disposition": "retain pending/unknown owner indefinitely; no destructive timeout; EOF prevents further experimental acceptance",
+  "assumptions": [
+    "no competing reaper or external tracer/reparenting",
+    "no concurrent launch-input replacement in controlled inspected install",
+    "no unrelated AE launch between guard and owned UI check",
+    "controller retains exact candidate transport and diagnostics",
+    "user credentials only entered in genuine system UI if requested"
+  ],
+  "limits": [
+    "no continuous image/task identity",
+    "no general eligibility promise",
+    "no bounded syscall/join or full closure",
+    "no crash recovery",
+    "no direct D/C observation or startup bridge",
+    "native error/cancel/late cases NOT_RUN unless seen in this one episode"
+  ],
+  "native_review": [
+    "persistent output storage, sole worker name ownership and integer retired before one disposal",
+    "success/null distinct UNKNOWN; failed/null ABSENT; failed/nonnull UNKNOWN",
+    "no live worker object unwound on allocation/join errors; original child retained",
+    "required pre-acquisition journal failures prevent worker start",
+    "no reference exposed until diagnostic receipt after cleanup/join",
+    "exact wait under owner only; reap retires before receipt, ECHILD does not close",
+    "path-hash spawn race and metadata sampling are explicit premises, not continuous-image proof"
+  ],
+  "preparation_failures": [
+    "t3uszoq9: compile-only self-include/undeclared AcquisitionApi fixed, no native effects",
+    "_dedvwtr: preparation PASS superseded by required pre-call journal refusal correction",
+    "scanner initial file-root invocation exit2; fixed directory scope exit0"
+  ],
+  "runtime": {
+    "schema": 1,
+    "timestamp_utc": "2026-10-12T06:23:53.983454+00:00",
+    "scope": "ONE_ORIGINAL_UNREAPED_CHILD_ACQUISITION_AND_IMMEDIATE_RELEASE_ONLY",
+    "state": "PASS_SCOPED_LATE_ACQUISITION_REFERENCE_ACCOUNTING_AND_TERMINAL_REAP",
+    "supervisor_pid": 94685,
+    "original_child_pid": 94693,
+    "birth": 13386608000721,
+    "episode": 13520964277957,
+    "fixed_deadline": 13525141044057,
+    "controller_ticks_during_pending": 13525458059686,
+    "controller_observed_deadline_before_any_return": true,
+    "acquisition": {
+      "event": "MACH_RECEIPT",
+      "action": 0,
+      "returned": true,
+      "code": 0,
+      "name": 4099,
+      "pid": 0
+    },
+    "disposal": {
+      "event": "MACH_RECEIPT",
+      "action": 5,
+      "returned": true,
+      "code": 0,
+      "name": 0,
+      "pid": 0
+    },
+    "pid_corroboration": "SKIPPED_LATE_RETURN_RULE",
+    "worker_join": "PASS_ACTUAL_JOIN",
+    "child_terminal_wait": {
+      "result_pid": 94693,
+      "raw_status": 0,
+      "after_accounting_and_join": true
+    },
+    "supervisor_exit_code": 0,
+    "independent_absence": "PASS_BOTH_OWNED_PIDS",
+    "blank_UI_before_START_and_quit": true,
+    "fresh_prequit_identity": {
+      "pid": 94693,
+      "code": 0,
+      "errno": 0,
+      "birth": 13386608000721,
+      "exit_ticks": 0,
+      "exact_path_and_birth": true
+    },
+    "image_continuity": "UNKNOWN_NOT_REQUIRED_FOR_THIS_NARROW_CLAIM",
+    "task_object_continuity": "UNKNOWN",
+    "same_original_PID_relationship": "direct child retained unreaped until actual final wait; exclusive-reaper/signal/no-tracer assumptions",
+    "system_authorization": "standard interaction permitted; actual prompt/user action UNKNOWN unless user reports it",
+    "retirement_receipt_boundary": "expired/retired flags omitted from phase/reference lines; controller deadline independently observed; skipped-check/immediate-release follows pinned source",
+    "diagnostic_bytes": 30478,
+    "foreign_stdout_lines": 4,
+    "diagnostics": "startup third-party ObjC duplicates/CoreText/connection warnings retained; no causal attribution to delayed acquisition",
+    "project_changes": false,
+    "task_memory_read": false,
+    "task_control": false,
+    "debugger": false,
+    "one_trial_authorization_consumed": true,
+    "additional_trial_authorized_by_this_block": false,
+    "observer_AE_allowed": false,
+    "general_target_eligibility": "NOT_PROVED_BY_ONE_TRIAL",
+    "SDK_reader_observer": "NOT_RUN",
+    "full_claim": "pinned combined caller task_for_pid(original unreaped child PID) returned KERN_SUCCESS/non-null right after deadline; one mach_port_deallocate returned KERN_SUCCESS, worker joined, exact child status collected after ordinary quit",
+    "candidate": {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/original-acquisition-oav9efz3/aehl-original-child-acquisition",
+      "sha256": "8abf8dc8e7edc37d6e9075f1da9b3ba8dee5922f03614fa4b5d22a74b8fafdbe",
+      "uuid": "UUID: C17DD5F3-B32F-4165-B496-B28702FAF4D9 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/original-acquisition-oav9efz3/aehl-original-child-acquisition\n",
+      "signature": "Executable=/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/original-acquisition-oav9efz3/aehl-original-child-acquisition\nIdentifier=com.ios3kov.aehl.original-child-acquisition\nFormat=Mach-O thin (arm64)\nCodeDirectory v=20500 size=652 flags=0x10002(adhoc,runtime) hashes=9+7 location=embedded\nVersionPlatform=1\nVersionMin=1703936\nVersionSDK=1769472\nHash type=sha256 size=32\nCandidateCDHash sha256=d2421ce12a75633da8ff79cc840e0a0434e19a19\nCandidateCDHashFull sha256=d2421ce12a75633da8ff79cc840e0a0434e19a19e22fa7284c5e66623f24c861\nHash choices=sha256\nCMSDigest=d2421ce12a75633da8ff79cc840e0a0434e19a19e22fa7284c5e66623f24c861\nCMSDigestType=2\nExecutable Segment base=0\nExecutable Segment limit=49152\nExecutable Segment flags=0x1\nPage size=16384\nCDHash=d2421ce12a75633da8ff79cc840e0a0434e19a19\nSignature=adhoc\nInfo.plist=not bound\nTeamIdentifier=not set\nRuntime Version=27.0.0\nSealed Resources=none\nInternal requirements count=0 size=12\n",
+      "self_receipt": "{\"event\":\"SELF_DEBUGGER_TRUE\",\"supervisor\":94394,\"pid\":0,\"code\":0,\"value\":0}\n{\"event\":\"SELF_CDHASH\",\"hex\":\"d2421ce12a75633da8ff79cc840e0a0434e19a19\"}\n",
+      "entitlements": {
+        "com.apple.security.cs.debugger": true
+      }
+    },
+    "target": {
+      "path": "/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects",
+      "sha256": "464ad678ca19ba78478e2989c42f42bea3fd95e51c9180c1556c53c973457df6",
+      "uuid": "UUID: 36ED044C-8D84-3147-AD00-78B62BBC5732 (arm64) /Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects\n",
+      "signature": "Executable=/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects\nIdentifier=com.adobe.AfterEffects.application\nFormat=app bundle with Mach-O universal (arm64)\nCodeDirectory v=20400 size=731 flags=0x2(adhoc) hashes=16+3 location=embedded\nVersionPlatform=1\nVersionMin=786432\nVersionSDK=983552\nHash type=sha256 size=32\nCandidateCDHash sha256=6b333b7b3172d6610275fb4fc4db9ada757aaa38\nCandidateCDHashFull sha256=6b333b7b3172d6610275fb4fc4db9ada757aaa38018b139184fb786bba3df267\nHash choices=sha256\nCMSDigest=6b333b7b3172d6610275fb4fc4db9ada757aaa38018b139184fb786bba3df267\nCMSDigestType=2\nExecutable Segment base=0\nExecutable Segment limit=16384\nExecutable Segment flags=0x1\nPage size=4096\nCDHash=6b333b7b3172d6610275fb4fc4db9ada757aaa38\nSignature=adhoc\nNotarization Ticket=stapled\nInfo.plist entries=39\nTeamIdentifier=not set\nSealed Resources version=2 rules=13 files=5683\nInternal requirements count=0 size=12\n",
+      "entitlements": ""
+    },
+    "file_pins": [
+      {
+        "path": "build-ae-hot-loader/original-acquisition-oav9efz3/live/supervisor-terminal.json",
+        "sha256": "b4453abc05e18923b9ad1af0bf2920928c74387775df75413e8f4afb30bccdb8"
+      },
+      {
+        "path": "build-ae-hot-loader/original-acquisition-oav9efz3/live/intent.json",
+        "sha256": "afa53f0098dd4286cd60e43c167aa8db88278595ed396cb11f11dd1a21dc642b"
+      },
+      {
+        "path": "build-ae-hot-loader/original-acquisition-oav9efz3/live/blank-start-ui.json",
+        "sha256": "88776d77f92c7cda7f72e95afc8ccbec63e182e3599608728b87c5ea1781e9ed"
+      },
+      {
+        "path": "build-ae-hot-loader/original-acquisition-oav9efz3/live/identity_query.cpp",
+        "sha256": "010120710342c07e3f20bb1181663dd46ec2057c039d23a2c86a8878794c0a5a"
+      },
+      {
+        "path": "build-ae-hot-loader/original-acquisition-oav9efz3/live/events.jsonl",
+        "sha256": "f52563a310c2706a586099cc646d2eae89f1afcbb8af230a434f47d687031e35"
+      },
+      {
+        "path": "build-ae-hot-loader/original-acquisition-oav9efz3/live/prequit-identity.json",
+        "sha256": "a6933ac3ca1a929e4c7ce5bd9db34dc864733a694853eaef37d6dbf6ba0af4e8"
+      },
+      {
+        "path": "build-ae-hot-loader/original-acquisition-oav9efz3/live/diagnostic.stderr",
+        "sha256": "be00d472530db677ab87802371f03ddfd7285891e3dca4b7a35816093ea29637"
+      },
+      {
+        "path": "build-ae-hot-loader/original-acquisition-oav9efz3/live/identity_query",
+        "sha256": "4c735bd765af69e22d3396aabe795d8ceeb197b950c36e3a0cf6dae38ef71ad2"
+      }
+    ]
+  },
+  "observer_preflight": {
+    "exit_code": 2,
+    "unchanged_blockers": 9,
+    "path": "build-ae-hot-loader/original-acquisition-oav9efz3/preflight.json",
+    "sha256": "a23e68e5d8b05201cbcacaa86c8f3ad2f5eef54a454d1f03c96ca971c65a0f6b",
+    "historical_authority_fields": "unchanged older observer fields are not permission to repeat this trial"
+  },
+  "scanner": {
+    "exit_code": 0,
+    "path": "build-ae-hot-loader/original-acquisition-oav9efz3/scanner.json",
+    "sha256": "0ae2f7e8211d88cdde9dc220d7534cae1d19844ca22e1248227c2c0a4b35c8fe",
+    "scope": "one Python builder snapshot only; native source manually reviewed"
+  },
+  "final_review": {
+    "performed": true,
+    "criterion_results": {
+      "OA01": "PASS_SEPARATE_ORIGINAL_CHILD_IDENTITY_OLD_GATES_UNCHANGED",
+      "OA02": "PASS_ACTUAL_COMBINED_SIGNED_SELF_CALLER_DIRECT_SPAWN_BIRTH_BLANK",
+      "OA03": "PASS_REAL_SUCCESSFUL_LATE_ACQUIRE_ONE_DISPOSAL_PID_CHECK_SKIPPED",
+      "OA04": "PASS_ACTUAL_PENDING_BEYOND_CONTROLLER_DEADLINE_THEN_LATE_CLEANUP; native expiry flags not directly encoded",
+      "OA05": "PASS_REAL_JOIN_NORMAL_QUIT_EXACT_STATUS0_REAP_AND_ABSENCE",
+      "OA06": "PASS_51_INJECTED_63_REGRESSIONS_79_PINS_AND_ONE_LIVE_EPISODE_SCOPED; general eligibility/observer NOT_PROVED"
+    },
+    "defects_fixed_before_final_build": [
+      "bad self-include compile failure retained",
+      "required pre-acquisition journal failure could permit worker start; corrected",
+      "post-spawn construction/join errors retain owner instead of live object unwind"
+    ],
+    "remaining_limits": [
+      "no pid_for_task receipt because successful right arrived late",
+      "no continuous image/task witness",
+      "authorization UI/action unknown",
+      "live diagnostics nonempty: startup warnings retained",
+      "phase/reference log does not directly encode retirement flags",
+      "actual nonreturn/cancellation/disposal-error paths NOT_RUN; injected coverage distinct",
+      "no debugger, memory read, D/C snapshot or startup writer correspondence"
+    ]
+  }
+}

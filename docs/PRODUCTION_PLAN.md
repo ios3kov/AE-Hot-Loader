@@ -1,5 +1,8 @@
 # AE Hot Loader — current development and release plan
 
+Latest acquisition-only block —2026-10-12: [Original-child candidate and actual late-return trial](C1_ORIGINAL_CHILD_ACQUISITION_2026-10-12.md). Separate identity/worker/veneer preserve older image-bound gates.51 injected checks+63 regressions in three builds PASS;79 prior pins unchanged. Exact combined supervisor signed/strictly verified/self-entitlement true. One blank/exclusive original-child AE trial: supervisor94685, AE94693; same-caller CDHash and direct parent/birth checked. task_for_pid returned success/name4099 after fixed120s deadline; pid_for_task correctly skipped, one deallocate returned0; actual join, normal UI quit, exact child raw status0 and supervisor exit0/independent absence PASS. Authorization UI details UNKNOWN; no continuous image/task claim. Trial authorization consumed; older offline unconsumed fields are not another permission. No debugger, task control, target-memory read, observer/D-C or bridge. Observer's nine preflight blockers unchanged; C1/DP07 PARTIAL, C2/DP08 NOT_RUN. Next separate observer capability review; do not repeat acquisition-only trials without a new concrete need and authorization. Earlier NOT_RUN/acquisition-review-next summaries below are historical for this completed narrow block.
+
+
 ## Control-child adapter closed; acquisition variant review next — 2026-10-12
 
 [Native adapter and evidence](C1_NATIVE_SESSION_CHILD_2026-10-12.md) close the
