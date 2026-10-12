@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "baseline": "c3b64c27fb49e82b2c2182bd88094f983ba301a3",
+  "branch": "research/ordinary-plugin-discovery",
+  "result": "PASS_INJECTED_ONE_CALL_FAILURE_TRANSITION_NATIVE_UNADMITTED",
+  "review": "docs/C1_ONE_CALL_RECEIVE_FAILURE_2026-10-12.md",
+  "review_sha256": "e329ab2d5fb4e33cd4c6eabc833306f22477db892c7897ad9808422359582128",
+  "build_receipt": "build-ae-hot-loader/one-call-failure-kha5yudp/build-receipt.json",
+  "build_receipt_sha256": "0c06fe590eee769c05726629bc51ecfc286ce1fed52b8dcac1b659324796dcfb",
+  "source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/OneCallReceiveSession.hpp",
+      "sha256": "2ca354f1a5ba61886a35497e3c338d083822e692b3ec811cbb2299a1b9dcebe4"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_one_call_receive_failure.py",
+      "sha256": "ebf545827bf734225014beed354d10adb5324ea2de01321ac0f816e74ce0cdbf"
+    },
+    {
+      "path": "tests/one_call_receive_failure.cpp",
+      "sha256": "75be6cd655742ac5e8f50f70909f90fa348e7833cf5dcc840366450ba7a1e636"
+    }
+  ],
+  "preserved_pin_count": 121,
+  "acceptance": {
+    "R101": "PASS_INJECTED_PREPARATION_ONLY",
+    "R102": "PASS_INJECTED_PREPARATION_ONLY",
+    "R103": "PASS_INJECTED_PREPARATION_ONLY",
+    "R104": "PASS_INJECTED_PREPARATION_ONLY",
+    "R105": "PASS_INJECTED_PREPARATION_ONLY",
+    "R106": "PASS_INJECTED_PREPARATION_ONLY",
+    "R107": "PASS_INJECTED_PREPARATION_ONLY"
+  },
+  "checks": {
+    "scenarios_per_build": 23,
+    "case_executions": 69,
+    "configurations": [
+      "plain",
+      "asan-ubsan",
+      "tsan"
+    ],
+    "previous_plain_regressions": 80,
+    "offline_ledger_methods": 19,
+    "runtime_diagnostics": "EMPTY",
+    "scanner_supported_files": 1,
+    "scanner_unsupported_files": 2,
+    "old_preflight_blockers": 9,
+    "historical_snapshot": "PASS"
+  },
+  "gate": "STOP_AT_NATIVE_R1_ACCEPTANCE_R2_ATTRIBUTION_AND_R3_ENDPOINT_SCOPE",
+  "R1_behavior": "PASS_INJECTED",
+  "R1_native_admission": "NOT_ADMITTED",
+  "R2_attribution": "UNKNOWN",
+  "R3_endpoint_scope": "UNKNOWN",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "live_authorization_consumed": false,
+  "native": {
+    "receive": "NOT_RUN",
+    "cleanup": "NOT_RUN",
+    "task_acquisition": "NOT_RUN",
+    "termination": "NOT_RUN",
+    "actual_child_wait": "NOT_RUN",
+    "AE_launch": "NOT_RUN"
+  },
+  "direct_D_C": "NOT_OBSERVED",
+  "startup_writer_bridge": "UNKNOWN",
+  "next": "Concrete R2 endpoint capability history/origin/subject-identity procedure and prospective R1/R3 failure scope; no native trial."
+}
