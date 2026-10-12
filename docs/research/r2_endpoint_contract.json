@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "baseline": "af35d89f9c35096f065d82f5d3e55b8bdd491afa",
+  "branch": "research/ordinary-plugin-discovery",
+  "result": "PASS_ENDPOINT_CONTRACT_PREPARATION_NATIVE_UNADMITTED",
+  "review": "docs/C1_R2_ENDPOINT_CONTRACT_2026-10-12.md",
+  "review_sha256": "525050aaabb4b1f0e031f8d8fdc38b4e00861d6ce06ab1f2d9693ea4193c3650",
+  "review_receipt": "build-ae-hot-loader/r2-endpoint-contract-yl6rw9m1/review-receipt.json",
+  "scope": "FILE_ONLY_NO_NATIVE_CODE_CHANGES",
+  "owner": {
+    "setup": "existing persistent supervisor lifecycle thread",
+    "receiver": "SingleEnvelopeOwner via OneCallReceiveSession",
+    "factory": "ABSENT_IN_REVIEWED_FAMILY",
+    "route": "ABSENT_IN_REVIEWED_FAMILY",
+    "record": "copyable EndpointContribution; flags not native evidence",
+    "native_admission": "LITERAL_FALSE_UNCHANGED"
+  },
+  "permitted_uses": [
+    {
+      "id": "U01",
+      "operation": "mach_port_allocate",
+      "contribution": "receive contribution",
+      "receipt": "successful result and continuous endpoint identity",
+      "native": "NOT_RUN"
+    },
+    {
+      "id": "U02",
+      "operation": "mach_port_insert_right MAKE_SEND",
+      "contribution": "local send contribution",
+      "receipt": "separate user reference and result",
+      "native": "NOT_RUN"
+    },
+    {
+      "id": "U03",
+      "operation": "same-process accounting transfer",
+      "contribution": "receive/send disposal responsibility",
+      "receipt": "creator relinquishes disposal, bounded setup-name borrow",
+      "native": "NOT_RUN"
+    },
+    {
+      "id": "U04",
+      "operation": "thread_swap_exception_ports",
+      "contribution": "kernel destination plus saved handler contributions",
+      "receipt": "selected-thread ID, exact mask/behavior/flavor, result and all saved tuples",
+      "native": "NOT_RUN"
+    },
+    {
+      "id": "U05",
+      "operation": "one public direct mach_msg receive",
+      "contribution": "imported envelope roles",
+      "receipt": "actual result/bounds/full trailer, one worker, no owner retry",
+      "native": "NOT_RUN"
+    },
+    {
+      "id": "U06",
+      "operation": "terminal-only per-contribution closure",
+      "contribution": "endpoint and imported contributions separately",
+      "receipt": "actual joins, exact child wait, A01/cessation, R3 and disposal results",
+      "native": "NOT_RUN"
+    }
+  ],
+  "forbidden_intentional_uses": [
+    "inherited registered ports",
+    "bootstrap/service publication",
+    "IPC descriptor export",
+    "extract/insert into another space",
+    "extra local rights",
+    "reply destination",
+    "notification destination",
+    "other kernel callback destination",
+    "task-level route",
+    "additional thread route",
+    "receive-right move",
+    "destroy/recreate during capture",
+    "second receiver",
+    "port-set receive",
+    "forwarding",
+    "exception reply"
+  ],
+  "required_receipt_fields": [
+    "episode/build identity",
+    "supervisor birth and IPC-space scope",
+    "continuous endpoint epoch evidence",
+    "selected-thread contribution and kernel ID",
+    "operation ID/sequence",
+    "arguments/completion/return",
+    "per-contribution ID",
+    "before/after disposition",
+    "all saved route tuples",
+    "READY/RELEASE ordering"
+  ],
+  "route": {
+    "mask": "EXC_MASK_BREAKPOINT",
+    "behavior": "EXCEPTION_DEFAULT | MACH_EXCEPTION_CODES",
+    "flavor": "THREAD_STATE_NONE",
+    "target": "one selected retained thread"
+  },
+  "required_order": [
+    "owned READY",
+    "retained-task thread selection",
+    "U01",
+    "U02",
+    "U03",
+    "U04",
+    "independent patch/capture gates",
+    "permitted RELEASE",
+    "U05",
+    "subject/Invoke checks"
+  ],
+  "predicates": {
+    "P0": "actual successful bounded receive and genuine full trailer",
+    "P1": "existing selected shape and full contribution accounting; structural only",
+    "P2": "audit/security equal named kernel values under applicable contract or adopted A02",
+    "P3": "endpoint/route receipts plus producer exclusion under applicable contract or adopted A02",
+    "P4": "subject pairing and selected retained-thread membership/ID",
+    "P5": "actual site/PC/ancestry/frozen Invoke",
+    "P6": "R1/R3 and terminal admission independent of A02"
+  },
+  "gaps": {
+    "G01": "native factory/handoff absent in reviewed family",
+    "G02": "native route/saved-tuple ledger absent in reviewed family",
+    "G03": "security-token receipt NOT_IMPLEMENTED",
+    "G04": "sample acceptance path NOT_IMPLEMENTED",
+    "G05": "installed applicability/actor exclusion UNKNOWN",
+    "G06": "native R1/R3 and patch/capture/closure NOT_ADMITTED"
+  },
+  "A01": "ADOPTED_ASSUMPTION_UNCHANGED",
+  "A02": {
+    "id": "A02-EP-1",
+    "status": "PROPOSED_NOT_ADOPTED",
+    "text": "The genuine, successfully received and bounds-validated kernel audit/security trailer values authenticate kernel-origin delivery under the reviewed semantics. Given the recorded continuous endpoint lifetime and permitted capability uses, and assuming no unrecorded actor obtains or reuses its destination capability, any request satisfying the selected DEFAULT mach_exception_raise schema at this endpoint is generated by the selected thread's registered breakpoint-exception delivery path. Its thread and task descriptors identify that exception thread and its owning task, including when supplied as read capabilities. No other kernel producer supplies an indistinguishable accepted request during this episode.",
+    "installed_kernel": "xnu-12377.161.14~5",
+    "episode_tuple_bound": false,
+    "assumed_clauses": [
+      "installed trailer semantics",
+      "outside-actor noninterference",
+      "DEFAULT producer exclusion and subject pairing"
+    ],
+    "does_not_replace": [
+      "actual allocation/registration/receive receipts",
+      "subject and Invoke evidence",
+      "API admission",
+      "R1/R3 closure",
+      "patch/cache/other-thread gates",
+      "AE launch authorization"
+    ]
+  },
+  "acceptance": {
+    "EP01": "PASS_PREPARATION_ONLY",
+    "EP02": "PASS_PREPARATION_ONLY",
+    "EP03": "PASS_PREPARATION_ONLY",
+    "EP04": "PASS_PREPARATION_ONLY",
+    "EP05": "PASS_PREPARATION_ONLY",
+    "EP06": "PASS_PREPARATION_ONLY"
+  },
+  "preserved_pin_count": 130,
+  "gate": "STOP_R2_DEFAULT_EXCEPTION_PRODUCER_EXCLUSION_UNKNOWN",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "live_authorization_consumed": false,
+  "native": "NOT_RUN",
+  "authenticator_implemented": false,
+  "direct_D_C": "NOT_OBSERVED",
+  "startup_writer_bridge": "UNKNOWN",
+  "next": "Prepare inert setup/transfer/route-history ledger with partial-error tests; separate A02 decision before conditional attribution.",
+  "review_receipt_sha256": "f22f9abf52a3359619f3c4d103da61bfd687234afb52b16a296760c502fb0c99"
+}
