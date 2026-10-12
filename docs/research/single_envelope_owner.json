@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "baseline": "f3f64db8e19eb75613a37c2c86089e444920d6b5",
+  "branch": "research/ordinary-plugin-discovery",
+  "result": "PASS_INJECTED_SINGLE_ENVELOPE_SESSION_NATIVE_UNADMITTED",
+  "review": "docs/C1_SINGLE_ENVELOPE_OWNER_2026-10-12.md",
+  "review_sha256": "fef2c38a0606a8e47b8977768fa6cbc2719c7e71e26fc1bbbb05b7c380a23fdf",
+  "build_receipt": "build-ae-hot-loader/single-envelope-2ras_5st/build-receipt.json",
+  "build_receipt_sha256": "57f5a1191915619e85f834b98d0d65a1e0d56cc858c05d3dab1c21942798c7e9",
+  "source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/ReceiveOutcome.hpp",
+      "sha256": "15faa0061e022522fa7bec95d131c1436842d15c72569acc983ab144dc1624d8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/SingleEnvelopeOwner.hpp",
+      "sha256": "e782c4afb2c457225a980520acbb9777b99ebbbf343d1a5b09d07265eea3d2ba"
+    },
+    {
+      "path": "experiments/ordinary_discovery/SingleEnvelopeOwner.cpp",
+      "sha256": "244cab4687524b622495aa1131751981bed7288faf95070b2b5e7b8f6affb631"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_single_envelope_owner.py",
+      "sha256": "b8fd38398fd65061bbf94de13562748349f501db839961e37bcf9f10515f422e"
+    },
+    {
+      "path": "tests/single_envelope_owner.cpp",
+      "sha256": "01f2734da40dff244e25f8cb41a23bc8fb120e5f0f25b221150fc2c97480e76d"
+    }
+  ],
+  "preserved_pin_count": 113,
+  "scope": "single-envelope lifecycle with injected raw APIs; native receive and closure not admitted",
+  "checks": {
+    "cases_per_configuration": 28,
+    "configurations": [
+      "plain",
+      "asan-ubsan",
+      "tsan"
+    ],
+    "case_executions": 84,
+    "retained_adapter_plain_regressions": 18,
+    "terminal_owner_plain_regressions": 34,
+    "offline_ledger_methods": 19,
+    "diagnostics": "EMPTY",
+    "scanner_supported_files": 1,
+    "scanner_unsupported_files": 4,
+    "scanner_exit": 0,
+    "historical_snapshot_verification": "PASS",
+    "original_preflight_unchanged": true,
+    "old_preflight_blockers": 9
+  },
+  "acceptance": {
+    "SE01": "PASS_INJECTED_PREPARATION_ONLY",
+    "SE02": "PASS_INJECTED_PREPARATION_ONLY",
+    "SE03": "PASS_INJECTED_PREPARATION_ONLY",
+    "SE04": "PASS_INJECTED_PREPARATION_ONLY",
+    "SE05": "PASS_INJECTED_PREPARATION_ONLY",
+    "SE06": "PASS_INJECTED_PREPARATION_ONLY",
+    "SE07": "PASS_INJECTED_PREPARATION_ONLY",
+    "SE08": "PASS_INJECTED_PREPARATION_ONLY"
+  },
+  "gate": "STOP_AT_NATIVE_RECEIVE_OWNERSHIP_AND_FAILURE_DISPOSITION",
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "live_authorization_consumed": false,
+  "native": {
+    "native_receive": "NOT_RUN",
+    "native_cleanup": "NOT_RUN",
+    "native_task_acquisition": "NOT_RUN",
+    "native_termination": "NOT_RUN",
+    "actual_child_wait": "NOT_RUN",
+    "AE_launch": "NOT_RUN"
+  },
+  "limitations": {
+    "sender_provenance": "UNKNOWN",
+    "native_endpoint_disposition_provider": "NOT_IMPLEMENTED",
+    "routing_patch_cache": "NOT_ADMITTED",
+    "general_OOL_decoder": "NOT_IMPLEMENTED",
+    "native_indefinite_retention_driver": "NOT_IMPLEMENTED",
+    "native_thread_creation_failure_injection": "NOT_RUN",
+    "direct_D_C_receipt": "NOT_OBSERVED",
+    "startup_writer_bridge": "UNKNOWN"
+  },
+  "next": "Concrete applicable receive/error-disposition, sender/endpoint contract and original-child native integration; no generic trial."
+}
