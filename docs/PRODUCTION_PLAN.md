@@ -1,5 +1,31 @@
 # AE Hot Loader — current development and release plan
 
+## Endpoint setup implementation reconciled — 2026-10-12
+
+[Checkpoint and acceptance/Evidence table](C1_ENDPOINT_SETUP_SESSION_2026-10-12.md),
+[machine-readable evidence index](research/endpoint_setup_session.json):
+
+- ES01–ES02: move-only EndpointGrant, prepared unbound constructors and one private
+  ownership commit; failed handoff retains setup contribution. Implemented and injected PASS.
+- ES03–ES04: registration route and per-handler journal, actual worker borrow/join,
+  known output/closure prerequisites before any disposal. Implemented and injected PASS.
+- ES05–ES06: private destruction and rooted unresolved sessions preserve full dependencies;
+  capacity refusal never evicts history or acquires rights. Implemented and injected PASS.
+- ES07: 31 new/51 migrated cases across plain, ASan+UBSan, TSan plus 52 unchanged
+  C++ regressions: 298 executions PASS; 19 offline ledger methods and original
+  nine-blocker preflight checked. 133 historical pins/129 unchanged current pins preserved;
+  four current-source migrations have saved historical bytes.
+- ES08: native policies remain false. Native setup, registration, receive, task,
+  cleanup, child and AE NOT_RUN; no live authority consumed or sample acceptance added.
+
+This completes only the authorized ownership/journal implementation block.
+C1/DP07 remains PARTIAL; C2/DP08 NOT_RUN, AE_allowed=false. A01 remains the explicit
+conditional assumption; A02 remains PROPOSED_NOT_ADOPTED. Next finite work is the
+concrete native endpoint/selected-thread provider and returned-output contract,
+R2 producer/subject attribution and R3 endpoint closure. Do not enable native
+operations, repeat the kernel/acquisition survey, or infer startup-writer/generation
+identity from these tests. Earlier milestones below remain historical.
+
 Latest finite gate decision —2026-10-12: [Execution cessation and gate scope](C1_CESSATION_GATE_DECISION_2026-10-12.md). Current callback RELEASE gate has no established process-wide same-task/no-exec contract: STOP_AT_PROCESS_WIDE_NO_EXEC_PREMISE; no further gate-only tests. Latest TerminalSessionOwner now derives target_execution_ceased from exact terminal child wait plus explicit full-interval evidence, with an owned contribution and no disposal; interval loss invalidates the inference.34 injected cases per plain/ASan+UBSan/TSan build PASS (102 executions),17 original cases/19 offline methods PASS,99 pins and historical source snapshots unchanged; nine-blocker preflight unchanged. This supersedes the latest component's misnamed task-death gate only; older ledgers/receipts are historical. Conditional one-episode Mach terminal-reader proposal is DESIGN_ONLY_NOT_ADOPTED, not live admission. Native process/IPC/AE NOT_RUN, no authority consumed. C1/DP07 PARTIAL, C2/DP08 NOT_RUN. Next resolve explicit A01 adoption and concrete remaining native gates; do not infer continuity from callback/PID equality or repeat an acquisition/gate trial.
 
 Latest retained-owner implementation —2026-10-12: [TerminalSessionOwner](C1_TERMINAL_SESSION_OWNER_2026-10-12.md). Separate contribution transfer and actual acquisition join with zero release; pending object-bound termination does not block exact-child wait.30 injected cases in plain/ASan+UBSan/TSan PASS;17 original cases and19 offline ledger methods PASS;91 protected pins and nine-blocker preflight unchanged. Inert adapter only, no Mach/real-child/AE operation or collector integration. safe_to_destroy is an outer-supervisor obligation; UNKNOWN mock records are not proof of durable native retention. First remaining facts: applicable retained task-child interval, specific death evidence and concrete durable adapter/driver. Do not enable old provider, repeat an AE acquisition trial or connect collector based on these tests. C1/DP07 PARTIAL, C2/DP08 NOT_RUN; no authority consumed.

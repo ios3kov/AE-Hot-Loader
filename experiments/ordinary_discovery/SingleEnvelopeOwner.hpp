@@ -1,5 +1,6 @@
 #pragma once
 #include "ReceiveOutcome.hpp"
+#include "EndpointGrant.hpp"
 
 namespace aehl::collector {
 struct ReceiveApi {
@@ -14,10 +15,6 @@ struct ReceiveApi {
                                   mach_msg_timeout_t) = 0;
     virtual OperationResult deallocate_one(mach_port_t) = 0;
     virtual OperationResult drop_receive_one(mach_port_t) = 0;
-};
-struct EndpointContribution {
-    mach_port_t name = MACH_PORT_NULL;
-    bool receive_owned = false, send_owned = false;
 };
 struct ReceiveBudget {
     std::uint64_t deadline_ticks = 0;
@@ -44,19 +41,17 @@ struct EnvelopeSnapshot {
 
 class TerminalEnvelopeSession;
 
-// Owns transferred endpoint contributions, never allocates an endpoint. One
+// Owns privately adopted endpoint contributions, never allocates an endpoint. One
 // fixed buffer/worker. No send, dispatch, target state read, cancel, destructor
 // cleanup or implicit join. Outer durable supervisor must retain unresolved owners.
 class SingleEnvelopeOwner final {
 public:
     SingleEnvelopeOwner(std::unique_ptr<ReceiveApi> api, std::shared_ptr<Clock> clock,
-                        EndpointContribution endpoint, ReceiveBudget budget)
-        : api_(std::move(api)), clock_(std::move(clock)), endpoint_(endpoint), budget_(budget),
+                        ReceiveBudget budget)
+        : api_(std::move(api)), clock_(std::move(clock)), budget_(budget),
           lifecycle_(std::this_thread::get_id()) {
-        valid_ = api_ && clock_ && endpoint.name != MACH_PORT_NULL && endpoint.name != MACH_PORT_DEAD &&
-            endpoint.receive_owned && budget.deadline_ticks && budget.slice_ms && budget.max_attempts;
-        s_.endpoint_receive_released = !endpoint.receive_owned;
-        s_.endpoint_send_released = !endpoint.send_owned;
+        valid_ = api_ && clock_ && budget.deadline_ticks && budget.slice_ms && budget.max_attempts;
+        s_.endpoint_receive_released = s_.endpoint_send_released = s_.resources_closed = true;
     }
     SingleEnvelopeOwner(const SingleEnvelopeOwner&) = delete;
     SingleEnvelopeOwner& operator=(const SingleEnvelopeOwner&) = delete;
@@ -64,7 +59,7 @@ public:
     Result start() {
         if (!on_owner()) return Result::WrongThread;
         std::lock_guard<std::mutex> lock(mutex_); update_time();
-        if (!valid_ || s_.started || s_.retired) return Result::Refused;
+        if (!valid_ || !endpoint_.record_ || s_.started || s_.retired) return Result::Refused;
         if (!api_->receive_admitted()) return Result::NotAdmitted;
         s_.started = true;
         try { worker_ = std::thread([this] { receive_worker(); }); }
@@ -93,6 +88,15 @@ public:
     }
 private:
     friend class TerminalEnvelopeSession;
+    template<class> friend class EndpointSetupSession;
+    // Called before workers start, on the lifecycle thread. No allocation or effect.
+    bool adopt_endpoint(EndpointGrant& source) noexcept {
+        if (!on_owner() || !valid_ || endpoint_.record_ || s_.started || s_.retired || !source.ready()) return false;
+        endpoint_.record_ = std::move(source.record_); // sole nonthrowing commit
+        endpoint_.record_->holder = EndpointHolder::Envelope;
+        s_.endpoint_receive_released = s_.endpoint_send_released = s_.resources_closed = false;
+        return true;
+    }
     // Caller is the private outer session, which proves its own task cessation
     // and validates the scope tuple. This local method cannot establish them.
     Result cleanup_after_cessation(const EnvelopeClosureScope& scope) {
@@ -117,13 +121,17 @@ private:
             }
             contribution.state = ContributionState::Released; ++s_.released_count;
         }
-        if (endpoint_.receive_owned) {
-            endpoint_receive_result_ = effect([&] { return api_->drop_receive_one(endpoint_.name); });
+        if (endpoint_.record_ && endpoint_.record_->receive == EndpointReference::Owned) {
+            endpoint_.record_->receive = EndpointReference::Unknown;
+            endpoint_receive_result_ = effect([&] { return api_->drop_receive_one(endpoint_.record_->name); });
             if (!accept_cleanup(endpoint_receive_result_, true)) return Result::Unknown;
+            endpoint_.record_->receive = EndpointReference::Released;
         }
-        if (endpoint_.send_owned) {
-            endpoint_send_result_ = effect([&] { return api_->deallocate_one(endpoint_.name); });
+        if (endpoint_.record_ && endpoint_.record_->send == EndpointReference::Owned) {
+            endpoint_.record_->send = EndpointReference::Unknown;
+            endpoint_send_result_ = effect([&] { return api_->deallocate_one(endpoint_.record_->name); });
             if (!accept_cleanup(endpoint_send_result_, false)) return Result::Unknown;
+            endpoint_.record_->send = EndpointReference::Released;
         }
         std::lock_guard<std::mutex> lock(mutex_); s_.resources_closed = true; return Result::Accepted;
     }
@@ -160,10 +168,10 @@ private:
                 ++s_.attempts; storage_.fill(std::byte{}); // prior result proved no message, or first call
             }
             ReceiveReturn received{Completion::Ambiguous, KERN_FAILURE, 0, false};
-            try { received = api_->receive(storage_.data(), storage_.size(), endpoint_.name, budget_.slice_ms); }
+            try { received = api_->receive(storage_.data(), storage_.size(), endpoint_.record_->name, budget_.slice_ms); }
             catch (...) {} // Keep storage and Unknown accounting; never retry.
             const auto outcome = classify_receive(received);
-            auto ledger = decode_envelope(storage_.data(), storage_.size(), received, outcome, endpoint_.name);
+            auto ledger = decode_envelope(storage_.data(), storage_.size(), received, outcome, endpoint_.record_->name);
             std::lock_guard<std::mutex> lock(mutex_); update_time();
             raw_return_ = received; s_.outcome = outcome;
             if (outcome.kind == ReceiveKind::RetryNoMessage && !s_.retired && s_.attempts < budget_.max_attempts) continue;
@@ -179,7 +187,7 @@ private:
     }
     const std::unique_ptr<ReceiveApi> api_;
     const std::shared_ptr<Clock> clock_;
-    const EndpointContribution endpoint_;
+    EndpointGrant endpoint_;
     const ReceiveBudget budget_;
     const std::thread::id lifecycle_;
     mutable std::mutex mutex_;
@@ -199,9 +207,9 @@ class TerminalEnvelopeSession final {
 public:
     TerminalEnvelopeSession(std::unique_ptr<TerminalApi> task_api, std::unique_ptr<ReceiveApi> receive_api,
                             std::shared_ptr<Clock> clock, OriginalChildIdentity child, TerminalChildWait& wait,
-                            EndpointContribution endpoint, ReceiveBudget budget)
+                            ReceiveBudget budget)
         : task_(std::move(task_api), clock, child, wait, budget.deadline_ticks),
-          envelope_(std::move(receive_api), std::move(clock), endpoint, budget), child_(child) {}
+          envelope_(std::move(receive_api), std::move(clock), budget), child_(child) {}
     Result start_acquisition() { return task_.start_acquisition(); }
     Result join_acquisition() { return task_.join_acquisition(); }
     Result inspect_task(TerminalOwnerSnapshot& out) { return task_.inspect(out); }
@@ -235,6 +243,11 @@ public:
     Result dispose_task() { return envelope_.safe_to_destroy() ? task_.dispose_task() : Result::Refused; }
     bool safe_to_destroy() const { return envelope_.safe_to_destroy() && task_.safe_to_destroy(); }
 private:
+    friend class OneCallReceiveSession;
+    template<class> friend class EndpointSetupSession;
+    bool registration_cleanup_ready() const noexcept { return true; }
+    bool adopt_endpoint(EndpointGrant& grant) noexcept { return envelope_.adopt_endpoint(grant); }
+    EndpointGrant& endpoint_grant() noexcept { return envelope_.endpoint_; }
     TerminalSessionOwner task_;
     SingleEnvelopeOwner envelope_;
     const OriginalChildIdentity child_;

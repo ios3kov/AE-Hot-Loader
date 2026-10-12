@@ -1,0 +1,93 @@
+{
+  "schema": 1,
+  "baseline": "dd028d54c3f986f7630dad62bffcbc885f02f218",
+  "branch": "research/ordinary-plugin-discovery",
+  "result": "PASS_INJECTED_ENDPOINT_SETUP_REGISTRATION_NATIVE_UNADMITTED",
+  "review": "docs/C1_ENDPOINT_SETUP_SESSION_2026-10-12.md",
+  "review_sha256": "0b1dc46c00c6be2f2f9ea52f3f9d126d23f5b2a647aff9a10265b8c89eddb4fd",
+  "build_receipt": "build-ae-hot-loader/endpoint-setup-check-ai8ioutk/build-receipt.json",
+  "build_receipt_sha256": "26e131974bbbab56a2e33e6b9aa3f37ce2f538538a5a7cc3799f5923791cea96",
+  "source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/EndpointGrant.hpp",
+      "sha256": "3aa05214291dad0c8caab5b3de44c55e43a8c676170617f7bdf2f6d8f6137748"
+    },
+    {
+      "path": "experiments/ordinary_discovery/EndpointSetupSession.hpp",
+      "sha256": "7779dc8194a084ab70290421cf53fdf634c0df3aa259816784986d6a8049c5c8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/SingleEnvelopeOwner.hpp",
+      "sha256": "fb25b994971033c2cd631365833532cd3b3c0a37aa23ec9c121e9a4511728a3e"
+    },
+    {
+      "path": "experiments/ordinary_discovery/OneCallReceiveSession.hpp",
+      "sha256": "66774518f79bf459cad3b821f05ceff792384311c3569818045f9a8d07b652f5"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_endpoint_setup_session.py",
+      "sha256": "fcc122654d75145f8867e99366f901fd638a1b1acdb8ec3122af8eed46d2024b"
+    },
+    {
+      "path": "tests/endpoint_setup_session.cpp",
+      "sha256": "b8ad473acbb7ceaa4ffd213fc9435c7d9e9db7db04a810a96e1677b0ebb417cf"
+    },
+    {
+      "path": "tests/endpoint_setup_fixture.hpp",
+      "sha256": "4d6214c8402f6420ee030eb3f6adfe6a43a3a8de8b01899e80c2f1db45cb6515"
+    },
+    {
+      "path": "tests/one_call_receive_fixture.hpp",
+      "sha256": "182aaabeb5c5ec8ca1f8baf4d7b4668d590373a0b34d37f553b21f8248581196"
+    },
+    {
+      "path": "tests/one_call_receive_failure.cpp",
+      "sha256": "47c3944d428ccdfac42f7edce6cddfb9d79b2c8cf48a4b6350a094bac09fdfe1"
+    },
+    {
+      "path": "tests/single_envelope_owner.cpp",
+      "sha256": "594115abf59800e7a20281a2be1662e0251e999e825d73844937f92526150777"
+    }
+  ],
+  "historical_source_migrations": [
+    {
+      "path": "experiments/ordinary_discovery/SingleEnvelopeOwner.hpp",
+      "sha256": "e782c4afb2c457225a980520acbb9777b99ebbbf343d1a5b09d07265eea3d2ba",
+      "historical_path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/endpoint-setup-wsyr8ate/historical-snapshot/repo/experiments/ordinary_discovery/SingleEnvelopeOwner.hpp"
+    },
+    {
+      "path": "tests/single_envelope_owner.cpp",
+      "sha256": "01f2734da40dff244e25f8cb41a23bc8fb120e5f0f25b221150fc2c97480e76d",
+      "historical_path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/endpoint-setup-wsyr8ate/historical-snapshot/repo/tests/single_envelope_owner.cpp"
+    },
+    {
+      "path": "experiments/ordinary_discovery/OneCallReceiveSession.hpp",
+      "sha256": "2ca354f1a5ba61886a35497e3c338d083822e692b3ec811cbb2299a1b9dcebe4",
+      "historical_path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/endpoint-setup-wsyr8ate/historical-snapshot/repo/experiments/ordinary_discovery/OneCallReceiveSession.hpp"
+    },
+    {
+      "path": "tests/one_call_receive_failure.cpp",
+      "sha256": "75be6cd655742ac5e8f50f70909f90fa348e7833cf5dcc840366450ba7a1e636",
+      "historical_path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/endpoint-setup-wsyr8ate/historical-snapshot/repo/tests/one_call_receive_failure.cpp"
+    }
+  ],
+  "protected_historical_count": 133,
+  "unchanged_current_count": 129,
+  "scenarios_new": 31,
+  "case_executions": 298,
+  "offline_ledger_methods": 19,
+  "A02": "PROPOSED_NOT_ADOPTED",
+  "A01": "EXPLICIT_CONDITIONAL_ASSUMPTION_UNCHANGED",
+  "runtime_allowed": false,
+  "AE_allowed": false,
+  "live_authorization_consumed": false,
+  "C1_DP07": "PARTIAL",
+  "C2_DP08": "NOT_RUN",
+  "next": "Bounded concrete native provider/output and R2/R3 contract review; native disabled",
+  "reconciliation": {
+    "requirements": "ES01-ES08",
+    "plan": "docs/PRODUCTION_PLAN.md",
+    "status": "docs/DEVELOPMENT_STATUS.md",
+    "checkpoint": "docs/C1_ENDPOINT_SETUP_SESSION_2026-10-12.md"
+  }
+}

@@ -29,10 +29,10 @@ class OneCallReceiveSession final {
 public:
     OneCallReceiveSession(std::unique_ptr<TerminalApi> task_api, std::unique_ptr<ReceiveApi> receive_api,
                           std::shared_ptr<Clock> clock, OriginalChildIdentity child, TerminalChildWait& wait,
-                          EndpointContribution endpoint, std::uint64_t deadline, mach_msg_timeout_t timeout,
+                          std::uint64_t deadline, mach_msg_timeout_t timeout,
                           ReceiveFailureScope scope)
         : session_(std::move(task_api), std::move(receive_api), std::move(clock), child, wait,
-                   endpoint, {deadline, timeout, 1}), child_(child), scope_(scope),
+                   {deadline, timeout, 1}), child_(child), scope_(scope),
           lifecycle_(std::this_thread::get_id()) {}
     OneCallReceiveSession(const OneCallReceiveSession&) = delete;
     OneCallReceiveSession& operator=(const OneCallReceiveSession&) = delete;
@@ -120,6 +120,10 @@ public:
     Result dispose_task() { return session_.dispose_task(); }
     bool safe_to_destroy() const { return session_.safe_to_destroy(); }
 private:
+    template<class> friend class EndpointSetupSession;
+    bool registration_cleanup_ready() const noexcept { return s_.phase == OneCallPhase::FailureRetired; }
+    bool adopt_endpoint(EndpointGrant& grant) noexcept { return session_.adopt_endpoint(grant); }
+    EndpointGrant& endpoint_grant() noexcept { return session_.endpoint_grant(); }
     bool on_owner() const noexcept { return lifecycle_ == std::this_thread::get_id(); }
     void retire_failure(ReceiveFailureReason why) {
         s_.phase = OneCallPhase::FailureRetired; s_.failure = why;

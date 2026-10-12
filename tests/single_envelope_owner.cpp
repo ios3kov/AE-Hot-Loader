@@ -1,4 +1,4 @@
-#include "../experiments/ordinary_discovery/SingleEnvelopeOwner.hpp"
+#include "endpoint_setup_fixture.hpp"
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -129,10 +129,12 @@ struct Harness {
     std::shared_ptr<ReceiveState> rx = std::make_shared<ReceiveState>();
     std::shared_ptr<TaskState> tx = std::make_shared<TaskState>();
     std::shared_ptr<TestClock> clock = std::make_shared<TestClock>();
-    Wait wait;
-    TerminalEnvelopeSession session;
-    Harness() : session(std::make_unique<TaskApi>(tx), std::make_unique<Receiver>(rx), clock, child(), wait,
-                        {60, true, true}, {100, 10, 3}) {}
+    std::shared_ptr<Wait> wait_keep = std::make_shared<Wait>();
+    Wait& wait = *wait_keep;
+    EndpointSetupSession<TerminalEnvelopeSession>& session;
+    Harness() : session(aehl::fixture::prepared<TerminalEnvelopeSession>(wait_keep,
+                        std::make_unique<TaskApi>(tx), std::make_unique<Receiver>(rx), clock, child(), ReceiveBudget{100, 10, 3})) {}
+    ~Harness() { if (session.safe_to_destroy()) require(session.close()==Result::Accepted); }
     TerminalOwnerSnapshot task() { TerminalOwnerSnapshot v; require(session.inspect_task(v) == Result::Accepted); return v; }
     EnvelopeSnapshot envelope() { EnvelopeSnapshot v; require(session.inspect_envelope(v) == Result::Accepted); return v; }
     template<class Predicate> void until(Predicate ready) {
@@ -145,6 +147,7 @@ struct Harness {
         require(session.accept_interval(interval()) == Result::Accepted);
         require(session.commit_terminal_disposition() == Result::Accepted);
         require(session.record_mutation() == Result::Accepted);
+        aehl::fixture::registered(session);
     }
     void start() { bound(); require(session.start_receiver() == Result::Accepted); }
     void join() { until([&] { return envelope().done; }); require(session.join_receiver() == Result::Accepted); }
