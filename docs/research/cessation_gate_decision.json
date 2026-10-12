@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "baseline": "bcf14b02a9ba0ab369f8360628924414feab43bb",
+  "branch": "research/ordinary-plugin-discovery",
+  "result": "PASS_INJECTED_EXECUTION_CESSATION_PROCESS_WIDE_PREMISE_UNESTABLISHED",
+  "gate_decision": "STOP_AT_PROCESS_WIDE_NO_EXEC_PREMISE",
+  "AE_allowed": false,
+  "live_authorization_consumed": false,
+  "review": "docs/C1_CESSATION_GATE_DECISION_2026-10-12.md",
+  "review_sha256": "9e9f40d4b78fa871c1de5b51560d66f1dded557bfe4302119f2eb13034f7a015",
+  "build_receipt": "build-ae-hot-loader/terminal-session-owner-3_dwse5t/build-receipt.json",
+  "build_receipt_sha256": "72543c2676b2924cde6e41c1d6621277c537f8c703028637343b94246a8b4ce8",
+  "source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/TerminalSessionOwner.hpp",
+      "sha256": "43a2bcd6e363aa8fe99d2c7f173794dec1291b4b9b8b9b7417af152a77679546"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_terminal_session_owner.py",
+      "sha256": "6e36c96cee56beb7993bd196f2b28c5a0fe872e61e89eb6754cb98521823cfdb"
+    },
+    {
+      "path": "tests/terminal_session_owner.cpp",
+      "sha256": "eee76d3a4a138b1400eb3e3c96e009d2746e15b3c1e5823c5090c2e620b2d2e5"
+    }
+  ],
+  "superseded_source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/TerminalSessionOwner.hpp",
+      "sha256": "801a212ee49cb3331bb96a4dfa892c7967c4f5df5cedb8f95c65d9cd6418b36e"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_terminal_session_owner.py",
+      "sha256": "f40a3a48c29c58c9b3c5d8502b067c3f2077a632dc9369a73627238cdd5b9620"
+    },
+    {
+      "path": "tests/terminal_session_owner.cpp",
+      "sha256": "7cafd07d84ff07e436f801ac9bea1621d2efc1c930d9f3e1060f2e34ce26a2ae"
+    }
+  ],
+  "historical_owner_snapshot": "build-ae-hot-loader/terminal-session-owner-38vi6lws/source-snapshot",
+  "historical_snapshot_verification": "PASS",
+  "gate_review_pins": [
+    {
+      "path": "experiments/startup_calibration/InvokeGate.hpp",
+      "sha256": "f0d351a07531dbfe05dc88195a59a5335c04d8a53fc2ce2cea348b5c9819d04c"
+    },
+    {
+      "path": "experiments/startup_calibration/TerminalReaderGate.hpp",
+      "sha256": "d3901069ed6f5dc6e34266ae9aaaebe0778e130d368344ed137ec2d9ab662905"
+    },
+    {
+      "path": "experiments/startup_calibration/IndependentRelease.hpp",
+      "sha256": "d076f0df551386540885d997366d2598f8d2648e2a560fad92dcbe91d27ac132"
+    },
+    {
+      "path": "experiments/startup_calibration/CalibrationObserver.cpp",
+      "sha256": "c7aff6d7db329a0c57055fed11240beb58990e27c112aaf61021bbc66cabc5c6"
+    },
+    {
+      "path": "docs/research/independent_match_release_contract.json",
+      "sha256": "41f4595e303f610a984256324ad52e47ca9e8bc53234c81175dbc96095fb5312"
+    }
+  ],
+  "preserved_pin_count": 99,
+  "checks": {
+    "cases_per_build": 34,
+    "configurations": [
+      "plain",
+      "asan-ubsan",
+      "tsan"
+    ],
+    "case_executions": 102,
+    "legacy_cases": 17,
+    "offline_ledger_methods": 19,
+    "scanner_exit": 0,
+    "original_preflight_blockers": 9
+  },
+  "acceptance": {
+    "EC01": "PASS_SCOPED_SOURCE_REVIEW",
+    "EC02": "PASS_INJECTED_ONLY",
+    "EC03": "PASS_INJECTED_ONLY",
+    "EC04": "PASS_INJECTED_ONLY",
+    "EC05": "PASS_PRESERVATION",
+    "EC06": "FINITE_STOP"
+  },
+  "limitations": {
+    "actual_task_child_interval": "UNKNOWN",
+    "process_wide_no_exec_contract": "NOT_ESTABLISHED",
+    "actual_target_execution_cessation": "NOT_OBSERVED",
+    "collector_integration": "NOT_IMPLEMENTED",
+    "persistent_native_driver": "NOT_IMPLEMENTED",
+    "native_thread_creation_failure_injection": "NOT_RUN"
+  },
+  "conditional_proposal": {
+    "status": "DESIGN_ONLY_NOT_ADOPTED",
+    "assumption": "A01 process-wide same-task/no-exec through exact terminal wait",
+    "route": "external exact-thread Mach collector, one terminal reader episode",
+    "site": "FLT+0x4c00",
+    "sufficient_for_launch": false
+  },
+  "native": {
+    "native_task_acquisition": "NOT_RUN",
+    "native_termination": "NOT_RUN",
+    "actual_child_wait": "NOT_RUN",
+    "Mach_disposal": "NOT_RUN",
+    "AE_launch": "NOT_RUN"
+  }
+}

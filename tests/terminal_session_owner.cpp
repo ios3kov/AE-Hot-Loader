@@ -77,6 +77,7 @@ OriginalChildIdentity child() {
     return c;
 }
 TerminalInterval interval() { return {789, 456, 999, true, true}; }
+TerminalCessationInterval cessation() { return {interval(), true}; }
 struct Harness {
     std::shared_ptr<FakeState> s = std::make_shared<FakeState>();
     std::shared_ptr<TestClock> clock = std::make_shared<TestClock>();
@@ -104,9 +105,9 @@ struct Harness {
         }
         require(owner.join_termination() == Result::Accepted);
     }
-    void exit_and_death() {
+    void exit_and_cessation() {
         require(owner.wait_exact() == Result::Accepted);
-        require(owner.record_task_death(interval(), true) == Result::Accepted);
+        require(owner.record_execution_cessation(cessation()) == Result::Accepted);
     }
     void dispose() { require(owner.dispose_task() == Result::Accepted); require(owner.safe_to_destroy()); }
 };
@@ -149,28 +150,28 @@ int main() {
         Harness h; h.bound(); h.commit(); h.owner.record_mutation(); h.s->termination.block = true;
         require(h.owner.reserve_termination() == Result::Accepted); h.s->termination.wait_entered();
         require(h.owner.dispose_task() == Result::Refused && h.owner.join_termination() == Result::Busy);
-        h.exit_and_death(); auto s = h.snapshot();
+        h.exit_and_cessation(); auto s = h.snapshot();
         require(s.child_reaped && s.termination == TerminalAttempt::Pending && s.reference == Reference::Owned);
         require(h.wait.requested == 123 && h.s->terminated_name == 42 && h.s->d == 0);
         require(h.owner.reserve_termination() == Result::Refused && h.owner.wait_exact() == Result::Refused);
         h.s->termination.open(); h.join_termination(); h.dispose(); require(h.s->t == 1 && h.s->d == 1);
     });
-    test("termination_success_is_not_reap_or_death", [] {
+    test("termination_success_is_not_reap_or_cessation", [] {
         Harness h; h.bound(); h.commit(); h.owner.reserve_termination(); h.join_termination();
-        auto s = h.snapshot(); require(!s.child_reaped && !s.task_death && s.termination_result.code == 0);
+        auto s = h.snapshot(); require(!s.child_reaped && !s.target_execution_ceased && s.termination_result.code == 0);
         require(h.owner.dispose_task() == Result::Refused);
-        h.exit_and_death(); h.dispose();
+        h.exit_and_cessation(); h.dispose();
     });
     test("termination_error_then_independent_exit", [] {
         Harness h; h.s->term.code = 5; h.bound(); h.commit(); h.owner.reserve_termination(); h.join_termination();
         require(h.snapshot().termination_result.code == 5 && !h.snapshot().child_reaped);
-        require(h.owner.reserve_termination() == Result::Refused); h.exit_and_death(); h.dispose();
+        require(h.owner.reserve_termination() == Result::Refused); h.exit_and_cessation(); h.dispose();
     });
     test("ambiguous_termination_never_replayed", [] {
         Harness h; h.s->throw_termination = true; h.bound(); h.commit(); h.owner.reserve_termination(); h.join_termination();
         require(h.snapshot().termination_result.completion == Completion::Ambiguous);
         require(h.owner.reserve_termination() == Result::Refused && h.s->t == 1);
-        h.exit_and_death(); h.dispose();
+        h.exit_and_cessation(); h.dispose();
     });
     test("late_acquisition_transfers_cleanup_only_without_pid_check", [] {
         Harness h; h.s->acquisition.block = true; h.owner.start_acquisition(); h.s->acquisition.wait_entered();
@@ -187,7 +188,7 @@ int main() {
     });
     test("capture_expiry_after_binding_keeps_terminal_obligation", [] {
         Harness h; h.bound(); h.commit(); h.owner.record_mutation(); h.clock->now = 101; h.snapshot();
-        require(h.owner.reserve_termination() == Result::Accepted); h.join_termination(); h.exit_and_death(); h.dispose();
+        require(h.owner.reserve_termination() == Result::Accepted); h.join_termination(); h.exit_and_cessation(); h.dispose();
     });
     test("expiry_before_first_mutation_refuses_arming_record", [] {
         Harness h; h.bound(); h.commit(); h.clock->now = 101;
@@ -238,19 +239,55 @@ int main() {
             TerminalOwnerSnapshot out;
             require(h.owner.start_acquisition() == Result::WrongThread && h.owner.inspect(out) == Result::WrongThread);
             require(h.owner.reserve_termination() == Result::WrongThread && h.owner.wait_exact() == Result::WrongThread);
+            require(h.owner.record_execution_cessation(cessation()) == Result::WrongThread);
             require(h.owner.dispose_task() == Result::WrongThread && !h.owner.safe_to_destroy());
         }); foreign.join(); require(h.s->a == 0 && h.s->d == 0 && h.wait.calls == 0);
     });
-    test("wrong_interval_and_death_generations_refused", [] {
+    test("wrong_interval_and_cessation_generations_refused", [] {
         Harness h; h.acquired(); auto wrong = interval(); wrong.birth++;
         require(h.owner.accept_interval(wrong) == Result::Refused);
         require(h.owner.accept_interval(interval()) == Result::Accepted); h.commit(); h.owner.record_mutation();
-        require(h.owner.record_task_death(interval(), true) == Result::Refused);
+        require(h.owner.record_execution_cessation(cessation()) == Result::Refused);
         require(h.owner.wait_exact() == Result::Accepted); wrong = interval(); wrong.task_generation++;
-        require(h.owner.record_task_death(wrong, true) == Result::Refused);
+        require(h.owner.record_execution_cessation({wrong, true}) == Result::Refused);
         require(h.owner.dispose_task() == Result::Refused);
-        require(h.owner.record_task_death(interval(), false) == Result::Refused);
-        require(h.owner.record_task_death(interval(), true) == Result::Accepted); h.dispose();
+        require(h.owner.record_execution_cessation({interval(), false}) == Result::Refused);
+        require(h.owner.record_execution_cessation(cessation()) == Result::Accepted); h.dispose();
+    });
+    test("terminal_wait_plus_full_interval_needs_no_port_death_sensor", [] {
+        Harness h; h.bound(); h.commit(); require(h.owner.record_mutation() == Result::Accepted);
+        require(h.owner.wait_exact() == Result::Accepted);
+        require(h.snapshot().child_reaped && !h.snapshot().target_execution_ceased);
+        require(h.owner.dispose_task() == Result::Refused && h.s->d == 0);
+        // Exact child wait alone cannot authorize disposal of a mutated target.
+        require(h.owner.record_execution_cessation({interval(), false}) == Result::Refused);
+        for (int which = 0; which != 5; ++which) {
+            auto e = cessation();
+            if (which == 0) ++e.association.episode;
+            if (which == 1) ++e.association.birth;
+            if (which == 2) ++e.association.task_generation;
+            if (which == 3) e.association.current_task_child = false;
+            if (which == 4) e.association.image_interval = false;
+            require(h.owner.record_execution_cessation(e) == Result::Refused);
+        }
+        require(!h.snapshot().target_execution_ceased && h.s->d == 0);
+        require(h.owner.record_execution_cessation(cessation()) == Result::Accepted);
+        require(h.snapshot().target_execution_ceased);
+        require(h.owner.record_execution_cessation(cessation()) == Result::Refused);
+        h.dispose(); require(h.s->t == 0 && h.s->d == 1);
+    });
+    test("unassociated_child_terminal_wait_cannot_establish_target_cessation", [] {
+        Harness h; h.acquired(); h.commit();
+        require(h.owner.wait_exact() == Result::Accepted && h.snapshot().child_reaped);
+        require(h.owner.record_execution_cessation(cessation()) == Result::Refused);
+        require(!h.snapshot().target_execution_ceased);
+        h.dispose(); // Unmutated local contribution cleanup, not terminal collector closure.
+    });
+    test("released_contribution_cannot_supply_retained_task_cessation", [] {
+        Harness h; h.bound(); h.commit(); require(h.owner.wait_exact() == Result::Accepted);
+        h.dispose(); // No mutation/control attempt; own contribution can be released locally.
+        require(h.owner.record_execution_cessation(cessation()) == Result::Refused);
+        require(!h.snapshot().target_execution_ceased && h.s->d == 1);
     });
     test("nonterminal_waits_do_not_reap", [] {
         Harness h; h.bound(); h.commit();
@@ -259,7 +296,7 @@ int main() {
              TerminalWaitResult{Completion::Returned, 123, 0, 0x137f}}) {
             h.wait.result = out; require(h.owner.wait_exact() == Result::Busy && !h.snapshot().child_reaped);
         }
-        h.wait.result = {Completion::Returned, 123, 0, 0}; h.exit_and_death(); h.dispose();
+        h.wait.result = {Completion::Returned, 123, 0, 0}; h.exit_and_cessation(); h.dispose();
     });
     test("echild_retires_wait_and_new_termination", [] {
         Harness h; h.bound(); h.commit(); h.wait.result = {Completion::Returned, -1, ECHILD, 0};
@@ -284,6 +321,16 @@ int main() {
     // These UNKNOWN cases use fabricated names only. Their mocked records may
     // die at test end; a native supervisor must retain them indefinitely instead.
     // safe_to_destroy remains false and the component never performs cleanup.
+    test("retrospective_interval_loss_invalidates_cessation_and_mutated_cleanup", [] {
+        Harness h; h.bound(); h.commit(); require(h.owner.record_mutation() == Result::Accepted);
+        h.exit_and_cessation(); require(h.snapshot().target_execution_ceased);
+        require(h.owner.lose_interval() == Result::Accepted);
+        require(!h.snapshot().target_execution_ceased);
+        require(h.owner.record_execution_cessation(cessation()) == Result::Refused);
+        require(h.owner.dispose_task() == Result::Refused && h.s->d == 0 && !h.owner.safe_to_destroy());
+        // Fabricated contribution only. A native supervisor must retain this
+        // unresolved record and dependencies; this test does not prove retention.
+    });
     test("unknown_acquisition_does_not_guess_ownership", [] {
         Harness h; h.s->acquire_result.contribution = Reference::Unknown; h.acquired();
         require(h.snapshot().reference == Reference::Unknown && !h.snapshot().transferred && h.s->c == 0);
@@ -304,7 +351,7 @@ int main() {
         h.wait.during = [&] {
             require(h.owner.wait_exact() == Result::Refused && h.owner.dispose_task() == Result::Refused);
         };
-        h.exit_and_death(); h.dispose(); require(h.wait.calls == 1);
+        h.exit_and_cessation(); h.dispose(); require(h.wait.calls == 1);
     });
     test("inert_adapter_executes_no_native_operation", [] {
         auto clock = std::make_shared<TestClock>(); FakeWait wait;

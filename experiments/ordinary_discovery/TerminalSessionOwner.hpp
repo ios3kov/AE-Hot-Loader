@@ -49,6 +49,15 @@ struct TerminalInterval {
     std::uint64_t episode = 0, birth = 0, task_generation = 0;
     bool current_task_child = false, image_interval = false;
 };
+// Post-reap evidence for the entire process-wide interval, beginning before
+// acquisition/corroboration and ending at this owner's exact terminal wait.
+// An adapter must establish this premise independently; callback gating, PID
+// equality and repeated image samples cannot populate it. Still assertions only:
+// there is no authenticated native evidence provider in this preparation.
+struct TerminalCessationInterval {
+    TerminalInterval association{};
+    bool process_wide_same_task_no_exec_through_reap = false;
+};
 enum class RetainedAcquisitionPhase { Fresh, Pending, ReturnedKnown,
     Corroborating, AssociationAccepted, Transferred, Accounted, Joined };
 enum class TerminalAttempt { None, Reserved, Pending, Accounted, Joined };
@@ -59,7 +68,7 @@ struct TerminalOwnerSnapshot {
     bool retired = false, expired = false, acquisition_done = false,
          acquisition_joined = false, transferred = false, corroborated = false,
          interval_accepted = false, disposition_committed = false, mutated = false,
-         child_reaped = false, wait_unknown = false, task_death = false,
+         child_reaped = false, wait_unknown = false, target_execution_ceased = false,
          disposal_attempted = false, wait_pending = false;
     int terminal_status = 0;
     OperationResult acquired{}, corroboration{}, termination_result{}, disposal{};
@@ -148,6 +157,7 @@ public:
         if (!on_owner()) return Result::WrongThread;
         std::lock_guard<std::mutex> lock(mutex_);
         interval_lost_ = true; s_.interval_accepted = false; s_.retired = true;
+        s_.target_execution_ceased = false; // Retrospective continuity doubt invalidates the inference.
         ++s_.revision; return Result::Accepted;
     }
     Result commit_terminal_disposition() {
@@ -226,13 +236,19 @@ public:
         s_.child_reaped = true; s_.terminal_status = out.status;
         s_.retired = true; return Result::Accepted;
     }
-    Result record_task_death(TerminalInterval evidence, bool cessation_established) {
+    // Derives associated-target execution cessation from an already recorded
+    // terminal child wait and the full interval premise. No port-death claim,
+    // task query, termination-result inference or additional native operation.
+    Result record_execution_cessation(TerminalCessationInterval evidence) {
         if (!on_owner()) return Result::WrongThread;
         std::lock_guard<std::mutex> lock(mutex_);
-        if (!s_.child_reaped || s_.task_death || !s_.interval_accepted || interval_lost_ ||
-            evidence.task_generation != s_.generation || evidence.episode != child_.episode ||
-            evidence.birth != child_.birth || !cessation_established) return Result::Refused;
-        s_.task_death = true; ++s_.revision; return Result::Accepted;
+        const auto& association = evidence.association;
+        if (!s_.child_reaped || s_.target_execution_ceased || !s_.interval_accepted || interval_lost_ ||
+            s_.reference != Reference::Owned || s_.disposal_attempted ||
+            association.task_generation != s_.generation || association.episode != child_.episode ||
+            association.birth != child_.birth || !association.current_task_child || !association.image_interval ||
+            !evidence.process_wide_same_task_no_exec_through_reap) return Result::Refused;
+        s_.target_execution_ceased = true; ++s_.revision; return Result::Accepted;
     }
     Result dispose_task() {
         if (!on_owner()) return Result::WrongThread;
@@ -242,7 +258,7 @@ public:
             if (!s_.retired || !s_.acquisition_joined || !termination_quiescent() ||
                 s_.reference != Reference::Owned || s_.disposal_attempted || s_.wait_pending ||
                 ((s_.mutated || s_.termination != TerminalAttempt::None) &&
-                    (!s_.child_reaped || !s_.task_death))) return Result::Refused;
+                    (!s_.child_reaped || !s_.target_execution_ceased))) return Result::Refused;
             s_.disposal_attempted = true; s_.reference = Reference::Unknown;
             owned = name_; name_ = 0; ++s_.revision; // reserve before effect, never retry
         }
