@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "baseline": "535319b8ebc7990ffea947060254d5076aba0347",
+  "branch": "research/ordinary-plugin-discovery",
+  "result": "STOP_NATIVE_SWAP_REPLY_ACCOUNTING_UNESTABLISHED",
+  "review": "docs/C1_SWAP_CLIENT_ACCOUNTING_2026-10-12.md",
+  "review_sha256": "11db1dc049c0d620db85f8205e6912de99bd9141396395b7b1aefbe489fbbbb1",
+  "artifact_receipt": "build-ae-hot-loader/swap-client-review-ibl3mkky/artifact-receipt.json",
+  "artifact_receipt_sha256": "eaf9871d9d602aaaf323f17a9536ed93e87dc61a835a97ec3f450c8fabe6a143",
+  "installed_sha256": "fb1753efbfd41622f00757d89b57172984a7e4f6957b94a222ae8fd735e970f5",
+  "source_pin": {
+    "path": "experiments/ordinary_discovery/review_swap_client.py",
+    "sha256": "b996ba3b0a8d73822652223149a33414648992fae48fe557a9603625689589b1"
+  },
+  "protected_count": 142,
+  "historical_hashes_verified": 133,
+  "runtime_binding": "NOT_OBSERVED",
+  "generated_vs_installed_correspondence": "NOT_ESTABLISHED",
+  "native_operations": "NOT_RUN",
+  "runtime_allowed": false,
+  "AE_allowed": false,
+  "live_authorization_consumed": false,
+  "A02": "PROPOSED_NOT_ADOPTED",
+  "A01": "EXPLICIT_CONDITIONAL_ASSUMPTION_UNCHANGED",
+  "C1_DP07": "PARTIAL",
+  "C2_DP08": "NOT_RUN",
+  "next": "Offline retained caller-owned RPC-envelope contract; no native implementation or trial",
+  "reconciliation": {
+    "requirements": "SC01-SC06",
+    "plan": "docs/PRODUCTION_PLAN.md",
+    "status": "docs/DEVELOPMENT_STATUS.md",
+    "checkpoint": "docs/C1_SWAP_CLIENT_ACCOUNTING_2026-10-12.md"
+  },
+  "final_review": "build-ae-hot-loader/swap-client-review-ibl3mkky/final-review.json"
+}

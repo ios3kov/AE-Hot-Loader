@@ -1,5 +1,7 @@
 # AE Hot Loader — current development and release plan
 
+Latest installed-client review — 2026-10-12: [Exact swap-client failure/output accounting](C1_SWAP_CLIENT_ACCOUNTING_2026-10-12.md). Complete arm64/arm64e client plus five local helpers inspected, UUID/raw-byte/hash pins retained. Transport-error returns hide the local reply buffer; checker errors attempt destruction without public per-right cleanup receipts. Caller count is not a capacity input; successful copies can contain 32 entries, and installed bodies have no reachable MIG_ARRAY_TOO_LARGE. STOP_NATIVE_SWAP_REPLY_ACCOUNTING_UNESTABLISHED; no native provider changes, no leak/denial claim. 142 current and 133 historical pins unchanged; Python preparation syntax/scoped scanner PASS only. Runtime binding NOT_OBSERVED, generated-source correspondence NOT_ESTABLISHED. Native Mach/AE NOT_RUN, no authority consumed, A02 PROPOSED_NOT_ADOPTED, A01 unchanged, AE_allowed=false, C1/DP07 PARTIAL, C2/DP08 NOT_RUN. SC01–SC06 reconciled in checkpoint/index. Next distinct offline caller-owned retained RPC-envelope contract; no native trial or kernel expansion. Earlier milestones remain historical.
+
 ## Endpoint setup implementation reconciled — 2026-10-12
 
 [Checkpoint and acceptance/Evidence table](C1_ENDPOINT_SETUP_SESSION_2026-10-12.md),
