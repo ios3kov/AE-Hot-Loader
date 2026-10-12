@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "baseline": "ac1ef69cbb5b8d6e31eb3cb3fc5bd4b28d3bd9fe",
+  "branch": "research/ordinary-plugin-discovery",
+  "result": "PASS_INJECTED_RETAINED_OWNER_NATIVE_ASSOCIATION_AND_DEATH_UNESTABLISHED",
+  "scope": "native threads, injected task/wait API only",
+  "AE_allowed": false,
+  "live_authorization_consumed": false,
+  "build_receipt": "build-ae-hot-loader/terminal-session-owner-38vi6lws/build-receipt.json",
+  "build_receipt_sha256": "3cf7baa8235d51d72b8d05a99718e2bdb85c2fa88689746a8f37be02dd34591d",
+  "source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/TerminalSessionOwner.hpp",
+      "sha256": "801a212ee49cb3331bb96a4dfa892c7967c4f5df5cedb8f95c65d9cd6418b36e"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_terminal_session_owner.py",
+      "sha256": "f40a3a48c29c58c9b3c5d8502b067c3f2077a632dc9369a73627238cdd5b9620"
+    },
+    {
+      "path": "tests/terminal_session_owner.cpp",
+      "sha256": "7cafd07d84ff07e436f801ac9bea1621d2efc1c930d9f3e1060f2e34ce26a2ae"
+    }
+  ],
+  "prior_receipt": {
+    "path": "docs/research/terminal_disposition_contract.json",
+    "sha256": "9422fc83a58c240fa90a350a87d35d8d955c9258f497a0fb9568b4af0bc92dd5"
+  },
+  "preserved_pin_count": 91,
+  "checks": {
+    "injected_cases_per_build": 30,
+    "configurations": [
+      "plain",
+      "asan-ubsan",
+      "tsan"
+    ],
+    "case_executions": 90,
+    "legacy_injected_cases": 17,
+    "offline_ledger_methods": 19,
+    "scanner_exit": 0,
+    "original_preflight_blockers": 9
+  },
+  "acceptance": {
+    "SO01": "PASS_INJECTED_ONLY",
+    "SO02": "PASS_INJECTED_ONLY",
+    "SO03": "PASS_INJECTED_ONLY",
+    "SO04": "PASS_INJECTED_ONLY",
+    "SO05": "PASS_INJECTED_ONLY",
+    "SO06": "PASS_INJECTED_ONLY"
+  },
+  "limitations": {
+    "SO07": "PASS_UNKNOWN_CLASSIFICATION_DURABLE_NATIVE_RETENTION_NOT_IMPLEMENTED",
+    "SO08": "PASS_PRESERVATION_LIVE_ADMISSION_UNCHANGED",
+    "actual_task_child_interval": "UNKNOWN",
+    "actual_task_death": "UNKNOWN",
+    "collector_integration": "NOT_IMPLEMENTED",
+    "persistent_native_driver": "NOT_IMPLEMENTED"
+  },
+  "native": {
+    "native_task_acquisition": "NOT_RUN",
+    "native_termination": "NOT_RUN",
+    "actual_child_wait": "NOT_RUN",
+    "Mach_disposal": "NOT_RUN",
+    "AE_launch": "NOT_RUN"
+  }
+}
