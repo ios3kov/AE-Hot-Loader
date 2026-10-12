@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "adopted_on": "2026-10-12",
+  "baseline": "f894a59",
+  "status": "A01_ADOPTED_FOR_ONE_CONDITIONAL_EXPERIMENT_PREPARATION",
+  "user_authorization": {
+    "message": "действуй по твоей рекомендации",
+    "context": "Accept the clarified recommended preparation using explicit no-exec/task-replacement assumption; no AE launch permission in this choice."
+  },
+  "assumption": {
+    "id": "A01",
+    "text": "Exclusive disposable original AE child remains the same process image/task from before acquisition/corroboration through exact terminal original-child wait.",
+    "basis": "USER_ACCEPTED_ASSUMPTION_NOT_OBSERVED",
+    "episode_limit": 1,
+    "applies_to": [
+      "conditional reader-load receipt",
+      "conditional associated-target execution cessation"
+    ],
+    "violations": "Retire capture; preserve unknown obligations; no guessed cleanup or PID fallback."
+  },
+  "preparation_authorized": true,
+  "AE_launch_authorized": false,
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "episode_started": false,
+  "remaining_required_gates": [
+    "exact fresh original-child/caller identity and exclusive wait authority",
+    "applicable operation authority and retained contribution handoff/joins",
+    "receiver and per-envelope sender/resource ownership",
+    "exact thread/routing and other-thread disposition",
+    "executable patch/protection/remote cache arming",
+    "fresh candidate ancestry and frozen anchor lifetime",
+    "terminal success/refusal paths and durable pending retention"
+  ],
+  "not_established": [
+    "process-wide contract",
+    "direct D/C receipt",
+    "C-to-D ownership",
+    "descriptor generation continuity",
+    "startup writer correspondence"
+  ],
+  "prior_gate_stop": "STOP_AT_PROCESS_WIDE_NO_EXEC_PREMISE remains true for proof-based gate-only route; A01 replaces only this proof requirement within the adopted conditional experiment.",
+  "executable_consumers": [],
+  "read_as_runtime_admission": false
+}

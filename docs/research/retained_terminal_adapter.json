@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "baseline": "f894a59871d76ca347e1b862b648e9c6ea9476bd",
+  "branch": "research/ordinary-plugin-discovery",
+  "result": "PASS_INJECTED_RETAINED_ADAPTER_NATIVE_UNADMITTED",
+  "review": "docs/C1_CONDITIONAL_TERMINAL_ADAPTER_2026-10-12.md",
+  "review_sha256": "047542a243c9fd79dce0903ce73f14ae19a5020a865520a35e097b775efde691",
+  "build_receipt": "build-ae-hot-loader/retained-terminal-m_vzob2t/build-receipt.json",
+  "build_receipt_sha256": "29afe45cc461bed9146d766dc4f5f8d77f858b1125c93ee2c4c14f99e2b98b5f",
+  "scope": "one adopted conditional experiment preparation; no native target action",
+  "adoption": "docs/research/conditional_terminal_reader_scope.json",
+  "adoption_sha256": "13be59717825f70af75e9e5ca666db24e982fbcf19a810037a18118e117049c2",
+  "source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/RetainedTerminalOperations.hpp",
+      "sha256": "7258ff60d5dfad90df5723a766c0c1b5431f7de9e5f393def24b2e0f4ed9a148"
+    },
+    {
+      "path": "experiments/ordinary_discovery/RetainedTerminalOperations.cpp",
+      "sha256": "27b906b551a6391699cbc6d81573fc287a0a499ca9c5b2b4b5ee147055984eef"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_retained_terminal_operations.py",
+      "sha256": "f962c0dfbfcd9baf22b50d4f42437a38164c67ff0d76e407a9147d4ba946eb06"
+    },
+    {
+      "path": "tests/retained_terminal_operations.cpp",
+      "sha256": "9a14edbb5fd82a082cc3a5ee4587fc1fb911cb3fd040603d795aa2bd4375baec"
+    },
+    {
+      "path": "docs/research/conditional_terminal_reader_scope.json",
+      "sha256": "13be59717825f70af75e9e5ca666db24e982fbcf19a810037a18118e117049c2"
+    }
+  ],
+  "preserved_pin_count": 105,
+  "checks": {
+    "cases_per_configuration": 18,
+    "configurations": [
+      "plain",
+      "asan-ubsan",
+      "tsan"
+    ],
+    "case_executions": 54,
+    "unchanged_owner_plain_cases": 34,
+    "diagnostics": "EMPTY",
+    "scanner_exit": 0,
+    "scanner_supported_files": 2,
+    "scanner_unsupported_files": 3,
+    "historical_snapshot_verification": "PASS",
+    "old_preflight_unchanged": true,
+    "old_preflight_blockers": 9
+  },
+  "acceptance": {
+    "RA01": "PASS_USER_ADOPTION_PREPARATION_ONLY",
+    "RA02": "PASS_INJECTED_RAW_CALL_BOUNDARY",
+    "RA03": "PASS_INJECTED_OWNER_HANDOFF_AND_REAL_JOIN",
+    "RA04": "PASS_INJECTED_ACTOR_NAME_ONE_SHOT_OVERLAP_GATES",
+    "RA05": "PASS_INJECTED_DISPOSAL_NO_RETRY",
+    "RA06": "PASS_INJECTED_PENDING_TERMINATION_AND_CONDITIONAL_CESSATION",
+    "RA07": "PASS_SELECTED_SDK_TYPES_PRIVATE_UNADMITTED_PROVIDER",
+    "RA08": "PASS_PRESERVATION_SANITIZERS_SCOPED_SCANNER_MANUAL_REVIEW"
+  },
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "live_authorization_consumed": false,
+  "native": {
+    "native_task_acquisition": "NOT_RUN",
+    "native_termination": "NOT_RUN",
+    "Mach_disposal": "NOT_RUN",
+    "actual_child_wait": "NOT_RUN",
+    "IPC": "NOT_RUN",
+    "AE_launch": "NOT_RUN"
+  },
+  "limitations": {
+    "A01": "USER_ACCEPTED_ASSUMPTION_NOT_OBSERVED",
+    "actual_task_child_interval": "UNKNOWN",
+    "native_provider": "PERMANENTLY_UNADMITTED",
+    "collector_integration": "NOT_IMPLEMENTED",
+    "persistent_native_driver": "NOT_IMPLEMENTED",
+    "direct_D_C_receipt": "NOT_OBSERVED",
+    "startup_writer_bridge": "UNKNOWN"
+  },
+  "next": "Retained receiver/envelope ownership and actual joins; native receive/error disposition remains separate."
+}
