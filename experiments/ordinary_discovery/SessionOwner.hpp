@@ -9,15 +9,21 @@ struct SessionControl {
     virtual ~SessionControl() = default;
     virtual Result poll_once(SessionOwner&) noexcept = 0;
 };
-enum class BindResult { NoChild, Bound, Unknown };
+enum class BindResult { NoChild, Pending, Bound, ControlBound, Refused, Unknown };
 struct WaitReceipt { Completion completion = Completion::Unavailable; int pid = 0, error = 0, status = 0; };
 struct SessionChild {
     virtual ~SessionChild() = default;
     // The sole child owner supplies observed facts, never caller-supplied flags.
-    // Bind/authority queries are prompt, noexcept, non-reentrant. No other reaper.
+    // bind initiates once (spawn itself has no fixed bound). progress/authority
+    // queries are nonblocking, noexcept, non-reentrant. No other reaper.
     virtual BindResult bind(ChildBinding&) noexcept = 0;
+    virtual BindResult progress_binding(ChildBinding&) noexcept { return BindResult::Unknown; }
+    virtual int owned_pid() const noexcept = 0;
+    // Original child relationship, separate from executable/acquisition evidence.
+    virtual bool wait_authority_intact() const noexcept { return authority_intact(); }
     virtual bool authority_intact() const noexcept = 0;
     virtual bool request_exit() noexcept = 0;
+    virtual bool cooperative_exit_on_retire() const noexcept { return false; }
     virtual void retire_commands() noexcept = 0;
     // Exact child only; nonblocking terminal wait. Must preserve raw wait status.
     virtual WaitReceipt wait_exact_nonblocking(int pid) noexcept = 0;
@@ -36,6 +42,7 @@ enum class RetireReason : std::uint32_t {
 };
 enum class ChannelEvent { EOFReached, PermanentError, Transient, Shutdown, InvalidCommand };
 struct SessionView {
+    bool binding_pending = false, control_bound = false, acquisition_eligible = false;
     bool retired = false, child_present = false, child_reaped = false, wait_unknown = false;
     bool acquisition_attempted = false, acquisition_joined = false, no_worker = true;
     bool journal_created = false, journal_joined = false, diagnostic_failed = false;
@@ -76,16 +83,9 @@ public:
         const auto bound = child_->bind(binding_);
         if (bound == BindResult::NoChild) { retire(RetireReason::Identity); no_child_ = true; return Result::Refused; }
         view_.child_present = true;
-        if (bound != BindResult::Bound || !valid_binding(binding_) || !child_->authority_intact()) {
-            scope_ = false; retire(RetireReason::Identity); return Result::Unknown;
-        }
-        scope_ = true;
-        try {
-            auto op = operations_->make(binding_);
-            if (!op) { retire(RetireReason::Internal); return Result::Unknown; }
-            acquisition_ = std::make_unique<PendingAcquisition>(std::move(op), clock_, binding_, deadline_);
-            if (!journal_.start(binding_, deadline_, numer_, denom_)) retire(RetireReason::Journal);
-        } catch (...) { retire(RetireReason::Internal); }
+        wait_pid_ = child_->owned_pid();
+        wait_scope_ = wait_pid_ > 0 && child_->wait_authority_intact();
+        handle_binding(bound);
         return view_.retired ? Result::Refused : Result::Accepted;
     }
     Result channel(unsigned index, ChannelEvent event) noexcept {
@@ -102,7 +102,7 @@ public:
     bool channel_active(unsigned i) const noexcept { return on_lifecycle() && i < channels_.size() && channels_[i]; }
     Result request_child_exit() noexcept {
         if (!on_lifecycle()) return Result::WrongThread;
-        if (!view_.child_present || !scope_ || view_.child_reaped || exit_attempted_ || !child_->authority_intact()) return Result::Refused;
+        if (!view_.child_present || !wait_scope_ || view_.child_reaped || exit_attempted_ || !child_->wait_authority_intact()) return Result::Refused;
         exit_attempted_ = true;
         if (!child_->request_exit()) { retire(RetireReason::ChannelError); return Result::Unknown; }
         return Result::Accepted; // cleanup only; never an experiment authorization
@@ -118,10 +118,18 @@ public:
             const auto now = clock_ ? clock_->ticks() : 0;
             if (now < previous_ || now >= deadline_) retire(RetireReason::Deadline);
             previous_ = now;
-            if (view_.child_present && scope_ && !view_.child_reaped && !child_->authority_intact()) {
-                scope_ = false; retire(RetireReason::Identity);
+            if (view_.child_present && wait_scope_ && !view_.child_reaped && !child_->wait_authority_intact()) {
+                wait_scope_ = false; retire(RetireReason::Identity);
                 if (acquisition_) acquisition_->invalidate_scope();
             }
+            if (view_.binding_pending && !view_.retired) handle_binding(child_->progress_binding(binding_));
+            if (view_.acquisition_eligible && !view_.child_reaped && !child_->authority_intact()) {
+                view_.acquisition_eligible = false; retire(RetireReason::Identity);
+                // Eligibility loss retires acquisition, but does not discard the
+                // original child's wait authority or its known cleanup obligation.
+            }
+            if (view_.retired && child_->cooperative_exit_on_retire() && !exit_attempted_)
+                request_child_exit();
             if (journal_.failed()) { view_.diagnostic_failed = true; retire(RetireReason::Journal); }
             if (!publication_stopped_ && journal_.outstanding(now, budget_)) {
                 view_.diagnostic_failed = true; publication_stopped_ = true; retire(RetireReason::WriteBudget);
@@ -182,6 +190,26 @@ public:
         }
     }
 private:
+    void handle_binding(BindResult result) noexcept {
+        view_.binding_pending = result == BindResult::Pending;
+        if (result == BindResult::Pending) return;
+        if (result == BindResult::ControlBound) {
+            view_.control_bound = true;
+            // Control-child acceptance supplies no acquisition/image-continuity grant.
+            retire(RetireReason::Shutdown); return;
+        }
+        if (result != BindResult::Bound || !valid_binding(binding_) || binding_.pid != wait_pid_ ||
+            !wait_scope_ || !child_->authority_intact()) {
+            retire(RetireReason::Identity); return;
+        }
+        view_.acquisition_eligible = true;
+        try {
+            auto op = operations_->make(binding_);
+            if (!op) { retire(RetireReason::Internal); return; }
+            acquisition_ = std::make_unique<PendingAcquisition>(std::move(op), clock_, binding_, deadline_);
+            if (!journal_.start(binding_, deadline_, numer_, denom_)) retire(RetireReason::Journal);
+        } catch (...) { retire(RetireReason::Internal); }
+    }
     static bool valid_binding(const ChildBinding& b) noexcept {
         bool image = false; for (auto byte : b.image_sha256) image |= byte != 0;
         return b.pid > 0 && b.birth && b.episode && image && b.direct_child && b.exclusive_unreaped && b.image_continuous && b.owned_disposable;
@@ -197,18 +225,18 @@ private:
         catch (...) { join_failed_ = true; view_.reasons |= static_cast<std::uint32_t>(RetireReason::Internal); }
     }
     bool wait_allowed() const noexcept {
-        if (!scope_ || !view_.child_present || view_.child_reaped || view_.wait_unknown || join_failed_ || !child_->authority_intact()) return false;
+        if (!wait_scope_ || !view_.child_present || view_.child_reaped || view_.wait_unknown || join_failed_ || !child_->wait_authority_intact()) return false;
         if (view_.no_worker) return view_.retired &&
             (!view_.acquisition.result_accounted || view_.acquisition_joined);
         return view_.acquisition_joined && view_.acquisition.result_accounted && view_.acquisition.final_reap_prerequisite &&
             (view_.acquisition.reference == Reference::Absent || view_.acquisition.reference == Reference::Released);
     }
     void final_wait() noexcept {
-        const auto receipt = child_->wait_exact_nonblocking(binding_.pid);
+        const auto receipt = child_->wait_exact_nonblocking(wait_pid_);
         if (receipt.completion == Completion::Returned && receipt.pid == 0 && receipt.error == 0) return;
         if (receipt.completion == Completion::Returned && receipt.pid == -1 && receipt.error == EINTR) return;
-        if (receipt.completion != Completion::Returned || receipt.pid != binding_.pid || receipt.error != 0) {
-            view_.wait_unknown = true; scope_ = false; view_.wait_gate = false; retire(RetireReason::Identity); return;
+        if (receipt.completion != Completion::Returned || receipt.pid != wait_pid_ || receipt.error != 0) {
+            view_.wait_unknown = true; wait_scope_ = false; view_.wait_gate = false; retire(RetireReason::Identity); return;
         }
         if (!WIFEXITED(receipt.status) && !WIFSIGNALED(receipt.status)) return;
         // Same lifecycle transition retires every child-directed operation.
@@ -225,11 +253,12 @@ private:
     const std::thread::id lifecycle_;
     std::unique_ptr<PendingAcquisition> acquisition_;
     std::unique_ptr<SessionControl> controls_;
+    int wait_pid_ = 0;
     ChildBinding binding_{};
     SessionView view_{};
     std::array<bool, 2> channels_{true, true};
     std::uint64_t previous_ = 0;
-    bool start_attempted_ = false, scope_ = false, no_child_ = false, exit_attempted_ = false;
+    bool start_attempted_ = false, wait_scope_ = false, no_child_ = false, exit_attempted_ = false;
     bool publication_stopped_ = false, journal_closing_ = false, join_failed_ = false, journal_join_failed_ = false;
     bool worker_created_ = false;
 };

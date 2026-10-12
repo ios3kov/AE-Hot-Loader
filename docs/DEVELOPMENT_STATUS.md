@@ -1,5 +1,20 @@
 # AE Hot Loader — current development status
 
+## Actual control-child adapter checked — 2026-10-12
+
+[NS01–NS06](C1_NATIVE_SESSION_CHILD_2026-10-12.md): independent wait identity and
+acquisition eligibility, incremental readiness and cooperative direct-spawn adapter
+implemented.18 native cases plus54 integration regressions PASS on plain,
+ASan+UBSan and TSan;15 actual children reaped,18 child stderr files and all driver
+diagnostics empty. Early exit and same-PID controlled exec refusal preserve cleanup
+wait; post-reap operations refused. Final review replaced a timed running-window
+test with explicit Q authorization after wait0.72 protected anchors unchanged;
+SessionOwner/mock changes explicit. Control-only acceptance does not instantiate
+acquisition or certify general image continuity. Actual task/Mach cleanup/dialog,
+AE/debugger and D/C capture NOT_RUN; nine preflight blockers unchanged.
+C1/DP07 PARTIAL, C2/DP08 NOT_RUN; profile/runtime/episode unchanged. Next exact
+caller/acquisition variant review using accepted standard-authorization scope.
+
 ## Persistent session-owner integration prepared — 2026-10-11
 
 [SI01–SI08](C1_SESSION_OWNER_INTEGRATION_2026-10-11.md): retained acquisition/I/O/child

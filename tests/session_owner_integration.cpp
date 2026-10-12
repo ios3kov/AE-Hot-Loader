@@ -41,6 +41,7 @@ struct ChildState { bool intact=true,valid=true,no_child=false,terminal=false,in
 struct Child final:SessionChild {
     explicit Child(std::shared_ptr<ChildState> s):s(std::move(s)),owner(std::this_thread::get_id()){} std::shared_ptr<ChildState> s; std::thread::id owner;
     BindResult bind(ChildBinding& b) noexcept override { b=identity(); if (!s->valid) b.image_continuous=false; return s->no_child?BindResult::NoChild:BindResult::Bound; }
+    int owned_pid() const noexcept override { return 101; }
     bool authority_intact() const noexcept override { return s->intact; }
     bool request_exit() noexcept override { if (s->retired || owner!=std::this_thread::get_id()) return false; ++s->exit_requests; return true; }
     void retire_commands() noexcept override { ++s->retired; }
@@ -199,6 +200,7 @@ int main(int argc,char**argv){if(argc!=2)return 64;const std::string folder=argv
  });
  test("unvalidated_binding_refuses_before_worker_and_no_child_distinct",[]{
     Rig r;r.child->valid=false;r.session.start();r.session.service();require(r.effects->calls==0&&r.io->opens==0&&r.view().retired&&!r.view().closed);
+    r.child->terminal=true;r.until([](const SessionView&v){return v.closed;});require(r.child->waits>0&&r.view().no_worker);
     Rig absent;absent.child->no_child=true;absent.session.start();absent.session.service();require(absent.view().closed&&absent.view().no_worker&&absent.effects->calls==0);
  });
  test("bounded_SPSC_queue_full_duplicate_and_worker_only_sink",[]{

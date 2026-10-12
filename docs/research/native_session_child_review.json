@@ -1,0 +1,2488 @@
+{
+  "schema": 1,
+  "timestamp_utc": "2026-10-12T05:49:13.428849+00:00",
+  "baseline": "2d8d930d1ce9a205c7b2ab9490ab8488990880ac",
+  "branch": "research/ordinary-plugin-discovery",
+  "rules_source": "04b606845e0f73ab28b9807bb45682eae4d6ce34",
+  "scope": "NATIVE_COOPERATIVE_CONTROL_CHILD_WAIT_ADAPTER",
+  "decision": "PASS_NATIVE_CONTROL_SCOPE_AE_ACQUISITION_NOT_ADMITTED",
+  "build_receipt": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/build-receipt.json",
+  "build_receipt_sha256": "0877c43bffa8efe284f5671950a1b949754c58a1abe3f02d6b559f510a4283bd",
+  "source_pins": [
+    {
+      "path": "experiments/ordinary_discovery/NativeSessionChild.hpp",
+      "sha256": "8a991d444b7018042489ada14af657590a86139efb80b1244bcbc855f15bf141"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeSessionChild.cpp",
+      "sha256": "45c4b2efdb4b1f070f2a76d29bc54661d6b21242a24bae79338a3d5db9818805"
+    },
+    {
+      "path": "experiments/ordinary_discovery/SessionOwner.hpp",
+      "sha256": "a432cb5b5b3f7af5a00a0c11ebb13aca05232ec06178e3dbeb923eb5ba487367"
+    },
+    {
+      "path": "experiments/ordinary_discovery/session_control_child.cpp",
+      "sha256": "d2d23b07efb0969b2eb5e61aff6d4d3582e38d3dc37529ff9ef2468e1468c2d3"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_native_session_child.py",
+      "sha256": "137ffdad8fc0097c7a92a5de9085272d8e2962425911f3e1e49af9234c4c0298"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.hpp",
+      "sha256": "c402f932993804a60de63910fb6bd8b2298f85a848d8de8ddbff3373b498b8b8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.cpp",
+      "sha256": "4d0c6d85fa76c29901111678bf71b3bb1291b400a182aaf2b7ac866e0fd8774c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingAcquisition.hpp",
+      "sha256": "0433f43847295d9b57ba6f819ef0cf1c8350a0742bff92a33a4b1a631f8c00e8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/ContinuousDeadline.hpp",
+      "sha256": "ad2514f901dbc7b61be0095990e26064781b8437fe534d9c18efaef0ebb879ad"
+    },
+    {
+      "path": "experiments/ordinary_discovery/SessionChannels.hpp",
+      "sha256": "7e6c796688338bf1216d7561d7862785c8b12cae582b30a82f106d0201de8e94"
+    },
+    {
+      "path": "experiments/ordinary_discovery/AsyncStateJournal.hpp",
+      "sha256": "d508702ec68e0ebf0f1b0a4e2b13ff91a09522a9a38ff4f1cf2116d5f97eaff7"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingStateJournal.hpp",
+      "sha256": "01707aa52e2a071e582463f2747fddf00b1b87972a4fd8e1e2f9d4738c79f38c"
+    },
+    {
+      "path": "tests/native_session_child.cpp",
+      "sha256": "065b7902dfe7815be741bad4f7456ab511733358a35db13053236b36a9cdb1a6"
+    },
+    {
+      "path": "tests/session_owner_integration.cpp",
+      "sha256": "5e6487fcf45f9e7fe1988d5e269b99dcefc18d62afaa6ff4233373f2193c3193"
+    }
+  ],
+  "preserved_pins": [
+    {
+      "path": "experiments/ordinary_discovery/TaskControlSupervisor.hpp",
+      "sha256": "f1bff5fe5367966cf1d45828f8dec93b30528021c7a93903d928fbabfb7da038"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.hpp",
+      "sha256": "53742cc039700fc28974c8d069ed918e5eaf1a552603ea42cca13701ac4573b4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/NativeTaskControl.cpp",
+      "sha256": "312fe9f7db04b17a9e0763fe33d0869c5c536dc727a8bf524038eecf6234a025",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/task_control_supervisor.cpp",
+      "sha256": "506459418a96b881481f5a7e8ae797a066c5cc364bbcdeb2fe81d02198f3c5c1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_task_control_supervisor.py",
+      "sha256": "cdbfd50bca67d16420269c7b85c2e4b0a058e8b635b58d1c58577bd127a76cb5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/task_control_supervisor.cpp",
+      "sha256": "06299ae7e34359736b34269c733cd569183aed22bdc8b59319f5c808fc1ac5fa",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_controller.py",
+      "sha256": "094d2413dbef6c25e4a0bfebfa3bc154640cdc96737304c0228542a093cfac5f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_disposable_controller.py",
+      "sha256": "88853c8cd4b70eba1b404bfc327cfa4cc5c8f35f6a7496832f07cba9d0de3ca7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_preflight.py",
+      "sha256": "7628187a1642f1c908d6bfa3f39f25caef900d95a12dfadfee3ef223a5c2ea26",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/disposable_release_channel.py",
+      "sha256": "08f443f9a21170ee80ccf753e0d93f657b525694da7644390f0e8ea23a6453f9",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_session_proposal.json",
+      "sha256": "9681050e031a3d2f79872d3af65bb1150dfd49e21190e0dba2d519930dccdcd2",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_service_envelope.json",
+      "sha256": "bc1fd7aa8e878eb4f7bdb7bf04ee3d938287ee24d1141e704bf33ef76e6468b1",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2.json",
+      "sha256": "0d2fade77fa091a0b1285361cda26edd4a858f7082c2aa7f8084113bcda20b79",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/disposable_profile_v2_review.json",
+      "sha256": "e02c4d71f314d45d078d82169145754ee0562bda40600b7990b0541bb25f4d20",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_NATIVE_TASK_CONTROL_PREPARATION_2026-10-11.md",
+      "sha256": "389b51cfb69b65013474fcace11c86521f376e01d45d201d4ccc909c87829131",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_CALLER_ELIGIBILITY_STOP_2026-10-11.md",
+      "sha256": "61773bc105a5cb61017d0e0d36658d47a44bd328fb5fd724e573004bf502c97e",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/caller-eligibility-review-qstaq82i/target-signature.json",
+      "sha256": "d61dce13f87ebac20751634135793b83b4557ae08231fe74771b9f0112e3361d",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/aehl-task-control-preparation",
+      "sha256": "9c34e8a977501f61c47a4a94995b4a71cdbee65739711e5058c70a899eb72b77",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/build-receipt.json",
+      "sha256": "ea564046f6a54f3722b018c5305c38e9cbb31dc778e93a47811d18c3085da375",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/commands.json",
+      "sha256": "94aaa04c86eb4e2e3b5c7ab1047829a7e405b2b995355e63ac98ee79e949b4b5",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/task-control-preparation-_gg6sw4v/native-tests.json",
+      "sha256": "52d24227b0594b98c099173555281d7a93165c82d87171e710b081b610371382",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller_preparation.cpp",
+      "sha256": "7b0a436313f7979c322477e27fc7da33e1d3046194412606bfb2eb4e5b214062",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/debugger_caller.entitlements",
+      "sha256": "2b101b67591d1fa9f654369b44d49303af51a3458f02052673c02b7e5b717c94"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_debugger_caller.py",
+      "sha256": "8ec9f882b72ce4dab85670f715d81f62aa6fc666943ab911790bf0995922657f",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/build-receipt.json",
+      "sha256": "c5f5e101ed79b759a0f2e6f7d968bd4f9cc52a96ff4e70da3eef1eb4946244f7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/commands.json",
+      "sha256": "f861e0a36c8c8e2ae3298d7fbd5dc39b9c4e42bfee915833be815cedcc6e0fc8",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/audit.json",
+      "sha256": "41d451ac30560da4ca2fdab0558ec56124c56ea8a84de57e41d0cb65b1157613",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "build-ae-hot-loader/debugger-caller-l000u7py/invocation.json",
+      "sha256": "4217106165eb02d3d1c2c1aeecfdfa6bf272d005301844495dd87c256ec84aac",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-caller-false-control",
+      "sha256": "7dda4841d4ecfeab27d3ed0206e98e2a984a0ca7aeed2b1b1112ec4c60619830",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/debugger-caller-l000u7py/aehl-debugger-caller-preparation",
+      "sha256": "8dc97277a59943b9b8cf1592f64902380082b663b72e9089292eb95fdecb8124",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/C1_SIGNED_CALLER_PREPARATION_2026-10-11.md",
+      "sha256": "1017c49146b2bd3fbc667a76843e44118e706ef26cca1ac97b009e6c72040456",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "docs/research/signed_caller_preparation_review.json",
+      "sha256": "022f64b2d85951552d90dc2b99f080c21a4ce428ca92a4361583c262ad5e0ec7",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "tests/test_debugger_caller_preparation.py",
+      "sha256": "c94cff9e6f57ef0cb773853b459d0ee99ebb686ab1d4d643b9e18ed95885f7cb",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated.8",
+      "sha256": "37aa252de817a85f0d8ddf10f7cf710c4b5785f4864a9854dc095e38c9929de4",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/taskgated-helper.8",
+      "sha256": "d95e1c1af55d61593763c97931fb348f0b232e86cdbb22ee06857a62aeaaf127",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/usr/share/man/man8/DevToolsSecurity.8",
+      "sha256": "43005b50412d963c08fc667f5876adc3e1aee082c10ec47b3f36acb31f0f7a17",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/System/Library/Frameworks/Security.framework/Headers/Authorization.h",
+      "sha256": "b6ed0db365724614ca40a74eef2a2a9d008e012e75a3a9b3379f0d924dc483e8",
+      "result": "PASS_UNCHANGED"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingAcquisition.hpp",
+      "sha256": "0433f43847295d9b57ba6f819ef0cf1c8350a0742bff92a33a4b1a631f8c00e8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_pending_acquisition.py",
+      "sha256": "ea40cb2728a263252d3521f14379dac9124ec6118317cdae91e967dd0035b031"
+    },
+    {
+      "path": "experiments/ordinary_discovery/native_child_fixture.cpp",
+      "sha256": "21d49cbd593541359fc927398a2366becec714cc7b6905ec546dd011ecff0b3e"
+    },
+    {
+      "path": "experiments/ordinary_discovery/check_native_child_fixture.py",
+      "sha256": "fca6d2cbb10e62c83396f9277605acd5a5dac77105adb2572203c2a45cd33a5d"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_native_child_fixture.py",
+      "sha256": "8ce49742684980a927e7949f6750535e7a281de4f0545e27368118b638c05f78"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-plain",
+      "sha256": "b969b54d1297f879b8c76f227eb320c72654754fc66088e7d3f597d7a777b275",
+      "kind": "plain",
+      "uuid": "UUID: C87C92EE-791C-4FC2-BE9A-810CA60D5E2A (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-plain\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-asan-ubsan",
+      "sha256": "6f27033609f46db808969a2ffeed93b3e0b5eadfe7269d166ccb1b8fd823b902",
+      "kind": "asan-ubsan",
+      "uuid": "UUID: FCAA9D8F-E1B1-4908-B534-1ADB3824C7B7 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-asan-ubsan\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-tsan",
+      "sha256": "229f81a2ee2a524e45ad1f37e449f5bc1bd7db116aa1845b87de5c5a000514eb",
+      "kind": "tsan",
+      "uuid": "UUID: C593ACBE-F072-4875-ACB0-F29DADEAF5B8 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/aehl-native-child-fixture-tsan\n",
+      "direct_forbidden_imports": []
+    },
+    {
+      "path": "docs/research/native_child_fixture_review.json",
+      "sha256": "7a6bdf9ea8f45398aa48d3f977c43550c9c58008f3e6c7c134a7fec2c15ff07b"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-child-fixture-qyvo5jfx/build-receipt.json",
+      "sha256": "797aef59798ad8f66993ac6aba5635895e915146b8cd3c0acf670b776f45af09"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.hpp",
+      "sha256": "c402f932993804a60de63910fb6bd8b2298f85a848d8de8ddbff3373b498b8b8"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingNativeOperations.cpp",
+      "sha256": "4d0c6d85fa76c29901111678bf71b3bb1291b400a182aaf2b7ac866e0fd8774c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/ContinuousDeadline.hpp",
+      "sha256": "ad2514f901dbc7b61be0095990e26064781b8437fe534d9c18efaef0ebb879ad"
+    },
+    {
+      "path": "experiments/ordinary_discovery/PendingStateJournal.hpp",
+      "sha256": "01707aa52e2a071e582463f2747fddf00b1b87972a4fd8e1e2f9d4738c79f38c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/pending_native_preparation.cpp",
+      "sha256": "12b185f5912759fcd7a726fc2aa14b30759ac96f13495fa930f387dc6a9cdc6b"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_pending_native_preparation.py",
+      "sha256": "7461f72e2814ab59ccc4ae31b1760bb1797ece99020f13c51a468c9cf20f5710"
+    },
+    {
+      "path": "tests/pending_native_preparation.cpp",
+      "sha256": "2b7413568ab295d6cd6d83dfc4dbabe929540fb0d749a3265d6c4682e06c113a"
+    },
+    {
+      "path": "docs/research/real_pending_retention_policy.json",
+      "sha256": "cb11f41020c396172f34b92acac245c9771a16410a181a920e04e6d91e9e5c06"
+    },
+    {
+      "kind": "plain",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-plain",
+      "sha256": "46d85f173d354c3f5ebe51d7b8e57b11ccbdd108e2998b460f9cc6d56b87b2a4",
+      "uuid": "UUID: AE012C04-4E7F-4E8D-8E08-ED1C27C9B91A (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-plain\n"
+    },
+    {
+      "kind": "asan-ubsan",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-asan-ubsan",
+      "sha256": "89eb66f75646f53b5b45cad250e2685008920d1805d2b6e9741d9fb132ab778e",
+      "uuid": "UUID: E3169B77-F338-4081-AE9E-393F6557F04D (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-asan-ubsan\n"
+    },
+    {
+      "kind": "tsan",
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-tsan",
+      "sha256": "6f99cb779befb49391ade3ea866d2ae0414ea172f477b737512680502ff9710c",
+      "uuid": "UUID: C86CF555-1E1A-402D-85DF-6EE061935262 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/pending-native-tests-tsan\n"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/aehl-pending-native-preparation",
+      "sha256": "3b5491db047ed889042a1b9b017a38f083be86ae08fe550384773296cb732817"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/pending-native-m0ym7wrc/build-receipt.json",
+      "sha256": "ee738a6453d58d832e90879b9a59f8e6535bc14bef0ab87a30e079d08bf4925f"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/docs/research/real_pending_preparation_review.json",
+      "sha256": "dd37f9fdfd7849c985c4397ddb53a661e8a606eb3597811656f9c28f8ea50375"
+    },
+    {
+      "path": "docs/C1_REAL_PENDING_PREPARATION_2026-10-11.md",
+      "sha256": "a5ca82931d9f40de3a8835602c637eda98ca14ffc0920dab52a7fc85db0efc3c"
+    },
+    {
+      "path": "experiments/ordinary_discovery/AsyncStateJournal.hpp",
+      "sha256": "d508702ec68e0ebf0f1b0a4e2b13ff91a09522a9a38ff4f1cf2116d5f97eaff7"
+    },
+    {
+      "path": "experiments/ordinary_discovery/SessionChannels.hpp",
+      "sha256": "7e6c796688338bf1216d7561d7862785c8b12cae582b30a82f106d0201de8e94"
+    },
+    {
+      "path": "experiments/ordinary_discovery/session_owner_preparation.cpp",
+      "sha256": "34cc2660fa75d09c1963cd9de00df6fbdf3e1dbdb712e6bd9a5e4d7cbe64ea06"
+    },
+    {
+      "path": "experiments/ordinary_discovery/build_session_owner_integration.py",
+      "sha256": "8710e12d80a39bba0daf7ba7a6e78856f2f2bf123e34e996564a5759f7c09d5b"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-tests-plain",
+      "sha256": "ca197ff6e06fc2746bec59740ece5ead806d38de47f9749d09c97de28e65a369"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-tests-asan-ubsan",
+      "sha256": "7e8720f716695eed1cf26219045d3993862cf4ef230bccbd5adefb2ddcbf29d4"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-tests-tsan",
+      "sha256": "8f0596caffcd65b99612468b9041f9d581a19a46a91007904501faf1b6505ce6"
+    },
+    {
+      "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/session-owner-do2yvdsy/session-owner-preparation",
+      "sha256": "37bdef8a768af1ae380e146b1c225120c7455391341335b03e912d4f582f3913"
+    },
+    {
+      "path": "docs/research/session_owner_integration_review.json",
+      "sha256": "0c9293fcd169ec66db6c670745767449b641b0806a060dbd1cbaa8bf3eae63cf"
+    },
+    {
+      "path": "docs/C1_SESSION_OWNER_INTEGRATION_2026-10-11.md",
+      "sha256": "3ac5abaa99c1897817e8e34f916a6df9ccfa5f9d7a0c804ed95768c3f64a8f9e"
+    }
+  ],
+  "intentional_delta": [
+    "experiments/ordinary_discovery/SessionOwner.hpp",
+    "tests/session_owner_integration.cpp"
+  ],
+  "artifacts": [
+    {
+      "kind": "plain",
+      "child": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-plain",
+        "sha256": "a198bb2db40c21933e03267c7e768a73b00e6eab6528d82f302da69299ec9713",
+        "uuid": "UUID: 6F7AF5D0-70B1-4627-A9FA-F7ABDFDB33A1 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-plain\n"
+      },
+      "driver": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/native-session-plain",
+        "sha256": "8f2fdf4dd53d88e7dea0dbb5b3d302903c92006eb42e8d432e5c23776e96adc7",
+        "uuid": "UUID: 7BDE4637-4E4A-4160-BAE2-C2D41D1D35E7 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/native-session-plain\n"
+      },
+      "regression": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/session-regression-plain",
+        "sha256": "a00b50a504b232bd01cff54f0b242689f4443d51719ac4e7e862fdec1bfab30d"
+      },
+      "cases": [
+        {
+          "test": "normal_actual_child",
+          "result": "PASS",
+          "pid": 87026,
+          "reaped": true,
+          "raw_status": 4352,
+          "waits": 3,
+          "running_waits": 2,
+          "metadata_queries": 7260,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87026,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87026,
+              "status": 0,
+              "value": 13344775164409,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO_READ",
+              "code": 40,
+              "error": 0,
+              "pid": 87026,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO",
+              "code": 0,
+              "error": 0,
+              "pid": 87026,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 87026,
+              "peer_ppid": 87025
+            },
+            {
+              "event": "WAIT_RUNNING",
+              "code": 0,
+              "error": 0,
+              "pid": 87026,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": 1,
+              "error": 0,
+              "pid": 87026,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87026,
+              "error": 0,
+              "pid": 87026,
+              "status": 4352,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "early_exit_before_binding",
+          "result": "PASS",
+          "pid": 87029,
+          "reaped": true,
+          "raw_status": 5888,
+          "waits": 1,
+          "running_waits": 0,
+          "metadata_queries": 3,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87029,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87029,
+              "status": 0,
+              "value": 13344784891446,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87029,
+              "status": 0,
+              "value": 13344784891446,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO_READ",
+              "code": 0,
+              "error": 0,
+              "pid": 87029,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": -1,
+              "error": 32,
+              "pid": 87029,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87029,
+              "error": 0,
+              "pid": 87029,
+              "status": 5888,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "definite_spawn_failure",
+          "result": "PASS",
+          "pid": 0,
+          "reaped": false,
+          "raw_status": 0,
+          "waits": 0,
+          "running_waits": 0,
+          "metadata_queries": 0,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 20,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "delayed_binding_EOF",
+          "result": "PASS",
+          "pid": 87031,
+          "reaped": true,
+          "raw_status": 4352,
+          "waits": 5,
+          "running_waits": 4,
+          "metadata_queries": 4,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87031,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87031,
+              "status": 0,
+              "value": 13344785058454,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": 1,
+              "error": 0,
+              "pid": 87031,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RUNNING",
+              "code": 0,
+              "error": 0,
+              "pid": 87031,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87031,
+              "error": 0,
+              "pid": 87031,
+              "status": 4352,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "delayed_binding_deadline",
+          "result": "PASS",
+          "pid": 87032,
+          "reaped": true,
+          "raw_status": 4352,
+          "waits": 2,
+          "running_waits": 1,
+          "metadata_queries": 470,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87032,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87032,
+              "status": 0,
+              "value": 13344785219626,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": 1,
+              "error": 0,
+              "pid": 87032,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RUNNING",
+              "code": 0,
+              "error": 0,
+              "pid": 87032,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87032,
+              "error": 0,
+              "pid": 87032,
+              "status": 4352,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "controlled_same_PID_reexec_refused_wait_preserved",
+          "result": "PASS",
+          "pid": 87037,
+          "reaped": true,
+          "raw_status": 4352,
+          "waits": 2,
+          "running_waits": 1,
+          "metadata_queries": 7,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87037,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87037,
+              "status": 0,
+              "value": 13344809763887,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO_READ",
+              "code": 40,
+              "error": 0,
+              "pid": 87037,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO",
+              "code": 0,
+              "error": 0,
+              "pid": 87037,
+              "status": 0,
+              "value": 2,
+              "peer_pid": 87037,
+              "peer_ppid": 87025
+            },
+            {
+              "event": "HELLO_READ",
+              "code": 40,
+              "error": 0,
+              "pid": 87037,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO",
+              "code": 0,
+              "error": 0,
+              "pid": 87037,
+              "status": 0,
+              "value": 1,
+              "peer_pid": 87037,
+              "peer_ppid": 87025
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": 1,
+              "error": 0,
+              "pid": 87037,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RUNNING",
+              "code": 0,
+              "error": 0,
+              "pid": 87037,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87037,
+              "error": 0,
+              "pid": 87037,
+              "status": 4352,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        }
+      ],
+      "regression_cases": [
+        {
+          "test": "both_real_pipe_EOF_retires_pending_and_late_cleanup_once",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "POLLNVAL_removed_without_recovery_command",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "transient_channel_input_does_not_retire_wrong_thread_has_no_effect",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "blocked_writer_budget_retires_without_disk_or_acquisition_wait",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "journal_failed_invalid_wrongthread_or_throw_latches_before_reporting",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "deadline_immutable_pending_disposal_keeps_final_wait_closed",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "ambiguous_acquisition_joined_but_record_and_wait_remain_unknown",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "failed_disposal_joined_without_replay_or_final_wait",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "normal_acceptance_shutdown_join_then_terminal_exit_other_than37",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "EINTR_stopped_and_running_are_not_terminal_reap",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "ECHILD_retains_unknown_record_not_closure",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "unvalidated_binding_refuses_before_worker_and_no_child_distinct",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "bounded_SPSC_queue_full_duplicate_and_worker_only_sink",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "full_queue_retires_combined_owner_and_retains_blocked_writer",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "real_file_created_and_written_only_by_IO_worker",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "persistent_driver_services_owned_EOF_and_retains_both_pending_workers",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "controlled_partial_file_write_retires_and_never_replays",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "actual_Mach_provider_stays_inert_through_combined_owner",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        }
+      ],
+      "stderr": "EMPTY",
+      "child_diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-plain.normal_actual_child.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-plain.early_exit_before_binding.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-plain.definite_spawn_failure.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-plain.delayed_binding_EOF.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-plain.delayed_binding_deadline.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-plain.controlled_same_PID_reexec_refused_wait_preserved.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        }
+      ]
+    },
+    {
+      "kind": "asan-ubsan",
+      "child": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-asan-ubsan",
+        "sha256": "1e613b4cc9ea6286587433f9137ec444e8ffc14b37700e5cf8eac0b1b8a2853b",
+        "uuid": "UUID: 5A342FF9-0D8A-4E8A-8549-54678BE3FD7F (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-asan-ubsan\n"
+      },
+      "driver": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/native-session-asan-ubsan",
+        "sha256": "b97fd4ea50bd04eaf9bb674a46b3ae1f31b766387abbc796a9e87b38466a2aec",
+        "uuid": "UUID: 0E624857-2F95-47C7-A328-E721B5DF21EB (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/native-session-asan-ubsan\n"
+      },
+      "regression": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/session-regression-asan-ubsan",
+        "sha256": "041160891a4fba54b9c07065031df343db4c1a72d30b084e79c07dec7073935a"
+      },
+      "cases": [
+        {
+          "test": "normal_actual_child",
+          "result": "PASS",
+          "pid": 87140,
+          "reaped": true,
+          "raw_status": 4352,
+          "waits": 5,
+          "running_waits": 4,
+          "metadata_queries": 10982,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87140,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87140,
+              "status": 0,
+              "value": 13345121534452,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO_READ",
+              "code": 40,
+              "error": 0,
+              "pid": 87140,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO",
+              "code": 0,
+              "error": 0,
+              "pid": 87140,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 87140,
+              "peer_ppid": 87139
+            },
+            {
+              "event": "WAIT_RUNNING",
+              "code": 0,
+              "error": 0,
+              "pid": 87140,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": 1,
+              "error": 0,
+              "pid": 87140,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87140,
+              "error": 0,
+              "pid": 87140,
+              "status": 4352,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "early_exit_before_binding",
+          "result": "PASS",
+          "pid": 87163,
+          "reaped": true,
+          "raw_status": 5888,
+          "waits": 1,
+          "running_waits": 0,
+          "metadata_queries": 14,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87163,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87163,
+              "status": 0,
+              "value": 13345144961010,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87163,
+              "status": 0,
+              "value": 13345144961010,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO_READ",
+              "code": 0,
+              "error": 0,
+              "pid": 87163,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": -1,
+              "error": 32,
+              "pid": 87163,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87163,
+              "error": 0,
+              "pid": 87163,
+              "status": 5888,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "definite_spawn_failure",
+          "result": "PASS",
+          "pid": 0,
+          "reaped": false,
+          "raw_status": 0,
+          "waits": 0,
+          "running_waits": 0,
+          "metadata_queries": 0,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 20,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "delayed_binding_EOF",
+          "result": "PASS",
+          "pid": 87195,
+          "reaped": true,
+          "raw_status": 4352,
+          "waits": 23,
+          "running_waits": 22,
+          "metadata_queries": 4,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87195,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87195,
+              "status": 0,
+              "value": 13345148256491,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": 1,
+              "error": 0,
+              "pid": 87195,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RUNNING",
+              "code": 0,
+              "error": 0,
+              "pid": 87195,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87195,
+              "error": 0,
+              "pid": 87195,
+              "status": 4352,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "delayed_binding_deadline",
+          "result": "PASS",
+          "pid": 87199,
+          "reaped": true,
+          "raw_status": 4352,
+          "waits": 5,
+          "running_waits": 4,
+          "metadata_queries": 612,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87199,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87199,
+              "status": 0,
+              "value": 13345153846329,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": 1,
+              "error": 0,
+              "pid": 87199,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RUNNING",
+              "code": 0,
+              "error": 0,
+              "pid": 87199,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87199,
+              "error": 0,
+              "pid": 87199,
+              "status": 4352,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "controlled_same_PID_reexec_refused_wait_preserved",
+          "result": "PASS",
+          "pid": 87211,
+          "reaped": true,
+          "raw_status": 4352,
+          "waits": 5,
+          "running_waits": 4,
+          "metadata_queries": 109,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87211,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87211,
+              "status": 0,
+              "value": 13345178013454,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO_READ",
+              "code": 40,
+              "error": 0,
+              "pid": 87211,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO",
+              "code": 0,
+              "error": 0,
+              "pid": 87211,
+              "status": 0,
+              "value": 2,
+              "peer_pid": 87211,
+              "peer_ppid": 87139
+            },
+            {
+              "event": "HELLO_READ",
+              "code": 40,
+              "error": 0,
+              "pid": 87211,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO",
+              "code": 0,
+              "error": 0,
+              "pid": 87211,
+              "status": 0,
+              "value": 1,
+              "peer_pid": 87211,
+              "peer_ppid": 87139
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": 1,
+              "error": 0,
+              "pid": 87211,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RUNNING",
+              "code": 0,
+              "error": 0,
+              "pid": 87211,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87211,
+              "error": 0,
+              "pid": 87211,
+              "status": 4352,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        }
+      ],
+      "regression_cases": [
+        {
+          "test": "both_real_pipe_EOF_retires_pending_and_late_cleanup_once",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "POLLNVAL_removed_without_recovery_command",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "transient_channel_input_does_not_retire_wrong_thread_has_no_effect",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "blocked_writer_budget_retires_without_disk_or_acquisition_wait",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "journal_failed_invalid_wrongthread_or_throw_latches_before_reporting",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "deadline_immutable_pending_disposal_keeps_final_wait_closed",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "ambiguous_acquisition_joined_but_record_and_wait_remain_unknown",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "failed_disposal_joined_without_replay_or_final_wait",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "normal_acceptance_shutdown_join_then_terminal_exit_other_than37",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "EINTR_stopped_and_running_are_not_terminal_reap",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "ECHILD_retains_unknown_record_not_closure",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "unvalidated_binding_refuses_before_worker_and_no_child_distinct",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "bounded_SPSC_queue_full_duplicate_and_worker_only_sink",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "full_queue_retires_combined_owner_and_retains_blocked_writer",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "real_file_created_and_written_only_by_IO_worker",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "persistent_driver_services_owned_EOF_and_retains_both_pending_workers",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "controlled_partial_file_write_retires_and_never_replays",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "actual_Mach_provider_stays_inert_through_combined_owner",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        }
+      ],
+      "stderr": "EMPTY",
+      "child_diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-asan-ubsan.normal_actual_child.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-asan-ubsan.early_exit_before_binding.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-asan-ubsan.definite_spawn_failure.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-asan-ubsan.delayed_binding_EOF.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-asan-ubsan.delayed_binding_deadline.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-asan-ubsan.controlled_same_PID_reexec_refused_wait_preserved.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        }
+      ]
+    },
+    {
+      "kind": "tsan",
+      "child": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-tsan",
+        "sha256": "ece3965c0fd1fc8001a38ad4b36c475c7c73ff8bdf1b63cc85b9206b445bb1ee",
+        "uuid": "UUID: 6939D427-9886-4A76-AA2C-D21168B1BFD9 (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-tsan\n"
+      },
+      "driver": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/native-session-tsan",
+        "sha256": "55b2b267e818b6555c7dac858508f2a58846cf14870f27fc3190b39c34784079",
+        "uuid": "UUID: 2628EE1B-DAE0-4C01-A310-E9D6AB9B691F (arm64) /Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/native-session-tsan\n"
+      },
+      "regression": {
+        "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/session-regression-tsan",
+        "sha256": "0bf6a2d59d61509075e57d20f0e37a7dac7ea76dc03dff0fa0b8c9ddcfae500e"
+      },
+      "cases": [
+        {
+          "test": "normal_actual_child",
+          "result": "PASS",
+          "pid": 87389,
+          "reaped": true,
+          "raw_status": 4352,
+          "waits": 3,
+          "running_waits": 2,
+          "metadata_queries": 8061,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87389,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87389,
+              "status": 0,
+              "value": 13345777391137,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO_READ",
+              "code": 40,
+              "error": 0,
+              "pid": 87389,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO",
+              "code": 0,
+              "error": 0,
+              "pid": 87389,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 87389,
+              "peer_ppid": 87388
+            },
+            {
+              "event": "WAIT_RUNNING",
+              "code": 0,
+              "error": 0,
+              "pid": 87389,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": 1,
+              "error": 0,
+              "pid": 87389,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87389,
+              "error": 0,
+              "pid": 87389,
+              "status": 4352,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "early_exit_before_binding",
+          "result": "PASS",
+          "pid": 87391,
+          "reaped": true,
+          "raw_status": 5888,
+          "waits": 1,
+          "running_waits": 0,
+          "metadata_queries": 32,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87391,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87391,
+              "status": 0,
+              "value": 13345792431032,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87391,
+              "status": 0,
+              "value": 13345792431032,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO_READ",
+              "code": 0,
+              "error": 0,
+              "pid": 87391,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": -1,
+              "error": 32,
+              "pid": 87391,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87391,
+              "error": 0,
+              "pid": 87391,
+              "status": 5888,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "definite_spawn_failure",
+          "result": "PASS",
+          "pid": 0,
+          "reaped": false,
+          "raw_status": 0,
+          "waits": 0,
+          "running_waits": 0,
+          "metadata_queries": 0,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 20,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "delayed_binding_EOF",
+          "result": "PASS",
+          "pid": 87393,
+          "reaped": true,
+          "raw_status": 4352,
+          "waits": 33,
+          "running_waits": 32,
+          "metadata_queries": 4,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87393,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87393,
+              "status": 0,
+              "value": 13345794229872,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": 1,
+              "error": 0,
+              "pid": 87393,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RUNNING",
+              "code": 0,
+              "error": 0,
+              "pid": 87393,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87393,
+              "error": 0,
+              "pid": 87393,
+              "status": 4352,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "delayed_binding_deadline",
+          "result": "PASS",
+          "pid": 87394,
+          "reaped": true,
+          "raw_status": 4352,
+          "waits": 12,
+          "running_waits": 11,
+          "metadata_queries": 596,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87394,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87394,
+              "status": 0,
+              "value": 13345795572194,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": 1,
+              "error": 0,
+              "pid": 87394,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RUNNING",
+              "code": 0,
+              "error": 0,
+              "pid": 87394,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87394,
+              "error": 0,
+              "pid": 87394,
+              "status": 4352,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        },
+        {
+          "test": "controlled_same_PID_reexec_refused_wait_preserved",
+          "result": "PASS",
+          "pid": 87398,
+          "reaped": true,
+          "raw_status": 4352,
+          "waits": 9,
+          "running_waits": 8,
+          "metadata_queries": 69,
+          "native_acquisition": "NOT_RUN",
+          "events": [
+            {
+              "event": "SPAWN_CALL",
+              "code": 0,
+              "error": 0,
+              "pid": 0,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "SPAWN_RETURN",
+              "code": 0,
+              "error": 0,
+              "pid": 87398,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "BIRTH_QUERY",
+              "code": 0,
+              "error": 0,
+              "pid": 87398,
+              "status": 0,
+              "value": 13345819983356,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO_READ",
+              "code": 40,
+              "error": 0,
+              "pid": 87398,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO",
+              "code": 0,
+              "error": 0,
+              "pid": 87398,
+              "status": 0,
+              "value": 2,
+              "peer_pid": 87398,
+              "peer_ppid": 87388
+            },
+            {
+              "event": "HELLO_READ",
+              "code": 40,
+              "error": 0,
+              "pid": 87398,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "HELLO",
+              "code": 0,
+              "error": 0,
+              "pid": 87398,
+              "status": 0,
+              "value": 1,
+              "peer_pid": 87398,
+              "peer_ppid": 87388
+            },
+            {
+              "event": "SHUTDOWN_WRITE",
+              "code": 1,
+              "error": 0,
+              "pid": 87398,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RUNNING",
+              "code": 0,
+              "error": 0,
+              "pid": 87398,
+              "status": 0,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            },
+            {
+              "event": "WAIT_RETURN",
+              "code": 87398,
+              "error": 0,
+              "pid": 87398,
+              "status": 4352,
+              "value": 0,
+              "peer_pid": 0,
+              "peer_ppid": 0
+            }
+          ]
+        }
+      ],
+      "regression_cases": [
+        {
+          "test": "both_real_pipe_EOF_retires_pending_and_late_cleanup_once",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "POLLNVAL_removed_without_recovery_command",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "transient_channel_input_does_not_retire_wrong_thread_has_no_effect",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "blocked_writer_budget_retires_without_disk_or_acquisition_wait",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "journal_failed_invalid_wrongthread_or_throw_latches_before_reporting",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "deadline_immutable_pending_disposal_keeps_final_wait_closed",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "ambiguous_acquisition_joined_but_record_and_wait_remain_unknown",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "failed_disposal_joined_without_replay_or_final_wait",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "normal_acceptance_shutdown_join_then_terminal_exit_other_than37",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "EINTR_stopped_and_running_are_not_terminal_reap",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "ECHILD_retains_unknown_record_not_closure",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "unvalidated_binding_refuses_before_worker_and_no_child_distinct",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "bounded_SPSC_queue_full_duplicate_and_worker_only_sink",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "full_queue_retires_combined_owner_and_retains_blocked_writer",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "real_file_created_and_written_only_by_IO_worker",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "persistent_driver_services_owned_EOF_and_retains_both_pending_workers",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "controlled_partial_file_write_retires_and_never_replays",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        },
+        {
+          "test": "actual_Mach_provider_stays_inert_through_combined_owner",
+          "result": "PASS",
+          "native_acquisition": "NOT_RUN",
+          "native_child": "NOT_RUN"
+        }
+      ],
+      "stderr": "EMPTY",
+      "child_diagnostics": [
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-tsan.normal_actual_child.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-tsan.early_exit_before_binding.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-tsan.definite_spawn_failure.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-tsan.delayed_binding_EOF.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-tsan.delayed_binding_deadline.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        },
+        {
+          "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/control-child-tsan.controlled_same_PID_reexec_refused_wait_preserved.stderr",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "size": 0
+        }
+      ]
+    }
+  ],
+  "headers": [
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/spawn.h",
+      "sha256": "2d90f16beec60b2080553613234f004b58f384003feaa5eb809fe5e91b42b884"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/sys/spawn.h",
+      "sha256": "988afa3a6d7a1ce18df118d234240c02eff0715b5712784ac28b44e7f66254dc"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/sys/wait.h",
+      "sha256": "59742f1ebee76c58ce7c36a44f4ee7cbf4faa6edfaad7a32208190e193d76bf6"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/sys/signal.h",
+      "sha256": "46001a703a66591b9adc873dcdfe4a545bb26cd5fc52b31ede9e0cda9ddbac7a"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/libproc.h",
+      "sha256": "246d87709fc6b9157ce5cf3c475656ac48e0e1ae8bbdc46cf45acd34294448cd"
+    },
+    {
+      "path": "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk/usr/include/sys/resource.h",
+      "sha256": "1067178025c5fd88c9a1b8206a07c2695ef94dd471fe2783f06c512995382961"
+    }
+  ],
+  "requirements": {
+    "NS01": {
+      "result": "PASS_SCOPED_NATIVE_AND_REGRESSION",
+      "evidence": "Wait identity is cached separately from acquisition binding. Actual early EOF and controlled exec refusal still collect terminal status; injected invalid-image test now closes exact wait without creating workers."
+    },
+    "NS02": {
+      "result": "PASS_REAL_PENDING_CHILD",
+      "evidence": "Pending readiness uses bounded nonblocking read and one libproc query per service. Actual delayed child has no consuming wait before EOF/continuous deadline retirement. No hard bound claimed for spawn/metadata syscalls."
+    },
+    "NS03": {
+      "result": "PASS_COOPERATIVE_CONTROL_SCOPE",
+      "evidence": "Successful spawn PID, RUSAGE_INFO_V0 birth and private 40-byte PID/PPID/marker/token receipt; frozen exact path and expected file digest. Normal implementation no fork/exec/handoff. General image continuity remains UNKNOWN, image_continuous stays false."
+    },
+    "NS04": {
+      "result": "PASS_ACTUAL_TERMINAL_REAP",
+      "evidence": "One nonblocking cooperative Q write reserved before effect; no signal/kill/retry. Adapter retires immediately inside exact terminal wait branch, owner confirms idempotently. Post-reap/wrong-thread calls dispatch no child operations."
+    },
+    "NS05": {
+      "result": "PASS_EXECUTED_SCOPE",
+      "evidence": "Six actual native cases per build: normal running wait then Q, early exit23, actual nonzero spawn failure, delayed EOF, delayed continuous deadline, same-PID controlled reexec refused.18 previous integration cases per build also PASS."
+    },
+    "NS06": {
+      "result": "PASS_SCOPED_REVIEW",
+      "evidence": "Separate final ownership/memory/numeric/concurrency/units review;14 candidate source pins,72 protected pins, SDK ABI headers, three child/driver artifacts and18 stderr files. No actual acquisition/AE/authorization; nine original blockers remain."
+    }
+  },
+  "verification": {
+    "native_cases": 18,
+    "regression_cases": 54,
+    "actual_children_reaped": 15,
+    "configurations": [
+      "plain",
+      "ASan+UBSan",
+      "TSan"
+    ],
+    "parent_diagnostics": "EMPTY",
+    "child_diagnostic_files": 18,
+    "child_diagnostics": "EMPTY",
+    "outside_thread_refusal": "PASS_NORMAL_CASE",
+    "unknown_CLI_path_refusal": "PASS_BEFORE_SPAWN"
+  },
+  "scanner": {
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/scanner.json",
+    "sha256": "25cae5c8a481f99be10614debbdd1cab5dddd17510e5533bfa7eff0c036fc685",
+    "scope": "One Python builder snapshot; native sources separately reviewed",
+    "exit_code": 0,
+    "release_readiness": "not_assessed"
+  },
+  "preflight": {
+    "path": "/Users/os3kov/Documents/Codex/2026-10-01/new-chat-2/work/AE-Hot-Loader/build-ae-hot-loader/native-session-gapd2mmo/preflight.json",
+    "sha256": "a23e68e5d8b05201cbcacaa86c8f3ad2f5eef54a454d1f03c96ca971c65a0f6b",
+    "exit_code": 2,
+    "status": "STOP_BEFORE_AE_LAUNCH",
+    "unchanged_blockers": 9
+  },
+  "final_review": {
+    "performed": true,
+    "areas": [
+      "memory",
+      "numeric",
+      "ownership",
+      "concurrency",
+      "units"
+    ],
+    "coverage": [
+      "40-byte ABI/storage/partial-read bounds",
+      "spawn setup/nonzero/returned-PID boundary and ownership before fallible post-spawn work",
+      "exclusive fd/signal/child lifetimes",
+      "pending binding, wait eligibility and acquisition refusal separation",
+      "one-shot Q and terminal authority retirement before receipt",
+      "persistent guard and retention on failure",
+      "exact artifact path/digest, stderr and sanitizer evidence"
+    ],
+    "corrections": [
+      "Preserve wait authority after image refusal",
+      "Rename wait_scope and preserve no-worker path",
+      "Capture actual child stderr instead of discarding sanitizer warnings",
+      "Explicit PATH in direct spawn and controlled reexec",
+      "Separate peer PID/PPID from raw error fields",
+      "Replace timed running-window assumption with explicit normal-child Q authorization after observed wait0",
+      "Record source line on native test assertion"
+    ],
+    "known_limits": [
+      "Control-child acceptance never grants general image continuity or task eligibility. Native adapter returns ControlBound, authority_intact=false and image_continuous=false; no operations factory or journal worker is created on this native control route.",
+      "Expected hash and controlled directory/no external replacement are launch premises. Path-based spawn does not atomically execute an already hashed file descriptor. PID/birth equality does not detect every exec; controlled exec mode is only one refusal witness.",
+      "Exclusive consuming-wait authority is a dedicated-process design invariant: SIGCHLD default/no SA_NOCLDWAIT, blocked before worker creation, no other reaper or external tracing/interference. It is not a privilege conferred by thread identity.",
+      "No fixed bound for posix_spawn, file inspection, metadata syscalls, final join or complete retained shutdown. Protocol reads and Q write are nonblocking; blocked/uncertain state must remain owned. Destructor is not recovery; abandoning an unreaped/uncertain native record is a contract violation.",
+      "Native EINTR, ECHILD, stopped/unexpected-result and ambiguous spawn wrappers were not manufactured. Existing injected integration edge checks remain distinct; physical syscall/resource failure paths were source-reviewed only.",
+      "Fixed in-memory event buffer retains selected raw results and counts; it is not durable crash-recovery authority or a complete syscall trace. Transient read/running wait repetition is counted or compressed. Unknown normal assertions in historical runs are retained without inventing a failed conjunct.",
+      "Actual task_for_pid, Mach-right cleanup, authorization, AE/debugger, direct D/C load capture, C-to-D ownership, generation continuity and startup-writer correspondence NOT_RUN.",
+      "The HELLO token identifies the cooperative protocol revision, not a unique Mach-O hash. Exact artifact hash/path evidence is separate and remains conditional on the controlled launch directory; no independently measured live-image hash is claimed."
+    ]
+  },
+  "negative_evidence": [
+    {
+      "path": "build-ae-hot-loader/native-session-b6pdmy4x/failure-review.json",
+      "status": "RETAINED_FAIL_COMPILE"
+    },
+    {
+      "path": "build-ae-hot-loader/native-session-alrdv486/build-receipt.json",
+      "status": "SUPERSEDED_WITHOUT_CHILD_STDERR_CAPTURE"
+    },
+    {
+      "path": "build-ae-hot-loader/native-session-g4_h81ds/failure-review.json",
+      "status": "RETAINED_ASAN_CHILD_SYMBOLIZER_WARNING"
+    },
+    {
+      "path": "build-ae-hot-loader/native-session-da5oxdjt/failure-review.json",
+      "status": "RETAINED_UNLOCALIZED_NORMAL_ASSERTION"
+    },
+    {
+      "path": "build-ae-hot-loader/native-session-829fyqww/failure-review.json",
+      "status": "RETAINED_NORMAL_CONJUNCT_ASSERTION"
+    },
+    {
+      "path": "build-ae-hot-loader/native-session-uqy6w6j_/review-delta.json",
+      "status": "SUPERSEDED_TIMING_BASED_NORMAL_WAIT_TEST"
+    }
+  ],
+  "primary_sources": [
+    {
+      "title": "Apple posix_spawn manpage",
+      "url": "https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/posix_spawn.2.html",
+      "use": "Successful PID vs nonzero definite no-child return; explicit path/argv/environment and signal/file actions"
+    },
+    {
+      "title": "Apple wait manpage",
+      "url": "https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/wait.2.html",
+      "use": "Exact positive PID, WNOHANG running0, terminal status and errors"
+    },
+    {
+      "title": "Apple execve manpage",
+      "url": "https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/execve.2.html",
+      "use": "Explicit inherited descriptors/environment in controlled reexec"
+    },
+    {
+      "title": "Installed SDK libproc.h and sys/resource.h",
+      "use": "Version-pinned live/zombie rusage declaration and start/exit fields; headers retained above"
+    },
+    {
+      "title": "POSIX pages",
+      "use": "Supplied consultation context only; fetch403 this block, not claimed independently read"
+    }
+  ],
+  "AE_allowed": false,
+  "runtime_allowed": false,
+  "approval_consumed": false,
+  "profile_v2_adopted": false,
+  "native_acquisition": "NOT_RUN",
+  "native_reference_cleanup": "NOT_RUN",
+  "authorization_dialog": "NOT_RUN",
+  "general_image_continuity": "UNKNOWN",
+  "C1": "PARTIAL",
+  "DP07": "PARTIAL",
+  "C2": "NOT_RUN",
+  "DP08": "NOT_RUN",
+  "next": "Review a concrete caller-only acquisition variant using the existing signed caller and accepted standard authorization scope; preserve new wait/acquisition separation and pending ownership. Do not generalize control-child image evidence to AE or enable the immutable-false provider by flag."
+}

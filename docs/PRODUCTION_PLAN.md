@@ -1,5 +1,19 @@
 # AE Hot Loader — current development and release plan
 
+## Control-child adapter closed; acquisition variant review next — 2026-10-12
+
+[Native adapter and evidence](C1_NATIVE_SESSION_CHILD_2026-10-12.md) close the
+authorized control-child implementation. Actual direct spawn, pending readiness,
+cooperative shutdown and exact terminal wait now exercise the persistent owner;
+18 native cases/54 regressions across three builds,15 children reaped. This
+supersedes the missing-control-adapter milestone only. General AE image binding,
+caller eligibility and observer service admission remain open. Next review the
+concrete caller-only acquisition variant with the existing signed caller and
+accepted standard system interaction, preserving separate wait authority and
+retention on pending/unknown rights. Do not populate AE binding from control-child
+flags, flip the immutable-false provider, or repeat generic fixtures. All nine
+preflight blockers, C1/DP07 PARTIAL, C2/DP08 NOT_RUN and unconsumed episode remain.
+
 ## Session owner integrated; actual child adapter next — 2026-10-11
 
 [Scoped integration and final review](C1_SESSION_OWNER_INTEGRATION_2026-10-11.md)
