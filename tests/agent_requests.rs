@@ -71,3 +71,7 @@ fn no_command_defaults_to_scanning() {
         "{response}"
     );
 }
+
+#[path = "../experiments/request_addressing.rs"]
+mod addressing;
+mod request_addressing;
