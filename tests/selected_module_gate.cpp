@@ -3,6 +3,7 @@
 #include <cassert>
 #include <cstring>
 #include <iostream>
+#include <thread>
 #include <tuple>
 #include <vector>
 
@@ -116,6 +117,13 @@ struct Fixture {
 }
 
 int main() {
+    {
+        Fixture f;
+        std::string status;
+        std::thread from_worker([&] { status = f.inspect(f.bundle); });
+        from_worker.join();
+        assert(status == "QUEUE_UNKNOWN" && f.host.queue_reads == 0 && f.host.registry_reads == 0);
+    }
     for (const auto& [state, status] : std::vector<std::pair<AEGP_RenderQueueState, std::string>>{
         {AEGP_RenderQueueState_RENDERING, "RENDERING"},
         {AEGP_RenderQueueState_PAUSED, "PAUSED"},
