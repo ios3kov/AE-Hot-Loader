@@ -43,13 +43,26 @@ inline std::string Script(const std::string& fixture, const std::string& match,
     var inventory='',inventoryComplete=false,selected='',selectedChannels='';
     function evidence() {return 'inventory_complete='+(inventoryComplete?'YES':'NO')+
         '\ntemplates='+inventory+'\nselected_template='+encodeURIComponent(selected)+'\n';}
-    function fail(reason) {return 'AEHL-CAL-QUEUE-1\nstatus=REFUSED\nstage='+phase+'\nreason='+reason+'\n'+evidence();}
+    var observed='NOT_READ',preRender='NOT_READ',postRender='NOT_READ',postRemove='NOT_READ';
+    function fail(reason) {
+        var trace=step && reason==='revision' ?
+            'revision_before='+revision+'\nrevision_pre_render='+preRender+
+            '\nrevision_post_render='+postRender+'\nrevision_post_remove='+postRemove+'\n':'';
+        return 'AEHL-CAL-QUEUE-1\nstatus=REFUSED\nstage='+phase+'\nreason='+reason+'\n'+trace+evidence();
+    }
     function guard(queued) {
         if (Math.floor((new Date()).getTime()/1000)>=deadline) return 'deadline';
         if (!p || p!==app.project || p.file!==null || p.bitsPerChannel!==8 ||
             (p.workingSpace!=='' && p.workingSpace!=='None') || p.linearBlending!==false ||
             p.linearizeWorkingSpace!==false || p.renderQueue.rendering!==false) return 'project';
-        if(typeof p.revision!=='number' || p.revision<1 || Math.floor(p.revision)!==p.revision) return 'revision';
+        // Record the same bounded value used for the decision, never raw host data.
+        var value=p.revision;
+        observed=typeof value==='number' && value>=1 && value<=9007199254740991 &&
+            Math.floor(value)===value ? value:'INVALID';
+        if(phase==='before-render') preRender=observed;
+        if(phase==='after-render') postRender=observed;
+        if(phase==='after-remove') postRemove=observed;
+        if(observed==='INVALID') return 'revision';
         if (p.renderQueue.numItems!==(queued?1:0) ||
             (queued && (p.renderQueue.item(1)!==q || q.comp!==c || q.numOutputModules!==1))) return 'queue';
         var folders=0,cc=null,ff=null;
@@ -81,7 +94,7 @@ inline std::string Script(const std::string& fixture, const std::string& match,
     }
     try {
         var reason=guard(false);if(reason) return fail(reason);
-        if(p.revision!==revision) return fail('revision');
+        if(observed!==revision) return fail('revision');
         var folder=new Folder(out);
         if(!folder.exists || folder.getFiles().length!==0) return fail('output-not-empty');
         if(step===3) {
@@ -134,6 +147,7 @@ inline std::string Script(const std::string& fixture, const std::string& match,
             q.timeSpanStart!==frame/24 || q.timeSpanDuration!==1/24 || q.render!==true ||
             om.postRenderAction!==PostRenderAction.NONE || om.file.fsName!==new File(out+'/control[#####].png').fsName)
             return fail('settings-readback');
+        if(step) phase='before-render';
         reason=guard(true);if(reason) return fail(reason);
         if(folder.getFiles().length!==0) return fail('output-changed');
         phase='render';p.renderQueue.render();
@@ -145,13 +159,14 @@ inline std::string Script(const std::string& fixture, const std::string& match,
             if(q.timeSpanStart!==frame/24 || q.timeSpanDuration!==1/24 ||
                q.outputModule(1).file.fsName!==new File(out+'/control[#####].png').fsName)
                 return fail('queue-changed');
-            q.remove();
+            phase='remove';q.remove();
+            phase='after-remove';
             reason=guard(false);if(reason) return fail(reason);
-            if(p.revision<=revision) return fail('revision');
+            if(observed<=revision) return fail('revision');
             receipt='state='+['','A','B','OFF'][step]+'\neffect='+(enabled?'ON':'OFF')+'\n';
         }
         return 'AEHL-CAL-QUEUE-1\nstatus=DONE\nstage=after-render\nformat=PNG Sequence\nchannels='+
-            settings.Channels+'\nwidth=64\nheight=48\ntime='+frame+'/24\nduration=1/24\nrevision='+p.revision+'\n'+receipt+evidence();
+            settings.Channels+'\nwidth=64\nheight=48\ntime='+frame+'/24\nduration=1/24\nrevision='+observed+'\n'+receipt+evidence();
     } catch (_) {return fail('script-exception');}
 })())JS";
 }

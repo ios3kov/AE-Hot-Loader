@@ -47,13 +47,19 @@ function scenario(mode='ok', code=program) {
     }
     const settingsAtRender=[];
     const item={comp,render:true,status:0,numOutputModules:1,outputModule,setSettings(s){calls.push('settings');this.settings=s;},
-        getSettings(){return this.settings;},remove(){calls.push('remove');queue.numItems--;p.revision++;}};
-    const queue={numItems:0,rendering:false,item(){return item;},items:{add(){calls.push('add');queue.numItems++;if(code!==program)p.revision++;
+        getSettings(){return this.settings;},remove(){calls.push('remove');queue.numItems--;
+            if(mode==='rollback-on-remove')p.revision=6;
+            else if(mode==='invalid-on-remove')p.revision=Infinity;
+            else if(mode!=='constant-revision')p.revision++;
+        }};
+    const queue={numItems:0,rendering:false,item(){return item;},items:{add(){calls.push('add');queue.numItems++;
+        if(code!==program && mode!=='constant-revision')p.revision++;
         if(mode==='changed-on-add')app.project={};if(mode==='extra-output')item.numOutputModules=2;return item;}},render(){calls.push('render');item.status=1;
         settingsAtRender.push({enabled:effect.enabled,start:item.timeSpanStart,duration:item.timeSpanDuration,effects:item.settings.Effects});
         if(mode==='user-stopped')item.status=2;
         if(mode==='changed-on-render')app.project={};
         if(mode==='edited-on-render')values['ADBE Scale']=[50,50];
+        if(mode==='invalid-on-render')p.revision=NaN;
         if(mode==='render-exception')throw Error('secret');}};
     const p={file:null,bitsPerChannel:8,workingSpace:'',linearBlending:false,linearizeWorkingSpace:false,
         revision:7,numItems:2,renderQueue:queue,item(i){return i===1?comp:source;}};
@@ -138,5 +144,23 @@ if (references.length) {
         assert.equal(interrupted.calls.filter(x=>x==='render').length,1);
         assert.ok(!interrupted.calls.includes('remove'));
     }
-    console.log('REFERENCE_QUEUE_SCRIPT_CASES=21 PASS; model-only; Adobe_calls=0');
+    const code=fs.readFileSync(references[0],'utf8');
+    for (const [mode, stage, beforeRender, afterRender, afterRemove, removed] of [
+        ['constant-revision','after-remove','7','7','7',true],
+        ['rollback-on-remove','after-remove','8','8','6',true],
+        ['invalid-on-render','after-render','8','INVALID','NOT_READ',false],
+        ['invalid-on-remove','after-remove','8','8','INVALID',true],
+    ]) {
+        const refused=scenario(mode,code);
+        assert.match(refused.response,new RegExp('status=REFUSED\\nstage='+stage+'\\nreason=revision\\n'),mode);
+        for (const [key, value] of Object.entries({
+            revision_before:'7',revision_pre_render:beforeRender,
+            revision_post_render:afterRender,revision_post_remove:afterRemove,
+        })) {
+            assert.match(refused.response,new RegExp('(?:^|\\n)'+key+'='+value+'\\n'),mode);
+        }
+        assert.equal(refused.calls.filter(x=>x==='render').length,1,mode);
+        assert.equal(refused.calls.includes('remove'),removed,mode);
+    }
+    console.log('REFERENCE_QUEUE_SCRIPT_CASES=25 PASS; model-only; Adobe_calls=0');
 }

@@ -57,7 +57,7 @@ class QueueControlTests(unittest.TestCase):
             result = subprocess.run(['node', str(ROOT / 'tests/startup_queue_script.mjs'), *map(str, scripts)],
                                     check=True, capture_output=True, timeout=15)
             self.assertEqual(result.stdout, b'QUEUE_SCRIPT_CASES=40 PASS; model-only; Adobe_calls=0\n'
-                             b'REFERENCE_QUEUE_SCRIPT_CASES=21 PASS; model-only; Adobe_calls=0\n')
+                             b'REFERENCE_QUEUE_SCRIPT_CASES=25 PASS; model-only; Adobe_calls=0\n')
 
     def reference_frames(self):
         run = '345678' + 'a' * 26
