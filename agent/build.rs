@@ -22,6 +22,8 @@ fn build_native_helpers() {
     #[cfg(target_os = "macos")]
     {
         println!("cargo:rustc-check-cfg=cfg(aehl_selected_reference)");
+        println!("cargo:rustc-check-cfg=cfg(aehl_selected_admission)");
+        println!("cargo:rerun-if-env-changed=AEHL_SELECTED_ADMISSION_SDK");
         println!("cargo:rustc-check-cfg=cfg(aehl_mfr)");
         println!("cargo:rerun-if-env-changed=AEHL_MFR_SDK");
         println!("cargo:rerun-if-env-changed=AEHL_MFR_RECOVERY");
@@ -29,6 +31,20 @@ fn build_native_helpers() {
         println!("cargo:rerun-if-env-changed=AEHL_MFR_READER_LEASE");
         if std::env::var_os("AEHL_SELECTED_REFERENCE_ROOT").is_some() {
             let mut selected = cc::Build::new();
+            if let Some(root) = std::env::var_os("AEHL_SELECTED_ADMISSION_SDK") {
+                assert!(std::env::var_os("AEHL_MFR_SDK").is_none());
+                let headers = std::path::PathBuf::from(root).join("Headers");
+                selected.include(&headers).include(headers.join("SP"));
+                selected.define("AEHL_SELECTED_ADMISSION", "1");
+                println!("cargo:rustc-cfg=aehl_selected_admission");
+                let selection = std::path::PathBuf::from(
+                    std::env::var_os("AEHL_SELECTED_REFERENCE_ROOT").unwrap(),
+                );
+                println!(
+                    "cargo:rustc-env=AEHL_SELECTED_CONTROL={}",
+                    selection.parent().unwrap().join("run").display()
+                );
+            }
             if let Some(root) = std::env::var_os("AEHL_MFR_SDK") {
                 let headers = std::path::PathBuf::from(root).join("Headers");
                 selected.include(&headers).include(headers.join("SP"));

@@ -73,7 +73,10 @@ def build_reader(kit, build_id, sdk, recovery=False, reader_lease=False):
         raise ValueError('Wrong MFR exports')
 
 
-def build(out, reference_marker_kit=None, mfr_sdk=None, recovery=False, reader_lease=False):
+def build(out, reference_marker_kit=None, mfr_sdk=None, recovery=False, reader_lease=False,
+          selected_admission_sdk=None):
+    if selected_admission_sdk is not None and (reference_marker_kit is None or mfr_sdk is not None):
+        raise ValueError('Selected admission requires the pinned reference without the MFR profile')
     if reader_lease and not recovery:
         raise ValueError('A reader lease requires --mfr-recovery')
     if recovery and mfr_sdk is None:
@@ -93,6 +96,7 @@ def build(out, reference_marker_kit=None, mfr_sdk=None, recovery=False, reader_l
     env = dict(os.environ, PACKAGE_BUILD_ID=build_id, GITHUB_SHA=commit, CI='true',
                CARGO_TARGET_DIR=str(ROOT / 'agent/target'))
     env.pop('AEHL_SELECTED_REFERENCE_ROOT', None)
+    env.pop('AEHL_SELECTED_ADMISSION_SDK', None)
     env.pop('AEHL_MFR_SDK', None)
     env.pop('AEHL_MFR_RECOVERY', None)
     env.pop('AEHL_MFR_READER_LEASE', None)
@@ -107,16 +111,21 @@ def build(out, reference_marker_kit=None, mfr_sdk=None, recovery=False, reader_l
         import selected_module
         selected = selected_module.stage_agent_selection(reference_marker_kit, out)
         env['AEHL_SELECTED_REFERENCE_ROOT'] = str(selected)
-        if mfr_sdk is not None:
-            mfr_sdk = mfr_sdk.resolve(strict=True)
+        sdk = mfr_sdk or selected_admission_sdk
+        if sdk is not None:
+            sdk = sdk.resolve(strict=True)
             path = ROOT / 'experiments/startup_calibration/build.py'
-            loader = importlib.util.spec_from_file_location('mfr_sdk_checks', path)
+            loader = importlib.util.spec_from_file_location('selected_sdk_checks', path)
             calibration = importlib.util.module_from_spec(loader)
             loader.loader.exec_module(calibration)
             source = reference_marker_kit / 'manifest.json'
             if digest(source) != selected_module._MARKER_MANIFEST or \
-                    calibration.sdk_files(mfr_sdk) != json.loads(source.read_bytes())['sdk_files']:
-                raise ValueError('MFR requires the exact reference SDK files')
+                    calibration.sdk_files(sdk) != json.loads(source.read_bytes())['sdk_files']:
+                raise ValueError('The selected profile requires the exact reference SDK files')
+        if selected_admission_sdk is not None:
+            env['AEHL_SELECTED_ADMISSION_SDK'] = str(sdk)
+        if mfr_sdk is not None:
+            mfr_sdk = sdk
             env['AEHL_MFR_SDK'] = str(mfr_sdk)
             scripts += ['addressed_agent/mfr.py', 'startup_calibration/oracle.py',
                         'startup_calibration/png_frame.py']
@@ -166,6 +175,8 @@ def build(out, reference_marker_kit=None, mfr_sdk=None, recovery=False, reader_l
     spec = dict(build_id=build_id, commit=commit, files=files)
     if reference_marker_kit is not None:
         spec.update(selected_reference=SELECTED_REFERENCE, selected_root=str(selected))
+    if selected_admission_sdk is not None:
+        spec.update(selected_admission=True)
     if mfr_sdk is not None:
         spec.update(mfr=True)
         if recovery:
@@ -191,10 +202,13 @@ if __name__ == '__main__':
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--reference-marker-kit', type=Path,
                         help='prepare and pin the private step 3 marker outside Adobe directories')
+    parser.add_argument('--selected-admission-sdk', type=Path,
+                        help='check the selected marker and installed keys without registration using SDK 25.6_61 Examples')
     parser.add_argument('--mfr-sdk', type=Path, help='opt in to one 23-frame job using SDK 25.6_61 Examples')
     parser.add_argument('--mfr-recovery', action='store_true',
                         help='cancel one bound agent read before authorizing the 23-frame job')
     parser.add_argument('--mfr-reader-lease', action='store_true',
                         help='retain only the already loaded diagnostic reader across both recovery phases')
     args = parser.parse_args()
-    build(args.out.resolve(), args.reference_marker_kit, args.mfr_sdk, args.mfr_recovery, args.mfr_reader_lease)
+    build(args.out.resolve(), args.reference_marker_kit, args.mfr_sdk, args.mfr_recovery,
+          args.mfr_reader_lease, args.selected_admission_sdk)

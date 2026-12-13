@@ -103,7 +103,8 @@ class AddressedAgentFDTests(unittest.TestCase):
         fixture = BindingProbeRunOnceTests()
         fixture.setUpClass()
         for phase in ('before_ready', 'after_completed', 'changed_after', 'wait_timeout',
-                      'mfr_refusal', 'both_ok', 'ordinary'):
+                      'mfr_refusal', 'admission_ok', 'admission_refused', 'admission_replaced',
+                      'both_ok', 'ordinary'):
             with self.subTest(phase=phase), fixture.workspace() as workspace, ExitStack() as patches:
                 work, media, panels, original_bundle, original_panel, bundle, panel, state = workspace
                 ops = self.launch.ops
@@ -149,13 +150,35 @@ class AddressedAgentFDTests(unittest.TestCase):
                     move(src, dst)
                     if Path(dst) == control / 'ready.json':
                         record = json.loads(dst.read_bytes())
+                        request = f"{record['started_ms']}-1-1"
                         tail = token if phase == 'ordinary' else token + '|' + receipt
-                        (control / 'completed.txt').write_text(f"{record['started_ms']}-1-1|{tail}\n")
+                        if phase.startswith('admission_'):
+                            refused = phase == 'admission_refused'
+                            admission = dict(status='REFUSED', registration='NOT_RUN',
+                                reason='RENDERING' if refused else 'OWNERSHIP_READERS_ROLLBACK_UNPROVEN',
+                                queue='RENDERING' if refused else 'STOPPED',
+                                marker='UNKNOWN' if refused else 'ABSENT', installed=-1 if refused else 801,
+                                owner=token, request=request, selected_reference=receipt)
+                            (control / 'admission.json').write_text(json.dumps(admission) + '\n')
+                        (control / 'completed.txt').write_text(f"{request}|{tail}\n")
+
+                if phase == 'admission_replaced':
+                    def replace_on_exit(*, timeout):
+                        path = control / 'admission.json'
+                        original = path.stat()
+                        replacement = control / 'other.json'
+                        replacement.write_bytes(path.read_bytes())
+                        os.utime(replacement, ns=(original.st_atime_ns, original.st_mtime_ns))
+                        replacement.replace(path)
+                        return 0
+                    child.wait.side_effect = replace_on_exit
 
                 patches.enter_context(patch.object(Path, 'home', return_value=home))
                 spec = dict(commit=commit)
                 if phase != 'ordinary':
                     spec['selected_reference'] = receipt
+                if phase.startswith('admission_'):
+                    spec['selected_admission'] = True
                 if phase == 'mfr_refusal':
                     spec['mfr'] = True
                     render = patches.enter_context(patch.object(self.launch, 'run_mfr',
@@ -174,15 +197,21 @@ class AddressedAgentFDTests(unittest.TestCase):
                     'changed_after': [first, dict(first, files=[{'fd': 8}])],
                     'wait_timeout': [PermissionError('injected FD failure')],
                     'mfr_refusal': [first, first],
+                    'admission_ok': [first, first],
+                    'admission_refused': [first, first],
+                    'admission_replaced': [first, first],
                     'both_ok': [first, first],
                     'ordinary': [],
                 }[phase]
                 probe = patches.enter_context(patch.object(self.launch, 'sample_selected',
                     side_effect=samples))
                 report = {}
-                if phase in ('both_ok', 'ordinary'):
+                if phase in ('both_ok', 'ordinary', 'admission_ok'):
                     self.launch.run_host(report)
                     self.assertEqual(report['visibility'], 'DIAGNOSTIC_CONFIRMED')
+                    if phase == 'admission_ok':
+                        self.assertEqual(report['admission']['installed'], 801)
+                        self.assertEqual(report['registration'], 'NOT_RUN')
                 else:
                     with self.assertRaises((ValueError, OSError, subprocess.SubprocessError)):
                         self.launch.run_host(report)

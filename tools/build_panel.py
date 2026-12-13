@@ -37,6 +37,8 @@ def render(source: str, agent: dict) -> str:
         record["selected_reference"] = SELECTED_REFERENCE
         if agent.get("mfr") is True:
             record["mfr"] = True
+        if agent.get("selected_admission") is True:
+            record["selected_admission"] = True
     record.update(schema_version=1, component="panel")
     return source.replace(MARKER, "var PANEL_IDENTITY = " + json.dumps(record, sort_keys=True, separators=(",", ":")) + ";")
 
@@ -47,6 +49,8 @@ def build(root: Path, destination: Path, environment: dict[str, str]) -> None:
     identity = make_identity(root, env)
     if "AEHL_MFR_SDK" in env and "selected_reference" in identity:
         identity["mfr"] = True
+    if "AEHL_SELECTED_ADMISSION_SDK" in env and "selected_reference" in identity:
+        identity["selected_admission"] = True
     source = (root / "ui/AE Hot Loader.jsx").read_text(encoding="utf-8")
     result = render(source, identity)
     # Exclusive creation also rejects a pre-existing symlink or source path.

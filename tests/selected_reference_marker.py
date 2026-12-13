@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from test_agent_requests import rust_compiler
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'experiments/ordinary_discovery'))
@@ -107,6 +108,42 @@ class SelectedReferenceMarkerTests(unittest.TestCase):
         (self.bundle.parent / 'unselected').mkdir()
         with self.assertRaises((OSError, ValueError)):
             self.check()
+
+    def test_admission_observes_only_exact_owned_snapshot_and_current_sdk(self):
+        (self.base / 'SelectedReferenceConfig.hpp').write_text(header(self.check()))
+        binary = self.base / 'selected-admission-test'
+        includes = [flag for flag in self.marker['command'] if flag.startswith('-I') and
+                    (flag.endswith('/Headers') or flag.endswith('/Headers/SP'))]
+        self.assertEqual(len(includes), 2)
+        sanitizer = os.environ.get('AEHL_SELECTED_SANITIZER', 'address,undefined')
+        self.assertIn(sanitizer, ('address,undefined', 'thread'))
+        subprocess.run(['clang++', '-std=c++17', '-arch', 'arm64', '-mmacosx-version-min=12.0',
+                        '-Wall', '-Wextra', '-Werror', '-fsanitize=' + sanitizer, '-I' + str(self.base),
+                        '-I' + str(ROOT / 'experiments/ordinary_discovery'),
+                        *includes, str(ROOT / 'tests/selected_admission_native.cpp'), '-o', str(binary)],
+                       check=True, timeout=45)
+        subprocess.run([str(binary)], check=True, timeout=15)
+
+    def test_admission_bridge_preserves_owner_deadline_and_one_shot_refusal(self):
+        binary, control = self.base / 'admission-bridge', self.base / 'control'
+        sys.path.insert(0, str(ROOT / 'tools'))
+        try:
+            from agent_build_identity import SELECTED_REFERENCE
+        finally:
+            sys.path.pop(0)
+        subprocess.run([rust_compiler(), '--edition=2024', '-D', 'warnings',
+                        str(ROOT / 'tests/selected_admission_state.rs'), '-o', str(binary)],
+                       env={**os.environ, 'AEHL_SELECTED_CONTROL': str(control),
+                            'AEHL_EXPECTED_REFERENCE': SELECTED_REFERENCE}, check=True, timeout=60)
+        for mode in ('valid', 'rendering', 'stale', 'before-birth', 'repeated-panel', 'injected-id',
+                     'foreign-owner', 'foreign-evidence', 'foreign-reference', 'old-receipt', 'partial-receipt',
+                     'old-completion', 'unknown-sdk', 'lost-during', 'bad-count', 'expired-during'):
+            with self.subTest(mode=mode):
+                control.mkdir(mode=0o700)
+                try:
+                    subprocess.run([str(binary), mode], check=True, timeout=8)
+                finally:
+                    shutil.rmtree(control)
 
     def test_tampered_bytes_and_recomputed_manifest_are_refused(self):
         resource = next((self.bundle / 'Contents/Resources').iterdir())

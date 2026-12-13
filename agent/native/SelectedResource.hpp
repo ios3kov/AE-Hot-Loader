@@ -1,5 +1,5 @@
 // HotLoader owns these file snapshots. No plug-in code is loaded or executed.
-// Only the separate selected-module check uses this path, never the idle hook.
+// Full capture happens at startup. The admission profile rechecks those same retained objects.
 #pragma once
 #include "../../experiments/ordinary_discovery/ScopedDiscoveryGate.hpp"
 #include <chrono>
@@ -15,6 +15,7 @@ class Selection {
     using Path = std::filesystem::path;
     struct Handle {
         const int fd;
+        struct stat initial {};
         Handle(int parent, const Path& name, bool directory)
             : fd(openat(parent, name.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK |
                         O_NOFOLLOW | (directory ? O_DIRECTORY : 0))) {}
@@ -28,7 +29,8 @@ public:
         const bool root = held_.empty();
         const int parent = root ? AT_FDCWD : held_.at(path.parent_path()).fd;
         const auto [it, added] = held_.try_emplace(path, parent, root ? path : path.filename(), directory);
-        scoped::Require(added && it->second.fd >= 0, "cannot retain selected object");
+        scoped::Require(added && it->second.fd >= 0 && !fstat(it->second.fd, &it->second.initial),
+                        "cannot retain selected object");
     }
 
     // Always read through the retained file. Bytes in an open file can
@@ -52,11 +54,19 @@ public:
         return data;
     }
 
-    bool Unchanged() const {
+    bool Unchanged(bool metadata = false) const {
         for (const auto& [path, handle] : held_) {
             struct stat original {}, current {};
             if (fstat(handle.fd, &original) || lstat(path.c_str(), &current) ||
                 original.st_dev != current.st_dev || original.st_ino != current.st_ino) return false;
+            if (metadata) {
+#ifdef __APPLE__
+                const auto before = handle.initial.st_ctimespec, now = current.st_ctimespec;
+#else
+                const auto before = handle.initial.st_ctim, now = current.st_ctim;
+#endif
+                if (now.tv_sec != before.tv_sec || now.tv_nsec != before.tv_nsec) return false;
+            }
         }
         return true;
     }
@@ -157,6 +167,21 @@ class Snapshot {
 public:
     scoped::Config config;
     Files bytes;
+
+    // Compare the already-open descriptors with their startup bytes. No
+    // directory traversal or reopening of a possibly replaced pathname.
+    bool RecheckHeld() const noexcept {
+        try {
+            if (!ReferenceMarker(config) || bytes.size() != 4 || !held_.Unchanged(true)) return false;
+            const auto bundle = scoped::fs::path(config.root) / config.bundle;
+            for (const auto& [name, digest] : config.files) {
+                const auto& pinned = bytes.at(name);
+                if (scoped::Hash(pinned) != digest || held_.ReadFile(bundle / name, pinned.size()) != pinned)
+                    return false;
+            }
+            return held_.Unchanged(true);
+        } catch (...) { return false; }
+    }
 };
 
 struct Summary {

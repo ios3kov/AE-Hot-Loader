@@ -19,9 +19,11 @@
     state.identityText.preferredSize.height = 56;
     state.status.preferredSize.height = 52;
     var mfr = PANEL_IDENTITY && PANEL_IDENTITY.mfr === true;
-    if (mfr) {
+    var admission = PANEL_IDENTITY && PANEL_IDENTITY.selected_admission === true;
+    if (mfr || admission) {
         state.button.enabled = false;
-        state.status.text = "Empty test project only. Diagnostics starts a 23-frame render. Wait for Terminal.";
+        state.status.text = mfr ? "Empty test project only. Diagnostics starts a 23-frame render. Wait for Terminal." :
+            "Diagnostics checks the render queue and installed effects once. Wait for Terminal.";
     }
     panel.onResizing = panel.onResize = function () { this.layout.resize(); };
     panel.layout.layout(true);
@@ -45,7 +47,7 @@
             timer = null;
         }
         state.status.text = message;
-        state.button.enabled = state.diagnosticsButton.enabled = !mfr;
+        state.button.enabled = state.diagnosticsButton.enabled = !mfr && !admission;
     }
     function fresh() {
         var elapsed = (new Date()).getTime() - started;
@@ -86,6 +88,7 @@
         var message = "Build match verified. No plugins scanned.";
         if (receipt !== undefined) message = "Reference 7666 verified. No effect registered.";
         if (mfr) message = "Reference verified. Keep AE open until Terminal confirms the render.";
+        if (admission) message = "Reference verified. Keep AE open until Terminal confirms the check.";
         finish(reload ? disabled : message);
         return "accepted|" + id + "|" + token + (receipt === undefined ? "" : "|" + receipt);
     }
@@ -125,7 +128,7 @@
             action + "');})($.global.AEHLDiagnosticTaskV2)", delay, false);
     }
     function begin(fromReload) {
-        if (mfr && (fromReload || sequence !== 0)) return;
+        if ((mfr || admission) && (fromReload || sequence !== 0)) return;
         if (state.waiting || g.AEHotLoader_state !== state) return;
         if (!PANEL_IDENTITY || PANEL_IDENTITY.source_clean !== true)
             return refuse("Unbuilt panel.");

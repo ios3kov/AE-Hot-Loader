@@ -4,6 +4,8 @@ use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::PathBuf;
 
+#[cfg(aehl_selected_admission)]
+mod admission;
 mod bridge;
 mod diagnostic;
 mod identity;
@@ -42,6 +44,8 @@ struct Agent {
     last: Option<diagnostic::Wake>,
     evidence: Option<PathBuf>,
     reference: Option<String>,
+    #[cfg(aehl_selected_admission)]
+    admission_consumed: bool,
     #[cfg(aehl_mfr)]
     render: mfr::State,
 }
@@ -94,6 +98,8 @@ impl Agent {
             last,
             evidence,
             reference,
+            #[cfg(aehl_selected_admission)]
+            admission_consumed: false,
             #[cfg(aehl_mfr)]
             render: mfr::State::Idle,
         })
@@ -109,6 +115,10 @@ impl Agent {
     }
 
     fn poll(&mut self) {
+        #[cfg(aehl_selected_admission)]
+        if self.admission_consumed {
+            return;
+        }
         #[cfg(aehl_mfr)]
         if mfr::poll(self) {
             return;
@@ -135,6 +145,8 @@ impl Agent {
             Some(receipt) => diagnostic::exchange_local_selected(&self.token, receipt, execute),
             None => diagnostic::exchange_local(&self.token, execute),
         };
+        #[cfg(aehl_selected_admission)]
+        let completed = completed.filter(|id| admission::run(self, id));
         if let Some(id) = completed
             && self.owns_session()
             && let Some(folder) = &self.evidence
@@ -144,8 +156,10 @@ impl Agent {
                 response.push('|');
                 response.push_str(receipt);
             }
-            #[cfg(not(aehl_mfr))]
+            #[cfg(not(any(aehl_mfr, aehl_selected_admission)))]
             let _ = diagnostic::create_record(&folder.join("completed.txt"), &response);
+            #[cfg(aehl_selected_admission)]
+            let _ = diagnostic::publish_record(folder, "completed.tmp", "completed.txt", &response);
             #[cfg(aehl_mfr)]
             if diagnostic::publish_record(folder, "completed.tmp", "completed.txt", &response)
                 .is_ok()

@@ -2,6 +2,10 @@
 // No marker code is run. Agent startup makes one attempt before registering idle.
 #include "SelectedResourceConfig.hpp"
 #include <cstring>
+#ifdef AEHL_SELECTED_ADMISSION
+#include "../../experiments/ordinary_discovery/SelectedModule.hpp"
+#include <atomic>
+#endif
 #ifdef AEHL_MFR_BUILD
 #include "../../experiments/addressed_agent/MfrAgent.hpp"
 #endif
@@ -127,5 +131,28 @@ bool AEHotLoader_RunMfr(SPBasicSuite* basic, AEGP_PluginID id, const void* conte
 extern "C" __attribute__((visibility("hidden")))
 bool AEHotLoader_AbortMfrLease() noexcept {
     return pthread_main_np() && mfr::Reader().Release();
+}
+#endif
+
+#ifdef AEHL_SELECTED_ADMISSION
+// There is no admission success or dispatch branch. The sole call rechecks
+// the exact startup snapshot and reports the first reason to refuse.
+extern "C" __attribute__((visibility("hidden")))
+const char* AEHotLoader_CheckAdmission(SPBasicSuite* basic, const void* context, bool (*owns)(const void*),
+                                       A_long* count) noexcept {
+    static std::atomic_flag consumed = ATOMIC_FLAG_INIT;
+    static char reason[64]{};
+    if (!count || !context || !owns || consumed.test_and_set()) return nullptr;
+    *count = -1;
+    try {
+        const auto deadline = selected::Publication::Clock::now() + std::chrono::seconds(2);
+        const auto& reference = Retained();
+        const auto result = selected::CheckAdmission(basic, reference.snapshot, deadline,
+                                                      [&] { return owns(context); });
+        if (result.reason.empty() || result.reason.size() >= sizeof(reason)) return nullptr;
+        std::memcpy(reason, result.reason.c_str(), result.reason.size() + 1);
+        *count = result.count;
+        return reason;
+    } catch (...) { return nullptr; }
 }
 #endif

@@ -181,6 +181,41 @@ def selected_completion(path, spec, owner):
     return text, current.st_dev, current.st_ino, current.st_ctime_ns, current.st_mtime_ns
 
 
+def verify_admission(raw, spec, owner, request):
+    require(spec.get('selected_admission') is True and 'mfr' not in spec and
+            'selected_reference' in spec and owner.endswith('\n') and owner.count('\n') == 1 and
+            re.fullmatch('[0-9]{13}-1-[0-9]{1,12}', request) and
+            len(raw) <= 1024 and raw.endswith(b'\n') and raw.count(b'\n') == 1,
+            'Неверный формат проверки допуска')
+    result = json.loads(raw.decode('ascii'), object_pairs_hook=ops.unique)
+    require(isinstance(result, dict), 'Некорректный ответ проверки допуска')
+    reason = result.get('reason')
+    if reason in ('INVALID_SELECTION', 'OWNER_CONFLICT', 'SUITE_UNKNOWN', 'RELEASE_FAILED',
+                  'REGISTRY_UNKNOWN', 'QUEUE_UNKNOWN', 'TIMED_OUT', 'REENTRANT',
+                  'ALREADY_PRESENT', 'PAUSED', 'RENDERING'):
+        raise ValueError('Агент остановил проверку допуска (' + reason + ')')
+    count = result.get('installed')
+    require(type(count) is int and 1 <= count <= 8192 and
+            result == dict(status='REFUSED', reason='OWNERSHIP_READERS_ROLLBACK_UNPROVEN',
+                           registration='NOT_RUN', queue='STOPPED', marker='ABSENT', installed=count,
+                           owner=owner[:-1], request=request, selected_reference=spec['selected_reference']),
+            'Не подтверждён отказ до регистрации')
+    return result
+
+
+def admission_record(path, spec, owner, completion):
+    request = verify_completion(spec, owner, completion[0])
+    before = path.lstat()
+    raw = read(path, 1024)
+    result = verify_admission(raw, spec, owner, request)
+    info = path.lstat()
+    require(os.path.samestat(before, info) and before.st_ctime_ns == info.st_ctime_ns and
+            int(request[:13]) * 1000000 <= info.st_mtime_ns <= completion[4],
+            'Изменился отчёт проверки допуска или нарушен порядок ответов')
+    return dict(result, receipt_sha256=hashlib.sha256(raw).hexdigest(),
+                device=info.st_dev, inode=info.st_ino, ctime_ns=info.st_ctime_ns)
+
+
 def mfr_record(raw):
     result = json.loads(raw, object_pairs_hook=ops.unique)
     require(isinstance(result, dict), 'Некорректный ответ MFR')
@@ -375,6 +410,8 @@ def observe_host(report, spec, control, child):
     print('Проверен тестовый AE с PID', pid, flush=True)
     if spec.get('mfr'):
         print('Diagnostics запустит рендер. После ответа панели дождитесь отдельного сообщения Terminal.')
+    if spec.get('selected_admission'):
+        print('Diagnostics проверит очередь и список установленных эффектов. Дождитесь сообщения Terminal.')
     print('В пустом тестовом AE откройте Window → ' + ops.PANEL + ' и нажмите Diagnostics один раз.')
     print('Срок — пять минут. При наличии пользовательской работы остановитесь.', flush=True)
     deadline = time.monotonic() + 300
@@ -397,11 +434,19 @@ def observe_host(report, spec, control, child):
         check_live()
     elif selected:
         raise ValueError('AE вышел до завершения проверки')
-    if spec.get('mfr'):
+    if spec.get('mfr') or spec.get('selected_admission'):
         request = verify_completion(spec, owner, live_result[0])
         clicked, finished = int(request[:13]), live_result[4] // 1000000
         require(started <= clicked <= started + 300000 and clicked <= finished < clicked + 30000,
-                'Устаревшая заявка на рендер')
+                'Устаревшая заявка')
+    if spec.get('selected_admission'):
+        path = control / 'admission.json'
+        admission = admission_record(path, spec, owner, live_result)
+        require(set(control.iterdir()) == {owner_path, control / 'ready.json', result_path, path} and
+                child.poll() is None, 'Неполный отчёт работающего AE')
+        report['admission'] = admission
+        print('Очередь остановлена. Эталон отсутствует в списке эффектов. Агент отказал в регистрации.', flush=True)
+    if spec.get('mfr'):
         run_mfr(report, spec, control, child, identity, owner, request, check_live)
     return ready, check_owner, live_result
 
@@ -445,6 +490,11 @@ def run_host(report):
     check_owner()
     owner_path, result_path = control / 'owner.txt', control / 'completed.txt'
     expected = {owner_path, control / 'ready.json', result_path}
+    if spec.get('selected_admission'):
+        path = control / 'admission.json'
+        expected.add(path)
+        require(admission_record(path, spec, ready['owner'] + '\n', live_result) == report['admission'],
+                'После выхода изменился отчёт проверки допуска')
     if spec.get('mfr'):
         expected.update({control / 'mfr.go', control / 'mfr.json'})
         require(sha(control / 'mfr.json') == report['mfr']['receipt_sha256'] and
@@ -493,6 +543,8 @@ def configure(out, digest):
     ops.PANEL = 'AEHL Diagnostics ' + ops.BUILD[:12] + '.jsx'
     require('mfr' not in spec or (spec['mfr'] is True and 'selected_reference' in spec),
             'Неверный профиль MFR')
+    require('selected_admission' not in spec or (spec['selected_admission'] is True and
+            'selected_reference' in spec and 'mfr' not in spec), 'Неверный профиль проверки допуска')
     require('mfr_recovery' not in spec or (spec['mfr_recovery'] is True and spec.get('mfr') is True),
             'Неверный профиль восстановления')
     require('mfr_reader_lease' not in spec or (spec['mfr_reader_lease'] is True and
