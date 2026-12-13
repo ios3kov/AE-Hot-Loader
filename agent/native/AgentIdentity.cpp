@@ -16,3 +16,18 @@ int AEHotLoader_CopyAgentImagePath(char* output, std::size_t capacity) noexcept 
     std::memcpy(output, info.dli_fname, length + 1);
     return 0;
 }
+
+#include <cstdint>
+#include <libproc.h>
+#include <pthread.h>
+#include <unistd.h>
+
+// The birth timestamp is read exclusively from this process. A PID alone is reusable.
+extern "C" __attribute__((visibility("hidden")))
+std::uint64_t AEHotLoader_ProcessBirth() noexcept {
+    proc_bsdinfo info{};
+    if (!pthread_main_np() ||
+        proc_pidinfo(getpid(), PROC_PIDTBSDINFO, 0, &info, sizeof(info)) != sizeof(info) ||
+        !info.pbi_start_tvsec || info.pbi_start_tvusec >= 1000000) return 0;
+    return info.pbi_start_tvsec * 1000000ULL + info.pbi_start_tvusec;
+}
