@@ -1,8 +1,8 @@
 use super::*;
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 use std::time::{Duration, Instant};
+use std::{fs, io};
 
 fn wait_for(path: &Path) {
     let start = Instant::now();
@@ -198,6 +198,172 @@ fn coordinator_processes() {
         assert!(m.claim(next.target, MODULE, next));
     })
     .unwrap();
+}
+
+fn persistence_worker(dir: &Path, role: &str) {
+    let (_, target, foreign) = fixture();
+    let epoch = 9.try_into().unwrap();
+    if role == "resume-blocked" {
+        let error = store::transact(dir, epoch, |model| -> () {
+            let _ = model.submit(foreign, [7; 32]);
+            panic!("recovery must refuse before processing a replacement request")
+        })
+        .unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+        return;
+    }
+
+    let request = match store::transact(dir, epoch, |model| model.state()).unwrap() {
+        State::Unknown(request) => request,
+        state => panic!("expected a timed-out request, got {state:?}"),
+    };
+    if role == "resume-finished" {
+        store::transact(dir, epoch, |model| {
+            let reply = Reply {
+                request,
+                sender: target,
+                outcome: Outcome::Rejected,
+            };
+            assert!(model.submit(foreign, [7; 32]).is_none());
+            assert!(!model.claim(target, MODULE, request));
+            assert!(!model.cancel_unclaimed(request));
+            assert!(!model.accept(reply));
+            assert!(!model.reconcile(foreign, request));
+            assert!(!model.reconcile(
+                target,
+                Request {
+                    id: request.id + 1,
+                    ..request
+                }
+            ));
+            assert!(model.reconcile(target, request));
+            assert_eq!(model.state(), State::Confirmed(reply));
+            let next = model.submit(foreign, [7; 32]).unwrap();
+            assert!(next.id > request.id);
+            assert!(!model.claim(target, MODULE, request));
+            assert!(!model.accept(reply));
+        })
+        .unwrap();
+        return;
+    }
+
+    let stop_at = match role {
+        "stop-partial-write" => store::Stage::PartialWrite,
+        "stop-after-sync" => store::Stage::AfterSync,
+        _ => panic!("unexpected persistence role {role}"),
+    };
+    store::transact_with_hook(
+        dir,
+        epoch,
+        |model| model.finish(target, request, Outcome::Rejected).unwrap(),
+        |stage| {
+            if stage == stop_at {
+                let ready = dir.join(format!("writer-{}.paused", std::process::id()));
+                fs::write(ready, []).unwrap();
+                wait_for(&dir.join("writer-continue"));
+            }
+            Ok(())
+        },
+    )
+    .unwrap();
+    fs::write(dir.join("writer-returned"), []).unwrap();
+}
+
+fn start_persistence_worker(dir: &Path, role: &str) -> Child {
+    Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "request_addressing::processes::writer_exit_preserves_recovery_boundary",
+        ])
+        .env("ADDRESS_TEST_ROLE", role)
+        .env("ADDRESS_TEST_DIR", dir)
+        .spawn()
+        .unwrap()
+}
+
+#[test]
+fn write_and_sync_failures_refuse_permission_and_block_reopen() {
+    for (name, failing_stage) in [
+        ("before-write", store::Stage::BeforeWrite),
+        ("partial-write", store::Stage::PartialWrite),
+        ("before-sync", store::Stage::BeforeSync),
+    ] {
+        let (dir, request) = setup(name);
+        let mut injected = false;
+        let error = store::transact_with_hook(
+            &dir,
+            request.epoch,
+            |model| {
+                assert!(model.claim(request.target, MODULE, request));
+                true
+            },
+            |stage| {
+                assert!(!injected, "continued after the simulated I/O failure");
+                if stage == failing_stage {
+                    injected = true;
+                    return Err(io::Error::other(name));
+                }
+                Ok(())
+            },
+        )
+        .unwrap_err();
+        assert!(injected);
+        assert_eq!(error.to_string(), name);
+        if failing_stage == store::Stage::BeforeSync {
+            let (control_dir, control_request) = setup("valid-claim-control");
+            assert_eq!(control_request, request);
+            let claimed = store::transact(&control_dir, request.epoch, |model| {
+                model.claim(request.target, MODULE, request)
+            })
+            .unwrap();
+            assert!(claimed);
+            assert_eq!(
+                fs::read(dir.join("record")).unwrap(),
+                fs::read(control_dir.join("record")).unwrap(),
+                "the failed sync must leave complete record bytes for this check"
+            );
+        }
+        assert!(
+            start_persistence_worker(&dir, "resume-blocked")
+                .wait()
+                .unwrap()
+                .success()
+        );
+    }
+}
+
+#[test]
+fn writer_exit_preserves_recovery_boundary() {
+    if let Ok(role) = std::env::var("ADDRESS_TEST_ROLE") {
+        return persistence_worker(
+            &PathBuf::from(std::env::var_os("ADDRESS_TEST_DIR").unwrap()),
+            &role,
+        );
+    }
+
+    for (writer_role, recovery_role) in [
+        ("stop-partial-write", "resume-blocked"),
+        ("stop-after-sync", "resume-finished"),
+    ] {
+        let (dir, request) = setup(writer_role);
+        store::transact(&dir, request.epoch, |model| {
+            assert!(model.claim(request.target, MODULE, request));
+            model.timeout(request);
+        })
+        .unwrap();
+        let mut writer = start_persistence_worker(&dir, writer_role);
+        wait_for(&dir.join(format!("writer-{}.paused", writer.id())));
+        assert!(writer.try_wait().unwrap().is_none());
+        writer.kill().unwrap();
+        assert!(!writer.wait().unwrap().success());
+        assert!(!dir.join("writer-returned").exists());
+        assert!(
+            start_persistence_worker(&dir, recovery_role)
+                .wait()
+                .unwrap()
+                .success()
+        );
+    }
 }
 
 #[test]
