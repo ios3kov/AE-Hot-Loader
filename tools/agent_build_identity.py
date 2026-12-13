@@ -47,7 +47,7 @@ def make_identity(root: Path, env: dict[str, str]) -> dict:
         "source_clean": clean,
         "target": target,
         "version": version,
-        "loader_path_id": "ordinary-discovery-v1",
+        "loader_path_id": "diagnostics-only-v1",
         "dependency_lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
     }
 
@@ -55,7 +55,7 @@ def make_identity(root: Path, env: dict[str, str]) -> dict:
 def cargo_lines(root: Path, env: dict[str, str]) -> list[str]:
     record = make_identity(root, env)
     lines = ["cargo:rustc-env=AEHL_AGENT_IDENTITY=" + json.dumps(record, sort_keys=True, separators=(",", ":"))]
-    for field in ("build_id", "git_commit", "target", "version"):
+    for field in ("build_id", "git_commit", "target", "version", "loader_path_id"):
         lines.append(f"cargo:rustc-env=AEHL_AGENT_{field.upper()}={record[field]}")
     lines.append("cargo:rustc-env=AEHL_AGENT_SOURCE_CLEAN=" + str(record["source_clean"]).lower())
     # Track the commit as well as source, including detached HEAD and worktrees.

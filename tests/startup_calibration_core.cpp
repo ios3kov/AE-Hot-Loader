@@ -117,6 +117,14 @@ int main(int argc, char** argv) {
             Check(startup_marker::Render(bytes.data(), 19, 11, 83, 0x345678));
             std::cout.write(reinterpret_cast<char*>(bytes.data()), bytes.size()); return 0;
         }
+        if (argc == 2 && std::string(argv[1]) == "pair") {
+            std::vector<unsigned char> bytes(64 * 48 * 4);
+            for (auto state : {startup_marker::State::A, startup_marker::State::B}) {
+                Check(startup_marker::Render(bytes.data(), 64, 48, 64 * 4, 0x345678, state));
+                std::cout.write(reinterpret_cast<char*>(bytes.data()), bytes.size());
+            }
+            return 0;
+        }
         int cases = 0;
         const Authorization good{"test-token", 123, 777, 1100, true};
         { Once once; Fake backend; auto result = once.Run(good, good, backend);

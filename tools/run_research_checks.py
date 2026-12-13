@@ -168,6 +168,7 @@ def stages(root, work, system):
                             'wrapper/AEHotLoader.cpp', 'agent/native/ShellReloader.cpp']),
         ('python', [python, str(root / 'tools/run_research_checks.py'), '--python-worker', str(work / 'python.json')]),
         ('node-panel', ['node', '--test', 'tests/panel.test.cjs']),
+        ('node-apply', ['node', 'tests/registration-apply-js.cjs']),
         ('node-snapshot', ['node', '--test', 'tests/scoped-snapshot.test.cjs']),
     ]
     if system == 'darwin':

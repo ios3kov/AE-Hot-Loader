@@ -46,6 +46,11 @@ def run(*command):
     return run_bytes(*command).decode("utf-8", errors="strict")
 
 
+def marker_pipl(name, match):
+    # PF_OutFlag_NON_PARAM_VARY, checked against the SDK in MarkerEffect.cpp.
+    return pipl.pipl(name, match, out_flags=4)
+
+
 def compiled_pipl(dump):
     # DeRez comments can contain arbitrary bytes from the resource. Parse only
     # its ASCII hex literals, and leave text-only command decoding strict.
@@ -181,7 +186,7 @@ def main():
             "CFBundleVersion": "1", "LSRequiresCarbon": True}))
         resource = output / (stem + ".r")
         if stem == marker:
-            data = pipl.pipl("AEHL Marker " + run_id[:12], resource_match)
+            data = marker_pipl("AEHL Marker " + run_id[:12], resource_match)
             resource.write_text("data 'PiPL' (16000) {\n" + "\n".join(
                 '$"' + data[i:i+32].hex() + '"' for i in range(0, len(data), 32)) + "\n};\n")
         else:
@@ -271,11 +276,8 @@ def main():
             test_args = [str(observer_module), token] if label == "inert" else [str(marker_binary), build, "AEHL Marker " + run_id[:12], match]
         results[label] = run(str(binary), *test_args)
         if label == "adapter":
-            frame = bytes.fromhex(results[label].split("FRAME_ARGB8_HEX=", 1)[1].splitlines()[0])
             oracle = load("calibration_artifact_oracle", Path(__file__).with_name("oracle.py"))
-            results["exact_marker_pixel_oracle"] = oracle.compare(frame, 5, 3, seed, stride=32)
-            if results["exact_marker_pixel_oracle"]["pixel_status"] != "PASS":
-                raise RuntimeError("signed marker output does not match independent oracle")
+            results.update(oracle.check_adapter(results[label], seed))
     if args.leased_match:
         lease_folder = Path(run("python3", str(ROOT / "experiments/module_lease/collect.py")).strip())
         results["leased_provider"] = json.loads((lease_folder / "manifest.json").read_text())

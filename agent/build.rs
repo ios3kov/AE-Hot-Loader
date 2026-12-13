@@ -32,14 +32,14 @@ fn build_native_helpers() {
 
         cc::Build::new()
             .cpp(true)
-            .file("native/InternalLoader.cpp")
+            // InternalLoader.cpp stays outside the Agent for isolated discovery research.
             .file("native/AgentIdentity.cpp")
             .flag("-std=c++17")
             .flag("-Wall")
             .flag("-Wextra")
             .flag("-Wpedantic")
             .flag("-Werror")
-            .compile("ae_hot_loader_internal_loader");
+            .compile("ae_hot_loader_agent_identity");
 
         println!("cargo:rustc-link-lib=c++");
         println!("cargo:rustc-link-lib=framework=CoreFoundation");

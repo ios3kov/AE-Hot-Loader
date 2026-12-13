@@ -96,7 +96,7 @@ int main(int argc, char** argv) {
 #endif
         PF_OutData out{};
         Check(effect(PF_Cmd_GLOBAL_SETUP, nullptr, &out, nullptr, nullptr, nullptr) == 0);
-        Check(out.my_version == 0x8001 && !out.out_flags && !out.out_flags2);
+        Check(out.my_version == 0x8001 && out.out_flags == PF_OutFlag_NON_PARAM_VARY && !out.out_flags2);
         Check(effect(PF_Cmd_PARAMS_SETUP, nullptr, &out, nullptr, nullptr, nullptr) == 0 && out.num_params == 1);
         Check(effect(PF_Cmd_GLOBAL_SETUP, nullptr, nullptr, nullptr, nullptr, nullptr) != 0);
         startup_marker::Identity identity;
@@ -114,6 +114,15 @@ int main(int argc, char** argv) {
         startup_marker::Identity rendered;
         Check(effect(PF_Cmd_COMPLETELY_GENERAL, nullptr, nullptr, nullptr, nullptr, &rendered) == 0);
         Check(rendered.render_calls == 1);
+        const auto frame_a = pixels;
+        PF_InData time{};
+        time.time_scale = 24;
+        time.current_time = 1;
+        Check(effect(PF_Cmd_RENDER, &time, nullptr, nullptr, &world, nullptr) == 0 && pixels == frame_a);
+        time.current_time = 2;
+        Check(effect(PF_Cmd_RENDER, &time, nullptr, nullptr, &world, nullptr) == 0 && pixels != frame_a);
+        Check(effect(PF_Cmd_COMPLETELY_GENERAL, nullptr, nullptr, nullptr, nullptr, &rendered) == 0);
+        Check(rendered.render_calls == 3);
         for (int y = 0; y < 3; ++y) for (int x = 20; x < 32; ++x) Check(pixels[8 + y * 32 + x] == 0xA5);
         for (int x = 0; x < 8; ++x) Check(pixels[x] == 0xA5 && pixels[pixels.size() - 1 - x] == 0xA5);
         const auto before = pixels; world.world_flags = PF_WorldFlag_DEEP;
@@ -122,6 +131,8 @@ int main(int argc, char** argv) {
         Check(effect(PF_Cmd_RENDER, nullptr, nullptr, nullptr, &world, nullptr) != 0 && pixels == before);
         Check(effect(PF_Cmd_SMART_RENDER, nullptr, nullptr, nullptr, &world, nullptr) != 0);
         Check(effect(PF_Cmd_RENDER, nullptr, nullptr, nullptr, nullptr, nullptr) != 0);
+        Check(effect(PF_Cmd_COMPLETELY_GENERAL, nullptr, nullptr, nullptr, nullptr, &rendered) == 0);
+        Check(rendered.render_calls == 3);
         Check(startup(&state) && state.global_setup_calls == 2 && state.parameter_setup_calls == 1);
 #ifdef AEHL_RESOURCE_ONLY_MARKER
         Check(registrations == 0 && startup_marker::ResourceOnlyWitness(state));
@@ -129,10 +140,15 @@ int main(int argc, char** argv) {
         Check(registrations == 2);
 #endif
         if (library) {
-            std::cout << "FRAME_ARGB8_HEX=";
-            for (std::size_t i = 8; i < pixels.size() - 8; ++i)
-                std::cout << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(pixels[i]);
-            std::cout << '\n'; Check(dlclose(library) == 0);
+            const auto print_frame = [](const char* label, const std::vector<unsigned char>& frame) {
+                std::cout << label;
+                for (std::size_t i = 8; i < frame.size() - 8; ++i)
+                    std::cout << std::hex << std::setw(2) << std::setfill('0') << static_cast<int>(frame[i]);
+                std::cout << '\n';
+            };
+            print_frame("FRAME_ARGB8_HEX=", frame_a);
+            print_frame("FRAME_B_ARGB8_HEX=", pixels);
+            Check(dlclose(library) == 0);
         }
 #ifdef AEHL_RESOURCE_ONLY_MARKER
         std::cout << "PASS: resource-only SDK marker, metadata export absent, zero-registration witness/refusals, synthetic worlds; AE_render=NOT_RUN\n";

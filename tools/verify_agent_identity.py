@@ -48,7 +48,7 @@ def verify(binary: Path, commit: str, build_id: str, lock: Path) -> dict:
         "schema_version": 1, "component": "agent", "git_commit": commit,
         "build_id": build_id, "source_clean": True,
         "target": "aarch64-apple-darwin", "version": "0.1.0",
-        "loader_path_id": "ordinary-discovery-v1",
+        "loader_path_id": "diagnostics-only-v1",
         "dependency_lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
     }
     require(record == expected, "loaded metadata differs from expected clean source")

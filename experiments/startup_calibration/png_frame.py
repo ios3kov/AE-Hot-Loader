@@ -102,3 +102,18 @@ def decode(data):
                         'depth': 8, 'order': 'RGBA8', 'stride': width * 4,
                         'alpha': 'EXPORTED_RGBA' if channels == 4 else 'IMPLICIT_OPAQUE_RGB',
                         'color_conversion': 'NONE', 'chunks': chunks}
+
+
+def compare_pair(png_a, png_b, seed, oracle):
+    """Compare ordered queue PNGs. Malformed inputs raise before a verdict.
+
+    The shared seed selects a pattern, not a unique build. Request identity,
+    loaded build and render counter evidence must be verified separately.
+    """
+    results = {}
+    for state, data in (("A", png_a), ("B", png_b)):
+        rgba, info = decode(data)
+        results[state] = oracle.compare(rgba, info["width"], info["height"], seed,
+                                        info["order"], state=state)
+    passed = all(record["pixel_status"] == "PASS" for record in results.values())
+    return {"pixel_status": "PASS" if passed else "FAIL", **results}

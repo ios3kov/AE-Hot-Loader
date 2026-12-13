@@ -7,6 +7,7 @@ pub const COMMIT: &str = env!("AEHL_AGENT_GIT_COMMIT");
 pub const SOURCE_CLEAN: &str = env!("AEHL_AGENT_SOURCE_CLEAN");
 pub const TARGET: &str = env!("AEHL_AGENT_TARGET");
 pub const VERSION: &str = env!("AEHL_AGENT_VERSION");
+pub const LOADER_PATH_ID: &str = env!("AEHL_AGENT_LOADER_PATH_ID");
 
 /// Caller must supply a writable buffer of `capacity` bytes. No truncation:
 /// -1 = invalid buffer, -2 = insufficient capacity, 0 = complete NUL-terminated JSON.

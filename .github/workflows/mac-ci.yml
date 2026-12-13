@@ -103,6 +103,7 @@ jobs:
         run: |
           set -euo pipefail
           node --test tests/panel.test.cjs | tee "$RUNNER_TEMP/native-evidence/panel.tap"
+          node tests/registration-apply-js.cjs | tee "$RUNNER_TEMP/native-evidence/registration-apply.txt"
           node --test tests/scoped-snapshot.test.cjs | tee "$RUNNER_TEMP/native-evidence/scoped-snapshot.tap"
           python3 -m unittest discover -s tests -p 'test_*.py' -v 2>&1 | tee "$RUNNER_TEMP/native-evidence/python-tests.txt"
           xcrun clang++ -std=c++17 -arch arm64 -Wall -Wextra -Werror tests/scoped_discovery_gate.cpp -o "$RUNNER_TEMP/scoped-guard-tests"
@@ -192,6 +193,11 @@ jobs:
 
           nm -gU "$SHELL/Contents/MacOS/AEHotLoaderControlShell" | grep -E 'PluginDataEntryFunction2|EffectMain|AEHotLoader_ShellReload|AEHotLoader_ShellABI|AEHotLoader_ShellKey'
           nm -gU "$AGENT/Contents/MacOS/AEHotLoaderAgent" | grep 'EntryPointFunc'
+          nm "$AGENT/Contents/MacOS/AEHotLoaderAgent" > "$RUNNER_TEMP/agent-symbols.txt"
+          if grep -Eq 'AEHotLoader_(LoadPluginFolder|QueuePluginFolder|GetLastAddedModuleCount|GetLoadGeneration)' "$RUNNER_TEMP/agent-symbols.txt"; then
+            echo "Legacy scanner found in the diagnostics-only Agent" >&2
+            exit 1
+          fi
           nm -gU dist/AEHotLoaderControlImpl-candidate.dylib | grep -E 'EffectMain|AEHotLoader_ImplementationABI|AEHotLoader_ImplementationStateABI|AEHotLoader_ImplementationKey|AEHotLoader_ImplementationLabel|AEHotLoader_ImplementationRuntimeABI|AEHotLoader_SetGeneration|AEHotLoader_SetBusyTestReloadCallback'
           strings dist/AEHotLoaderControlImpl-candidate.dylib | grep 'candidate-v2'
           nm -gU dist/AEHotLoaderControlImpl-candidate-v3.dylib | grep -E 'EffectMain|AEHotLoader_ImplementationABI|AEHotLoader_ImplementationStateABI|AEHotLoader_ImplementationKey|AEHotLoader_ImplementationLabel|AEHotLoader_ImplementationRuntimeABI|AEHotLoader_SetGeneration'

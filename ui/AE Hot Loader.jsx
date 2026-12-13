@@ -6,6 +6,7 @@
     var BRIDGE_FOLDER_NAME = "AE Hot Loader";
     var REQUEST_FILE_NAME = "request.txt";
     var RESPONSE_FILE_NAME = "response.txt";
+    var SCAN_DISABLED = "Broad plug-in scanning is disabled for safety.";
 
     function bridgeFolder() {
         var folder = new Folder(Folder.userData.fsName + "/" + BRIDGE_FOLDER_NAME + "/bridge");
@@ -31,7 +32,7 @@
             if (p > 0) {
                 var key = line.substring(0, p);
                 if (key !== "version" && key !== "request_id" && key !== "status" && key !== "message" &&
-                    key !== "agent_build_id" && key !== "agent_git_commit" &&
+                    key !== "agent_build_id" && key !== "agent_git_commit" && key !== "agent_loader_path_id" &&
                     key !== "agent_source_clean" && key !== "agent_target" && key !== "agent_version") {
                     continue;
                 }
@@ -119,6 +120,10 @@
     }
 
     function responseSummary(before, data) {
+        // A pre-scan refusal needs no registry comparison. Other errors can be partial.
+        if (data.status === "error" && data.message === SCAN_DISABLED) {
+            return data.message;
+        }
         var after = snapshotRegistry();
         var added = 0;
         var removed = 0;
@@ -240,6 +245,11 @@
                             state.taskId = null;
                         }
                         if (state.phase === "get_build_identity" && state.scanAfterIdentity) {
+                            // Another AE instance could consume a reload posted to the shared bridge.
+                            if (data.agent_loader_path_id === "diagnostics-only-v1") {
+                                finish(state, SCAN_DISABLED);
+                                return;
+                            }
                             // Snapshot only immediately before the scan, never before diagnostics.
                             state.beforeRegistry = snapshotRegistry();
                             state.status.text = "Build matched. Scanning for new effects…";

@@ -231,6 +231,29 @@ test('Diagnostics checks identity but never scans or reads the registry', () => 
     assert.match(h.state().identityText.text, new RegExp(expected.build_id));
     assert.equal(h.state().diagnosticsButton.enabled, true);
 });
+test('legacy Reload shows the safety refusal without retrying or reading a final registry', () => {
+    const h = harness();
+    h.startScan();
+    assert.match(h.request(), /command=reload_plugins\n/);
+    h.response('error', 'Broad plug-in scanning is disabled for safety.');
+    h.poll();
+    assert.match(h.state().status.text, /Broad plug-in scanning is disabled for safety/);
+    assert.equal(h.request(), undefined);
+    assert.equal(h.reads(), 1);
+    assert.equal(h.state().waiting, false);
+    assert.equal(h.state().diagnosticsButton.enabled, true);
+});
+test('Reload stops at diagnostics when the agent reports scanning is disabled', () => {
+    const h = harness();
+    h.click();
+    h.reply({agent_loader_path_id: 'diagnostics-only-v1'});
+    h.poll();
+    assert.match(h.state().status.text, /Broad plug-in scanning is disabled for safety/);
+    assert.equal(h.request(), undefined);
+    assert.equal(h.reads(), 0);
+    assert.equal(h.state().waiting, false);
+    assert.equal(h.state().diagnosticsButton.enabled, true);
+});
 for (const [field, value] of Object.entries({
     agent_build_id: 'different-build', agent_git_commit: 'b'.repeat(40),
     agent_source_clean: 'false', agent_target: 'x86_64-apple-darwin', agent_version: '0.0.1'

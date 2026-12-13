@@ -38,12 +38,13 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(data["git_commit"], self.run_git("rev-parse", "HEAD"))
         self.assertIs(data["source_clean"], True)
         self.assertEqual(data["dependency_lock_sha256"], hashlib.sha256(b"version = 4\n").hexdigest())
-        self.assertEqual(data["loader_path_id"], "ordinary-discovery-v1")
+        self.assertEqual(data["loader_path_id"], "diagnostics-only-v1")
 
     def test_deterministic_and_json_roundtrip(self):
         lines = identity.cargo_lines(self.root, self.env)
         self.assertEqual(lines, identity.cargo_lines(self.root, self.env))
         self.assertEqual(json.loads(lines[0].split("=", 2)[2]), identity.make_identity(self.root, self.env))
+        self.assertIn("cargo:rustc-env=AEHL_AGENT_LOADER_PATH_ID=diagnostics-only-v1", lines)
 
     def test_uncommitted_source_rejected(self):
         (self.root / "agent/Cargo.lock").write_text("version = 3\n")
