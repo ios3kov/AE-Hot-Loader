@@ -8,7 +8,7 @@ const {spawnSync} = require('node:child_process');
 
 const [binary, root] = process.argv.slice(2);
 const driver = require('../experiments/diagnostic_panel.cjs');
-const panelSource = fs.readFileSync(path.join(__dirname, '../ui/AE Hot Loader.jsx'), 'utf8');
+const panelSource = fs.readFileSync(path.join(__dirname, 'fixtures/legacy-panel-v1.jsx'), 'utf8');
 const identity = {
     build_id: 'test-panel-1', git_commit: 'a'.repeat(40), source_clean: true,
     target: 'aarch64-apple-darwin', version: '0.1.0',

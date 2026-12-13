@@ -1,11 +1,12 @@
 'use strict';
-// Host mocks exercise the shipped JSX. They are NOT live After Effects evidence.
+// The V2 tests exercise the current panel (including packaged input in CI).
+// The remaining tests preserve the exact historical V1 behavior.
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const template = fs.readFileSync(path.join(__dirname, '../ui/AE Hot Loader.jsx'), 'utf8');
+const template = fs.readFileSync(path.join(__dirname, 'fixtures/legacy-panel-v1.jsx'), 'utf8');
 const expected = {
     component: 'panel', schema_version: 1,
     git_commit: process.env.PANEL_COMMIT_EXPECTED || 'a'.repeat(40),
@@ -13,8 +14,9 @@ const expected = {
     source_clean: true, target: 'aarch64-apple-darwin', version: '0.1.0'
 };
 const marker = 'var PANEL_IDENTITY = null; // @AEHL_PANEL_IDENTITY@';
-const source = process.env.PANEL_SOURCE ? fs.readFileSync(process.env.PANEL_SOURCE, 'utf8') :
-    template.replace(marker, 'var PANEL_IDENTITY = ' + JSON.stringify(expected) + ';');
+const source = template.replace(marker, 'var PANEL_IDENTITY = ' + JSON.stringify(expected) + ';');
+
+require('./panel_v2.test.cjs');
 
 function harness(panelSource = source) {
     const files = new Map();

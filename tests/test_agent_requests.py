@@ -24,6 +24,16 @@ def rust_compiler():
 
 
 class AgentRequestsTests(unittest.TestCase):
+    def test_panel_v2_uses_the_production_rust_exchange(self):
+        with tempfile.TemporaryDirectory(prefix="aehl-v2-exchange-") as folder:
+            binary = Path(folder) / "agent_diagnostic_exchange"
+            subprocess.run([
+                rust_compiler(), "--edition=2024", "-D", "warnings",
+                "tests/agent_diagnostic_exchange.rs", "-o", str(binary),
+            ], check=True, cwd=ROOT, timeout=60)
+            subprocess.run(["node", "--test", "tests/panel_v2.test.cjs"], check=True, cwd=ROOT,
+                           env={**os.environ, "AEHL_V2_RUST_DRIVER": str(binary)}, timeout=30)
+
     def test_deferred_binding_probe_and_native_protocol(self):
         compiler = shutil.which("clang++") or shutil.which("g++")
         if not compiler:
