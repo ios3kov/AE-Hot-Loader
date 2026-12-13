@@ -1,0 +1,111 @@
+"""Exact-build integration. Set AEHL_REFERENCE_MARKER_KIT to the preserved kit."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'experiments/ordinary_discovery'))
+from selected_module import header, inspect_marker
+
+RUN = '7666fbbb5bc649d4bf87db9f53b8a738'
+MANIFEST_SHA = '74fb2117983fbcaeace2e4aa72444656347139eef8d6fd0bf36f94ab7098dbd7'
+
+
+class SelectedReferenceMarkerTests(unittest.TestCase):
+    def setUp(self):
+        self.kit = Path(os.environ['AEHL_REFERENCE_MARKER_KIT']).resolve(strict=True)
+        original = self.kit / 'manifest.json'
+        self.assertEqual(hashlib.sha256(original.read_bytes()).hexdigest(), MANIFEST_SHA)
+        self.record = json.loads(original.read_bytes())
+        self.marker = self.record['bundles'][0]
+        work = tempfile.TemporaryDirectory(dir='/private/tmp', prefix='aehl-selected-reference-')
+        self.addCleanup(work.cleanup)
+        self.base = Path(work.name)
+        self.manifest = self.base / ('startup-calibration-' + RUN) / 'manifest.json'
+        self.manifest.parent.mkdir(mode=0o700)
+        shutil.copy2(original, self.manifest)
+        stage = self.base / 'selected'
+        stage.mkdir(mode=0o700)
+        self.bundle = stage / self.marker['bundle']
+        shutil.copytree(self.kit / 'pair' / self.marker['bundle'], self.bundle)
+
+    def check(self, *, digest=MANIFEST_SHA, selected=None, match=None, bundle_version='1', effect_version=0x8001):
+        return inspect_marker(self.manifest, self.base, digest,
+                              self.bundle if selected is None else selected,
+                              self.record['match_name'] if match is None else match,
+                              bundle_version, effect_version)
+
+    def test_unchanged_signed_marker_matches_reference_frames_and_native_gate(self):
+        receipt = self.check()
+        self.assertEqual(receipt['build_id'], RUN)
+        self.assertEqual(receipt['files'], self.marker['files'])
+        self.assertFalse(receipt['operation_allowed'])
+        self.assertEqual(receipt['effect_version'], 0x8001)
+        subprocess.run(['/usr/bin/codesign', '--verify', '--strict', str(self.bundle)], check=True)
+        control = self.kit / 'control'
+        checked = json.loads((control / 'checked.json').read_bytes())
+        sys.path.insert(0, str(ROOT / 'experiments/startup_calibration'))
+        try:
+            from reference import evidence
+            self.assertEqual(evidence(self.record, control, checked['owned_process']), checked)
+        finally:
+            sys.path.pop(0)
+
+        includes = [flag for flag in self.marker['command'] if flag.startswith('-I') and
+                    (flag.endswith('/Headers') or flag.endswith('/Headers/SP'))]
+        self.assertEqual(len(includes), 2)
+        headers = Path(next(flag[2:] for flag in includes if flag.endswith('/Headers')))
+        for path, digest in self.record['sdk_files'].items():
+            self.assertEqual(hashlib.sha256((headers.parent / path).read_bytes()).hexdigest(), digest)
+        cli = subprocess.check_output([sys.executable, '-B',
+            str(ROOT / 'experiments/ordinary_discovery/selected_module.py'), str(self.manifest),
+            '--owned-base', str(self.base), '--sha256', MANIFEST_SHA, '--selected', str(self.bundle),
+            '--match', self.record['match_name'], '--bundle-version', '1', '--effect-version', '0x8001',
+            '--reference-marker', '--header'], text=True, timeout=15)
+        self.assertEqual(cli.rstrip('\n'), header(receipt).rstrip('\n'))
+        (self.base / 'SelectedReferenceConfig.hpp').write_text(cli)
+        binary = self.base / 'selected-reference-test'
+        subprocess.run(['clang++', '-std=c++17', '-arch', 'arm64', '-mmacosx-version-min=12.0',
+                        '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined',
+                        '-I' + str(self.base), '-I' + str(ROOT / 'experiments/ordinary_discovery'),
+                        *includes, str(ROOT / 'tests/selected_reference_marker.cpp'), '-o', str(binary)],
+                       check=True, timeout=45)
+        subprocess.run([str(binary)], check=True, timeout=15)
+
+    def test_wrong_selection_version_and_incomplete_inventory_are_refused(self):
+        for args in ({'selected': self.kit / 'pair' / self.bundle.name},
+                     {'selected': self.kit / self.bundle.name}, {'match': 'AEHL.M.foreign'},
+                     {'bundle_version': '2'}, {'effect_version': 0x8002}, {'digest': '0' * 64}):
+            with self.subTest(args=args), self.assertRaises((OSError, ValueError)):
+                self.check(**args)
+        resource = next((self.bundle / 'Contents/Resources').iterdir())
+        original = resource.read_bytes()
+        resource.unlink()
+        with self.assertRaises((OSError, ValueError)):
+            self.check()
+        resource.write_bytes(original)
+        (self.bundle.parent / 'unselected').mkdir()
+        with self.assertRaises((OSError, ValueError)):
+            self.check()
+
+    def test_tampered_bytes_and_recomputed_manifest_are_refused(self):
+        resource = next((self.bundle / 'Contents/Resources').iterdir())
+        data = resource.read_bytes()
+        resource.write_bytes(data[:-1] + bytes([data[-1] ^ 1]))
+        with self.assertRaises((OSError, ValueError)):
+            self.check()
+        self.marker['files'][resource.relative_to(self.bundle).as_posix()] = hashlib.sha256(resource.read_bytes()).hexdigest()
+        raw = json.dumps(self.record).encode()
+        self.manifest.write_bytes(raw)
+        with self.assertRaises((OSError, ValueError)):
+            self.check(digest=hashlib.sha256(raw).hexdigest())
+
+
+if __name__ == '__main__':
+    unittest.main()

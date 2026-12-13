@@ -53,14 +53,32 @@ public:
     }
 };
 
-inline bool Matches(const scoped::Config& c, const std::filesystem::path& path, Selection* pin = nullptr) {
+// Only the exact Dynamic marker from the step 3 reference run. The generated
+// Config may supply a staging path but cannot replace any of these file pins.
+inline bool ReferenceMarker(const scoped::Config& c) {
+    if (c.build_id != "7666fbbb5bc649d4bf87db9f53b8a738" ||
+        c.commit != "29a037f123d62e91a382f337b24fe689bfb9a298" ||
+        c.bundle != "AEHLMarker7666fbbb5bc6.plugin" || c.match != "AEHL.M.7666fbbb5bc649d4bf87db9f" ||
+        !c.token.empty() || !c.host_executable.empty() || !c.evidence.empty()) return false;
+    static const std::map<std::string, std::string> files{
+        {"Contents/Info.plist", "f6393f71d9cf791ace9006a9d0b1a52b7135a9f48a021050e48091c5e3586245"},
+        {"Contents/MacOS/AEHLMarker7666fbbb5bc6",
+         "81a64827b5c01912dc7ac6abf2f1574c7bcc1b81d854460fbf724d92d66a897b"},
+        {"Contents/Resources/AEHLMarker7666fbbb5bc6.rsrc",
+         "e24ea0c61846527990b04927c07e3f01aecfb9105e980e50c2e6ab7be030ec52"},
+        {"Contents/_CodeSignature/CodeResources",
+         "485ea30c8b5e394ce4cc01f274ec4ee5f1f901a65f89ba966b6ed2021d957ca6"}
+    };
+    return c.files == files;
+}
+
+inline bool EmbeddedFixture(const scoped::Config& c) {
     const auto hex = [](const std::string& s, size_t length) {
         return s.size() == length && s.find_first_not_of("0123456789abcdef") == std::string::npos;
     };
     const auto stem = "AEHLPairEmbedded" + c.build_id;
     if (!hex(c.build_id, 12) || !hex(c.commit, 40) || c.build_id == "88019a1a01a7" ||
         c.match != "AEHL.Embedded." + c.build_id || c.bundle != stem + ".plugin" ||
-        c.root.find('\0') != std::string::npos || path != std::filesystem::path(c.root) / c.bundle ||
         c.files.size() != 4) return false;
     for (const std::string& key : std::vector<std::string>{
              "Contents/Info.plist", "Contents/_CodeSignature/CodeResources",
@@ -68,7 +86,13 @@ inline bool Matches(const scoped::Config& c, const std::filesystem::path& path, 
         const auto it = c.files.find(key);
         if (it == c.files.end() || !hex(it->second, 64)) return false;
     }
+    return true;
+}
+
+inline bool Matches(const scoped::Config& c, const std::filesystem::path& path, Selection* pin = nullptr) {
     try {
+        if ((!ReferenceMarker(c) && !EmbeddedFixture(c)) || c.root.find('\0') != std::string::npos ||
+            path != std::filesystem::path(c.root) / c.bundle) return false;
         scoped::OwnedEvidence(c.root);
         scoped::NoLinks(path);
         // Never follow an unexpected nested bundle or read its contents.

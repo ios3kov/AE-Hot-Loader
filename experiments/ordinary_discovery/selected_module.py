@@ -1,4 +1,4 @@
-"""Pin one owned embedded fixture for read-only SDK inspection. No host or loader."""
+"""Pin one owned Embedded fixture or the exact startup reference marker. No host or loader."""
 import argparse
 import hashlib
 import json
@@ -11,6 +11,13 @@ from xml.parsers.expat import ExpatError
 from build_registration_pair import pipl
 from run_no_scan_directory_probe import no_links, private_directory, read, require
 from verify_scoped_fixture import verify
+
+
+# The accepted step 3 kit. Never infer these pins from a candidate or allow a
+# freshly rebuilt marker to inherit the original render evidence.
+_MARKER_RUN = '7666fbbb5bc649d4bf87db9f53b8a738'
+_MARKER_COMMIT = '29a037f123d62e91a382f337b24fe689bfb9a298'
+_MARKER_MANIFEST = '74fb2117983fbcaeace2e4aa72444656347139eef8d6fd0bf36f94ab7098dbd7'
 
 
 def _unique(pairs):
@@ -29,14 +36,19 @@ def _resource(data, expected):
             data[-50:-34] == header and data[-26:-4] == reference, 'wrong PiPL or resource map')
 
 
+def _manifest(manifest, owned_base, expected_sha256):
+    require(manifest.is_absolute() and manifest.parent.parent == owned_base and
+            manifest.resolve(strict=True) == manifest, 'noncanonical manifest path')
+    private_directory(manifest.parent)
+    raw = read(manifest, 1024 * 1024)
+    require(hashlib.sha256(raw).hexdigest() == expected_sha256, 'manifest pin mismatch')
+    return json.loads(raw, object_pairs_hook=_unique)
+
+
 def inspect(manifest: Path, owned_base: Path, expected_sha256: str, selected: Path,
             match: str, bundle_version: str, effect_version: int) -> dict:
     """The caller pins a trusted manifest digest separately from the selected bundle."""
-    require(manifest.is_absolute() and manifest.parent.parent == owned_base and
-            manifest.resolve(strict=True) == manifest, 'noncanonical manifest path')
-    raw = read(manifest, 1024 * 1024)
-    require(hashlib.sha256(raw).hexdigest() == expected_sha256, 'manifest pin mismatch')
-    spec = json.loads(raw, object_pairs_hook=_unique)
+    spec = _manifest(manifest, owned_base, expected_sha256)
     require(isinstance(spec, dict) and isinstance(spec.get('run_id'), str) and
             isinstance(spec.get('commit'), str) and spec.get('source_state') == '' and
             isinstance(spec.get('probes'), list) and len(spec['probes']) == 1 and
@@ -52,14 +64,61 @@ def inspect(manifest: Path, owned_base: Path, expected_sha256: str, selected: Pa
             'wrong embedded identity or version')
     require(selected == root / (stem + '.plugin') and selected.parent == root and
             probe.get('bundle') == 'scan-root/' + selected.name, 'wrong selected bundle')
-    private_directory(manifest.parent)
+    _bundle(selected, probe.get('files'), name, 'com.os3kov.AEHotLoader.Pair.Embedded' + run,
+            pipl(name, match), probe.get('pipl_sha256'), effect_version)
+    record = verify(manifest, owned_base)
+    require(record['manifest_sha256'] == expected_sha256 and record['files'] == probe['files'],
+            'selection changed during inspection')
+    return dict(record, status='IDENTITY_VERIFIED', selected=str(selected),
+                bundle_version=bundle_version, effect_version=effect_version,
+                queue='UNKNOWN', operation_allowed=False)
+
+
+def inspect_marker(manifest: Path, owned_base: Path, expected_sha256: str, selected: Path,
+                   match: str, bundle_version: str, effect_version: int) -> dict:
+    """Inspect a separate one-bundle copy. Never visit the observer or use the kit as a scan root."""
+    run = _MARKER_RUN
+    stem = 'AEHLMarker' + run[:12]
+    build = _MARKER_COMMIT + ':' + run
+    root = selected.parent
+    require(expected_sha256 == _MARKER_MANIFEST and
+            manifest == owned_base / ('startup-calibration-' + run) / 'manifest.json',
+            'wrong reference manifest')
+    require(root.parent == owned_base and root != manifest.parent and
+            selected == root / (stem + '.plugin') and selected.resolve(strict=True) == selected,
+            'expected a separate owned marker copy')
+    spec = _manifest(manifest, owned_base, expected_sha256)
+    require(manifest.stat().st_mode & 0o7777 == 0o600, 'manifest is not private')
+    require(spec['schema'] == 'AEHL-STARTUP-CALIBRATION-1' and spec['reference_queue'] is True
+            and spec['resource_only_marker'] is False and spec['source']['clean'] is True
+            and spec['source']['commit'] == _MARKER_COMMIT and spec['run_id'] == run
+            and spec['build_id'] == build, 'wrong reference build')
+    marker = spec['bundles'][0]
+    resource = spec['resource_pipl_identity']
+    require(marker['bundle'] == selected.name and marker['build_id'] == build and
+            marker['files']['Contents/MacOS/' + stem] == marker['binary_sha256'] ==
+            spec['config']['calibration_marker_sha256'], 'wrong marker binary')
+    require(match == 'AEHL.M.' + run[:24] == spec['match_name'] == resource['match'] and
+            resource['status'] == 'PASS' and bundle_version == '1' and type(effect_version) is int
+            and effect_version == spec['marker_version'] == 0x8001, 'wrong marker identity or version')
+    expected_pipl = pipl('AEHL Marker ' + run[:12], match, out_flags=4)
+    _bundle(selected, marker['files'], stem, 'com.os3kov.AEHotLoader.Calibration.' + stem,
+            expected_pipl, resource['pipl_sha256'], effect_version)
+    return dict(status='IDENTITY_VERIFIED', build_id=run, source_commit=_MARKER_COMMIT,
+                match=match, scan_root=str(root), manifest_sha256=expected_sha256,
+                files=marker['files'], selected=str(selected), bundle_version=bundle_version,
+                effect_version=effect_version, queue='UNKNOWN', operation_allowed=False)
+
+
+def _bundle(selected, pins, name, identifier, expected_pipl, pipl_sha256, effect_version):
+    stem = selected.stem
+    root = selected.parent
     private_directory(root)
     require(set(root.iterdir()) == {selected}, 'expected one bundle in the owned root')
     no_links(selected)
     files = {'Contents/Info.plist', 'Contents/MacOS/' + stem,
              'Contents/Resources/' + stem + '.rsrc', 'Contents/_CodeSignature/CodeResources'}
-    require(isinstance(probe.get('files'), dict) and set(probe['files']) == files,
-            'unexpected manifest inventory')
+    require(isinstance(pins, dict) and set(pins) == files, 'unexpected manifest inventory')
     # Reject extra directories before the existing fixture verifier traverses them.
     directories = {parent for f in files for parent in Path(f).parents}
     for folder in directories:
@@ -69,29 +128,22 @@ def inspect(manifest: Path, owned_base: Path, expected_sha256: str, selected: Pa
     payload = {}
     for key in files:
         data = read(selected / key, 16 * 1024 * 1024)
-        require(data and hashlib.sha256(data).hexdigest() == probe['files'][key], 'file pin mismatch')
+        require(data and hashlib.sha256(data).hexdigest() == pins[key], 'file pin mismatch')
         payload[key] = data
     try:
         info = plistlib.loads(payload['Contents/Info.plist'])
     except (plistlib.InvalidFileException, ExpatError) as exc:
         raise ValueError('invalid Info.plist') from exc
-    expected = dict(CFBundleExecutable=stem, CFBundleName=name, CFBundleVersion=bundle_version,
-                    CFBundleIdentifier='com.os3kov.AEHotLoader.Pair.Embedded' + run,
+    expected = dict(CFBundleExecutable=stem, CFBundleName=name, CFBundleVersion='1',
+                    CFBundleIdentifier=identifier,
                     CFBundlePackageType='eFKT', CFBundleSignature='FXTC')
     require(isinstance(info, dict) and all(info.get(k) == v for k, v in expected.items())
             and plistlib.dumps(info) == payload['Contents/Info.plist'], 'bundle identity mismatch')
     # build_registration_pair.pipl encodes eVER=0x8001. No effect code is run.
-    expected_pipl = pipl(name, match)
     version = b'8BIMeVER' + struct.pack('>III', 0, 4, effect_version)
     require(expected_pipl.count(version) == 1 and
-            hashlib.sha256(expected_pipl).hexdigest() == probe.get('pipl_sha256'), 'wrong PiPL pin')
+            hashlib.sha256(expected_pipl).hexdigest() == pipl_sha256, 'wrong PiPL pin')
     _resource(payload['Contents/Resources/' + stem + '.rsrc'], expected_pipl)
-    record = verify(manifest, owned_base)
-    require(record['manifest_sha256'] == expected_sha256 and record['files'] == probe['files'],
-            'selection changed during inspection')
-    return dict(record, status='IDENTITY_VERIFIED', selected=str(selected),
-                bundle_version=bundle_version, effect_version=effect_version,
-                queue='UNKNOWN', operation_allowed=False)
 
 
 def header(record):
@@ -115,11 +167,13 @@ if __name__ == '__main__':
     parser.add_argument('--match', required=True)
     parser.add_argument('--bundle-version', required=True)
     parser.add_argument('--effect-version', required=True, type=lambda value: int(value, 0))
+    parser.add_argument('--reference-marker', action='store_true', help='require the exact step 3 Dynamic marker')
     parser.add_argument('--header', action='store_true', help='print C++ inputs instead of JSON')
     args = parser.parse_args()
     try:
-        result = inspect(args.manifest, args.owned_base, args.sha256, args.selected, args.match,
-                         args.bundle_version, args.effect_version)
+        check = inspect_marker if args.reference_marker else inspect
+        result = check(args.manifest, args.owned_base, args.sha256, args.selected, args.match,
+                       args.bundle_version, args.effect_version)
     except (ValueError, OSError, plistlib.InvalidFileException) as error:
         parser.exit(1, 'Selection refused: ' + str(error) + '\n')
     print(header(result) if args.header else json.dumps(result, indent=2))
