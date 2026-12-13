@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 import unittest
 
+from binding_probe_verifier import BindingProbeVerifierTests
+
 ROOT = Path(__file__).resolve().parents[1]
 
 

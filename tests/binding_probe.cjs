@@ -11,22 +11,32 @@ const template = fs.readFileSync(path.join(__dirname, '../experiments/binding_pr
 const build = 'a'.repeat(32);
 const reply = 'b'.repeat(32);
 const challenge = [build, '1234', '1710000000000001', 'c'.repeat(32), 'd'.repeat(32)].join(':');
+const owner = challenge.slice(0, challenge.lastIndexOf(':'));
 const script = execFileSync(binary, ['script'], {encoding: 'utf8', timeout: 1000});
 const slot = 'AEHLBindingReceive';
 
-function boot(name, {conflict, scheduleFails} = {}) {
+function boot(name, {conflict, scheduleFails, ticket = true} = {}) {
     const control = path.join(root, name);
-    fs.mkdirSync(control);
+    if (!fs.existsSync(control)) {
+        fs.mkdirSync(control);
+        fs.writeFileSync(path.join(control, 'owner.txt'), owner);
+        if (ticket) fs.writeFileSync(path.join(control, 'panel.ticket'), challenge);
+    }
     const ready = path.join(control, 'ready.txt');
+    const oldReady = fs.existsSync(ready) ? fs.readFileSync(ready, 'utf8') : null;
     const tasks = [];
     let now = 1000;
     let returned = false;
     function File(name) { this.fsName = name; }
     Object.defineProperty(File.prototype, 'exists', {get() { return fs.existsSync(this.fsName); }});
+    Object.defineProperty(File.prototype, 'length', {get() { return fs.statSync(this.fsName).size; }});
     File.prototype.open = function (mode) { this.fd = fs.openSync(this.fsName, mode); return true; };
     File.prototype.close = function () { fs.closeSync(this.fd); return true; };
+    File.prototype.read = function () { return fs.readFileSync(this.fd, 'utf8'); };
     File.prototype.write = function (value) {
-        assert.ok(returned, 'ready was written before the panel returned');
+        if (path.basename(this.fsName).startsWith('ready.')) {
+            assert.ok(returned, 'ready was written before the panel returned');
+        }
         fs.writeFileSync(this.fd, value);
         return true;
     };
@@ -36,8 +46,10 @@ function boot(name, {conflict, scheduleFails} = {}) {
         return true;
     };
     File.prototype.rename = function (name) {
-        assert.ok(returned, 'ready was published before the panel returned');
-        fs.renameSync(this.fsName, path.join(control, name));
+        if (name === 'ready.txt') assert.ok(returned, 'ready was published before the panel returned');
+        const next = path.join(control, name);
+        fs.renameSync(this.fsName, next);
+        this.fsName = next;
         return true;
     };
     function Clock() {}
@@ -62,11 +74,13 @@ function boot(name, {conflict, scheduleFails} = {}) {
     const run = (source) => vm.runInContext(source, context, {timeout: 1000});
     run(template.replaceAll('@BUILD@', build).replaceAll('@REPLY@', reply).replaceAll('@CONTROL@', control));
     returned = true;
-    assert.equal(fs.existsSync(ready), false);
+    assert.equal(fs.existsSync(ready) ? fs.readFileSync(ready, 'utf8') : null, oldReady);
     return {
+        control,
         sandbox,
         run,
         ready,
+        deferred: () => tasks.length > 0,
         next() {
             assert.ok(tasks.length, 'no deferred task');
             const task = tasks.shift();
@@ -77,6 +91,8 @@ function boot(name, {conflict, scheduleFails} = {}) {
 }
 
 const panel = boot('valid');
+assert.equal(fs.existsSync(path.join(panel.control, 'panel.ticket')), false);
+assert.equal(fs.readFileSync(path.join(panel.control, 'panel.claim'), 'utf8'), challenge);
 panel.next();
 assert.equal(fs.readFileSync(panel.ready, 'utf8'), build + '\n');
 assert.equal(panel.run(script), 'seen:' + challenge + ':' + reply);
@@ -93,9 +109,33 @@ const foreign = () => 'foreign';
 const ambiguous = boot('ambiguous', {conflict: foreign});
 assert.equal(ambiguous.sandbox[slot], foreign);
 assert.equal(fs.existsSync(ambiguous.ready), false);
+assert.equal(fs.existsSync(path.join(ambiguous.control, 'conflict.txt')), true);
 
 const failed = boot('scheduler-failed', {scheduleFails: true});
 assert.equal(Object.hasOwn(failed.sandbox, slot), false);
 assert.equal(fs.existsSync(failed.ready), false);
+
+const missing = boot('missing-ticket', {ticket: false});
+assert.equal(fs.existsSync(missing.ready), false);
+assert.equal(fs.existsSync(path.join(missing.control, 'conflict.txt')), true);
+assert.equal(missing.run(script), 'refused');
+
+for (const early of [true, false]) {
+    const name = early ? 'duplicate-before-ready' : 'duplicate-after-ready';
+    const first = boot(name);
+    if (!early) {
+        first.next();
+        assert.equal(fs.readFileSync(first.ready, 'utf8'), build + '\n');
+    }
+    const second = boot(name);
+    assert.notEqual(first.sandbox, second.sandbox);
+    if (second.deferred()) second.next();
+    if (early && first.deferred()) first.next();
+    assert.equal(fs.existsSync(path.join(first.control, 'conflict.txt')), true);
+    assert.equal(fs.readFileSync(path.join(first.control, 'panel.claim'), 'utf8'), challenge);
+    if (early) assert.equal(fs.existsSync(first.ready), false);
+    assert.equal(second.run(script), 'refused');
+    assert.equal(first.run(script), 'refused');
+}
 
 console.log('PASS: deferred binding probe, exact script, single use and refusal');
