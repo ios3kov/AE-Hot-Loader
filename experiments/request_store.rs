@@ -8,7 +8,9 @@ use std::io::{self, Read, Seek, Write};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-const SIZE: usize = 85;
+const PAYLOAD: usize = 81;
+const SIZE: usize = PAYLOAD + 4;
+const PENDING: &str = "write.pending";
 const INVALID: io::ErrorKind = io::ErrorKind::InvalidData;
 
 // Only for provisioning a new, unique workspace before starting workers.
@@ -23,8 +25,7 @@ pub fn provision(
     let mut file = File::create_new(dir.join("record"))?;
     let mut model = Coordinator::new(epoch);
     let request = model.submit(target, module).unwrap();
-    file.write_all(&encode(&model)?)?;
-    file.sync_all()?;
+    persist(dir, &mut file, &encode(&model)?, |_| Ok(()))?;
     Ok(request)
 }
 
@@ -34,6 +35,25 @@ pub fn transact<T>(
     dir: &Path,
     epoch: NonZeroU64,
     update: impl FnOnce(&mut Coordinator) -> T,
+) -> io::Result<T> {
+    transact_with_hook(dir, epoch, update, |_| Ok(()))
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Stage {
+    BeforeWrite,
+    PartialWrite,
+    BeforeSync,
+    AfterSync,
+}
+
+// The test hook may interrupt the real write path while the lock is held.
+// Returning an error at BeforeSync simulates a failed sync, not an OS fault.
+pub fn transact_with_hook<T>(
+    dir: &Path,
+    epoch: NonZeroU64,
+    update: impl FnOnce(&mut Coordinator) -> T,
+    hook: impl FnMut(Stage) -> io::Result<()>,
 ) -> io::Result<T> {
     let mut file = File::options()
         .read(true)
@@ -49,7 +69,7 @@ pub fn transact<T>(
             Err(e) => return Err(e.into()),
         }
     }
-    if file.metadata()?.len() != SIZE as u64 {
+    if dir.join(PENDING).try_exists()? || file.metadata()?.len() != SIZE as u64 {
         return Err(INVALID.into());
     }
     let mut bytes = [0; SIZE];
@@ -58,11 +78,32 @@ pub fn transact<T>(
     let result = update(&mut model);
     let next = encode(&model)?;
     if bytes != next {
-        file.rewind()?;
-        file.write_all(&next)?;
-        file.sync_all()?;
+        persist(dir, &mut file, &next, hook)?;
     }
     Ok(result)
+}
+
+// A valid checksum alone cannot prove sync succeeded. Leave the marker on
+// every interrupted write, even if the old or new record still decodes.
+// Only the writer may remove it, after sync and before reporting success.
+fn persist(
+    dir: &Path,
+    file: &mut File,
+    bytes: &[u8; SIZE],
+    mut hook: impl FnMut(Stage) -> io::Result<()>,
+) -> io::Result<()> {
+    let pending = dir.join(PENDING);
+    File::create_new(&pending)?;
+    file.rewind()?;
+    hook(Stage::BeforeWrite)?;
+    file.write_all(&bytes[..PAYLOAD])?;
+    hook(Stage::PartialWrite)?;
+    file.write_all(&bytes[PAYLOAD..])?;
+    hook(Stage::BeforeSync)?;
+    file.sync_all()?;
+    fs::remove_file(pending)?;
+    // The commit is visible even if the caller never receives the result.
+    hook(Stage::AfterSync)
 }
 
 // CRC-32 detects accidental damage; it does not authenticate a writer.
@@ -108,14 +149,16 @@ fn encode(model: &Coordinator) -> io::Result<[u8; SIZE]> {
     b[32..40].copy_from_slice(&request.target.session.get().to_le_bytes());
     b[40..48].copy_from_slice(&request.target.agent_build.get().to_le_bytes());
     b[48..80].copy_from_slice(&request.module_sha256);
-    b[80] = phase + status;
-    let crc = checksum(&b[..81]);
-    b[81..].copy_from_slice(&crc);
+    b[PAYLOAD - 1] = phase + status;
+    let crc = checksum(&b[..PAYLOAD]);
+    b[PAYLOAD..].copy_from_slice(&crc);
     Ok(b)
 }
 
 fn decode(b: &[u8; SIZE], epoch: NonZeroU64) -> Option<Coordinator> {
-    if &b[..4] != b"ADR1" || b[4..12] != epoch.get().to_le_bytes() || checksum(&b[..81]) != b[81..]
+    if &b[..4] != b"ADR1"
+        || b[4..12] != epoch.get().to_le_bytes()
+        || checksum(&b[..PAYLOAD]) != b[PAYLOAD..]
     {
         return None;
     }
@@ -133,7 +176,7 @@ fn decode(b: &[u8; SIZE], epoch: NonZeroU64) -> Option<Coordinator> {
         target,
         module_sha256: b[48..80].try_into().ok()?,
     };
-    let agent = match b[80] % 4 {
+    let agent = match b[PAYLOAD - 1] % 4 {
         0 => AgentState::Unclaimed,
         1 => AgentState::Running,
         n => AgentState::Finished(Reply {
@@ -146,7 +189,7 @@ fn decode(b: &[u8; SIZE], epoch: NonZeroU64) -> Option<Coordinator> {
             },
         }),
     };
-    let state = match (b[80], agent) {
+    let state = match (b[PAYLOAD - 1], agent) {
         (0..=3, _) => State::InFlight(request),
         (4..=7, _) => State::Unknown(request),
         (10 | 11, AgentState::Finished(reply)) => State::Confirmed(reply),
