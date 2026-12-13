@@ -26,7 +26,7 @@ function agent(session, action, ...args) {
     return result.stdout.trim();
 }
 
-function bootPanel(session) {
+function bootPanel(session, startTime = 1000) {
     const {File, Folder, timeout} = driver(binary, root, session);
     const global = {};
     let registryReads = 0;
@@ -36,7 +36,7 @@ function bootPanel(session) {
         get effects() { registryReads++; return []; },
         get project() { assert.fail('Diagnostic panel touched the project'); },
     };
-    let now = Date.now();
+    let now = startTime;
     function Clock() {}
     Clock.prototype.getTime = () => now;
     function Window() {
@@ -61,13 +61,17 @@ function bootPanel(session) {
 const request = path.join(root, 'A', 'request.txt');
 const response = path.join(root, 'A', 'response.txt');
 const panel = bootPanel('A');
+bootPanel('B');
 panel.reload();
 assert.equal(panel.state.waiting, true);
 const sent = fs.readFileSync(request, 'utf8');
 assert.match(sent, /^command=get_build_identity$/m);
 assert.ok(sent.includes('request_id=' + panel.state.requestId + '\n'));
+const foreignRequest = path.join(root, 'B', 'request.txt');
+fs.writeFileSync(foreignRequest, sent);
 assert.equal(agent('B', 'serve'), 'ignored');
 assert.equal(fs.readFileSync(request, 'utf8'), sent);
+assert.equal(fs.readFileSync(foreignRequest, 'utf8'), sent);
 assert.equal(fs.existsSync(response), false);
 assert.equal(fs.existsSync(path.join(root, 'B', 'response.txt')), false);
 
@@ -104,6 +108,7 @@ assert.equal(fs.existsSync(response), false);
 
 panel.diagnostics();
 assert.equal(panel.state.waiting, true);
+const timedOutId = panel.state.requestId;
 assert.equal(agent('A', 'serve'), 'answered');
 const lateResponse = fs.readFileSync(response, 'utf8');
 fs.unlinkSync(response);
@@ -114,8 +119,9 @@ assert.match(panel.state.status.text, /timed out/);
 assert.equal(fs.existsSync(request), false);
 assert.equal(fs.existsSync(response), false);
 
-const reopened = bootPanel('A');
+const reopened = bootPanel('A', 32000);
 reopened.diagnostics();
+assert.notEqual(reopened.state.requestId, timedOutId);
 assert.equal(reopened.state.waiting, false);
 assert.match(reopened.state.status.text, /busy/i);
 assert.equal(fs.existsSync(request), false);
