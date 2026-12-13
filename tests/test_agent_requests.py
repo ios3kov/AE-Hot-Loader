@@ -10,22 +10,37 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def rust_compiler():
+    if rustup := shutil.which("rustup"):
+        installed = subprocess.run([rustup, "which", "rustc"], cwd=ROOT,
+                                   capture_output=True, text=True, timeout=15)
+        if installed.returncode == 0:
+            return installed.stdout.strip()
+    return "rustc"
+
+
 class AgentRequestsTests(unittest.TestCase):
     def test_request_handler_links_without_any_native_scan_and_refuses_legacy_reload(self):
-        rustc = "rustc"
-        if rustup := shutil.which("rustup"):
-            installed = subprocess.run([rustup, "which", "rustc"], cwd=ROOT,
-                                       capture_output=True, text=True, timeout=15)
-            if installed.returncode == 0:
-                rustc = installed.stdout.strip()
         with tempfile.TemporaryDirectory(prefix="aehl-agent-requests-") as folder:
             binary = Path(folder) / "agent_requests"
             subprocess.run([
-                rustc, "--test", "--edition=2024", "-D", "warnings",
+                rust_compiler(), "--test", "--edition=2024", "-D", "warnings",
                 "tests/agent_requests.rs", "-o", str(binary),
             ], check=True, cwd=ROOT, timeout=60)
             subprocess.run([str(binary)], check=True,
                            env={**os.environ, "AEHL_TEST_BRIDGE_DIR": folder}, timeout=15)
+
+    def test_addressed_diagnostic_exchange_over_real_files(self):
+        with tempfile.TemporaryDirectory(prefix="aehl-diagnostic-bridge-") as folder:
+            binary = Path(folder) / "diagnostic_bridge"
+            bridge = Path(folder) / "bridge"
+            bridge.mkdir()
+            subprocess.run([
+                rust_compiler(), "--edition=2024", "-D", "warnings",
+                "experiments/diagnostic_bridge.rs", "-o", str(binary),
+            ], check=True, cwd=ROOT, timeout=60)
+            subprocess.run(["node", "tests/diagnostic_bridge.cjs", str(binary), str(bridge)],
+                           check=True, cwd=ROOT, timeout=15)
 
     def test_agent_idle_and_build_do_not_link_the_legacy_scanner(self):
         for name in ("lib.rs", "bridge.rs"):
