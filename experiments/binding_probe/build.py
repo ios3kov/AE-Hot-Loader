@@ -29,7 +29,7 @@ def main():
     for name, digest in PINS.items():
         if sha(sdk / name) != digest:
             parser.error('unexpected SDK input: ' + name)
-    sources = [HERE / f for f in ('build.py', 'Probe.cpp', 'Protocol.hpp', 'Panel.jsx')]
+    sources = [HERE / f for f in ('build.py', 'verify.py', 'Probe.cpp', 'Protocol.hpp', 'Panel.jsx')]
     sources += [SHARED / f for f in ('build_no_scan_directory_probe.py', 'PicaProbeHost.hpp',
                                     'ResourcePassJournal.hpp', 'ResourcePassGate.hpp')]
     inputs = {str(p.relative_to(HERE.parent)): sha(p) for p in sources}
@@ -82,6 +82,7 @@ Kind { AEGP }, Name { "AEHLBinding" }, Category { "General Plugin" }, CodeMacARM
                     files={str(p.relative_to(out)): sha(p) for p in sorted(out.rglob('*')) if p.is_file()})
     (out / 'manifest.json').write_text(json.dumps(manifest, indent=2, sort_keys=True) + '\n')
     print(build, sha(binary))
+    print("manifest_sha256", sha(out / 'manifest.json'))
 
 
 if __name__ == '__main__':

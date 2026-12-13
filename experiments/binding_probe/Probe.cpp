@@ -25,7 +25,7 @@ namespace {
 using Clock = std::chrono::steady_clock;
 Clock::time_point deadline;
 binding_probe::Probe probe;
-std::string owner;
+std::string owner, challenge;
 
 std::string RandomHex() {
     unsigned char bytes[16];
@@ -59,8 +59,10 @@ bool Ready() {
     return true;
 }
 
-bool Conflict() {
-    return ExistsControl(control, "conflict.txt") ||
+bool Conflict(bool claimed = true) {
+    return ExistsControl(control, "conflict.txt") || ExistsControl(control, "panel.revoked") ||
+           (claimed && (ExistsControl(control, "panel.ticket") ||
+                        ReadControl(control, "panel.claim", 256) != challenge)) ||
            ReadControl(control, "owner.txt", 256) != owner ||
            owner.find(std::string(build) + ":" + Process() + ":") != 0;
 }
@@ -104,7 +106,6 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) {
         const bool expired = Clock::now() >= deadline;
         const bool ready = !expired && Ready();
         if (!expired && !ready) return 0;
-        const auto challenge = owner + ":" + RandomHex();
         const bool matched = probe.run(ready, Conflict(), expired, challenge, reply, Execute);
         consumed = true;
         const bool visible = matched && Clock::now() < deadline && !Conflict();
@@ -134,7 +135,9 @@ A_Err EntryPointFunc(SPBasicSuite* suites, A_long, A_long, AEGP_PluginID id, AEG
             return 0;
         }
         owner = candidate;
-        Require(!Conflict() && !ExistsControl(control, "ready.txt") &&
+        challenge = owner + ":" + RandomHex();
+        Require(!Conflict(false) && !ExistsControl(control, "panel.claim") &&
+                !ExistsControl(control, "ready.tmp") && !ExistsControl(control, "ready.txt") &&
                 !ExistsControl(control, "terminal.txt"), "stale run");
         basic = suites;
         plugin_id = id;
@@ -143,6 +146,7 @@ A_Err EntryPointFunc(SPBasicSuite* suites, A_long, A_long, AEGP_PluginID id, AEG
         Require(registration.value->AEGP_RegisterIdleHook &&
                 !registration.value->AEGP_RegisterIdleHook(id, Idle, nullptr), "idle");
         registration.release_checked();
+        SaveControl(control, "panel.ticket", challenge);
     } catch (...) { consumed = true; }
     return 0;
 }
