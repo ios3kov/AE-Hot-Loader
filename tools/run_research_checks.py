@@ -296,6 +296,8 @@ def main(argv=None):
     parser.add_argument('--python-worker', type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     if args.python_worker:
+        # Running this file by path exposes tools/, but tests import experiments/ from the checkout.
+        sys.path.insert(0, str(ROOT))
         return python_worker(ROOT, args.python_worker)
     if args.expected_commit and not re.fullmatch(r'[0-9a-f]{40}', args.expected_commit):
         parser.error('--expected-commit requires a full lowercase Git SHA')

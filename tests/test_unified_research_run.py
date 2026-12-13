@@ -261,6 +261,23 @@ class UnifiedRunTests(unittest.TestCase):
         self.assertEqual(len(data['skipped']), 1)
         self.assertTrue(data['nested_native_cases_not_added_to_python_count'])
 
+    def test_worker_imports_project_modules_without_pythonpath(self):
+        tools = self.repo / 'tools'
+        tools.mkdir()
+        script = tools / SOURCE.name
+        script.write_bytes(SOURCE.read_bytes())
+        (self.repo / 'experiments').mkdir()
+        (self.repo / 'experiments/owned_module.py').write_text('VALUE = 19')
+        (self.repo / 'tests').mkdir()
+        (self.repo / 'tests/test_import.py').write_text(
+            'import unittest\nfrom experiments.owned_module import VALUE\n'
+            'class Owned(unittest.TestCase):\n def test_value(self): self.assertEqual(VALUE, 19)\n')
+        out = self.output / 'counts.json'
+        result = subprocess.run([sys.executable, '-I', str(script), '--python-worker', str(out)],
+                                cwd=self.repo, capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(out.read_text())['tests_run'], 1)
+
     def test_worker_empty_suite_not_success(self):
         tests = self.repo / 'tests'; tests.mkdir()
         out = self.output / 'empty.json'
