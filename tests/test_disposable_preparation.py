@@ -1,6 +1,7 @@
 """Transport and offline admission controls; no AE/debugger operations."""
 import copy
 import fcntl
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -16,12 +17,45 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class PreparationTests(unittest.TestCase):
-    def test_real_preflight_refuses(self):
+    def real_pin_errors(self):
         result = evaluate(ROOT)
+        self.assertEqual(result['status'], 'STOP_BEFORE_AE_LAUNCH')
         self.assertFalse(result['AE_allowed'])
+        self.assertFalse(result['runtime_allowed'])
         self.assertFalse(result['approval_consumed'])
         self.assertTrue(any('service unresolved' in x for x in result['blockers']))
-        self.assertFalse(any('pin mismatch' in x or 'pin unavailable' in x for x in result['blockers']))
+        pins = json.loads((ROOT / 'docs/research/disposable_service_envelope.json').read_text())['file_pins']
+        self.assertCountEqual([p['role'] for p in pins if Path(p['path']).is_absolute()],
+                              ['configured observer', 'debugserver', 'LLDB framework', 'AE host file'])
+        self.assertIn('docs/research/release_guarded_ancestry.json', [p['path'] for p in pins])
+        expected = []
+        for pin in pins:
+            path = Path(pin['path'])
+            if not path.is_absolute():
+                # A missing or changed repository input must always fail CI.
+                self.assertEqual(hashlib.sha256((ROOT / path).read_bytes()).hexdigest(), pin['sha256'])
+                continue
+            digest = hashlib.sha256()
+            try:
+                with open(path, 'rb') as stream:
+                    for block in iter(lambda: stream.read(65536), b''):
+                        digest.update(block)
+            except OSError:
+                expected.append('pin unavailable: ' + pin['role'])
+            else:
+                if digest.hexdigest() != pin['sha256']:
+                    expected.append('pin mismatch: ' + pin['role'])
+        actual = [x for x in result['blockers'] if x.startswith('pin ')]
+        self.assertCountEqual(actual, expected)
+        return actual
+
+    def test_real_preflight_refuses(self):
+        self.real_pin_errors()
+
+    def check_real_pins(self):
+        # Separate mandatory host check, never permission to launch AE:
+        # PYTHONPATH=. python3 -B tests/test_disposable_preparation.py PreparationTests.check_real_pins
+        self.assertEqual(self.real_pin_errors(), [])
 
     def fixture(self, transform):
         with tempfile.TemporaryDirectory() as tmp:
@@ -50,10 +84,22 @@ class PreparationTests(unittest.TestCase):
             result = self.fixture(transform)
             self.assertTrue(any('inventory' in x or 'authorization unavailable' in x for x in result['blockers']))
 
-    def test_pin_mismatch(self):
-        def transform(envelope, _):
-            envelope['file_pins'] = [{'role': 'test', 'path': str(__file__), 'sha256': '0' * 64}]
-        self.assertIn('pin mismatch: test', self.fixture(transform)['blockers'])
+    def test_external_pin_missing_mismatch_and_match(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'observer'
+            def transform(envelope, _):
+                envelope['file_pins'] = [{'role': 'test', 'path': str(path),
+                                          'sha256': hashlib.sha256(b'original').hexdigest()}]
+            for data, expected in [(None, ['pin unavailable: test']),
+                                   (b'modified', ['pin mismatch: test']), (b'original', [])]:
+                with self.subTest(data=data):
+                    if data is not None:
+                        path.write_bytes(data)
+                    result = self.fixture(transform)
+                    self.assertEqual([x for x in result['blockers'] if x.startswith('pin ')], expected)
+                    self.assertFalse(result['AE_allowed'])
+                    self.assertFalse(result['runtime_allowed'])
+                    self.assertFalse(result['approval_consumed'])
 
     def test_parent_end_flags_and_single_child(self):
         with ParentReleaseChannel() as channel:
