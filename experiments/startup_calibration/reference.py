@@ -107,5 +107,8 @@ def evidence(record, control, observed):
          names['revision'] < number(first['revision_before']) and
          read('cleanup-safe').decode('ascii').splitlines()[-1] == last['revision'],
          'project or counter continuity not established')
-    return dict(registration='PASS', application='PASS', marker=identity, startup=startup,
-                installed_key=key, frames=comparison, owned_process=observed)
+    checked = dict(registration='PASS', application='PASS', marker=identity, startup=startup,
+                   installed_key=key, frames=comparison, owned_process=observed)
+    if 'terminal' in names:
+        checked['enumeration'] = names
+    return checked

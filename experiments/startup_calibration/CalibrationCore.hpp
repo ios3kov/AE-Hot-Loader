@@ -59,7 +59,13 @@ public:
         }
         if (matches != 1) { result.stage = matches == 0 ? "enumeration-marker-absent" :
             "enumeration-marker-duplicate"; return result; }
-        if (backend.Next(cursor) != 0) { result.stage = "enumeration-missing-end"; return result; }
+#ifdef AEHL_REFERENCE_QUEUE
+        if (!time_ok()) { result.stage = "enumeration-deadline"; return result; }
+        const bool ended = backend.ExplicitEnd(cursor);
+#else
+        const bool ended = backend.Next(cursor) == 0;
+#endif
+        if (!ended) { result.stage = "enumeration-missing-end"; return result; }
         if (backend.Count() != count) { result.stage = "enumeration-count-changed"; return result; }
         if (!time_ok()) { result.stage = "enumeration-deadline"; return result; }
         if (backend.BlankProjectRevision() != revision) {

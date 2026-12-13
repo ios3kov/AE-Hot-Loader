@@ -162,11 +162,19 @@ def verify_observation(record, raw_result, samples):
 
 def verify_names(record, result, samples):
     need(len(samples) == 3, 'three bounded samples required')
+    # Historical builds initialized the terminal output to NONE. Their receipts
+    # cannot establish that the host actually wrote it.
+    explicit = 'explicit_terminal' in record
+    if explicit:
+        need(record['explicit_terminal'] is True and record.get('reference_queue') is True,
+             'invalid reference terminal policy')
     selected = []
     metadata_selected = []
     resource_selected = []
     for index, raw in enumerate(samples):
         s = fields(raw, 'AEHL-CAL-NAMES-1')
+        if explicit:
+            need(s.get('terminal') == 'EXPLICIT_NONE', 'explicit enumeration end not confirmed')
         need(s.get('build') == record['build_id'] and s.get('sample') == str(index) and
              s.get('complete') == 'YES' and s.get('stage') == 'name-observation-complete',
              'name sample incomplete or wrong identity')
@@ -204,6 +212,8 @@ def verify_names(record, result, samples):
     need(len(set(metadata_selected)) == 1, 'metadata key changed between samples')
     answer = {'installed_key': selected[0][0], 'count': selected[0][1], 'revision': selected[0][2],
               'scope': 'read-only normal-startup enumeration; internal record/owner/late-add NOT PROVED'}
+    if explicit:
+        answer['terminal'] = 'EXPLICIT_NONE'
     if record.get('registration_route_discriminator', False):
         resource = resource_selected[0]
         metadata = metadata_selected[0]

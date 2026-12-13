@@ -165,6 +165,29 @@ int main(int argc, char** argv) {
         Check(Read("result").find("status=LISTED_OBSERVED") != std::string::npos &&
             Read("result").find("apply=NOT_RUN") != std::string::npos && Read("cleanup-safe").find("\n9\n") != std::string::npos);
         Check(!Exists("begin") && !Exists("render-started") && comp_calls == 0 && solid_calls == 0 && depth_calls == 0);
+#ifdef AEHL_REFERENCE_QUEUE
+        for (const char* sample : {"names-0", "names-1", "names-2"})
+            Check(Read(sample).find("\nterminal=EXPLICIT_NONE\n") != std::string::npos);
+        const auto terminal_path = base + "/terminal";
+        Check(std::filesystem::create_directory(terminal_path) && chmod(terminal_path.c_str(), 0700) == 0);
+        calibration_control = terminal_path.c_str();
+        {
+            Backend backend(::Now() + 120);
+            const char* status = nullptr;
+            Check(backend.ExplicitEnd(88, &status) && std::strcmp(status, "EXPLICIT_NONE") == 0);
+            effects.AEGP_GetNextInstalledEffect = [](AEGP_InstalledEffectKey cursor, AEGP_InstalledEffectKey* out)->A_Err {
+                Check(cursor == 88 && *out != AEGP_InstalledEffectKey_NONE);
+                return 0; };
+            Check(!backend.ExplicitEnd(88, &status) && std::strcmp(status, "SENTINEL_REMAINS") == 0);
+            effects.AEGP_GetNextInstalledEffect = [](AEGP_InstalledEffectKey, AEGP_InstalledEffectKey* out)->A_Err {
+                *out = 89; return 0; };
+            Check(!backend.ExplicitEnd(88, &status) && std::strcmp(status, "OTHER_KEY") == 0);
+            effects.AEGP_GetNextInstalledEffect = [](AEGP_InstalledEffectKey, AEGP_InstalledEffectKey* out)->A_Err {
+                *out = AEGP_InstalledEffectKey_NONE; return 1; };
+            Check(!backend.ExplicitEnd(88, &status) && std::strcmp(status, "SDK_ERROR") == 0);
+        }
+        calibration_control = observation_path.c_str();
+#endif
 #ifdef AEHL_REGISTRATION_ROUTE_RESOURCE_MATCH
         static int route_mode = 0;
         effects.AEGP_GetNumInstalledEffects = [](A_long* value)->A_Err { *value = route_mode == 2 ? 2 : 1; return 0; };

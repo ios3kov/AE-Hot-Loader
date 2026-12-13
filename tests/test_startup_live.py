@@ -162,6 +162,17 @@ class StartupLiveTests(unittest.TestCase):
         self.assertIn('REGISTRY-OBSERVATION', live.request(self.record, self.process, 1000, observation_mode=True).decode())
         with self.assertRaises(ValueError): live.request(self.record, self.process, 1000, True, True)
 
+    def test_explicit_registry_terminal_requires_proof_from_every_sample(self):
+        result, samples = self.observation()
+        self.assertNotIn('terminal', live.verify_observation(self.record, result, samples))
+        record = dict(self.record, explicit_terminal=True, reference_queue=True)
+        terminal = b'terminal=EXPLICIT_NONE\n'
+        explicit = [sample + terminal for sample in samples]
+        self.assertEqual(live.verify_observation(record, result, explicit)['terminal'], 'EXPLICIT_NONE')
+        for wrong in (b'', b'terminal=NOT_CONFIRMED\n', terminal * 2):
+            with self.subTest(wrong=wrong), self.assertRaises(ValueError):
+                live.verify_observation(record, result, [explicit[0], samples[1] + wrong, explicit[2]])
+
     def route_observation(self, resource_key=None):
         result, samples = self.observation()
         self.record.update(registration_route_discriminator=True, resource_match_name='AEHL.R.fixture')

@@ -12,6 +12,9 @@ struct Snapshot {
     std::int32_t count = 0, traversed = 0, exact = 0;
     std::int64_t revision = 0;
     std::vector<Entry> own;
+#ifdef AEHL_REFERENCE_QUEUE
+    const char* terminal = "NOT_CHECKED";
+#endif
 };
 struct Selection {
     bool valid = false;
@@ -51,6 +54,10 @@ Snapshot Observe(Backend& b, const std::string& own_name, const std::string& tar
     begin(); // Project/context established before optional discovery instrumentation.
     s.count = b.Count();
     s.stage = "name-observation-count";
+#ifdef AEHL_REFERENCE_QUEUE
+    // An empty list can demonstrate the end convention but cannot contain our marker.
+    if (s.count == 0 && b.ObservationAllowed()) b.ExplicitEnd(0, &s.terminal);
+#endif
     if (s.count < 1 || s.count > 8192) return s;
     std::vector<std::int32_t> seen;
     seen.reserve(static_cast<std::size_t>(s.count));
@@ -72,7 +79,11 @@ Snapshot Observe(Backend& b, const std::string& own_name, const std::string& tar
         }
     }
     s.stage = "name-observation-end";
+#ifdef AEHL_REFERENCE_QUEUE
+    if (!b.ObservationAllowed() || !b.ExplicitEnd(cursor, &s.terminal)) return s;
+#else
     if (!b.ObservationAllowed() || b.Next(cursor) != 0) return s;
+#endif
     s.stage = "name-observation-count-changed";
     if (b.Count() != s.count) return s;
     s.stage = "name-observation-project-changed";

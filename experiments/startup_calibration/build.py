@@ -278,6 +278,8 @@ def main():
             if label == "request":
                 test_common = test_common + ["-DAEHL_CALIBRATION_DIAGNOSTIC_CLOCK_TEST=1"]
         command = test_common + ["-fsanitize=address,undefined", "-fno-omit-frame-pointer", str(test)]
+        if label == "backend" and args.reference_queue:
+            command.append("-DAEHL_REFERENCE_QUEUE=1")
         if label == "adapter":
             if args.reference_queue:
                 command.append("-DAEHL_REFERENCE_QUEUE=1")
@@ -335,6 +337,7 @@ def main():
               "scope": "offline diagnostic preparation; not a release or live approval"}
     if args.reference_queue:
         record["reference_queue"] = True
+        record["explicit_terminal"] = True
         record["marker_version"] = 0x8001
     manifest = output / "manifest.json"; manifest.write_text(json.dumps(record, indent=2) + "\n"); manifest.chmod(0o600)
     if args.reference_queue:

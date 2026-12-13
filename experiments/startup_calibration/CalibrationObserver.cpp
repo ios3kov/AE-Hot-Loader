@@ -514,6 +514,18 @@ public:
     }
     std::int32_t Count() { diagnostic_stage="enumeration-sdk-count"; A_long value = -1;
         Require(effect_.value->AEGP_GetNumInstalledEffects(&value) == 0); return value; }
+#ifdef AEHL_REFERENCE_QUEUE
+    bool ExplicitEnd(std::int32_t cursor, const char** status = nullptr) {
+        diagnostic_stage = "enumeration-sdk-end";
+        // Success with an untouched output must not look like an explicit NONE.
+        AEGP_InstalledEffectKey tail = -1;
+        const auto error = effect_.value->AEGP_GetNextInstalledEffect(cursor, &tail);
+        const bool ended = !error && tail == AEGP_InstalledEffectKey_NONE;
+        if (status) *status = error ? "SDK_ERROR" : ended ? "EXPLICIT_NONE" :
+                              tail == -1 ? "SENTINEL_REMAINS" : "OTHER_KEY";
+        return ended;
+    }
+#endif
     std::int32_t Next(std::int32_t cursor) { diagnostic_stage="enumeration-sdk-next"; AEGP_InstalledEffectKey value = 0;
         Require(effect_.value->AEGP_GetNextInstalledEffect(cursor, &value) == 0);
 
@@ -1138,6 +1150,9 @@ bool PollNames() {
         << "\ntraversed=" << snapshot.traversed << "\nexact=" << snapshot.exact
         << "\nrevision=" << snapshot.revision << "\ncomplete=" << (snapshot.complete?"YES":"NO")
         << "\nstage=" << snapshot.stage << "\nown_observations=" << snapshot.own.size() << '\n';
+#ifdef AEHL_REFERENCE_QUEUE
+    text << "terminal=" << snapshot.terminal << '\n';
+#endif
     for (std::size_t i=0;i<snapshot.own.size();++i) {
         const auto& entry=snapshot.own[i];
         text << "own_" << i << "_key=" << entry.key
