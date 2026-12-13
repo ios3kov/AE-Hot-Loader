@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstring>
+#include <functional>
 #include <iostream>
 #include <thread>
 #include <tuple>
@@ -20,6 +21,7 @@ struct Observation {
     A_long reported_count = 1;
     EndOfRegistry registry_end = EndOfRegistry::Clean;
     scoped::fs::path file_changed_during_registry_read;
+    std::function<void()> replace_during_registry_read;
 };
 Observation* active = nullptr;
 
@@ -61,11 +63,38 @@ A_Err get_match(AEGP_InstalledEffectKey key, A_char* out) {
         const auto fd = open(active->file_changed_during_registry_read.c_str(), O_WRONLY | O_TRUNC);
         assert(fd >= 0 && close(fd) == 0);
     }
+    if (active->replace_during_registry_read) active->replace_during_registry_read();
     return 0;
 }
 A_Err apply(AEGP_PluginID, AEGP_LayerH, AEGP_InstalledEffectKey, AEGP_EffectRefH*) {
     ++active->setters;
     return 1;
+}
+
+std::set<int> descriptor_inventory() {
+    std::set<int> descriptors;
+    const int limit = getdtablesize();
+    for (int fd = 0; fd < limit; ++fd) {
+        if (fcntl(fd, F_GETFD) >= 0) descriptors.insert(fd);
+    }
+    return descriptors;
+}
+
+void check_selected_objects_held(const scoped::fs::path& root, const scoped::fs::path& bundle) {
+    std::set<std::pair<dev_t, ino_t>> identities;
+    for (const int fd : descriptor_inventory()) {
+        struct stat metadata {};
+        assert(fstat(fd, &metadata) == 0);
+        identities.emplace(metadata.st_dev, metadata.st_ino);
+    }
+    const auto check = [&](const scoped::fs::path& path) {
+        struct stat metadata {};
+        assert(lstat(path.c_str(), &metadata) == 0);
+        assert(identities.count({metadata.st_dev, metadata.st_ino}) == 1);
+    };
+    check(root);
+    check(bundle);
+    for (const auto& entry : scoped::fs::recursive_directory_iterator(bundle)) check(entry.path());
 }
 
 struct Fixture {
@@ -109,8 +138,10 @@ struct Fixture {
 
     std::string inspect(const scoped::fs::path& selection) {
         active = &host;
+        const auto descriptors = descriptor_inventory();
         const auto result = selected::Inspect(config, selection, &queue, &effects);
         assert(host.setters == 0);
+        assert(descriptor_inventory() == descriptors);
         return result;
     }
 };
@@ -143,6 +174,8 @@ int main() {
     { Fixture f; const auto fd = open(f.resource.c_str(), O_WRONLY | O_TRUNC);
       assert(fd >= 0 && close(fd) == 0);
       assert(f.inspect(f.bundle) == "INVALID_SELECTION" && f.host.registry_reads == 0); }
+    { Fixture f; assert(scoped::fs::remove(f.resource));
+      assert(f.inspect(f.bundle) == "INVALID_SELECTION" && f.host.registry_reads == 0); }
     { Fixture f; f.host.registry_error = true;
       assert(f.inspect(f.bundle) == "REGISTRY_UNKNOWN"); }
     { Fixture f; f.host.repeat_key = true;
@@ -154,6 +187,28 @@ int main() {
       assert(f.inspect(f.bundle) == "RENDERING" && f.host.registry_reads > 0); }
     { Fixture f; f.host.file_changed_during_registry_read = f.resource;
       assert(f.inspect(f.bundle) == "INVALID_SELECTION" && f.host.registry_reads > 0); }
+    {
+        Fixture f;
+        const auto replacement = f.work / "replacement.rsrc";
+        assert(scoped::fs::copy_file(f.resource, replacement));
+        assert(!scoped::fs::equivalent(f.resource, replacement));
+        f.host.replace_during_registry_read = [&] {
+            scoped::fs::rename(replacement, f.resource);
+        };
+        assert(f.inspect(f.bundle) == "INVALID_SELECTION" && f.host.registry_reads > 0);
+    }
+    {
+        Fixture f;
+        const auto replacement = f.work / "replacement.plugin";
+        scoped::fs::copy(f.bundle, replacement, scoped::fs::copy_options::recursive);
+        assert(!scoped::fs::equivalent(f.bundle, replacement));
+        f.host.replace_during_registry_read = [&] {
+            check_selected_objects_held(f.bundle.parent_path(), f.bundle);
+            scoped::fs::rename(f.bundle, f.work / "previous.plugin");
+            scoped::fs::rename(replacement, f.bundle);
+        };
+        assert(f.inspect(f.bundle) == "INVALID_SELECTION" && f.host.registry_reads > 0);
+    }
     { Fixture f; assert(f.inspect(f.bundle) == "READERS_AND_ROLLBACK_UNPROVEN" && f.host.registry_reads > 0); }
     { Fixture f; f.host.reported_count = 0;
       assert(f.inspect(f.bundle) == "READERS_AND_ROLLBACK_UNPROVEN"); }

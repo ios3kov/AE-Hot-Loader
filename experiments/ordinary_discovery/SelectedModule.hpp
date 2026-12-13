@@ -21,7 +21,39 @@ inline const char* QueueBlocker(const AEGP_RenderQueueSuite1* queue) {
     }
 }
 
-inline bool Matches(const scoped::Config& c, const std::filesystem::path& path) {
+// Hold the original objects across SDK callbacks so inode reuse cannot make
+// a replacement look like the selected object. This does not lock the tree.
+class Selection {
+    using Path = std::filesystem::path;
+    struct Handle {
+        const int fd;
+        Handle(int parent, const Path& name, bool directory)
+            : fd(openat(parent, name.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK |
+                        O_NOFOLLOW | (directory ? O_DIRECTORY : 0))) {}
+        Handle(const Handle&) = delete;
+        Handle& operator=(const Handle&) = delete;
+        ~Handle() { if (fd >= 0) close(fd); }
+    };
+    std::map<Path, Handle> held_;
+public:
+    void Pin(const Path& path, bool directory) {
+        const bool root = held_.empty();
+        const int parent = root ? AT_FDCWD : held_.at(path.parent_path()).fd;
+        const auto [it, added] = held_.try_emplace(path, parent, root ? path : path.filename(), directory);
+        scoped::Require(added && it->second.fd >= 0, "cannot retain selected object");
+    }
+
+    bool Unchanged() const {
+        for (const auto& [path, handle] : held_) {
+            struct stat original {}, current {};
+            if (fstat(handle.fd, &original) || lstat(path.c_str(), &current) ||
+                original.st_dev != current.st_dev || original.st_ino != current.st_ino) return false;
+        }
+        return true;
+    }
+};
+
+inline bool Matches(const scoped::Config& c, const std::filesystem::path& path, Selection* pin = nullptr) {
     const auto hex = [](const std::string& s, size_t length) {
         return s.size() == length && s.find_first_not_of("0123456789abcdef") == std::string::npos;
     };
@@ -42,6 +74,12 @@ inline bool Matches(const scoped::Config& c, const std::filesystem::path& path) 
         // Never follow an unexpected nested bundle or read its contents.
         const std::set<std::string> dirs{
             "Contents", "Contents/MacOS", "Contents/Resources", "Contents/_CodeSignature"};
+        if (pin) {
+            pin->Pin(c.root, true);
+            pin->Pin(path, true);
+            for (const auto& dir : dirs) pin->Pin(path / dir, true);
+            for (const auto& file : c.files) pin->Pin(path / file.first, false);
+        }
         for (const auto& entry : std::filesystem::recursive_directory_iterator(path)) {
             const auto relative = entry.path().lexically_relative(path).string();
             if (entry.is_symlink() ||
@@ -59,7 +97,8 @@ inline bool Matches(const scoped::Config& c, const std::filesystem::path& path) 
 inline std::string Inspect(const scoped::Config& c, const std::filesystem::path& path,
                            const AEGP_RenderQueueSuite1* queue, const AEGP_EffectSuite5* effects) {
     if (const auto* reason = QueueBlocker(queue)) return reason;
-    if (!Matches(c, path)) return "INVALID_SELECTION";
+    Selection selection;
+    if (!Matches(c, path, &selection) || !selection.Unchanged()) return "INVALID_SELECTION";
     if (const auto* reason = QueueBlocker(queue)) return reason;
     if (!effects || !effects->AEGP_GetNumInstalledEffects ||
         !effects->AEGP_GetNextInstalledEffect || !effects->AEGP_GetEffectMatchName)
@@ -89,7 +128,7 @@ inline std::string Inspect(const scoped::Config& c, const std::filesystem::path&
         effects->AEGP_GetNumInstalledEffects(&end_count) || end_count != count)
         return "REGISTRY_UNKNOWN";
     if (const auto* reason = QueueBlocker(queue)) return reason;
-    if (!Matches(c, path)) return "INVALID_SELECTION";
+    if (!selection.Unchanged() || !Matches(c, path) || !selection.Unchanged()) return "INVALID_SELECTION";
     // Even a stable count plus STOPPED cannot exclude preview, render
     // workers, other readers, or partial writes without a verified rollback.
     return present ? "ALREADY_PRESENT" : "READERS_AND_ROLLBACK_UNPROVEN";
