@@ -37,6 +37,21 @@ class MFRNativeTests(unittest.TestCase):
                 self.assertEqual(int(seed), expected_seed)
                 self.assertEqual(bytes.fromhex(pixels), expected_rgba)
 
+    def test_depth_changes_only_after_the_native_and_script_blank_guards(self):
+        sdk = Path(os.environ['AEHL_MFR_TEST_SDK']).resolve(strict=True) / 'Headers'
+        sanitizer = os.environ.get('AEHL_MFR_TEST_SANITIZER', 'address,undefined')
+        with tempfile.TemporaryDirectory(prefix='aehl-mfr-fixture-') as directory:
+            executable = Path(directory) / 'mfr_fixture'
+            subprocess.run(['/usr/bin/clang++', '-std=c++17', '-arch', 'arm64', '-Wall', '-Wextra',
+                            '-Werror', '-fsanitize=' + sanitizer,
+                            '-I' + str(sdk), '-I' + str(sdk / 'SP'), f'-DAEHL_MFR_BUILD="{BUILD}"',
+                            '-DAEHL_MFR_OUT="/owned/frames"', str(ROOT / 'tests/mfr_fixture_native.cpp'),
+                            '-o', str(executable)], check=True, timeout=45)
+            subprocess.run([str(executable)], check=True, timeout=20)
+            script = subprocess.check_output([str(executable), '--emit-blank-script'], timeout=20)
+            subprocess.run(['node', str(ROOT / 'tests/mfr_fixture_script.cjs')], input=script,
+                           check=True, timeout=10)
+
 
 if __name__ == '__main__':
     unittest.main()

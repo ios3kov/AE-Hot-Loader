@@ -16,6 +16,23 @@ using Execute = bool (*)(const void*, const char*, char*, std::size_t);
 struct Refusal { std::string reason; };
 inline void Need(bool ok, const char* reason = "sdk-call") { if (!ok) throw Refusal{reason}; }
 
+inline std::string BlankScript(int bits, bool clean) {
+    Need(bits == 8 || bits == 16 || bits == 32, "unsupported-depth");
+    return std::string("(function(){var bits=") + std::to_string(bits) +
+        ",clean=" + (clean ? "true" : "false") + R"JS(,p=app.project;
+        if(!/^25\.6(?:\.0)?x101$/.test(app.version) || app.buildNumber!==101) return 'VERSION';
+        if(!p || p.file!==null || (clean && p.dirty!==false) || p.numItems!==0 ||
+            p.renderQueue.numItems!==0 || p.renderQueue.rendering!==false) return 'PROJECT';
+        if(p.bitsPerChannel!==bits || typeof p.workingSpace!=='string' ||
+            typeof p.linearBlending!=='boolean' || typeof p.linearizeWorkingSpace!=='boolean')
+            return 'DEPTH';
+        if(typeof p.revision!=='number' || p.revision<1 || Math.floor(p.revision)!==p.revision ||
+            p.revision>9007199254740991) return 'PROJECT';
+        return ((p.workingSpace==='' || p.workingSpace==='None') &&
+            p.linearBlending===false && p.linearizeWorkingSpace===false ? 'BLANK|' : 'COLOR|') + p.revision;
+    })())JS";
+}
+
 template<class T> struct Suite {
     SPBasicSuite* basic;
     const char* name;
@@ -62,49 +79,76 @@ struct Host {
              effect->AEGP_DisposeEffect);
     }
 
-    void Check(bool blank = false) {
+    int Check(bool clean = false) {
         A_long count = 0;
         AEGP_ProjectH current = nullptr;
-        AEGP_ProjBitDepth depth{};
+        AEGP_ProjBitDepth depth = AEGP_ProjBitDepth_NUM_VALID_DEPTHS;
         A_Boolean ocio = TRUE, dirty = TRUE;
         Need(Now() < end, "deadline");
         Need(!project->AEGP_GetNumProjects(&count) && count == 1 &&
              !project->AEGP_GetProjectByIndex(0, &current) && current && (!owned || current == owned),
              "project-changed");
-        Need(!project->AEGP_GetProjectBitDepth(current, &depth) && depth == AEGP_ProjBitDepth_8, "depth");
+        Need(!project->AEGP_GetProjectBitDepth(current, &depth), "depth-read");
+        const int bits = depth == AEGP_ProjBitDepth_8 ? 8 : depth == AEGP_ProjBitDepth_16 ? 16 :
+                         depth == AEGP_ProjBitDepth_32 ? 32 : 0;
+        Need(bits != 0, "unsupported-depth");
+        Need(clean || bits == 8, "depth-readback");
         Need(!color->AEGP_IsOCIOColorManagementUsed(id, &ocio) && !ocio, "ocio");
-        if (blank) Need(!project->AEGP_ProjectIsDirty(current, &dirty) && !dirty, "dirty-project");
+        if (clean) Need(!project->AEGP_ProjectIsDirty(current, &dirty) && !dirty, "dirty-project");
         owned = current;
+        Need(Now() < end, "deadline");
+        return bits;
     }
 
-    std::string Script(const std::string& program) {
-        Check();
+    std::string Script(const std::string& program, int initial_bits = 0) {
+        const auto verify = [&] {
+            const int bits = Check(initial_bits != 0);
+            Need(!initial_bits || bits == initial_bits, "depth-changed");
+        };
+        verify();
         char answer[1024]{};
         Need(execute(context, program.c_str(), answer, sizeof(answer)), "script-failed");
-        Check();
+        verify();
         return answer;
     }
 
+    std::pair<bool, std::int64_t> BlankState(int bits, bool clean) {
+        const auto text = Script(BlankScript(bits, clean), clean ? bits : 0);
+        Need(text != "VERSION", "host-version");
+        Need(text != "DEPTH", "color-properties");
+        const bool color_needed = text.rfind("COLOR|", 0) == 0;
+        Need(color_needed || text.rfind("BLANK|", 0) == 0, "nonempty-project");
+        const auto revision = text.substr(6);
+        Need(!revision.empty() && revision.size() <= 16 && revision.front() != '0' &&
+             revision.find_first_not_of("0123456789") == revision.npos &&
+             std::stoll(revision) <= 9007199254740991LL, "project-revision");
+        return {color_needed, std::stoll(revision)};
+    }
+
+    void PrepareBlank() {
+        const auto bits = Check(true);
+        auto state = BlankState(bits, true);
+        Need(state == BlankState(bits, true), "project-changed");
+        // Only these project-local writes can make the owned blank project dirty.
+        // Keep all other checks, including the native handle and empty queue.
+        if (bits != 8) {
+            Need(Check(true) == bits, "depth-changed");
+            Need(project->AEGP_SetProjectBitDepth &&
+                 !project->AEGP_SetProjectBitDepth(owned, AEGP_ProjBitDepth_8), "depth-write");
+            const auto adjusted = BlankState(8, false);
+            Need(adjusted.second >= state.second, "project-revision");
+            state = adjusted;
+        }
+        if (state.first) {
+            Need(Script(startup_color::script) == "AEHL-CAL-COLOR-1\n", "working-space");
+            const auto adjusted = BlankState(8, false);
+            Need(!adjusted.first && adjusted.second >= state.second, "color-readback");
+        }
+        Check();
+    }
+
     std::int64_t Fixture() {
-        Check(true);
-        const auto blank = Script(R"JS((function(){
-            var p=app.project;
-            if(!/^25\.6(?:\.0)?x101$/.test(app.version) || app.buildNumber!==101) return 'VERSION';
-            if(!p || p.file!==null || p.dirty!==false || p.numItems!==0 ||
-                p.renderQueue.numItems!==0 || p.renderQueue.rendering!==false) return 'PROJECT';
-            if(p.bitsPerChannel!==8 || typeof p.workingSpace!=='string' ||
-                typeof p.linearBlending!=='boolean' || typeof p.linearizeWorkingSpace!=='boolean')
-                return 'DEPTH';
-            return (p.workingSpace==='' || p.workingSpace==='None') &&
-                p.linearBlending===false && p.linearizeWorkingSpace===false ? 'BLANK':'COLOR';
-        })())JS");
-        Need(blank != "VERSION", "host-version");
-        Need(blank != "DEPTH", "color-properties");
-        Need(blank == "BLANK" || blank == "COLOR", "nonempty-project");
-        Check(true);
-        // Same project-only route as the startup calibration. Never change
-        // preferences, global templates, or the user's MFR setting.
-        if (blank == "COLOR") Need(Script(startup_color::script) == "AEHL-CAL-COLOR-1\n", "working-space");
+        PrepareBlank();
         AEGP_ItemH root = nullptr;
         AEGP_CompH fixture = nullptr;
         const A_Ratio aspect{1, 1}, fps{24, 1};
