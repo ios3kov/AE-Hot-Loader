@@ -48,7 +48,7 @@ function scenario(mode='ok', code=program) {
     const settingsAtRender=[];
     const item={comp,render:true,status:0,numOutputModules:1,outputModule,setSettings(s){calls.push('settings');this.settings=s;},
         getSettings(){return this.settings;},remove(){calls.push('remove');queue.numItems--;
-            if(mode==='rollback-on-remove')p.revision=6;
+            if(mode==='rollback-on-remove')p.revision=7;
             else if(mode==='invalid-on-remove')p.revision=Infinity;
             else if(mode!=='constant-revision')p.revision++;
         }};
@@ -59,6 +59,7 @@ function scenario(mode='ok', code=program) {
         if(mode==='user-stopped')item.status=2;
         if(mode==='changed-on-render')app.project={};
         if(mode==='edited-on-render')values['ADBE Scale']=[50,50];
+        if(mode==='rollback-on-render')p.revision=7;
         if(mode==='invalid-on-render')p.revision=NaN;
         if(mode==='render-exception')throw Error('secret');}};
     const p={file:null,bitsPerChannel:8,workingSpace:'',linearBlending:false,linearizeWorkingSpace:false,
@@ -133,6 +134,11 @@ if (references.length) {
             effects:state==='OFF'?'All Off':'All On',
         }]);
         assert.match(actual.om.file.fsName,new RegExp('/queue-'+state+'/'));
+        const unchanged=scenario('constant-revision',code);
+        assert.match(unchanged.response,/status=DONE\n/);
+        assert.match(unchanged.response,/(?:^|\n)revision=7\n/);
+        assert.deepEqual(unchanged.calls,actual.calls,state);
+        assert.equal(unchanged.queue.numItems,0,state);
         for (const mode of ['queue-present','rendering','rgba-template','changed-on-add','foreign-color']) {
             const rejected=scenario(mode,code);
             assert.match(rejected.response,/status=REFUSED\n/,mode);
@@ -146,8 +152,8 @@ if (references.length) {
     }
     const code=fs.readFileSync(references[0],'utf8');
     for (const [mode, stage, beforeRender, afterRender, afterRemove, removed] of [
-        ['constant-revision','after-remove','7','7','7',true],
-        ['rollback-on-remove','after-remove','8','8','6',true],
+        ['rollback-on-remove','after-remove','8','8','7',true],
+        ['rollback-on-render','after-render','8','7','NOT_READ',false],
         ['invalid-on-render','after-render','8','INVALID','NOT_READ',false],
         ['invalid-on-remove','after-remove','8','8','INVALID',true],
     ]) {
@@ -162,5 +168,5 @@ if (references.length) {
         assert.equal(refused.calls.filter(x=>x==='render').length,1,mode);
         assert.equal(refused.calls.includes('remove'),removed,mode);
     }
-    console.log('REFERENCE_QUEUE_SCRIPT_CASES=25 PASS; model-only; Adobe_calls=0');
+    console.log('REFERENCE_QUEUE_SCRIPT_CASES=28 PASS; model-only; Adobe_calls=0');
 }

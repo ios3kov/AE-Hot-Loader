@@ -21,6 +21,14 @@ inline std::string RevisionLine(const std::string& response) {
         throw std::invalid_argument("invalid queue revision");
     return value+'\n';
 }
+// Render Queue jobs can leave the project revision unchanged. The marker's
+// independent counter and pixel oracle establish fresh rendering.
+inline std::string ReferenceRevisionLine(const std::string& response, std::int64_t before) {
+    const auto line = RevisionLine(response);
+    if (before < 1 || std::stoll(line) < before)
+        throw std::invalid_argument("invalid reference revision history");
+    return line;
+}
 inline std::string Quote(const std::string& value) {
     std::string text="\"";
     for (unsigned char c : value) {
@@ -34,7 +42,8 @@ inline std::string Script(const std::string& fixture, const std::string& match,
                           const std::string& output, std::uint64_t deadline,
                           std::int64_t revision, int step=0) {
     if (step<0 || step>3) throw std::invalid_argument("invalid reference step");
-    if (revision<1 || deadline==0) throw std::invalid_argument("invalid queue scope");
+    if (revision<1 || (step && revision>9007199254740991LL) || deadline==0)
+        throw std::invalid_argument("invalid queue scope");
     return std::string(R"JS((function () {
     var n=)JS")+Quote(fixture)+",m="+Quote(match)+",out="+Quote(output)+
         ",step="+std::to_string(step)+",deadline="+std::to_string(deadline)+",revision="+std::to_string(revision)+R"JS(;
@@ -43,7 +52,7 @@ inline std::string Script(const std::string& fixture, const std::string& match,
     var inventory='',inventoryComplete=false,selected='',selectedChannels='';
     function evidence() {return 'inventory_complete='+(inventoryComplete?'YES':'NO')+
         '\ntemplates='+inventory+'\nselected_template='+encodeURIComponent(selected)+'\n';}
-    var observed='NOT_READ',preRender='NOT_READ',postRender='NOT_READ',postRemove='NOT_READ';
+    var previous=revision,observed='NOT_READ',preRender='NOT_READ',postRender='NOT_READ',postRemove='NOT_READ';
     function fail(reason) {
         var trace=step && reason==='revision' ?
             'revision_before='+revision+'\nrevision_pre_render='+preRender+
@@ -62,7 +71,8 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         if(phase==='before-render') preRender=observed;
         if(phase==='after-render') postRender=observed;
         if(phase==='after-remove') postRemove=observed;
-        if(observed==='INVALID') return 'revision';
+        if(observed==='INVALID' || (step && observed<previous)) return 'revision';
+        previous=observed;
         if (p.renderQueue.numItems!==(queued?1:0) ||
             (queued && (p.renderQueue.item(1)!==q || q.comp!==c || q.numOutputModules!==1))) return 'queue';
         var folders=0,cc=null,ff=null;
@@ -162,7 +172,6 @@ inline std::string Script(const std::string& fixture, const std::string& match,
             phase='remove';q.remove();
             phase='after-remove';
             reason=guard(false);if(reason) return fail(reason);
-            if(observed<=revision) return fail('revision');
             receipt='state='+['','A','B','OFF'][step]+'\neffect='+(enabled?'ON':'OFF')+'\n';
         }
         return 'AEHL-CAL-QUEUE-1\nstatus=DONE\nstage=after-render\nformat=PNG Sequence\nchannels='+

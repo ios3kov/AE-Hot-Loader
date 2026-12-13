@@ -853,6 +853,7 @@ public:
             const auto before = MarkerCounter(key);
             Require((step == 1 || before == previous) && OwnedSnapshot(true) == queue_snapshot_);
             const auto revision = std::stoll(queue_snapshot_.substr(std::strlen("AEHL-CAL-OWNED-1\n")));
+            Require(queue_snapshot_ == "AEHL-CAL-OWNED-1\n" + std::to_string(revision) + "\n");
             const auto program = startup_queue::Script(calibration_fixture, calibration_match,
                 std::string(calibration_control) + "/queue-" + state, deadline, revision, step);
             const auto request = run + "-" + state;
@@ -861,8 +862,7 @@ public:
             const auto response = Script(program);
             Save(("response-" + state).c_str(), response);
             Require(response.rfind("AEHL-CAL-QUEUE-1\nstatus=DONE\n", 0) == 0 && OperationAllowed());
-            const auto revision_text = startup_queue::RevisionLine(response);
-            Require(std::stoll(revision_text) > revision);
+            const auto revision_text = startup_queue::ReferenceRevisionLine(response, revision);
             const auto after = MarkerCounter(key);
             Require(step == 3 ? after == before : after > before);
             previous = after;

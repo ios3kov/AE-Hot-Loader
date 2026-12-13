@@ -43,7 +43,7 @@ def verify_frames(record, key, frames):
              and fixed.items() <= metadata.items(), 'job provenance differs')
         before, after, start, end = (number(metadata[k]) for k in
                                       ('counter_before', 'counter_after', 'revision_before', 'revision'))
-        need(0 < start < end < 2**53 and (last_revision is None or start == last_revision),
+        need(0 < start <= end < 2**53 and (last_revision is None or start == last_revision),
              'discontinuous project history')
         need((last_count is None or last_count == before) and
              (before == after if state == 'OFF' else before < after), 'unexpected marker counter')

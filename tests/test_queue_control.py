@@ -64,17 +64,16 @@ class QueueControlTests(unittest.TestCase):
             result = subprocess.run(['node', str(ROOT / 'tests/startup_queue_script.mjs'), *map(str, scripts)],
                                     check=True, capture_output=True, timeout=15)
             self.assertEqual(result.stdout, b'QUEUE_SCRIPT_CASES=40 PASS; model-only; Adobe_calls=0\n'
-                             b'REFERENCE_QUEUE_SCRIPT_CASES=25 PASS; model-only; Adobe_calls=0\n')
+                             b'REFERENCE_QUEUE_SCRIPT_CASES=28 PASS; model-only; Adobe_calls=0\n')
 
-    def reference_frames(self):
+    def reference_frames(self, revisions=(7, 11, 15, 19)):
         run = '345678' + 'a' * 26
         record = {'build_id': 'b' * 40 + ':' + run, 'run_id': run, 'seed': 0x345678}
         key = 796
         frames = {}
-        for state, time, effect, before, after, previous, revision in (
-            ('A', '1/24', 'ON', 0, 1, 7, 11),
-            ('B', '2/24', 'ON', 1, 4, 11, 15),
-            ('OFF', '2/24', 'OFF', 4, 4, 15, 19),
+        for (state, time, effect, before, after), previous, revision in zip(
+            (('A', '1/24', 'ON', 0, 1), ('B', '2/24', 'ON', 1, 4), ('OFF', '2/24', 'OFF', 4, 4)),
+            revisions, revisions[1:],
         ):
             metadata = (f"AEHL-REFERENCE-1\nbuild={record['build_id']}\nkey={key}\nstate={state}\n"
                         f'request={run}-{state}\ncounter_before={before}\ncounter_after={after}\n'
@@ -111,6 +110,21 @@ class QueueControlTests(unittest.TestCase):
                 meta, queue, _ = frames[state]
                 with self.assertRaises(ValueError):
                     verify(record, key, dict(frames, **{state: (meta, queue, wrong_image)}))
+
+    def test_reference_accepts_unchanged_revision_without_accepting_replay(self):
+        verify, record, key, frames = self.reference_frames((36, 36, 36, 36))
+        self.assertEqual(verify(record, key, frames)['pixel_status'], 'PASS')
+        meta, queue, png = frames['B']
+        for broken, reason in (
+            ((meta.replace(b'revision=36', b'revision=35'), queue.replace(b'revision=36', b'revision=35'), png),
+             'discontinuous project history'),
+            ((meta.replace(b'revision_before=36', b'revision_before=35'), queue, png),
+             'discontinuous project history'),
+            ((meta.replace(b'counter_before=1', b'counter_before=0'), queue, png), 'unexpected marker counter'),
+            ((meta, queue, frames['A'][2]), 'unexpected marker pixels'),
+        ):
+            with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                verify(record, key, dict(frames, B=broken))
 
     def test_reference_receipts_refuse_incomplete_or_replayed_provenance(self):
         verify, record, key, frames = self.reference_frames()

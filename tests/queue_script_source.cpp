@@ -20,6 +20,14 @@ int main(int argc, char** argv) {
         if(argc!=1) return 1;
         if(startup_queue::RevisionLine("queue\nrevision=34\ninventory_complete=YES\ntemplates=png:PNG%20Sequence:RGB;\n")!="34\n") return 1;
         if(startup_queue::RevisionLine("queue\nrevision=7\n")!="7\n") return 1;
+        if(startup_queue::ReferenceRevisionLine("queue\nrevision=36\n",36)!="36\n") return 1;
+        if(startup_queue::ReferenceRevisionLine("queue\nrevision=37\n",36)!="37\n") return 1;
+        for (const auto before : {0LL, 37LL, 9007199254740992LL}) {
+            bool refused=false;
+            try {startup_queue::ReferenceRevisionLine("queue\nrevision=36\n",before);}
+            catch(const std::invalid_argument&) {refused=true;}
+            if(!refused) return 1;
+        }
         for(const auto* bad : {"queue\n", "queue\nrevision=0\n", "queue\nrevision=07\n",
              "queue\nrevision=7", "queue\nrevision=-7\n", "queue\nrevision=7x\n",
              "queue\nrevision=7\nrevision=8\n", "queue\nrevision=9007199254740992\n"}) {
