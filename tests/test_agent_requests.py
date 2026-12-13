@@ -10,6 +10,7 @@ import unittest
 from binding_probe_preflight import BindingProbePreflightTests
 from binding_probe_run_once import BindingProbeRunOnceTests
 from binding_probe_verifier import BindingProbeVerifierTests
+from selected_module_identity import SelectedModuleIdentityTests
 
 ROOT = Path(__file__).resolve().parents[1]
 

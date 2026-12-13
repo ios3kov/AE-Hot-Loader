@@ -1,0 +1,139 @@
+#include "../experiments/ordinary_discovery/SelectedModule.hpp"
+
+#include <cassert>
+#include <cstring>
+#include <iostream>
+#include <vector>
+
+namespace {
+constexpr char match[] = "AEHL.Embedded.123456789abc";
+constexpr char foreign_match[] = "Foreign.Other.Effect";
+
+struct Observation {
+    std::vector<AEGP_RenderQueueState> observations{AEGP_RenderQueueState_STOPPED};
+    unsigned queue_reads = 0, registry_reads = 0, setters = 0;
+    bool queue_error = false, no_queue_output = false, registry_error = false;
+    bool present = false, repeat_key = false;
+    scoped::fs::path file_changed_during_registry_read;
+};
+Observation* active = nullptr;
+
+A_Err queue_state(AEGP_RenderQueueState* out) {
+    const auto index = active->queue_reads++;
+    if (!active->no_queue_output) {
+        *out = active->observations[std::min<std::size_t>(index, active->observations.size()-1)];
+    }
+    return active->queue_error ? 1 : 0;
+}
+A_Err set_queue(AEGP_RenderQueueState) {
+    ++active->setters;
+    return 1;
+}
+A_Err count(A_long* out) {
+    ++active->registry_reads;
+    *out = active->repeat_key ? 2 : 1;
+    return active->registry_error ? 1 : 0;
+}
+A_Err next(AEGP_InstalledEffectKey previous, AEGP_InstalledEffectKey* out) {
+    ++active->registry_reads;
+    *out = previous == AEGP_InstalledEffectKey_NONE || active->repeat_key
+        ? static_cast<AEGP_InstalledEffectKey>(123) : AEGP_InstalledEffectKey_NONE;
+    return 0;
+}
+A_Err get_match(AEGP_InstalledEffectKey key, A_char* out) {
+    ++active->registry_reads;
+    assert(key == static_cast<AEGP_InstalledEffectKey>(123));
+    std::strcpy(out, active->present ? match : foreign_match);
+    if (!active->file_changed_during_registry_read.empty()) {
+        const auto fd = open(active->file_changed_during_registry_read.c_str(), O_WRONLY | O_TRUNC);
+        assert(fd >= 0 && close(fd) == 0);
+    }
+    return 0;
+}
+A_Err apply(AEGP_PluginID, AEGP_LayerH, AEGP_InstalledEffectKey, AEGP_EffectRefH*) {
+    ++active->setters;
+    return 1;
+}
+
+struct Fixture {
+    scoped::fs::path work, bundle, resource;
+    scoped::Config config;
+    Observation host;
+    AEGP_RenderQueueSuite1 queue {};
+    AEGP_EffectSuite5 effects {};
+
+    Fixture() {
+        char pattern[] = "/private/tmp/aehl-selected-tests-XXXXXX";
+        const char* made = mkdtemp(pattern);
+        assert(made);
+        work = made;
+        const auto root = work / "scan-root";
+        const std::string stem = "AEHLPairEmbedded123456789abc";
+        bundle = root / (stem + ".plugin");
+        const std::string resource_name = "Contents/Resources/" + stem + ".rsrc";
+        resource = bundle / resource_name;
+        scoped::fs::create_directory(root);
+        assert(chmod(root.c_str(), 0700) == 0);
+        config = {"123456789abc", std::string(40, 'f'), "", "", root.string(),
+                  bundle.filename().string(), "", match, {}};
+        for (const auto& name : {resource_name, "Contents/MacOS/" + stem,
+                 std::string("Contents/Info.plist"), std::string("Contents/_CodeSignature/CodeResources")}) {
+            const auto file = bundle / name;
+            scoped::fs::create_directories(file.parent_path());
+            const auto fd = open(file.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+            assert(fd >= 0 && write(fd, "pinned", 6) == 6 && close(fd) == 0);
+            config.files.emplace(name, scoped::Hash("pinned"));
+        }
+        queue.AEGP_GetRenderQueueState = queue_state;
+        queue.AEGP_SetRenderQueueState = set_queue;
+        effects.AEGP_GetNumInstalledEffects = count;
+        effects.AEGP_GetNextInstalledEffect = next;
+        effects.AEGP_GetEffectMatchName = get_match;
+        effects.AEGP_ApplyEffect = apply;
+    }
+
+    ~Fixture() { scoped::fs::remove_all(work); }
+
+    std::string inspect(const scoped::fs::path& selection) {
+        active = &host;
+        const auto result = selected::Inspect(config, selection, &queue, &effects);
+        assert(host.setters == 0);
+        return result;
+    }
+};
+}
+
+int main() {
+    for (const auto& [state, status] : std::vector<std::pair<AEGP_RenderQueueState, std::string>>{
+        {AEGP_RenderQueueState_RENDERING, "RENDERING"},
+        {AEGP_RenderQueueState_PAUSED, "PAUSED"},
+        {static_cast<AEGP_RenderQueueState>(999), "QUEUE_UNKNOWN"},
+    }) {
+        Fixture f;
+        f.host.observations = {state};
+        assert(f.inspect(f.bundle) == status && f.host.registry_reads == 0);
+    }
+    { Fixture f; f.host.queue_error = true;
+      assert(f.inspect(f.bundle) == "QUEUE_UNKNOWN" && f.host.registry_reads == 0); }
+    { Fixture f; f.host.no_queue_output = true;
+      assert(f.inspect(f.bundle) == "QUEUE_UNKNOWN" && f.host.registry_reads == 0); }
+    { Fixture f; f.queue.AEGP_GetRenderQueueState = nullptr;
+      assert(f.inspect(f.bundle) == "QUEUE_UNKNOWN" && f.host.registry_reads == 0); }
+    { Fixture f; assert(f.inspect(f.work / "Other.plugin") == "INVALID_SELECTION" && f.host.registry_reads == 0); }
+    { Fixture f; const auto fd = open(f.resource.c_str(), O_WRONLY | O_TRUNC);
+      assert(fd >= 0 && close(fd) == 0);
+      assert(f.inspect(f.bundle) == "INVALID_SELECTION" && f.host.registry_reads == 0); }
+    { Fixture f; f.host.registry_error = true;
+      assert(f.inspect(f.bundle) == "REGISTRY_UNKNOWN"); }
+    { Fixture f; f.host.repeat_key = true;
+      assert(f.inspect(f.bundle) == "REGISTRY_UNKNOWN"); }
+    { Fixture f; f.host.present = true;
+      assert(f.inspect(f.bundle) == "ALREADY_PRESENT"); }
+    { Fixture f; f.host.observations = {AEGP_RenderQueueState_STOPPED, AEGP_RenderQueueState_STOPPED,
+                                       AEGP_RenderQueueState_RENDERING};
+      assert(f.inspect(f.bundle) == "RENDERING" && f.host.registry_reads > 0); }
+    { Fixture f; f.host.file_changed_during_registry_read = f.resource;
+      assert(f.inspect(f.bundle) == "INVALID_SELECTION" && f.host.registry_reads > 0); }
+    { Fixture f; assert(f.inspect(f.bundle) == "READERS_AND_ROLLBACK_UNPROVEN" && f.host.registry_reads > 0); }
+    std::cout << "PASS: selected module/read-only render gate; no SDK mutators called\n";
+}
