@@ -15,7 +15,7 @@ const owner = challenge.slice(0, challenge.lastIndexOf(':'));
 const script = execFileSync(binary, ['script'], {encoding: 'utf8', timeout: 1000});
 const slot = 'AEHLBindingReceive';
 
-function boot(name, {conflict, scheduleFails, ticket = true} = {}) {
+function boot(name, {conflict, conflictWriteFails, scheduleFails, ticket = true} = {}) {
     const control = path.join(root, name);
     if (!fs.existsSync(control)) {
         fs.mkdirSync(control);
@@ -30,7 +30,11 @@ function boot(name, {conflict, scheduleFails, ticket = true} = {}) {
     function File(name) { this.fsName = name; }
     Object.defineProperty(File.prototype, 'exists', {get() { return fs.existsSync(this.fsName); }});
     Object.defineProperty(File.prototype, 'length', {get() { return fs.statSync(this.fsName).size; }});
-    File.prototype.open = function (mode) { this.fd = fs.openSync(this.fsName, mode); return true; };
+    File.prototype.open = function (mode) {
+        if (conflictWriteFails && mode === 'w' && path.basename(this.fsName) === 'conflict.txt') return false;
+        this.fd = fs.openSync(this.fsName, mode);
+        return true;
+    };
     File.prototype.close = function () { fs.closeSync(this.fd); return true; };
     File.prototype.read = function () { return fs.readFileSync(this.fd, 'utf8'); };
     File.prototype.write = function (value) {
@@ -137,5 +141,15 @@ for (const early of [true, false]) {
     assert.equal(second.run(script), 'refused');
     assert.equal(first.run(script), 'refused');
 }
+
+const revocable = boot('conflict-write-failed');
+revocable.next();
+const duplicate = boot('conflict-write-failed', {conflictWriteFails: true});
+if (duplicate.deferred()) duplicate.next();
+assert.equal(fs.existsSync(path.join(revocable.control, 'conflict.txt')), false);
+assert.equal(fs.existsSync(path.join(revocable.control, 'panel.claim')), false);
+assert.equal(fs.readFileSync(path.join(revocable.control, 'panel.revoked'), 'utf8'), challenge);
+assert.equal(revocable.run(script), 'refused');
+assert.equal(duplicate.run(script), 'refused');
 
 console.log('PASS: deferred binding probe, exact script, single use and refusal');
