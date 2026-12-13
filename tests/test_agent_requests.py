@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
+from addressed_agent_fds import AddressedAgentFDTests
 from binding_probe_preflight import BindingProbePreflightTests
 from binding_probe_run_once import BindingProbeRunOnceTests
 from binding_probe_verifier import BindingProbeVerifierTests
