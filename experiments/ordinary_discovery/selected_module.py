@@ -6,6 +6,8 @@ from pathlib import Path
 import plistlib
 import re
 import struct
+import subprocess
+import tempfile
 from xml.parsers.expat import ExpatError
 
 from build_registration_pair import pipl
@@ -146,16 +148,38 @@ def _bundle(selected, pins, name, identifier, expected_pipl, pipl_sha256, effect
     _resource(payload['Contents/Resources/' + stem + '.rsrc'], expected_pipl)
 
 
-def header(record):
+def header(record, *, offline=False):
     """Emit immutable inputs for SelectedModule.hpp, with no activation credentials."""
     def quote(value):
         return json.dumps(value, ensure_ascii=False)
 
-    fields = [record['build_id'], record['source_commit'], '', '', record['scan_root'],
+    fields = [record['build_id'], record['source_commit'], '', '', '' if offline else record['scan_root'],
               Path(record['selected']).name, '', record['match']]
     files = ',\n'.join('{' + quote(k) + ',' + quote(v) + '}' for k, v in sorted(record['files'].items()))
-    return ('#pragma once\n#include "SelectedModule.hpp"\nstatic const scoped::Config selected_config {\n' +
+    include = 'SelectedResource.hpp' if offline else 'SelectedModule.hpp'
+    return ('#pragma once\n#include "' + include + '"\nstatic const scoped::Config selected_config {\n' +
             ',\n'.join(map(quote, fields)) + ',\n{' + files + '}};\n')
+
+
+def snapshot(record, manifest):
+    """Build the isolated reader from trusted inputs. Paths travel as data, never as code."""
+    native = Path(__file__).resolve().parents[2] / 'agent/native'
+    with tempfile.TemporaryDirectory(prefix='aehl-read-marker-') as directory:
+        work = Path(directory)
+        (work / 'SelectedResourceConfig.hpp').write_text(header(record, offline=True), encoding='utf-8')
+        reader = work / 'read-marker'
+        subprocess.run(['/usr/bin/clang++', '-std=c++17', '-arch', 'arm64', '-Wall', '-Wextra', '-Werror',
+                        '-I', work, '-I', native, native / 'ReadSelectedResource.cpp', '-o', reader],
+                       timeout=45, check=True)
+        result = subprocess.run([reader, record['scan_root'], manifest, _MARKER_MANIFEST],
+                                timeout=10, check=True, stdout=subprocess.PIPE)
+    result = json.loads(result.stdout, object_pairs_hook=_unique)
+    stem = Path(record['selected']).stem
+    require(result == dict(status='LOCAL_SNAPSHOT_READY', registration='NOT_RUN', file_count=4,
+                           byte_count=58913, binary_sha256=record['files']['Contents/MacOS/' + stem],
+                           resource_sha256=record['files']['Contents/Resources/' + stem + '.rsrc']),
+            'snapshot does not match the reference marker')
+    return result
 
 
 if __name__ == '__main__':
@@ -168,12 +192,18 @@ if __name__ == '__main__':
     parser.add_argument('--bundle-version', required=True)
     parser.add_argument('--effect-version', required=True, type=lambda value: int(value, 0))
     parser.add_argument('--reference-marker', action='store_true', help='require the exact step 3 Dynamic marker')
-    parser.add_argument('--header', action='store_true', help='print C++ inputs instead of JSON')
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument('--header', action='store_true', help='print C++ inputs instead of JSON')
+    output.add_argument('--snapshot', action='store_true', help='read a local marker snapshot without AE')
     args = parser.parse_args()
+    if args.snapshot and not args.reference_marker:
+        parser.error('--snapshot requires --reference-marker')
     try:
         check = inspect_marker if args.reference_marker else inspect
         result = check(args.manifest, args.owned_base, args.sha256, args.selected, args.match,
                        args.bundle_version, args.effect_version)
-    except (ValueError, OSError, plistlib.InvalidFileException) as error:
+        if args.snapshot:
+            result['snapshot'] = snapshot(result, args.manifest)
+    except (ValueError, OSError, plistlib.InvalidFileException, subprocess.SubprocessError) as error:
         parser.exit(1, 'Selection refused: ' + str(error) + '\n')
     print(header(result) if args.header else json.dumps(result, indent=2))

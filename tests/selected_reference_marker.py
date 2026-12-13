@@ -63,16 +63,30 @@ class SelectedReferenceMarkerTests(unittest.TestCase):
         headers = Path(next(flag[2:] for flag in includes if flag.endswith('/Headers')))
         for path, digest in self.record['sdk_files'].items():
             self.assertEqual(hashlib.sha256((headers.parent / path).read_bytes()).hexdigest(), digest)
-        cli = subprocess.check_output([sys.executable, '-B',
+        command = [sys.executable, '-B',
             str(ROOT / 'experiments/ordinary_discovery/selected_module.py'), str(self.manifest),
             '--owned-base', str(self.base), '--sha256', MANIFEST_SHA, '--selected', str(self.bundle),
             '--match', self.record['match_name'], '--bundle-version', '1', '--effect-version', '0x8001',
-            '--reference-marker', '--header'], text=True, timeout=15)
+            '--reference-marker']
+        cli = subprocess.check_output([*command, '--header'], text=True, timeout=15)
         self.assertEqual(cli.rstrip('\n'), header(receipt).rstrip('\n'))
+        snapshot = json.loads(subprocess.check_output([*command, '--snapshot'], timeout=30))
+        self.assertFalse(snapshot['operation_allowed'])
+        self.assertEqual(snapshot['snapshot'], {
+            'status': 'LOCAL_SNAPSHOT_READY',
+            'file_count': 4,
+            'byte_count': 58913,
+            'binary_sha256': self.marker['binary_sha256'],
+            'resource_sha256': next(digest for name, digest in self.marker['files'].items()
+                                    if name.endswith('.rsrc')),
+            'registration': 'NOT_RUN',
+        })
         (self.base / 'SelectedReferenceConfig.hpp').write_text(cli)
         binary = self.base / 'selected-reference-test'
+        sanitizer = os.environ.get('AEHL_SELECTED_SANITIZER', 'address,undefined')
+        self.assertIn(sanitizer, ('address,undefined', 'thread'))
         subprocess.run(['clang++', '-std=c++17', '-arch', 'arm64', '-mmacosx-version-min=12.0',
-                        '-Wall', '-Wextra', '-Werror', '-fsanitize=address,undefined',
+                        '-Wall', '-Wextra', '-Werror', '-fsanitize=' + sanitizer,
                         '-I' + str(self.base), '-I' + str(ROOT / 'experiments/ordinary_discovery'),
                         *includes, str(ROOT / 'tests/selected_reference_marker.cpp'), '-o', str(binary)],
                        check=True, timeout=45)
