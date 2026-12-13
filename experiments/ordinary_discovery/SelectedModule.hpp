@@ -79,7 +79,12 @@ inline std::string Inspect(const scoped::Config& c, const std::filesystem::path&
         if (c.match == name) present = true;
         previous = key;
     }
-    if (effects->AEGP_GetNumInstalledEffects(&end_count) || end_count != count)
+    // Count alone cannot establish the end of the cursor sequence, even
+    // for count == 0. An untouched output must not look like an explicit end.
+    AEGP_InstalledEffectKey tail = -1;
+    if (effects->AEGP_GetNextInstalledEffect(previous, &tail) ||
+        tail != AEGP_InstalledEffectKey_NONE ||
+        effects->AEGP_GetNumInstalledEffects(&end_count) || end_count != count)
         return "REGISTRY_UNKNOWN";
     if (const auto* reason = QueueBlocker(queue)) return reason;
     if (!Matches(c, path)) return "INVALID_SELECTION";
