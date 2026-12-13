@@ -82,6 +82,12 @@ def cargo_lines(root: Path, env: dict[str, str]) -> list[str]:
             info = selection.stat()
             config += (f"static constexpr auto selected_device = {info.st_dev}ULL;\n"
                        f"static constexpr auto selected_inode = {info.st_ino}ULL;\n")
+            if "AEHL_MFR_SDK" in env:
+                if not re.fullmatch('[0-9a-f]{32}', record['build_id']):
+                    raise ValueError("Expected a fresh MFR kit identity")
+                config += "#define AEHL_MFR_BUILD " + json.dumps(record['build_id']) + "\n"
+                config += "#define AEHL_MFR_OUT " + json.dumps(str(selection.parent / 'frames')) + "\n"
+                lines.append("cargo:rustc-env=AEHL_MFR_CONTROL=" + str(selection.parent / 'run'))
         finally:
             sys.path.pop(0)
         (Path(env["OUT_DIR"]) / "SelectedResourceConfig.hpp").write_text(config, encoding="utf-8")

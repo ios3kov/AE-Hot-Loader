@@ -20,7 +20,7 @@ def pascal(value):
     return bytes([len(data)]) + data
 
 
-def pipl(name, match, *, out_flags=0):
+def pipl(name, match, *, out_flags=0, out_flags2=0):
     properties = [
         ("kind", b"eFKT"), ("name", pascal(name)),
         ("catg", pascal("AE Hot Loader Diagnostic")),
@@ -29,7 +29,7 @@ def pipl(name, match, *, out_flags=0):
         ("eSVR", struct.pack(">HH", 13, 29)),
         ("eVER", struct.pack(">I", 0x8001)),
         ("eINF", b"\0\0"), ("eGLO", struct.pack(">I", out_flags)),
-        ("eGL2", struct.pack(">I", 0)), ("eMNA", pascal(match)),
+        ("eGL2", struct.pack(">I", out_flags2)), ("eMNA", pascal(match)),
         ("aeFL", struct.pack(">I", 0)),
     ]
     data = struct.pack(">II", 0, len(properties))

@@ -22,8 +22,16 @@ fn build_native_helpers() {
     #[cfg(target_os = "macos")]
     {
         println!("cargo:rustc-check-cfg=cfg(aehl_selected_reference)");
+        println!("cargo:rustc-check-cfg=cfg(aehl_mfr)");
+        println!("cargo:rerun-if-env-changed=AEHL_MFR_SDK");
         if std::env::var_os("AEHL_SELECTED_REFERENCE_ROOT").is_some() {
-            cc::Build::new()
+            let mut selected = cc::Build::new();
+            if let Some(root) = std::env::var_os("AEHL_MFR_SDK") {
+                let headers = std::path::PathBuf::from(root).join("Headers");
+                selected.include(&headers).include(headers.join("SP"));
+                println!("cargo:rustc-cfg=aehl_mfr");
+            }
+            selected
                 .cpp(true)
                 .include(std::env::var_os("OUT_DIR").expect("Cargo OUT_DIR"))
                 .include("native")

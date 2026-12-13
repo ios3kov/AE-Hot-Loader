@@ -23,16 +23,21 @@ pub fn create_record(path: &Path, text: &str) -> std::io::Result<()> {
 // Publish a complete, single-link file without replacing any previous owner.
 #[cfg(target_os = "macos")]
 pub fn publish_owner(folder: &Path, token: &str) -> std::io::Result<()> {
+    publish_record(folder, "owner.tmp", "owner.txt", token)
+}
+
+#[cfg(target_os = "macos")]
+pub fn publish_record(folder: &Path, temp: &str, name: &str, text: &str) -> std::io::Result<()> {
     use std::ffi::{CString, c_char, c_uint};
     use std::os::unix::ffi::OsStrExt;
     unsafe extern "C" {
         fn renamex_np(from: *const c_char, to: *const c_char, flags: c_uint) -> i32;
     }
     const RENAME_EXCL: c_uint = 4;
-    let pending = folder.join("owner.tmp");
+    let pending = folder.join(temp);
     let from = CString::new(pending.as_os_str().as_bytes())?;
-    let to = CString::new(folder.join("owner.txt").as_os_str().as_bytes())?;
-    create_record(&pending, token)?;
+    let to = CString::new(folder.join(name).as_os_str().as_bytes())?;
+    create_record(&pending, text)?;
     // Both paths remain valid, NUL-terminated strings throughout this call.
     if unsafe { renamex_np(from.as_ptr(), to.as_ptr(), RENAME_EXCL) } != 0 {
         return Err(std::io::Error::last_os_error());

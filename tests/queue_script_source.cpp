@@ -2,6 +2,11 @@
 #include <iostream>
 int main(int argc, char** argv) {
     try {
+        if (argc == 2 && std::string(argv[1]) == "--mfr") {
+            std::cout << startup_queue::Script("own fixture", "own.match", "/owned/mfr",
+                                               4000000000ULL, 7, 1, true);
+            return 0;
+        }
         if (argc == 3 && std::string(argv[1]) == "--reference") {
             const int step = std::stoi(argv[2]);
             if (step < 1 || step > 3) return 1;

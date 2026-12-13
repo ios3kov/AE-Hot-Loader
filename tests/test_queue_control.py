@@ -56,15 +56,16 @@ class QueueControlTests(unittest.TestCase):
             subprocess.run([compiler, '-std=c++17', '-Wall', '-Wextra', '-Werror',
                             str(ROOT / 'tests/queue_script_source.cpp'), '-o', str(binary)],
                            check=True, capture_output=True, timeout=45)
-            scripts = [root / name for name in ('legacy.jsx', 'A.jsx', 'B.jsx', 'OFF.jsx')]
+            scripts = [root / name for name in ('legacy.jsx', 'A.jsx', 'B.jsx', 'OFF.jsx', 'mfr.jsx')]
             for index, script in enumerate(scripts):
-                args = ['--reference', str(index)] if index else []
+                args = ['--mfr'] if index == 4 else ['--reference', str(index)] if index else []
                 script.write_bytes(subprocess.run([str(binary), *args], check=True,
                                                   capture_output=True, timeout=10).stdout)
             result = subprocess.run(['node', str(ROOT / 'tests/startup_queue_script.mjs'), *map(str, scripts)],
                                     check=True, capture_output=True, timeout=15)
             self.assertEqual(result.stdout, b'QUEUE_SCRIPT_CASES=40 PASS; model-only; Adobe_calls=0\n'
-                             b'REFERENCE_QUEUE_SCRIPT_CASES=28 PASS; model-only; Adobe_calls=0\n')
+                             b'REFERENCE_QUEUE_SCRIPT_CASES=28 PASS; model-only; Adobe_calls=0\n'
+                             b'MFR_QUEUE_SCRIPT_CASES=9 PASS; model-only; Adobe_calls=0\n')
 
     def reference_frames(self, revisions=(7, 11, 15, 19)):
         run = '345678' + 'a' * 26

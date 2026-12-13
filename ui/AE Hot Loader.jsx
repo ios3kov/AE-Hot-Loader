@@ -18,6 +18,11 @@
     };
     state.identityText.preferredSize.height = 56;
     state.status.preferredSize.height = 52;
+    var mfr = PANEL_IDENTITY && PANEL_IDENTITY.mfr === true;
+    if (mfr) {
+        state.button.enabled = false;
+        state.status.text = "Empty test project only. Diagnostics starts a 23-frame render. Wait for Terminal.";
+    }
     panel.onResizing = panel.onResize = function () { this.layout.resize(); };
     panel.layout.layout(true);
     if (g.AEHotLoader_state && g.AEHotLoader_state.waiting) {
@@ -40,7 +45,7 @@
             timer = null;
         }
         state.status.text = message;
-        state.button.enabled = state.diagnosticsButton.enabled = true;
+        state.button.enabled = state.diagnosticsButton.enabled = !mfr;
     }
     function fresh() {
         var elapsed = (new Date()).getTime() - started;
@@ -80,6 +85,7 @@
             "\nAgent: " + fields[3] + " (PID " + fields[0] + ")";
         var message = "Build match verified. No plugins scanned.";
         if (receipt !== undefined) message = "Reference 7666 verified. No effect registered.";
+        if (mfr) message = "Reference verified. Keep AE open until Terminal confirms the render.";
         finish(reload ? disabled : message);
         return "accepted|" + id + "|" + token + (receipt === undefined ? "" : "|" + receipt);
     }
@@ -119,6 +125,7 @@
             action + "');})($.global.AEHLDiagnosticTaskV2)", delay, false);
     }
     function begin(fromReload) {
+        if (mfr && (fromReload || sequence !== 0)) return;
         if (state.waiting || g.AEHotLoader_state !== state) return;
         if (!PANEL_IDENTITY || PANEL_IDENTITY.source_clean !== true)
             return refuse("Unbuilt panel.");

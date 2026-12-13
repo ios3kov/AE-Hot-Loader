@@ -1,15 +1,18 @@
 """Build a single-use, standalone diagnostic kit. Never install or start AE."""
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
 import plistlib
+import re
 import secrets
 import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools'))
@@ -26,10 +29,53 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build(out, reference_marker_kit=None):
+def build_reader(kit, build_id, sdk):
+    """One signed startup effect with a unique match. No reference marker code enters it."""
+    sys.path.insert(0, str(ROOT / 'experiments/ordinary_discovery'))
+    from build_registration_pair import pipl
+    name = 'AEHL MFR ' + build_id[:12]
+    data = pipl(name, 'AEHL.MFR.' + build_id, out_flags=4, out_flags2=1 << 27)
+    bundle = kit / 'AEHLMFR.plugin'
+    contents = bundle / 'Contents'
+    binary = contents / 'MacOS/AEHLMFR'
+    binary.parent.mkdir(parents=True)
+    resources = contents / 'Resources'
+    resources.mkdir()
+    info = dict(CFBundleExecutable=binary.name, CFBundleIdentifier='com.os3kov.AEHL.MFR.' + build_id,
+                CFBundlePackageType='eFKT', CFBundleSignature='FXTC', CFBundleVersion='1', LSRequiresCarbon=True)
+    (contents / 'Info.plist').write_bytes(plistlib.dumps(info))
+    text = "data 'PiPL' (16000) {\n" + '\n'.join(
+        '$"' + data[i:i+32].hex() + '"' for i in range(0, len(data), 32)) + '\n};\n'
+    resource = resources / 'AEHLMFR.rsrc'
+    with tempfile.TemporaryDirectory(prefix='mfr-rez-') as directory:
+        source = Path(directory) / 'reader.r'
+        source.write_text(text, encoding='ascii')
+        subprocess.run(['Rez', '-useDF', source, '-o', resource], check=True, timeout=30)
+    dump = subprocess.check_output(['DeRez', '-useDF', '-only', 'PiPL', resource], timeout=30)
+    if bytes.fromhex(b''.join(re.findall(rb'\$"([0-9A-Fa-f ]+)"', dump)).decode()) != data:
+        raise ValueError('Wrong MFR PiPL data')
+    media = Path.home() / 'Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore'
+    agent = media / ('AEHLDiagnostics-' + build_id[:12] + '.plugin') / 'Contents/MacOS/AEHotLoaderAgent'
+    subprocess.run(['clang++', '-std=c++17', '-arch', 'arm64', '-mmacosx-version-min=12.0', '-O2',
+                    '-bundle', '-fvisibility=hidden', '-Wall', '-Wextra', '-Werror',
+                    '-I' + str(sdk / 'Headers'), '-I' + str(sdk / 'Headers/SP'),
+                    '-DAEHL_MFR_BUILD=' + json.dumps(build_id), '-DAEHL_MFR_AGENT=' + json.dumps(str(agent)),
+                    '-DAEHL_MFR_NAME=' + json.dumps(name),
+                    '-Wl,-exported_symbol,_EffectMain,-exported_symbol,_PluginDataEntryFunction2',
+                    Path(__file__).with_name('MfrEffect.cpp'), '-o', binary], check=True, timeout=90)
+    subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', bundle], check=True, timeout=30)
+    subprocess.run(['/usr/bin/codesign', '--verify', '--strict', bundle], check=True, timeout=30)
+    exports = subprocess.check_output(['nm', '-gU', binary], text=True, timeout=20)
+    if {line.split()[-1] for line in exports.splitlines()} != {'_EffectMain', '_PluginDataEntryFunction2'}:
+        raise ValueError('Wrong MFR exports')
+
+
+def build(out, reference_marker_kit=None, mfr_sdk=None):
     commit = git(ROOT, 'rev-parse', 'HEAD')
     if git(ROOT, 'status', '--porcelain') or out.is_relative_to(ROOT):
         raise ValueError('Use a clean checkout and a new output directory outside the repository')
+    if mfr_sdk is not None and (reference_marker_kit is None or not str(out).isascii()):
+        raise ValueError('MFR requires the pinned reference and an ASCII output path')
     if reference_marker_kit is not None and any(
         part.casefold() in ('adobe', 'mediacore', 'plug-ins', 'plugins') or
         part.casefold().startswith('adobe ') for part in out.parts
@@ -40,12 +86,27 @@ def build(out, reference_marker_kit=None):
     env = dict(os.environ, PACKAGE_BUILD_ID=build_id, GITHUB_SHA=commit, CI='true',
                CARGO_TARGET_DIR=str(ROOT / 'agent/target'))
     env.pop('AEHL_SELECTED_REFERENCE_ROOT', None)
+    env.pop('AEHL_MFR_SDK', None)
+    scripts = list(SCRIPTS)
     temporary_manifest = None
     if reference_marker_kit is not None:
         sys.path.insert(0, str(ROOT / 'experiments/ordinary_discovery'))
         import selected_module
         selected = selected_module.stage_agent_selection(reference_marker_kit, out)
         env['AEHL_SELECTED_REFERENCE_ROOT'] = str(selected)
+        if mfr_sdk is not None:
+            mfr_sdk = mfr_sdk.resolve(strict=True)
+            path = ROOT / 'experiments/startup_calibration/build.py'
+            loader = importlib.util.spec_from_file_location('mfr_sdk_checks', path)
+            calibration = importlib.util.module_from_spec(loader)
+            loader.loader.exec_module(calibration)
+            source = reference_marker_kit / 'manifest.json'
+            if digest(source) != selected_module._MARKER_MANIFEST or \
+                    calibration.sdk_files(mfr_sdk) != json.loads(source.read_bytes())['sdk_files']:
+                raise ValueError('MFR requires the exact reference SDK files')
+            env['AEHL_MFR_SDK'] = str(mfr_sdk)
+            scripts += ['addressed_agent/mfr.py', 'startup_calibration/oracle.py',
+                        'startup_calibration/png_frame.py']
         # Use the exact same input checks as the standalone selector. The old
         # kit manifest contains launch details and must not enter this package.
         temporary_manifest = out / reference_marker_kit.name / 'manifest.json'
@@ -79,7 +140,9 @@ def build(out, reference_marker_kit=None):
                     selected_reference=SELECTED_REFERENCE if reference_marker_kit is not None else None)
     (out / 'identity.json').write_text(json.dumps(record, indent=2))
     build_panel.build(ROOT, kit / 'AE Hot Loader.jsx', env)
-    for relative in SCRIPTS:
+    if mfr_sdk is not None:
+        build_reader(kit, build_id, mfr_sdk)
+    for relative in scripts:
         destination = out / 'experiments' / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / 'experiments' / relative, destination)
@@ -90,13 +153,15 @@ def build(out, reference_marker_kit=None):
     spec = dict(build_id=build_id, commit=commit, files=files)
     if reference_marker_kit is not None:
         spec.update(selected_reference=SELECTED_REFERENCE, selected_root=str(selected))
+    if mfr_sdk is not None:
+        spec.update(mfr=True)
     manifest.write_text(json.dumps(spec, sort_keys=True))
     pin = digest(manifest)
     command = out / 'RUN_ONCE.command'
     # Validate frozen local helpers before Python imports any of them.
     command.write_text('#!/bin/zsh -f\nset -eu\ncd -- ' + shlex.quote(str(out)) +
                        '\n/usr/bin/shasum -a 256 -c <<\'PINS\'\n' +
-                       ''.join(f'{files["experiments/" + p]}  experiments/{p}\n' for p in SCRIPTS) +
+                       ''.join(f'{files["experiments/" + p]}  experiments/{p}\n' for p in scripts) +
                        'PINS\nexec ' + shlex.quote(sys.executable) +
                        ' -I -S -B experiments/addressed_agent/launch.py ' + pin + ' "$@"\n')
     command.chmod(0o700)
@@ -109,5 +174,6 @@ if __name__ == '__main__':
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--reference-marker-kit', type=Path,
                         help='prepare and pin the private step 3 marker outside Adobe directories')
+    parser.add_argument('--mfr-sdk', type=Path, help='opt in to one 23-frame job using SDK 25.6_61 Examples')
     args = parser.parse_args()
-    build(args.out.resolve(), args.reference_marker_kit)
+    build(args.out.resolve(), args.reference_marker_kit, args.mfr_sdk)

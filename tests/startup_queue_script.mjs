@@ -115,7 +115,7 @@ assert(result.response.includes('inventory_complete=YES\n'));
 console.log(`QUEUE_SCRIPT_CASES=${cases} PASS; model-only; Adobe_calls=0`);
 
 
-const references=process.argv.slice(3);
+const references=process.argv.slice(3,6);
 if (references.length) {
     assert.equal(references.length,3);
     for (const [i, reference] of references.entries()) {
@@ -169,4 +169,31 @@ if (references.length) {
         assert.equal(refused.calls.includes('remove'),removed,mode);
     }
     console.log('REFERENCE_QUEUE_SCRIPT_CASES=28 PASS; model-only; Adobe_calls=0');
+}
+
+if (process.argv[6]) {
+    const code=fs.readFileSync(process.argv[6],'utf8');
+    const actual=scenario('ok',code);
+    assert.match(actual.response,/^AEHL-MFR-DONE\|\d+$/);
+    assert.deepEqual(actual.calls,['add','settings','template','template','render','remove']);
+    assert.deepEqual(actual.settingsAtRender,[{enabled:true,start:1/24,duration:23/24,effects:'All On'}]);
+    assert.equal(actual.queue.numItems,0);
+    assert.equal(actual.om.file.fsName,'/owned/mfr/control[#####].png');
+    for(const [mode, reason] of Object.entries({
+        'user-stopped':'after-render-not-done', 'changed-on-render':'after-render-project',
+        'edited-on-render':'after-render-transform', 'render-exception':'render-script-exception',
+    })) {
+        const refused=scenario(mode,code);
+        assert.equal(refused.response,'AEHL-MFR-REFUSED|'+reason,mode);
+        assert(!refused.calls.includes('remove'),mode);
+    }
+    for(const [mode, reason] of Object.entries({
+        expired:'scope-deadline', 'output-present':'scope-output-not-empty',
+        'foreign-item':'scope-items', 'wrong-match':'scope-effect',
+    })) {
+        const refused=scenario(mode,code);
+        assert.equal(refused.response,'AEHL-MFR-REFUSED|'+reason,mode);
+        assert.deepEqual(refused.calls,[],mode);
+    }
+    console.log('MFR_QUEUE_SCRIPT_CASES=9 PASS; model-only; Adobe_calls=0');
 }

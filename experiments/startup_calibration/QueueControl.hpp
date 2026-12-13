@@ -40,13 +40,15 @@ inline std::string Quote(const std::string& value) {
 }
 inline std::string Script(const std::string& fixture, const std::string& match,
                           const std::string& output, std::uint64_t deadline,
-                          std::int64_t revision, int step=0) {
+                          std::int64_t revision, int step=0, bool sequence=false) {
     if (step<0 || step>3) throw std::invalid_argument("invalid reference step");
+    if (sequence && step!=1) throw std::invalid_argument("invalid sequence scope");
     if (revision<1 || (step && revision>9007199254740991LL) || deadline==0)
         throw std::invalid_argument("invalid queue scope");
     return std::string(R"JS((function () {
     var n=)JS")+Quote(fixture)+",m="+Quote(match)+",out="+Quote(output)+
-        ",step="+std::to_string(step)+",deadline="+std::to_string(deadline)+",revision="+std::to_string(revision)+R"JS(;
+        ",step="+std::to_string(step)+",span="+(sequence?"23":"1")+
+        ",deadline="+std::to_string(deadline)+",revision="+std::to_string(revision)+R"JS(;
     var p=app.project,c=null,f=null,q=null,om=null,phase='scope';
     var frame=step>=2?2:1, enabled=true, policy=step===3?'All Off':'All On';
     var inventory='',inventoryComplete=false,selected='',selectedChannels='';
@@ -54,6 +56,7 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         '\ntemplates='+inventory+'\nselected_template='+encodeURIComponent(selected)+'\n';}
     var previous=revision,observed='NOT_READ',preRender='NOT_READ',postRender='NOT_READ',postRemove='NOT_READ';
     function fail(reason) {
+        if(span===23) return 'AEHL-MFR-REFUSED|'+phase+'-'+reason;
         var trace=step && reason==='revision' ?
             'revision_before='+revision+'\nrevision_pre_render='+preRender+
             '\nrevision_post_render='+postRender+'\nrevision_post_remove='+postRemove+'\n':'';
@@ -115,7 +118,7 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         }
         phase='queue-add';q=p.renderQueue.items.add(c);
         reason=guard(true);if(reason) return fail(reason);
-        phase='settings';q.timeSpanStart=frame/24;q.timeSpanDuration=1/24;
+        phase='settings';q.timeSpanStart=frame/24;q.timeSpanDuration=span/24;
         q.setSettings({'Quality':'Best','Resolution':'Full','Effects':policy});
         reason=guard(true);if(reason) return fail(reason);
         phase='templates';om=q.outputModule(1);
@@ -154,7 +157,7 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         var settings=om.getSettings(GetSettingsFormat.STRING),rs=q.getSettings(GetSettingsFormat.STRING);
         if(settings.Channels!==selectedChannels || settings.Format!=='PNG Sequence' || (settings.Channels!=='RGB' && settings.Channels!=='RGB + Alpha') ||
             rs.Quality!=='Best' || rs.Resolution!=='Full' || rs.Effects!==policy ||
-            q.timeSpanStart!==frame/24 || q.timeSpanDuration!==1/24 || q.render!==true ||
+            q.timeSpanStart!==frame/24 || q.timeSpanDuration!==span/24 || q.render!==true ||
             om.postRenderAction!==PostRenderAction.NONE || om.file.fsName!==new File(out+'/control[#####].png').fsName)
             return fail('settings-readback');
         if(step) phase='before-render';
@@ -166,12 +169,13 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         // Reference mode uses a new item for every single-frame job.
         var receipt='';
         if(step) {
-            if(q.timeSpanStart!==frame/24 || q.timeSpanDuration!==1/24 ||
+            if(q.timeSpanStart!==frame/24 || q.timeSpanDuration!==span/24 ||
                q.outputModule(1).file.fsName!==new File(out+'/control[#####].png').fsName)
                 return fail('queue-changed');
             phase='remove';q.remove();
             phase='after-remove';
             reason=guard(false);if(reason) return fail(reason);
+            if(span===23) return 'AEHL-MFR-DONE|'+observed;
             receipt='state='+['','A','B','OFF'][step]+'\neffect='+(enabled?'ON':'OFF')+'\n';
         }
         return 'AEHL-CAL-QUEUE-1\nstatus=DONE\nstage=after-render\nformat=PNG Sequence\nchannels='+

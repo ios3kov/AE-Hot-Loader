@@ -15,7 +15,7 @@ check_agent() {
 }
 check_render() {
     node tests/registration-apply-js.cjs &&
-        (cd tests && python3 -B -m unittest test_startup_calibration test_queue_control test_rsmb_render_probe)
+        (cd tests && python3 -B -m unittest test_startup_calibration test_queue_control test_rsmb_render_probe test_mfr_reference)
 }
 
 case "$scope" in

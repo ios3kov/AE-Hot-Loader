@@ -102,13 +102,25 @@ class AddressedAgentFDTests(unittest.TestCase):
     def test_selected_samples_complete_and_probe_failure_preserves_recovery(self):
         fixture = BindingProbeRunOnceTests()
         fixture.setUpClass()
-        for phase in ('before_ready', 'after_completed', 'changed_after', 'wait_timeout', 'both_ok', 'ordinary'):
+        for phase in ('before_ready', 'after_completed', 'changed_after', 'wait_timeout',
+                      'mfr_refusal', 'both_ok', 'ordinary'):
             with self.subTest(phase=phase), fixture.workspace() as workspace, ExitStack() as patches:
                 work, media, panels, original_bundle, original_panel, bundle, panel, state = workspace
                 ops = self.launch.ops
                 self.assertIs(ops, fixture.runner)
                 before = {path: ops.fingerprint(path) for path in ops.originals()}
+                if phase == 'mfr_refusal':
+                    reader = media / 'AEHLMFR-test.plugin'
+                    patches.enter_context(patch.object(ops, 'MFR_BUNDLE', reader.name, create=True))
+                    reader_fixture = self.launch.copies()[reader]
+                    reader_fixture.mkdir(parents=True)
+                    (reader_fixture / 'reader').write_bytes(b'owned diagnostic effect')
+                    deployment = dict(ops.copies())
+                    deployment[reader] = reader_fixture
+                    patches.enter_context(patch.object(ops, 'copies', return_value=deployment))
                 ops.install()
+                if phase == 'mfr_refusal':
+                    self.assertTrue(reader.is_dir())
                 child = Mock(pid=PID)
                 child.poll.return_value = None
                 child.wait.return_value = 0
@@ -144,6 +156,10 @@ class AddressedAgentFDTests(unittest.TestCase):
                 spec = dict(commit=commit)
                 if phase != 'ordinary':
                     spec['selected_reference'] = receipt
+                if phase == 'mfr_refusal':
+                    spec['mfr'] = True
+                    render = patches.enter_context(patch.object(self.launch, 'run_mfr',
+                        side_effect=ValueError('injected MFR queue refusal')))
                 patches.enter_context(patch.object(self.launch, 'manifest',
                     return_value=spec))
                 patches.enter_context(patch.object(self.launch, 'loaded'))
@@ -157,6 +173,7 @@ class AddressedAgentFDTests(unittest.TestCase):
                     'after_completed': [first, PermissionError('injected FD failure')],
                     'changed_after': [first, dict(first, files=[{'fd': 8}])],
                     'wait_timeout': [PermissionError('injected FD failure')],
+                    'mfr_refusal': [first, first],
                     'both_ok': [first, first],
                     'ordinary': [],
                 }[phase]
@@ -171,6 +188,8 @@ class AddressedAgentFDTests(unittest.TestCase):
                         self.launch.run_host(report)
                     self.assertNotEqual(report.get('visibility'), 'DIAGNOSTIC_CONFIRMED')
                 self.assertEqual(probe.call_count, len(samples))
+                if phase == 'mfr_refusal':
+                    render.assert_called_once()
                 if phase == 'ordinary':
                     child.wait.assert_called_once_with()
                     self.assertNotIn('selected_observations', report)
@@ -197,6 +216,10 @@ class AddressedAgentFDTests(unittest.TestCase):
                 fixture.assert_original(media, panels, original_bundle, original_panel)
                 self.assertFalse((media / bundle).exists())
                 self.assertFalse((panels / panel).exists())
+                if phase == 'mfr_refusal':
+                    self.assertFalse(reader.exists())
+                    self.assertEqual(ops.fingerprint(work / 'stage' / reader.name)[2],
+                                     ops.fingerprint(reader_fixture)[2])
 
 
 class AddressedAgentFDRealTests(unittest.TestCase):

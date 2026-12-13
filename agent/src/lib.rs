@@ -7,6 +7,8 @@ use std::path::PathBuf;
 mod bridge;
 mod diagnostic;
 mod identity;
+#[cfg(aehl_mfr)]
+mod mfr;
 mod sdk;
 
 unsafe extern "C" {
@@ -40,6 +42,8 @@ struct Agent {
     last: Option<diagnostic::Wake>,
     evidence: Option<PathBuf>,
     reference: Option<String>,
+    #[cfg(aehl_mfr)]
+    render: mfr::State,
 }
 
 impl Agent {
@@ -90,6 +94,8 @@ impl Agent {
             last,
             evidence,
             reference,
+            #[cfg(aehl_mfr)]
+            render: mfr::State::Idle,
         })
     }
 
@@ -103,6 +109,10 @@ impl Agent {
     }
 
     fn poll(&mut self) {
+        #[cfg(aehl_mfr)]
+        if mfr::poll(self) {
+            return;
+        }
         // Legacy collectors may still request read-only v1 metadata. No v2
         // request or reply is ever routed through those shared filenames.
         if self.evidence.is_none() {
@@ -134,7 +144,18 @@ impl Agent {
                 response.push('|');
                 response.push_str(receipt);
             }
+            #[cfg(not(aehl_mfr))]
             let _ = diagnostic::create_record(&folder.join("completed.txt"), &response);
+            #[cfg(aehl_mfr)]
+            if diagnostic::publish_record(folder, "completed.tmp", "completed.txt", &response)
+                .is_ok()
+            {
+                if self.reference.is_some()
+                    && folder == std::path::Path::new(env!("AEHL_MFR_CONTROL"))
+                {
+                    self.render = mfr::State::Pending(id, std::time::Instant::now());
+                }
+            }
         }
     }
 }

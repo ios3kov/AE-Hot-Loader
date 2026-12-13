@@ -28,6 +28,10 @@ const selectedSource = process.env.PANEL_SELECTED_SOURCE ?
     fs.readFileSync(process.env.PANEL_SELECTED_SOURCE, 'utf8') :
     template.replace(marker, 'var PANEL_IDENTITY = ' +
         JSON.stringify({...metadata, selected_reference: selectedReceipt}) + ';');
+const mfrSource = process.env.PANEL_MFR_SOURCE ?
+    fs.readFileSync(process.env.PANEL_MFR_SOURCE, 'utf8') :
+    template.replace(marker, 'var PANEL_IDENTITY = ' +
+        JSON.stringify({...metadata, selected_reference: selectedReceipt, mfr: true}) + ';');
 
 function wireWake(id) {
     return id.split('-').map((part, i) => part.padStart([16, 10, 12][i], '0')).join('-') + '\n';
@@ -176,6 +180,34 @@ test('V2 ordinary profile refuses a selected-resource receipt', t => {
     assert.equal(h.call('offer', id, value), 'get_build_identity|' + id + '|' + value);
     assert.equal(h.call('answer', id, value, selectedReceipt), 'refused');
     h.checkNoScan();
+});
+
+test('V2 MFR profile allows one Diagnostics and leaves all render decisions to the launcher', t => {
+    for (const timeout of [false, true]) {
+        const h = panel(t, {source: mfrSource, startTime: 1797189446742});
+        assert.equal(h.state.button.enabled, false);
+        assert.match(h.describe(), /empty test project/i);
+        h.state.button.onClick();
+        assert.equal(h.scheduled.length, 0);
+        const id = h.start();
+        const value = token();
+        assert.equal(h.call('offer', id, value), 'get_build_identity|' + id + '|' + value);
+        if (timeout) {
+            h.tick(30000);
+            assert.match(h.describe(), /timed out/i);
+            assert.equal(h.call('answer', id, value, selectedReceipt), 'refused');
+        } else {
+            assert.equal(h.call('answer', id, value, selectedReceipt),
+                'accepted|' + id + '|' + value + '|' + selectedReceipt);
+            assert.match(h.describe(), /terminal confirms the render/i);
+        }
+        assert.equal(h.state.diagnosticsButton.enabled, false);
+        const before = h.scheduled.length;
+        h.state.diagnosticsButton.onClick();
+        assert.equal(h.scheduled.length, before);
+        assert.equal(fs.readFileSync(h.wake, 'utf8'), wireWake(id));
+        h.checkNoScan();
+    }
 });
 
 test('V2 panel refuses an incorrect build or incomplete identity without scanning', t => {

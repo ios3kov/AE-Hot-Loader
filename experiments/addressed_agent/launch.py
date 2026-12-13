@@ -22,12 +22,19 @@ MARKER_FILES = {
     CONTENTS + 'MacOS/' + MARKER: 55168,
     CONTENTS + 'Resources/' + MARKER + '.rsrc': 642,
 }
+MFR_BRIEFING = """Программа временно установит агента, панель и тестовый эффект для штатной загрузки при старте AE.
+После Diagnostics агент создаст одну композицию в пустом тестовом проекте и запустит рендер 23 кадров.
+Не меняйте проект. Не закрывайте AE до отдельного сообщения о рендере в Terminal.
+Программа не сохраняет и не закрывает проекты."""
 
 
 def copies():
     kit = ops.OUT / 'kit'
-    return {ops.MEDIA / ops.BUNDLE: kit / 'AEHotLoaderAgent.plugin',
-            ops.PANELS / ops.PANEL: kit / 'AE Hot Loader.jsx'}
+    result = {ops.MEDIA / ops.BUNDLE: kit / 'AEHotLoaderAgent.plugin',
+              ops.PANELS / ops.PANEL: kit / 'AE Hot Loader.jsx'}
+    if getattr(ops, 'MFR_BUNDLE', None):
+        result[ops.MEDIA / ops.MFR_BUNDLE] = kit / 'AEHLMFR.plugin'
+    return result
 
 
 def manifest():
@@ -52,10 +59,12 @@ def artifact():
             files[str(path.relative_to(ops.OUT))] = sha(path)
     require(files == spec['files'], 'Изменился комплект')
     ops.signed(ops.OUT / 'kit/AEHotLoaderAgent.plugin')
+    if spec.get('mfr'):
+        ops.signed(ops.OUT / 'kit/AEHLMFR.plugin')
 
 
-def loaded(pid):
-    module = ops.MEDIA / ops.BUNDLE / 'Contents/MacOS/AEHotLoaderAgent'
+def loaded(pid, module=None):
+    module = module or ops.MEDIA / ops.BUNDLE / 'Contents/MacOS/AEHotLoaderAgent'
     result = subprocess.run(['/usr/sbin/lsof', '-nP', '-a', '-p', str(pid), '-d', 'txt',
                              '-Ffn', str(module)], text=True, capture_output=True, timeout=10)
     require(result.returncode == 0 and not result.stderr and
@@ -153,6 +162,67 @@ def selected_completion(path, spec, owner):
     return text, current.st_dev, current.st_ino, current.st_ctime_ns, current.st_mtime_ns
 
 
+def run_mfr(report, spec, control, child, identity, owner, request, check_live):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import mfr
+    check_live()
+    require(set(control.iterdir()) == {control / name for name in ('ready.json', 'owner.txt', 'completed.txt')},
+            'Посторонние данные перед рендером')
+    frames = ops.OUT / 'frames'
+    frames.mkdir(mode=0o700)
+    folder_id = ops.private_directory(frames, empty=True)
+    permit = request + '|' + owner
+    temporary = control / 'mfr.pending'
+    with temporary.open('x') as stream:
+        stream.write(permit)
+    ops.rename_exclusive(temporary, control / 'mfr.go')
+    print('Агент получил задание на 23 кадра. Не закрывайте AE до подтверждения в Terminal.', flush=True)
+    path = control / 'mfr.json'
+    deadline = time.monotonic() + 150
+    while not path.exists():
+        require(child.poll() is None and time.monotonic() < deadline, 'Нет результата рендера MFR')
+        time.sleep(0.1)
+    require(child.poll() is None and time.monotonic() < deadline and
+            read(control / 'mfr.go', 512).decode('ascii') == permit, 'Изменилось задание MFR')
+    raw = read(path, 16384)
+    result = json.loads(raw, object_pairs_hook=ops.unique)
+    if result.get('status') == 'REFUSED':
+        stage = result.get('stage', '')
+        reason = result.get('reason', 'unknown')
+        require(all(isinstance(v, str) and re.fullmatch('[a-z0-9-]{1,64}', v) for v in (stage, reason)),
+                'Некорректное сообщение об ошибке MFR')
+        raise ValueError(f'Отказ MFR на этапе {stage} ({reason})')
+    counters = {'key', 'revision', 'registrations_before', 'registrations_after',
+                'installed_before', 'installed_after', 'queue_start', 'queue_end', 'registration_ns'}
+    require(result.keys() == counters | {'status', 'records'} and result['status'] == 'DONE' and
+            all(type(result[k]) is int and 0 < result[k] < 2**64 for k in counters) and
+            result['registration_ns'] < result['queue_start'] and
+            result['registrations_before'] == result['registrations_after'] and
+            result['installed_before'] == result['installed_after'], 'Изменилась регистрация эффекта')
+    check_live()
+    loaded(child.pid, ops.MEDIA / ops.MFR_BUNDLE / 'Contents/MacOS/AEHLMFR')
+    after = sample_selected(spec, identity)
+    report['selected_observations']['after_render'] = after
+    report['selected_observed_ns']['after_render'] = time.time_ns()
+    require(after == report['selected_observations']['before_ready'], 'После рендера изменились файлы эталона')
+    require(ops.private_directory(frames) == folder_id and
+            set(frames.iterdir()) == {frames / f'control{i:05d}.png' for i in mfr.FRAMES},
+            'Неполный набор кадров')
+    images = {i: read(frames / f'control{i:05d}.png', 1024 * 1024) for i in mfr.FRAMES}
+    files = selected_files(spec)
+    payload = b''.join(read(p, 65536) for p in sorted(files))
+    require(len(payload) == 58913 and selected_files(spec) == files, 'Изменились данные для сверки кадров')
+    verified = mfr.verify_frames(ops.BUILD, request, child.pid, int(owner.split(':')[1]),
+                                 payload, result['records'], images)
+    require(all(result['queue_start'] < item['render_start'] < item['render_end'] < result['queue_end']
+                for item in result['records']), 'Кадр вне интервала очереди')
+    check_live()
+    require(read(path, 16384) == raw and ops.private_directory(frames) == folder_id,
+            'Изменился результат рендера')
+    report['mfr'] = dict(verified, receipt_sha256=hashlib.sha256(raw).hexdigest(),
+                         **{key: result[key] for key in counters})
+
+
 def observe_host(report, spec, control, child):
     pid = child.pid
     identity = ops.process_identity(pid)
@@ -203,6 +273,8 @@ def observe_host(report, spec, control, child):
         json.dump(ready, stream)
     ops.rename_exclusive(temporary, control / 'ready.json')
     print('Проверен тестовый AE с PID', pid, flush=True)
+    if spec.get('mfr'):
+        print('Diagnostics запустит рендер. После ответа панели дождитесь отдельного сообщения Terminal.')
     print('В пустом тестовом AE откройте Window → ' + ops.PANEL + ' и нажмите Diagnostics один раз.')
     print('Срок — пять минут. При наличии пользовательской работы остановитесь.', flush=True)
     deadline = time.monotonic() + 300
@@ -225,6 +297,12 @@ def observe_host(report, spec, control, child):
         check_live()
     elif selected:
         raise ValueError('AE вышел до завершения проверки')
+    if spec.get('mfr'):
+        request = verify_completion(spec, owner, live_result[0])
+        clicked, finished = int(request[:13]), live_result[4] // 1000000
+        require(started <= clicked <= started + 300000 and clicked <= finished < clicked + 30000,
+                'Устаревшая заявка на рендер')
+        run_mfr(report, spec, control, child, identity, owner, request, check_live)
     return ready, check_owner, live_result
 
 
@@ -246,7 +324,15 @@ def run_host(report):
             ready, check_owner, live_result = observe_host(report, spec, control, child)
         finally:
             if child.poll() is None:
-                print('Штатно закройте только пустой тестовый AE. Дождитесь восстановления.', flush=True)
+                if spec.get('mfr'):
+                    if 'mfr' in report:
+                        print('Проверены 23 кадра и параллельные чтения. Тестовая композиция AEHL MFR ' + ops.BUILD)
+                        print('Убедитесь, что в проекте только тестовая сцена. Штатно закройте только тестовый AE.')
+                    else:
+                        print('Проверка рендера не завершена. Проверьте проект вручную. При сомнениях ничего не закрывайте.')
+                    print('Программа ждёт штатного выхода до пяти минут. Не теряйте несохранённую работу.', flush=True)
+                else:
+                    print('Штатно закройте только пустой тестовый AE. Дождитесь восстановления.', flush=True)
             report['exit_code'] = child.wait(timeout=300)
     else:
         ready, check_owner, live_result = observe_host(report, spec, control, child)
@@ -258,7 +344,15 @@ def run_host(report):
     ops.installed()
     check_owner()
     owner_path, result_path = control / 'owner.txt', control / 'completed.txt'
-    require(set(control.iterdir()) == {owner_path, control / 'ready.json', result_path} and
+    expected = {owner_path, control / 'ready.json', result_path}
+    if spec.get('mfr'):
+        expected.update({control / 'mfr.go', control / 'mfr.json'})
+        require(sha(control / 'mfr.json') == report['mfr']['receipt_sha256'] and
+                read(control / 'mfr.go', 512).decode('ascii') == live_result[0].split('|')[0] + '|' +
+                ready['owner'] + '\n', 'Задание или результат MFR изменились')
+        for index, digest in report['mfr']['png_sha256'].items():
+            require(sha(ops.OUT / 'frames' / f'control{int(index):05d}.png') == digest, 'Изменился кадр MFR')
+    require(set(control.iterdir()) == expected and
             json.loads(read(control / 'ready.json')) == ready, 'Неполный результат проверки')
     owner = ready['owner'] + '\n'
     if 'selected_reference' in spec:
@@ -289,13 +383,16 @@ def configure(out, digest):
     ops.WORK = Path.home() / 'Library/Application Support' / ('AEHL-diagnostic-' + ops.BUILD)
     ops.BUNDLE = 'AEHLDiagnostics-' + ops.BUILD[:12] + '.plugin'
     ops.PANEL = 'AEHL Diagnostics ' + ops.BUILD[:12] + '.jsx'
+    require('mfr' not in spec or (spec['mfr'] is True and 'selected_reference' in spec),
+            'Неверный профиль MFR')
+    ops.MFR_BUNDLE = 'AEHLMFR-' + ops.BUILD[:12] + '.plugin' if spec.get('mfr') else None
     ops.copies, ops.artifact, ops.run_host = copies, artifact, run_host
 
 
 if __name__ == '__main__':
     try:
         configure(Path(__file__).resolve().parents[2], sys.argv.pop(1))
-        raise SystemExit(ops.main())
+        raise SystemExit(ops.main(briefing=MFR_BRIEFING if ops.MFR_BUNDLE else None))
     except (Exception, KeyboardInterrupt) as exc:
         print('Остановка:', str(exc) or type(exc).__name__, file=sys.stderr)
         raise SystemExit(2)

@@ -1,0 +1,81 @@
+"""Independent pixel and interval checks for one owned 24 fps MFR job."""
+import hashlib
+from pathlib import Path
+import re
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'startup_calibration'))
+import oracle
+import png_frame
+
+FRAMES = range(1, 24)
+FIELDS = {'build', 'request', 'pid', 'birth', 'frame', 'thread', 'render_start', 'read_start',
+          'read_end', 'render_end', 'seed'}
+
+
+def need(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def frame_seed(build, frame, payload):
+    need(isinstance(build, str) and re.fullmatch('[0-9a-f]{32}', build) and
+         type(frame) is int and frame in FRAMES and isinstance(payload, bytes) and
+         0 < len(payload) <= 65536, 'invalid frame challenge')
+    return int.from_bytes(hashlib.sha256(build.encode() + bytes([frame]) + payload).digest()[:3], 'big')
+
+
+def expected_frame(build, frame, payload):
+    seed = frame_seed(build, frame, payload)
+    output = bytearray(oracle.expected(64, 48, seed, 'RGBA8'))
+    base = build.encode() + bytes([frame])
+    for y in range(48):
+        for x in range(64):
+            digest = hashlib.sha256(base + bytes([x, y]) + payload).digest()
+            offset = (y * 64 + x) * 4
+            for c in range(3):
+                output[offset + c] ^= digest[c]
+    return bytes(output)
+
+
+def verify_frames(build, request, pid, birth, payload, records, images):
+    need(isinstance(request, str) and re.fullmatch('[0-9]{13}-1-[0-9]{1,12}', request)
+         and type(pid) is int and 0 < pid < 2**31 and type(birth) is int and 0 < birth < 2**64
+         and isinstance(records, list) and len(records) == len(FRAMES)
+         and isinstance(images, dict) and all(type(key) is int for key in images) and
+         set(images) == set(FRAMES), 'invalid request or incomplete frame inventory')
+    frames = {}
+    seeds = set()
+    for row in records:
+        need(isinstance(row, dict) and row.keys() == FIELDS and
+             (row['build'], row['request'], row['pid'], row['birth']) == (build, request, pid, birth) and
+             all(type(row[key]) is int and 0 < row[key] < 2**64 for key in FIELDS - {'build', 'request', 'seed'})
+             and row['render_start'] < row['read_start'] < row['read_end'] < row['render_end'],
+             'unbound frame or invalid render and read intervals')
+        frame, seed = row['frame'], row['seed']
+        need(frame not in frames and type(seed) is int and seed not in seeds and
+             seed == frame_seed(build, frame, payload), 'duplicate frame or wrong marker seed')
+        frames[frame] = row
+        seeds.add(seed)
+
+    def overlap(a, b, kind):
+        return max(a[kind + '_start'], b[kind + '_start']) < min(a[kind + '_end'], b[kind + '_end'])
+
+    pairs = {}
+    for i in FRAMES:
+        for j in range(i + 1, 24):
+            left, right = frames[i], frames[j]
+            if overlap(left, right, 'render'):
+                need(left['thread'] != right['thread'], 'overlapping frames on one thread')
+                pairs.setdefault('render_overlap', [i, j])
+                if overlap(left, right, 'read'):
+                    pairs.setdefault('read_overlap', [i, j])
+    need('render_overlap' in pairs, 'no parallel render callbacks observed')
+    need('read_overlap' in pairs, 'no overlapping snapshot reads observed')
+    hashes = {}
+    for frame in FRAMES:
+        rgba, _ = png_frame.decode(images[frame])
+        need(rgba == expected_frame(build, frame, payload), f'wrong pixels in frame {frame}')
+        hashes[str(frame)] = hashlib.sha256(images[frame]).hexdigest()
+    need(len(set(hashes.values())) == len(FRAMES), 'duplicated image output')
+    return dict(frame_count=len(FRAMES), pixel_status='PASS', png_sha256=hashes, **pairs)
