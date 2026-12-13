@@ -5,11 +5,13 @@
 #include "AE_GeneralPlug.h"
 #include "ScopedDiscoveryGate.hpp"
 #include <cstring>
+#include <pthread.h>
 
 namespace selected {
 inline const char* QueueBlocker(const AEGP_RenderQueueSuite1* queue) {
     AEGP_RenderQueueState state = static_cast<AEGP_RenderQueueState>(-1);
-    if (!queue || !queue->AEGP_GetRenderQueueState || queue->AEGP_GetRenderQueueState(&state))
+    if (pthread_main_np() != 1 || !queue || !queue->AEGP_GetRenderQueueState ||
+        queue->AEGP_GetRenderQueueState(&state))
         return "QUEUE_UNKNOWN";
     switch (state) {
         case AEGP_RenderQueueState_STOPPED: return nullptr;
