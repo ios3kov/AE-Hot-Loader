@@ -80,6 +80,18 @@
         finish(reload ? disabled : "Build match verified. No plugins scanned.");
         return "accepted|" + id + "|" + token;
     }
+    function wakeText(id) {
+        // Hosts can both truncate the wake before either writes. Align each
+        // field to prevent leftover bytes without changing the local request ID.
+        var parts = id.split("-"), widths = [16, 10, 12];
+        if (parts.length !== 3) throw Error("Invalid diagnostic ID.");
+        for (var i = 0; i < parts.length; i++) {
+            if (parts[i].length > widths[i] || !/^[0-9]+$/.test(parts[i]))
+                throw Error("Invalid diagnostic ID.");
+            while (parts[i].length < widths[i]) parts[i] = "0" + parts[i];
+        }
+        return parts.join("-") + "\n";
+    }
     function task(id, action) {
         if (!current(id)) return;
         if (action === "timeout" || !fresh()) return refuse("Agent diagnostics timed out.");
@@ -88,12 +100,13 @@
         try {
             var folder = new Folder(Folder.userData.fsName + "/AE Hot Loader/bridge");
             if (!folder.exists && !folder.create()) throw Error("Cannot create bridge folder");
+            var text = wakeText(id);
             var signal = new File(folder.fsName + "/diagnostic.wake");
             signal.encoding = "UTF-8";
             signal.lineFeed = "Unix";
             if (!signal.open("w")) throw Error("Cannot open diagnostic signal");
             var wrote, closed;
-            try { wrote = signal.write(id + "\n"); } finally { closed = signal.close(); }
+            try { wrote = signal.write(text); } finally { closed = signal.close(); }
             if (!wrote || !closed) throw Error("Cannot publish diagnostic signal");
             armed = true;
         } catch (e) { refuse(String(e)); }

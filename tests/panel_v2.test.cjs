@@ -6,7 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {test} = require('node:test');
 const vm = require('node:vm');
-const {spawn} = require('node:child_process');
+const {spawn, spawnSync} = require('node:child_process');
 const readline = require('node:readline');
 
 const template = fs.readFileSync(path.join(__dirname, '../ui/AE Hot Loader.jsx'), 'utf8');
@@ -20,13 +20,18 @@ const marker = 'var PANEL_IDENTITY = null; // @AEHL_PANEL_IDENTITY@';
 const stamped = process.env.PANEL_SOURCE ? fs.readFileSync(process.env.PANEL_SOURCE, 'utf8') :
     template.replace(marker, 'var PANEL_IDENTITY = ' + JSON.stringify(metadata) + ';');
 
+function wireWake(id) {
+    return id.split('-').map((part, i) => part.padStart([16, 10, 12][i], '0')).join('-') + '\n';
+}
+
 function token({session = 'd'.repeat(32), build = metadata.build_id, commit = metadata.git_commit,
     target = metadata.target, clean = 'true', version = metadata.version, pid = 1234,
     birth = 1710000000000001} = {}) {
     return [pid, birth, session, build, commit, clean, target, version, 'diagnostics-only-v1'].join(':');
 }
 
-function panel(t, {source = stamped, scriptUI = true, scheduleFails = false, shared, startTime = 1000} = {}) {
+function panel(t, {source = stamped, scriptUI = true, scheduleFails = false, shared, startTime = 1000,
+    afterOpen} = {}) {
     const root = shared || fs.mkdtempSync(path.join(os.tmpdir(), 'aehl-v2-'));
     if (!shared) t.after(() => fs.rmSync(root, {recursive: true}));
     const dir = path.join(root, 'AE Hot Loader', 'bridge');
@@ -42,6 +47,7 @@ function panel(t, {source = stamped, scriptUI = true, scheduleFails = false, sha
     });
     File.prototype.open = function (mode) {
         this.fd = fs.openSync(this.fsName, mode);
+        if (afterOpen) afterOpen(this.fsName, mode);
         return true;
     };
     File.prototype.read = function () { return fs.readFileSync(this.fd, 'utf8'); };
@@ -104,7 +110,7 @@ function panel(t, {source = stamped, scriptUI = true, scheduleFails = false, sha
             this.tick(1);
             const id = this.state.requestId;
             assert.match(id, /^\d+-\d+-\d+$/);
-            assert.equal(fs.readFileSync(wake, 'utf8'), id + '\n');
+            assert.equal(fs.readFileSync(wake, 'utf8'), wireWake(id));
             return id;
         },
         checkNoScan() {
@@ -207,8 +213,41 @@ test('V2 refuses raw unstamped and non-ScriptUI execution', t => {
     assert.equal(ordinary.call('offer', '100-1-1', token()), 'refused');
 });
 
-async function exchange(binary, id, value, evaluate, local = false) {
-    const child = spawn(binary, [id, value, ...(local ? ['local'] : [])], {stdio: ['pipe', 'pipe', 'inherit']});
+test('V2 concurrent writes keep a complete wake for both clock lengths and write orders', async t => {
+    for (const times of [[1000, 1700000000000], [1700000000000, 1000]]) {
+        let b, otherId;
+        const a = panel(t, {
+            startTime: times[0],
+            afterOpen(_name, mode) {
+                if (mode === 'w') otherId = b.start();
+            },
+        });
+        b = panel(t, {shared: a.root, startTime: times[1]});
+        a.state.diagnosticsButton.onClick();
+        a.tick(1);
+        const id = a.state.requestId;
+        assert.notEqual(id, otherId);
+        assert.equal(fs.readFileSync(a.wake, 'utf8'), wireWake(id));
+        assert.equal(wireWake(id).length, wireWake(otherId).length);
+        assert.equal(a.call('pending', '', ''), id);
+        assert.equal(b.call('pending', '', ''), otherId);
+        if (process.env.AEHL_V2_RUST_DRIVER) {
+            for (const host of [a, b]) {
+                const result = await exchange(process.env.AEHL_V2_RUST_DRIVER, id, token(), host.run,
+                    ['local-wake', a.dir]);
+                assert.deepEqual(result, {code: 0, scripts: 3});
+                assert.equal(host.state.waiting, false);
+                assert.deepEqual(await exchange(process.env.AEHL_V2_RUST_DRIVER, id, token(), host.run,
+                    ['local-wake', a.dir]), {code: 1, scripts: 1});
+            }
+        }
+        a.checkNoScan();
+        b.checkNoScan();
+    }
+});
+
+async function exchange(binary, id, value, evaluate, mode = []) {
+    const child = spawn(binary, [id, value, ...mode], {stdio: ['pipe', 'pipe', 'inherit']});
     const timer = setTimeout(() => child.kill(), 5000);
     const ended = new Promise((resolve, reject) => {
         child.once('error', reject);
@@ -233,6 +272,15 @@ async function exchange(binary, id, value, evaluate, local = false) {
 }
 
 if (process.env.AEHL_V2_RUST_DRIVER) {
+    test('V2 native wake distinguishes renewed signals and rejects malformed payloads', t => {
+        const h = panel(t);
+        h.start();
+        const checked = spawnSync(process.env.AEHL_V2_RUST_DRIVER, ['wake-fixture', h.dir],
+            {encoding: 'utf8', timeout: 5000});
+        assert.equal(checked.status, 0, checked.stderr);
+        h.checkNoScan();
+    });
+
     test('V2 real Rust exchange consumes the result of each exact JSX call', async t => {
         for (const good of [true, false]) {
             const h = panel(t);
@@ -252,11 +300,11 @@ if (process.env.AEHL_V2_RUST_DRIVER) {
             const order = foreignFirst ? [b, a] : [a, b];
             const ids = order.map(h => h.start());
             assert.notEqual(ids[0], ids[1]);
-            assert.equal(fs.readFileSync(a.wake, 'utf8'), ids[1] + '\n');
+            assert.equal(fs.readFileSync(a.wake, 'utf8'), wireWake(ids[1]));
             assert.ok(a.state.waiting && b.state.waiting);
             for (const [index, host] of [a, b].entries()) {
                 const value = token({pid: 1234 + index, session: (index ? 'e' : 'd').repeat(32)});
-                assert.deepEqual(await exchange(process.env.AEHL_V2_RUST_DRIVER, ids[1], value, host.run, true),
+                assert.deepEqual(await exchange(process.env.AEHL_V2_RUST_DRIVER, ids[1], value, host.run, ['local']),
                     {code: 0, scripts: 3});
                 assert.equal(host.state.waiting, false);
                 assert.match(host.describe(), /Build match verified/);

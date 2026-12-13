@@ -1,7 +1,7 @@
 use after_effects::sys::{AEGP_GlobalRefcon, AEGP_IdleRefcon, AEGP_PluginID, SPBasicSuite};
 use std::cell::RefCell;
-use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Write};
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 
@@ -42,29 +42,13 @@ fn create(path: &Path, text: &str) -> std::io::Result<()> {
     file.sync_all()
 }
 
-fn wake(dir: &Path) -> Option<String> {
-    let path = dir.join("diagnostic.wake");
-    let meta = fs::symlink_metadata(&path).ok()?;
-    if !meta.is_file() || meta.len() > 65 {
-        return None;
-    }
-    let mut text = String::new();
-    File::open(path)
-        .ok()?
-        .take(66)
-        .read_to_string(&mut text)
-        .ok()?;
-    let id = text.strip_suffix('\n')?;
-    diagnostic::valid_id(id).then(|| id.to_owned())
-}
-
 struct Agent {
     host: sdk::Host,
     dir: PathBuf,
     owner: PathBuf,
     birth: u64,
     token: String,
-    last: Option<String>,
+    last: Option<diagnostic::Wake>,
     evidence: Option<PathBuf>,
 }
 
@@ -100,7 +84,7 @@ impl Agent {
         if let Some(folder) = &evidence {
             create(&folder.join("owner.txt"), &token).ok()?;
         }
-        let last = wake(&dir);
+        let last = diagnostic::wake(&dir);
         Some(Self {
             host,
             dir,
@@ -127,11 +111,13 @@ impl Agent {
         if self.evidence.is_none() {
             bridge::process_request(&self.dir);
         }
-        let Some(id) = wake(&self.dir) else { return };
-        if self.last.as_ref() == Some(&id) {
+        let Some(signal) = diagnostic::wake(&self.dir) else {
+            return;
+        };
+        if self.last.as_ref() == Some(&signal) {
             return;
         }
-        self.last = Some(id);
+        self.last = Some(signal);
         let completed = diagnostic::exchange_local(&self.token, |script| {
             if !self.owns_session() {
                 return None;
