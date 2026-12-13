@@ -3,12 +3,12 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 const program=fs.readFileSync(process.argv[2],'utf8');
 let cases=0;
-function scenario(mode='ok') {
+function scenario(mode='ok', code=program) {
     const calls=[];
     class CompItem {} class FootageItem {} class FolderItem {}
     class File {constructor(path){this.fsName=path;}}
     class Folder {constructor(){this.exists=mode!=='folder-missing';} getFiles(){return mode==='output-present'?[{}]:[];}}
-    const source=Object.assign(new FootageItem(),{name:'own fixture',width:64,height:48});
+    const source=Object.assign(new FootageItem(),{name:'own fixture',width:64,height:48,mainSource:{color:mode==='foreign-color'?[1,0,0]:[0,0,0]}});
     const effect={matchName:'own.match',enabled:true};
     const values={'ADBE Anchor Point':[32,24], 'ADBE Position':[32,24], 'ADBE Scale':[100,100],
         'ADBE Rotate Z':0,'ADBE Opacity':100};
@@ -36,6 +36,7 @@ function scenario(mode='ok') {
             settings.Format=mode==='wrong-format'?'QuickTime':mode==='multiple'&&name!=='Кадр PNG'?'QuickTime':'PNG Sequence';
             if(mode==='audio'){settings.Format=name==='Audio'?'WAV':'PNG Sequence';settings.Channels=name==='Audio'?undefined:'RGB';}
             if(mode==='wrong-channels')settings.Channels='Alpha';
+            if(mode==='rgba-template')settings.Channels='RGB + Alpha';
             if(mode==='template-settings')settings.Format='x'.repeat(129);
             if(mode==='final-format'&&applications>names.length)settings.Format='QuickTime';
             if(mode==='final-channels'&&applications>names.length)settings.Channels='RGB + Alpha';
@@ -44,10 +45,12 @@ function scenario(mode='ok') {
         set file(v){current();omState.file=v;},get file(){current();return omState.file;},
         set postRenderAction(v){current();omState.postRenderAction=v;},get postRenderAction(){current();return omState.postRenderAction;}};
     }
+    const settingsAtRender=[];
     const item={comp,render:true,status:0,numOutputModules:1,outputModule,setSettings(s){calls.push('settings');this.settings=s;},
-        getSettings(){return this.settings;}};
-    const queue={numItems:0,rendering:false,item(){return item;},items:{add(){calls.push('add');queue.numItems++;
+        getSettings(){return this.settings;},remove(){calls.push('remove');queue.numItems--;p.revision++;}};
+    const queue={numItems:0,rendering:false,item(){return item;},items:{add(){calls.push('add');queue.numItems++;if(code!==program)p.revision++;
         if(mode==='changed-on-add')app.project={};if(mode==='extra-output')item.numOutputModules=2;return item;}},render(){calls.push('render');item.status=1;
+        settingsAtRender.push({enabled:effect.enabled,start:item.timeSpanStart,duration:item.timeSpanDuration,effects:item.settings.Effects});
         if(mode==='user-stopped')item.status=2;
         if(mode==='changed-on-render')app.project={};
         if(mode==='edited-on-render')values['ADBE Scale']=[50,50];
@@ -65,10 +68,10 @@ function scenario(mode='ok') {
     if(mode==='wrong-channels')settings.Channels='Alpha';
     if(mode==='readback')item.getSettings=()=>({Quality:'Draft',Resolution:'Full',Effects:'All On'});
     const date=class {getTime(){return mode==='expired'?4000000000000:100000;}};
-    const response=vm.runInNewContext(program,{app,CompItem,FootageItem,FolderItem,File,Folder,Date:date,
+    const response=vm.runInNewContext(code,{app,CompItem,FootageItem,FolderItem,File,Folder,Date:date,
         PostRenderAction:{NONE:0},RQItemStatus:{DONE:1},GetSettingsFormat:{STRING:1}},{timeout:1000});
     assert(!response.includes('secret'));
-    cases++;return {calls,response,queue,item,om:omState};
+    cases++;return {calls,response,queue,item,om:omState,settingsAtRender};
 }
 let result=scenario();assert(result.response.includes('status=DONE\n'));
 assert.deepEqual(result.calls,['add','settings','template','template','render']);
@@ -103,3 +106,37 @@ assert.equal(result.calls.filter(x=>x==='render').length,1);
 result=scenario('wrong-format');assert(result.response.includes('PNG%20Sequence:QuickTime:RGB;'));
 assert(result.response.includes('inventory_complete=YES\n'));
 console.log(`QUEUE_SCRIPT_CASES=${cases} PASS; model-only; Adobe_calls=0`);
+
+
+const references=process.argv.slice(3);
+if (references.length) {
+    assert.equal(references.length,3);
+    for (const [i, reference] of references.entries()) {
+        const code=fs.readFileSync(reference,'utf8');
+        const state=['A','B','OFF'][i];
+        const actual=scenario('ok',code);
+        assert.match(actual.response,/status=DONE\n/);
+        assert.match(actual.response,new RegExp('(?:^|\\n)state='+state+'\\n'));
+        assert.match(actual.response,new RegExp('(?:^|\\n)effect='+(state==='OFF'?'OFF':'ON')+'\\n'));
+        assert.equal(actual.calls.filter(x=>x==='add').length,1,state);
+        assert.equal(actual.calls.filter(x=>x==='render').length,1,state);
+        assert.equal(actual.calls.filter(x=>x==='remove').length,1,state);
+        assert.equal(actual.queue.numItems,0,state);
+        assert.deepEqual(actual.settingsAtRender,[{
+            enabled:state!=='OFF',start:(state==='A'?1:2)/24,duration:1/24,
+            effects:state==='OFF'?'All Off':'All On',
+        }]);
+        assert.match(actual.om.file.fsName,new RegExp('/queue-'+state+'/'));
+        for (const mode of ['queue-present','rendering','rgba-template','changed-on-add','foreign-color']) {
+            const rejected=scenario(mode,code);
+            assert.match(rejected.response,/status=REFUSED\n/,mode);
+            assert.ok(!rejected.calls.includes('render'),mode);
+            assert.ok(!rejected.calls.includes('remove'),mode);
+        }
+        const interrupted=scenario('user-stopped',code);
+        assert.match(interrupted.response,/status=REFUSED\n/);
+        assert.equal(interrupted.calls.filter(x=>x==='render').length,1);
+        assert.ok(!interrupted.calls.includes('remove'));
+    }
+    console.log('REFERENCE_QUEUE_SCRIPT_CASES=21 PASS; model-only; Adobe_calls=0');
+}

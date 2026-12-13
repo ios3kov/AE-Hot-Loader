@@ -2,6 +2,14 @@
 #include <iostream>
 int main(int argc, char** argv) {
     try {
+        if (argc == 3 && std::string(argv[1]) == "--reference") {
+            const int step = std::stoi(argv[2]);
+            if (step < 1 || step > 3) return 1;
+            const std::string directory = step == 1 ? "queue-A" : step == 2 ? "queue-B" : "queue-OFF";
+            std::cout << startup_queue::Script("own fixture", "own.match", "/owned/" + directory,
+                                               4000000000ULL, 7, step);
+            return 0;
+        }
         if(argc==2 && std::string(argv[1])=="--revision") {
             char input[4096]{};
             std::cin.read(input,sizeof(input));

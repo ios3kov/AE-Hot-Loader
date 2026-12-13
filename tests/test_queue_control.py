@@ -16,8 +16,11 @@ def chunk(kind, data):
     return struct.pack('>I', len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
 
 
-def image(channels=4, filter_type=0, seed=0x345678):
-    rgba=live.oracle.expected(64,48,seed,'RGBA8')
+def image(channels=4, filter_type=0, seed=0x345678, state='A', transparent=False):
+    rgba = (b'\x00\x00\x00\xff' * (64 * 48) if state == 'OFF' else
+            live.oracle.expected(64, 48, seed, 'RGBA8', state=state))
+    if transparent:
+        rgba = bytes(0 if index % 4 == 3 else value for index, value in enumerate(rgba))
     rows=[bytes(v for x,v in enumerate(rgba[y*256:(y+1)*256]) if channels==4 or x%4!=3) for y in range(48)]
     encoded=bytearray();prior=bytes(64*channels)
     for row in rows:
@@ -37,6 +40,112 @@ def image(channels=4, filter_type=0, seed=0x345678):
 
 
 class QueueControlTests(unittest.TestCase):
+    def test_reference_queue_script_exact_rgb_jobs_and_contained_cleanup(self):
+        with tempfile.TemporaryDirectory(prefix='aehl-reference-queue-script-') as directory:
+            root = Path(directory)
+            binary = root / 'generate'
+            compiler = shutil.which('clang++') or shutil.which('g++')
+            self.assertIsNotNone(compiler)
+            subprocess.run([compiler, '-std=c++17', '-Wall', '-Wextra', '-Werror',
+                            str(ROOT / 'tests/queue_script_source.cpp'), '-o', str(binary)],
+                           check=True, capture_output=True, timeout=45)
+            scripts = [root / name for name in ('legacy.jsx', 'A.jsx', 'B.jsx', 'OFF.jsx')]
+            for index, script in enumerate(scripts):
+                args = ['--reference', str(index)] if index else []
+                script.write_bytes(subprocess.run([str(binary), *args], check=True,
+                                                  capture_output=True, timeout=10).stdout)
+            result = subprocess.run(['node', str(ROOT / 'tests/startup_queue_script.mjs'), *map(str, scripts)],
+                                    check=True, capture_output=True, timeout=15)
+            self.assertEqual(result.stdout, b'QUEUE_SCRIPT_CASES=40 PASS; model-only; Adobe_calls=0\n'
+                             b'REFERENCE_QUEUE_SCRIPT_CASES=21 PASS; model-only; Adobe_calls=0\n')
+
+    def reference_frames(self):
+        run = '345678' + 'a' * 26
+        record = {'build_id': 'b' * 40 + ':' + run, 'run_id': run, 'seed': 0x345678}
+        key = 796
+        frames = {}
+        for state, time, effect, before, after, previous, revision in (
+            ('A', '1/24', 'ON', 0, 1, 7, 11),
+            ('B', '2/24', 'ON', 1, 4, 11, 15),
+            ('OFF', '2/24', 'OFF', 4, 4, 15, 19),
+        ):
+            metadata = (f"AEHL-REFERENCE-1\nbuild={record['build_id']}\nkey={key}\nstate={state}\n"
+                        f'request={run}-{state}\ncounter_before={before}\ncounter_after={after}\n'
+                        f'working_space=NONE\nrevision_before={previous}\nrevision={revision}\n').encode()
+            queue = (f'AEHL-CAL-QUEUE-1\nstatus=DONE\nstate={state}\neffect={effect}\n'
+                     'format=PNG Sequence\nchannels=RGB\nwidth=64\nheight=48\n'
+                     f'time={time}\nduration=1/24\nrevision={revision}\ninventory_complete=YES\n'
+                     'templates=Frame:PNG%20Sequence:RGB;\nselected_template=Frame\n').encode()
+            frames[state] = (metadata, queue, image(channels=3, state=state))
+        spec = importlib.util.spec_from_file_location('reference_queue', ROOT / 'experiments/startup_calibration/reference.py')
+        reference = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(reference)
+        return reference.verify_frames, record, key, frames
+
+    def test_reference_receipts_bind_three_distinct_rgb_frames(self):
+        verify, record, key, frames = self.reference_frames()
+        self.assertEqual(verify(record, key, frames)['pixel_status'], 'PASS')
+        for state, wrong_image in (
+            ('A', image(channels=4)),
+            ('A', image(channels=4, transparent=True)),
+            ('A', image(channels=3, seed=0x345679)),
+            ('B', frames['A'][2]),
+            ('B', b''),
+            ('OFF', frames['B'][2]),
+            ('OFF', frames['OFF'][2][:-1]),
+        ):
+            with self.subTest(state=state, length=len(wrong_image)):
+                meta, queue, _ = frames[state]
+                with self.assertRaises(ValueError):
+                    verify(record, key, dict(frames, **{state: (meta, queue, wrong_image)}))
+
+    def test_reference_receipts_refuse_incomplete_or_replayed_provenance(self):
+        verify, record, key, frames = self.reference_frames()
+        with self.assertRaises(ValueError):
+            verify(record, key, {k: v for k, v in frames.items() if k != 'OFF'})
+        with self.assertRaises(ValueError):
+            verify(dict(record, seed=0x345679), key, frames)
+        for state, index, field, changed in (
+            ('A', 0, b'key=796', b'key=797'),
+            ('A', 0, record['build_id'].encode(), b'wrong-build'),
+            ('B', 0, b'-B\ncounter_before', b'-A\ncounter_before'),
+            ('A', 0, b'counter_after=1', b'counter_after=0'),
+            ('B', 0, b'counter_before=1', b'counter_before=0'),
+            ('OFF', 0, b'counter_after=4', b'counter_after=5'),
+            ('OFF', 0, b'revision_before=15', b'revision_before=14'),
+            ('B', 1, b'revision=15', b'revision=11'),
+            ('B', 1, b'time=2/24', b'time=1/24'),
+            ('B', 1, b'status=DONE', b'status=USER_STOPPED'),
+            ('OFF', 1, b'effect=OFF', b'effect=ON'),
+        ):
+            with self.subTest(state=state, field=field):
+                row = list(frames[state])
+                self.assertIn(field, row[index])
+                row[index] = row[index].replace(field, changed, 1)
+                with self.assertRaises(ValueError):
+                    verify(record, key, dict(frames, **{state: tuple(row)}))
+
+    def test_reference_cannot_pass_without_confirmed_owned_exit_and_restoration(self):
+        spec = importlib.util.spec_from_file_location('reference_launch',
+            ROOT / 'experiments/startup_calibration/reference_launch.py')
+        launcher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(launcher)
+        complete = {'frames': {'pixel_status': 'PASS'}, 'registration': 'PASS', 'application': 'PASS',
+                    'exit_code': 0, 'cleanup': 'RESTORED', 'absence': True, 'recovery_only': False}
+        self.assertEqual(launcher.final_status(complete), 'PASS')
+        for wrong in (
+            {'frames': {'pixel_status': 'FAIL'}}, {'registration': 'UNKNOWN'}, {'application': 'FAIL'},
+            {'exit_code': 1}, {'exit_code': None}, {'exit_code': False}, {'absence': False}, {'absence': 1},
+            {'cleanup': 'PENDING'}, {'error': 'unknown state'}, {'cleanup_error': 'never restored'},
+            {'recovery_only': True},
+        ):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(launcher.final_status(dict(complete, **wrong)), 'NOT_VERIFIED')
+        for missing in ('exit_code', 'cleanup', 'absence'):
+            with self.subTest(missing=missing):
+                self.assertEqual(launcher.final_status({k: v for k, v in complete.items() if k != missing}),
+                                 'NOT_VERIFIED')
+
     def test_native_revision_field_with_capability_suffix_and_malformed_receipts(self):
         with tempfile.TemporaryDirectory(prefix='aehl-queue-revision-') as directory:
             binary=Path(directory)/'read'
