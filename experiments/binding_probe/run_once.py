@@ -239,8 +239,6 @@ def run_host(report):
     print('Запускаю тестовый AE. Не открывайте рабочие проекты. Дождитесь инструкции.', flush=True)
     child = subprocess.Popen([str(preflight.HOST)], env=env, cwd=WORK, start_new_session=True,
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    report['pid'] = child.pid
-    print('PID тестового AE:', child.pid, flush=True)
     identity = process_identity(child.pid)
     require(identity['pid'] == child.pid and identity['executable'] == str(preflight.HOST),
             'Другой исполняемый файл')
@@ -263,7 +261,8 @@ def run_host(report):
     installed()
     only_host(child.pid)
     require(child.poll() is None and process_identity(child.pid) == identity, 'Процесс изменился')
-    report.update(owner=owner, module_loaded=True)
+    report.update(pid=child.pid, owner=owner, module_loaded=True)
+    print('Проверен тестовый AE с PID', child.pid, flush=True)
     record('owner.json', {'owner': owner, 'ticket': ticket, 'identity': identity})
     print('Убедитесь, что в тестовом AE нет пользовательской работы. Иначе остановитесь.')
     print('Откройте Window → ' + PANEL + ' один раз и нажмите «Проверить связь».')
@@ -294,8 +293,11 @@ def main():
         print('Программа временно переместит только эти компоненты в', WORK / 'backup')
         for path in originals():
             print(path)
-        require(input('Чтобы разрешить перенос десяти компонентов, введите ПЕРЕНЕСТИ 10: ') == 'ПЕРЕНЕСТИ 10',
-                'Перенос отменён')
+        print('Затем программа временно установит тестовый модуль и панель и запустит After Effects 2025.')
+        print('Вы вручную откроете панель, проверите связь и штатно закроете только пустой тестовый AE.')
+        print('После выхода программа проверит файлы, уберёт пробу и восстановит десять компонентов.')
+        require(input('Для подтверждения всех действий введите «ПЕРЕНЕСТИ 10» без кавычек: ') == 'ПЕРЕНЕСТИ 10',
+                'Проверка отменена')
         require(prepare() == approved, 'После подтверждения состав файлов изменился')
         WORK.mkdir(mode=0o700)
     private_directory(WORK)
@@ -324,9 +326,8 @@ def main():
                     report['cleanup'] = 'NOT_INSTALLED'
             except (Exception, KeyboardInterrupt) as exc:
                 report['cleanup_error'] = str(exc) or type(exc).__name__
-                print('Восстановление не завершено. Не закрывайте чужие процессы.')
-                if 'pid' in report:
-                    print('Штатно закройте только пустой тестовый AE с PID', report['pid'])
+                print('Восстановление не завершено. Вручную проверьте, какой экземпляр AE запущен.')
+                print('При сомнениях ничего не закрывайте. Не используйте PID из отчёта для завершения процесса.')
                 print('После штатного выхода AE и aerender выполните RUN_ONCE.command --recover.')
             if report['cleanup'] == 'RESTORED':
                 print('Проба убрана. Все десять компонентов восстановлены.')
