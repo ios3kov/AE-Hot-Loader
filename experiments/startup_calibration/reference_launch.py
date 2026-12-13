@@ -92,6 +92,60 @@ def configure(out, digest):
     ops.prepare = prepare
 
 
+def refusal_message(record, control):
+    """Only expose fixed queue tokens and bounded revision observations."""
+    stages = ('scope', 'disable', 'queue-add', 'settings', 'templates', 'before-render',
+              'render', 'after-render', 'remove', 'after-remove')
+    reasons = ('deadline', 'project', 'revision', 'queue', 'items', 'fixture', 'effect', 'solid',
+               'transform', 'output-not-empty', 'template-count', 'template-name', 'template-settings',
+               'template-budget', 'png-template-unavailable', 'settings-readback', 'output-changed',
+               'not-done', 'queue-changed', 'script-exception')
+    base = {'status', 'stage', 'reason', 'inventory_complete', 'templates', 'selected_template'}
+    trace = ('revision_before', 'revision_pre_render', 'revision_post_render', 'revision_post_remove')
+    invalid = 'Некорректный ответ очереди'
+    for state in STATES:
+        need(ops.read(control / ('started-' + state), 64) == (record['run_id'] + '-' + state + '\n').encode(),
+             'Другая заявка очереди')
+        queue = live.fields(ops.read(control / ('response-' + state), 4095), 'AEHL-CAL-QUEUE-1')
+        if queue.get('status') == 'DONE':
+            need(queue.get('state') == state, invalid)
+            continue
+        stage, reason = queue.get('stage'), queue.get('reason')
+        need(queue.get('status') == 'REFUSED' and stage in stages and reason in reasons and
+             queue.get('inventory_complete') in ('YES', 'NO'), invalid)
+        message = f'REFUSED {state} stage={stage} reason={reason}'
+        if set(queue) == base:  # Earlier observers did not emit revision observations.
+            return message
+        need(reason == 'revision' and set(queue) == base.union(trace), invalid)
+        for key in trace:
+            value = queue[key]
+            need((key != 'revision_before' and value in ('INVALID', 'NOT_READ')) or
+                 (re.fullmatch('[1-9][0-9]{0,15}', value) and int(value) < 2**53), invalid)
+            message += f' {key}={value}'
+        return message
+    raise ValueError('Очередь не подтвердила завершение')
+
+
+def verify_cleanup(record, control, observed):
+    raw = ops.read(control / 'result', 4096)
+    result = live.fields(raw, 'AEHL-CAL-RESULT-2')
+    need(result.get('build') == record['build_id'], 'Другая сборка наблюдателя')
+    # The observer short-circuits CleanupSafe when QueueControl fails.
+    if result.get('cleanup_safe') == 'NO':
+        key = result.get('key', '')
+        need(re.fullmatch('[1-9][0-9]{0,9}', key) and int(key) < 2**31 and
+             result == dict(build=record['build_id'], status='PARTIAL_UNKNOWN', stage='queue-control',
+                            key=key, cleanup='PASS', cleanup_safe='NO', render='NOT_RUN_OR_UNKNOWN'),
+             'Наблюдатель не подтвердил безопасное завершение')
+        try:
+            message = refusal_message(record, control)
+        except (OSError, ValueError, RuntimeError):
+            raise ValueError('Очередь не подтвердила завершение') from None
+        raise ValueError(message)
+    cleanup = control / 'cleanup-safe'
+    live.cleanup_proof(ops.read(cleanup, 1024), record, observed, time.time() - cleanup.stat().st_mtime, raw)
+
+
 def run_host(report):
     record = manifest()
     control = ops.OUT / 'control'
@@ -130,11 +184,9 @@ def run_host(report):
     check_host()
     live.publish(control, request)
     wait_for('result', stop)
-    cleanup = control / 'cleanup-safe'
     need(time.monotonic() < stop and time.time() < deadline and ops.read(control / 'request') == request,
          'Истёк срок или изменилась заявка')
-    live.cleanup_proof(ops.read(cleanup, 1024), record, observed, time.time() - cleanup.stat().st_mtime,
-                       ops.read(control / 'result', 4096))
+    verify_cleanup(record, control, observed)
     checked = evidence(record, control, observed)
     ops.installed()
     check_host()

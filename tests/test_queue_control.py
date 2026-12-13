@@ -11,6 +11,13 @@ ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('queue_live', ROOT/'experiments/startup_calibration/run.py')
 live = importlib.util.module_from_spec(spec); spec.loader.exec_module(live)
 
+def reference_launcher():
+    spec = importlib.util.spec_from_file_location('reference_launch',
+        ROOT / 'experiments/startup_calibration/reference_launch.py')
+    launcher = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(launcher)
+    return launcher
+
 
 def chunk(kind, data):
     return struct.pack('>I', len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
@@ -133,10 +140,7 @@ class QueueControlTests(unittest.TestCase):
                     verify(record, key, dict(frames, **{state: tuple(row)}))
 
     def test_reference_cannot_pass_without_confirmed_owned_exit_and_restoration(self):
-        spec = importlib.util.spec_from_file_location('reference_launch',
-            ROOT / 'experiments/startup_calibration/reference_launch.py')
-        launcher = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(launcher)
+        launcher = reference_launcher()
         complete = {'frames': {'pixel_status': 'PASS'}, 'registration': 'PASS', 'application': 'PASS',
                     'exit_code': 0, 'cleanup': 'RESTORED', 'absence': True, 'recovery_only': False}
         self.assertEqual(launcher.final_status(complete), 'PASS')
@@ -152,6 +156,71 @@ class QueueControlTests(unittest.TestCase):
             with self.subTest(missing=missing):
                 self.assertEqual(launcher.final_status({k: v for k, v in complete.items() if k != missing}),
                                  'NOT_VERIFIED')
+
+    def test_reference_reports_owned_queue_refusal_without_cleanup_proof(self):
+        launcher = reference_launcher()
+        run = 'a' * 32
+        build = 'b' * 40 + ':' + run
+        record = {'run_id': run, 'build_id': build}
+        result = (f'AEHL-CAL-RESULT-2\nbuild={build}\nstatus=PARTIAL_UNKNOWN\nstage=queue-control\n'
+                  'key=796\ncleanup=PASS\ncleanup_safe=NO\nrender=NOT_RUN_OR_UNKNOWN\n').encode()
+        refusal = (b'AEHL-CAL-QUEUE-1\nstatus=REFUSED\nstage=after-render\nreason=revision\n'
+                   b'inventory_complete=YES\ntemplates=Frame:PNG%20Sequence:RGB;\nselected_template=Frame\n')
+        trace = (b'revision_before=7\nrevision_pre_render=8\n'
+                 b'revision_post_render=INVALID\nrevision_post_remove=NOT_READ\n')
+        ticket = (run + '-A\n').encode()
+        observed = {'pid': 123, 'start': '456.000007'}
+        for receipt, suffix in ((refusal, ''), (refusal.replace(b'inventory_complete=', trace + b'inventory_complete='),
+                                               ' revision_before=7 revision_pre_render=8'
+                                               ' revision_post_render=INVALID revision_post_remove=NOT_READ')):
+            with self.subTest(trace=bool(suffix)), tempfile.TemporaryDirectory() as directory:
+                control = Path(directory).resolve()
+                live.write(control / 'result', result)
+                live.write(control / 'started-A', ticket)
+                live.write(control / 'response-A', receipt)
+                with self.assertRaises(ValueError) as error:
+                    launcher.verify_cleanup(record, control, observed)
+                self.assertIn('REFUSED A stage=after-render reason=revision' + suffix, str(error.exception))
+
+        for case, wrong_result, wrong_ticket, wrong_receipt in (
+            ('missing response', result, ticket, None),
+            ('foreign build', result.replace(build.encode(), b'foreign'), ticket, refusal),
+            ('foreign ticket', result, (run + '-B\n').encode(), refusal),
+            ('duplicate reason', result, ticket, refusal + b'reason=revision\n'),
+            ('untrusted reason', result, ticket, refusal.replace(b'reason=revision', b'reason=untrusted payload')),
+            ('partial trace', result, ticket, refusal + b'revision_before=7\n'),
+        ):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory:
+                control = Path(directory).resolve()
+                live.write(control / 'result', wrong_result)
+                live.write(control / 'started-A', wrong_ticket)
+                if wrong_receipt is not None:
+                    live.write(control / 'response-A', wrong_receipt)
+                with self.assertRaises((ValueError, OSError)) as error:
+                    launcher.verify_cleanup(record, control, observed)
+                self.assertNotIn('REFUSED A stage=after-render', str(error.exception))
+                self.assertNotIn('untrusted payload', str(error.exception))
+
+    def test_reference_success_still_requires_owned_cleanup_proof(self):
+        launcher = reference_launcher()
+        run = 'a' * 32
+        build = 'b' * 40 + ':' + run
+        record = {'run_id': run, 'build_id': build}
+        observed = {'pid': 123, 'start': '456.000007'}
+        result = (f'AEHL-CAL-RESULT-2\nbuild={build}\nstatus=LISTED_APPLIED_QUEUE_EXPORTED\n'
+                  'stage=queue-control\nkey=796\ncleanup=PASS\ncleanup_safe=YES\n'
+                  'render=QUEUE_PIXEL_CHECK_PENDING\n').encode()
+        proof = (f'AEHL-CAL-CLEANUP-1\nbuild={build}\npid=123\nbirth=456000007\n'
+                 'AEHL-CAL-OWNED-1\n15\n').encode()
+        with tempfile.TemporaryDirectory() as directory:
+            control = Path(directory).resolve()
+            live.write(control / 'result', result)
+            with self.assertRaises((ValueError, OSError)):
+                launcher.verify_cleanup(record, control, observed)
+            live.write(control / 'cleanup-safe', proof)
+            launcher.verify_cleanup(record, control, observed)
+            with self.assertRaises(ValueError):
+                launcher.verify_cleanup(record, control, dict(observed, pid=124))
 
     def test_native_revision_field_with_capability_suffix_and_malformed_receipts(self):
         with tempfile.TemporaryDirectory(prefix='aehl-queue-revision-') as directory:
