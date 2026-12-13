@@ -17,8 +17,8 @@ const marker = 'var PANEL_IDENTITY = null; // @AEHL_PANEL_IDENTITY@';
 assert.ok(panelSource.includes(marker));
 const source = panelSource.replace(marker, 'var PANEL_IDENTITY = ' + JSON.stringify(identity) + ';');
 
-function agent(session, action, ...args) {
-    const result = spawnSync(binary, [root, session, action, ...args], {
+function agent(directory, session, action, ...args) {
+    const result = spawnSync(binary, [directory, session, action, ...args], {
         encoding: 'utf8', timeout: 3000,
     });
     assert.ifError(result.error);
@@ -26,8 +26,8 @@ function agent(session, action, ...args) {
     return result.stdout.trim();
 }
 
-function bootPanel(session, startTime = 1000) {
-    const {File, Folder, timeout} = driver(binary, root, session);
+function bootPanel(directory, session, startTime = 1000) {
+    const {File, Folder, timeout} = driver(binary, directory, session);
     const global = {};
     let registryReads = 0;
     const app = {
@@ -60,8 +60,8 @@ function bootPanel(session, startTime = 1000) {
 
 const request = path.join(root, 'A', 'request.txt');
 const response = path.join(root, 'A', 'response.txt');
-const panel = bootPanel('A');
-bootPanel('B');
+const panel = bootPanel(root, 'A');
+bootPanel(root, 'B');
 panel.reload();
 assert.equal(panel.state.waiting, true);
 const sent = fs.readFileSync(request, 'utf8');
@@ -69,18 +69,18 @@ assert.match(sent, /^command=get_build_identity$/m);
 assert.ok(sent.includes('request_id=' + panel.state.requestId + '\n'));
 const foreignRequest = path.join(root, 'B', 'request.txt');
 fs.writeFileSync(foreignRequest, sent);
-assert.equal(agent('B', 'serve'), 'ignored');
+assert.equal(agent(root, 'B', 'serve'), 'ignored');
 assert.equal(fs.readFileSync(request, 'utf8'), sent);
 assert.equal(fs.readFileSync(foreignRequest, 'utf8'), sent);
 assert.equal(fs.existsSync(response), false);
 assert.equal(fs.existsSync(path.join(root, 'B', 'response.txt')), false);
 
 fs.writeFileSync(request, sent.replace('command=get_build_identity', 'command=reload_plugins'));
-assert.equal(agent('A', 'serve'), 'ignored');
+assert.equal(agent(root, 'A', 'serve'), 'ignored');
 assert.match(fs.readFileSync(request, 'utf8'), /^command=reload_plugins$/m);
 assert.equal(fs.existsSync(response), false);
 fs.writeFileSync(request, sent);
-assert.equal(agent('A', 'serve'), 'answered');
+assert.equal(agent(root, 'A', 'serve'), 'answered');
 assert.equal(fs.existsSync(request), false);
 const oldResponse = fs.readFileSync(response, 'utf8');
 assert.ok(oldResponse.includes('request_id=' + panel.state.requestId + '\n'));
@@ -93,7 +93,7 @@ assert.equal(fs.existsSync(response), false);
 
 panel.diagnostics();
 assert.equal(panel.state.waiting, true);
-assert.equal(agent('A', 'serve'), 'answered');
+assert.equal(agent(root, 'A', 'serve'), 'answered');
 const freshResponse = fs.readFileSync(response, 'utf8');
 assert.notEqual(freshResponse, oldResponse);
 fs.writeFileSync(response, oldResponse);
@@ -109,7 +109,7 @@ assert.equal(fs.existsSync(response), false);
 panel.diagnostics();
 assert.equal(panel.state.waiting, true);
 const timedOutId = panel.state.requestId;
-assert.equal(agent('A', 'serve'), 'answered');
+assert.equal(agent(root, 'A', 'serve'), 'answered');
 const lateResponse = fs.readFileSync(response, 'utf8');
 fs.unlinkSync(response);
 panel.expire();
@@ -119,7 +119,7 @@ assert.match(panel.state.status.text, /timed out/);
 assert.equal(fs.existsSync(request), false);
 assert.equal(fs.existsSync(response), false);
 
-const reopened = bootPanel('A', 32000);
+const reopened = bootPanel(root, 'A', 32000);
 reopened.diagnostics();
 assert.notEqual(reopened.state.requestId, timedOutId);
 assert.equal(reopened.state.waiting, false);
@@ -129,4 +129,30 @@ fs.writeFileSync(response, lateResponse);
 reopened.poll();
 assert.equal(fs.readFileSync(response, 'utf8'), lateResponse);
 assert.equal(reopened.registryReads(), 0);
+// A timed-out request must stay unclaimable even if it had no claimant yet.
+const delayed = path.join(root, 'unclaimed-timeout');
+const delayedPanel = bootPanel(delayed, 'A');
+delayedPanel.diagnostics();
+assert.equal(delayedPanel.state.waiting, true);
+const delayedId = delayedPanel.state.requestId;
+const delayedRequest = path.join(delayed, 'A', 'request.txt');
+const delayedResponse = path.join(delayed, 'A', 'response.txt');
+const delayedBytes = fs.readFileSync(delayedRequest, 'utf8');
+fs.unlinkSync(delayedRequest);
+delayedPanel.expire();
+delayedPanel.poll();
+assert.equal(delayedPanel.state.waiting, false);
+assert.match(delayedPanel.state.status.text, /timed out/);
+
+const freshPanel = bootPanel(delayed, 'A', 32000);
+freshPanel.diagnostics();
+assert.notEqual(freshPanel.state.requestId, delayedId);
+assert.equal(freshPanel.state.waiting, false);
+assert.match(freshPanel.state.status.text, /busy/i);
+assert.equal(fs.existsSync(delayedRequest), false);
+fs.writeFileSync(delayedRequest, delayedBytes);
+assert.equal(agent(delayed, 'A', 'serve'), 'ignored');
+assert.equal(fs.readFileSync(delayedRequest, 'utf8'), delayedBytes);
+assert.equal(fs.existsSync(delayedResponse), false);
+
 console.log('PASS: addressed diagnostic bridge, stale response and restart guard');
