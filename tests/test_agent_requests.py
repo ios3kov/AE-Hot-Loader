@@ -20,6 +20,10 @@ def rust_compiler():
 
 
 class AgentRequestsTests(unittest.TestCase):
+    def test_diagnostic_process_and_session_binding_model(self):
+        subprocess.run(["node", "--test", "tests/diagnostic_binding.test.cjs"],
+                       check=True, cwd=ROOT, timeout=15)
+
     def test_request_handler_links_without_any_native_scan_and_refuses_legacy_reload(self):
         with tempfile.TemporaryDirectory(prefix="aehl-agent-requests-") as folder:
             binary = Path(folder) / "agent_requests"
