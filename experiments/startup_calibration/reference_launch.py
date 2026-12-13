@@ -1,0 +1,160 @@
+"""Supervise a single reference. No AE operation at import or packaging time."""
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / 'binding_probe')]
+import run_once as ops
+from reference import live, need, STATES, evidence
+
+BRIEFING = """Программа временно установит маркер и наблюдатель, затем запустит After Effects 2025.
+В новом пустом проекте программа создаст одну композицию и выполнит три задания Render Queue.
+Не открывайте файлы и не меняйте проект. Дождитесь сообщения о проверке.
+Штатно закройте только тестовый AE. При сомнении ничего не закрывайте."""
+
+
+def package(out, record, digest):
+    """The command pins the Python helpers before any import. Preserve this clean checkout."""
+    stage = out / 'pair'
+    stage.mkdir(mode=0o700)
+    for item in record['bundles']:
+        shutil.copytree(out / item['bundle'], stage / item['bundle'])
+    scripts = ['startup_calibration/' + name + '.py' for name in
+               ('reference_launch', 'reference', 'run', 'png_frame', 'oracle', 'identity', 'match_receipt')]
+    scripts += ['binding_probe/run_once.py', 'binding_probe/verify.py', 'binding_probe/preflight.py',
+                'ordinary_discovery/run_no_scan_directory_probe.py']
+    pins = ''.join(f'{record["source"]["tracked_sha256"]["experiments/" + name]}  experiments/{name}\n'
+                   for name in scripts)
+    command = out / 'RUN_ONCE.command'
+    with command.open('x') as stream:
+        stream.write('#!/bin/zsh -f\nset -eu\ncd -- ' + shlex.quote(str(live.ROOT)) +
+                     "\n/usr/bin/shasum -a 256 -c <<'PINS'\n" + pins + 'PINS\nexec ' +
+                     shlex.quote(sys.executable) + ' -IBS experiments/startup_calibration/reference_launch.py ' +
+                     shlex.quote(str(out)) + ' ' + digest + ' "$@"\n')
+    command.chmod(0o700)
+    print('command_sha256=' + ops.sha(command))
+
+
+def final_status(report):
+    if (report.get('registration') == report.get('application') == 'PASS'
+            and isinstance(report.get('frames'), dict) and report['frames'].get('pixel_status') == 'PASS'
+            and type(report.get('exit_code')) is int and report['exit_code'] == 0
+            and report.get('absence') is True and report.get('cleanup') == 'RESTORED'
+            and report.get('recovery_only') is False and 'error' not in report and 'cleanup_error' not in report):
+        return 'PASS'
+    return 'NOT_VERIFIED'
+
+
+def manifest():
+    path = ops.OUT / 'manifest.json'
+    ops.private_directory(ops.OUT)
+    need(ops.sha(path) == ops.MANIFEST_SHA, 'Изменился манифест')
+    record = json.loads(ops.read(path), object_pairs_hook=ops.unique)
+    need(record.get('reference_queue') is True and re.fullmatch('[0-9a-f]{32}', record['run_id'])
+         and record['marker_version'] == 0x8001 and not any(record.get(k) for k in
+         ('resource_only_marker', 'registration_route_discriminator', 'leased_match', 'trace_identity',
+          'guarded_idle', 'snapshot_match', 'terminal_reader')), 'Неизвестная сборка')
+    return record
+
+
+def verify_pair(folder):
+    record = manifest()
+    ops.private_directory(folder)
+    need(set(folder.iterdir()) == {folder / b['bundle'] for b in record['bundles']}, 'Изменился состав пары')
+    for item in record['bundles']:
+        bundle = folder / item['bundle']
+        need(live.common.bundle_hashes(bundle) == item['files'], 'Изменился модуль')
+        ops.signed(bundle)
+
+
+def configure(out, digest):
+    ops.OUT, ops.MANIFEST_SHA = out, digest
+    ops.BUILD = manifest()['run_id']
+    ops.WORK = Path.home() / 'Library/Application Support' / ('AEHL-reference-' + ops.BUILD)
+    ops.BUNDLE = 'AEHLStartupCalibration-' + ops.BUILD[:12]
+    ops.copies = lambda: {ops.MEDIA / ops.BUNDLE: out / 'pair'}
+    ops.artifact = lambda: verify_pair(out / 'pair')
+    ops.run_host = run_host
+    original = ops.prepare
+
+    def prepare():
+        pins = original()
+        record, _, install = live.prepare(out / 'manifest.json', digest)
+        need(record == manifest() and install == ops.MEDIA / ops.BUNDLE, 'Другой путь установки')
+        return pins
+    ops.prepare = prepare
+
+
+def run_host(report):
+    record = manifest()
+    control = ops.OUT / 'control'
+    ops.private_directory(control, empty=True)
+    for state in STATES:
+        (control / ('queue-' + state)).mkdir(mode=0o700)
+    env = {k: v for k, v in os.environ.items() if not k.startswith(('AEHL_', 'AE_HOT_LOADER_'))}
+    env['AEHL_STARTUP_CALIBRATION_TOKEN'] = record['token']
+    print('Запускаю отдельный AE. Не меняйте проект.', flush=True)
+    ops.check_absent()
+    child = subprocess.Popen([str(ops.preflight.HOST)], env=env, cwd=ops.WORK, start_new_session=True,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    observed = ops.process_identity(child.pid)
+    need(observed['pid'] == child.pid and observed['executable'] == str(ops.preflight.HOST),
+         'Другой процесс AE')
+
+    def check_host():
+        ops.only_host(child.pid)
+        need(child.poll() is None and ops.process_identity(child.pid) == observed, 'Процесс изменился')
+
+    def wait_for(name, stop):
+        while not (control / name).exists():
+            need(child.poll() is None and time.monotonic() < stop, 'Нет ответа AE. Не повторяйте запуск.')
+            time.sleep(0.1)
+        check_host()
+
+    wait_for('ready', time.monotonic() + 180)
+    live.ready_identity(ops.read(control / 'ready', 512), record, observed)
+    ops.installed()
+    verify_pair(ops.MEDIA / ops.BUNDLE)
+    deadline = int(time.time()) + 110
+    stop = time.monotonic() + 120
+    request = live.request(record, observed, deadline, queue_mode=True).replace(
+        b' OWNED-STARTUP-QUEUE-CONTROL ', b' OWNED-REFERENCE-QUEUE ')
+    ops.record('intent.json', dict(build=record['build_id'], process=observed, deadline=deadline))
+    check_host()
+    live.publish(control, request)
+    wait_for('result', stop)
+    cleanup = control / 'cleanup-safe'
+    need(time.monotonic() < stop and time.time() < deadline and ops.read(control / 'request') == request,
+         'Истёк срок или изменилась заявка')
+    live.cleanup_proof(ops.read(cleanup, 1024), record, observed, time.time() - cleanup.stat().st_mtime,
+                       ops.read(control / 'result', 4096))
+    checked = evidence(record, control, observed)
+    ops.installed()
+    check_host()
+    report.update(checked)
+    live.write(control / 'checked.json', json.dumps(checked, indent=2).encode())
+    print('Проверены A, B и выключенный эффект. PID', child.pid, flush=True)
+    print('Проверьте, что открыта только тестовая композиция', record['config']['calibration_fixture'])
+    print('Штатно закройте только тестовый AE. При сомнении ничего не закрывайте.', flush=True)
+    report['exit_code'] = child.wait()
+    ops.check_absent()
+    report['absence'] = True
+    ops.installed()
+    need(report['exit_code'] == 0 and evidence(record, control, observed) == checked,
+         'Нештатный выход или изменились результаты')
+
+
+if __name__ == '__main__':
+    try:
+        configure(Path(sys.argv.pop(1)), sys.argv.pop(1))
+        raise SystemExit(ops.main(BRIEFING, final_status, lambda: verify_pair(ops.MEDIA / ops.BUNDLE)))
+    except (Exception, KeyboardInterrupt) as exc:
+        print('Остановка:', str(exc) or type(exc).__name__, file=sys.stderr)
+        raise SystemExit(2)

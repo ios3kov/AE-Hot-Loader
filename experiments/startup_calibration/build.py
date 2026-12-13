@@ -77,6 +77,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sdk", type=Path, required=True, help="SDK 25.6_61 Examples directory")
     parser.add_argument("--expected-commit", required=True)
+    parser.add_argument("--reference-queue", action="store_true",
+                        help="one normal-startup Dynamic marker, two frames and a disabled control")
     parser.add_argument("--trace-identity", action="store_true", help="enable inert register boundary sentinels and bounded own-key repeat; never a private call")
     parser.add_argument("--discriminate-registration-route", action="store_true",
                         help="give resource PiPL a distinct match name; read-only startup experiment, no trace/Apply/render")
@@ -90,6 +92,17 @@ def main():
     parser.add_argument("--prospective-host", type=Path, help="future authorized host executable; this argument performs no host operation")
     parser.add_argument("--prospective-module", type=Path, help="future exact observer executable location; no installation")
     args = parser.parse_args()
+    if args.reference_queue:
+        if any((args.trace_identity, args.discriminate_registration_route, args.resource_only_marker,
+                args.leased_match, args.snapshot_match, args.terminal_reader, args.guarded_idle,
+                args.prospective_host, args.prospective_module)):
+            parser.error("reference mode cannot mix alternate instrumentation or installation paths")
+        live = load("reference_live", ROOT / "experiments/startup_calibration/run.py")
+        args.run_id = args.run_id or uuid.uuid4().hex
+        stem = "AEHLCalibration" + args.run_id[:12]
+        args.prospective_host = live.HOST
+        args.prospective_module = (live.PLUGIN_ROOT / ("AEHLStartupCalibration-" + args.run_id[:12]) /
+                                   (stem + ".plugin") / "Contents/MacOS" / stem)
     if args.guarded_idle and not args.terminal_reader:
         parser.error("guarded Idle requires terminal reader")
     if args.terminal_reader and not args.snapshot_match:
@@ -211,6 +224,8 @@ def main():
         if stem == marker:
             command += ["-DAEHL_MARKER_NAME=" + cpp("AEHL Marker " + run_id[:12]),
                         "-DAEHL_MARKER_MATCH=" + cpp(match)]
+        if args.reference_queue:
+            command.append("-DAEHL_REFERENCE_QUEUE=1")
         compile_log = run(*command)
         run("codesign", "--force", "--sign", "-", str(bundle)); run("codesign", "--verify", "--strict", str(bundle))
         actual_exports = run("nm", "-arch", "arm64", "-gU", str(binary))
@@ -264,6 +279,8 @@ def main():
                 test_common = test_common + ["-DAEHL_CALIBRATION_DIAGNOSTIC_CLOCK_TEST=1"]
         command = test_common + ["-fsanitize=address,undefined", "-fno-omit-frame-pointer", str(test)]
         if label == "adapter":
+            if args.reference_queue:
+                command.append("-DAEHL_REFERENCE_QUEUE=1")
             command += [str(Path(__file__).with_name("MarkerEffect.cpp"))]
         run(*(command + ["-o", str(binary)]))
         marker_binary = output / (marker + ".plugin") / "Contents/MacOS" / marker
@@ -316,7 +333,13 @@ def main():
               "observer_host_binding": "PROSPECTIVE_ONLY_NOT_AUTHORIZATION" if args.prospective_host else "UNCONFIGURED_INERT",
               "install": "NOT RUN", "AE_load": "NOT RUN", "AE_render": "NOT RUN", "late_registration": "NOT RUN",
               "scope": "offline diagnostic preparation; not a release or live approval"}
+    if args.reference_queue:
+        record["reference_queue"] = True
+        record["marker_version"] = 0x8001
     manifest = output / "manifest.json"; manifest.write_text(json.dumps(record, indent=2) + "\n"); manifest.chmod(0o600)
+    if args.reference_queue:
+        launcher = load("reference_launcher", Path(__file__).with_name("reference_launch.py"))
+        launcher.package(output, record, sha(manifest))
     print(output)
     print("manifest_sha256=" + sha(manifest))
 

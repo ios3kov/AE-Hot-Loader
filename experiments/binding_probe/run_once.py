@@ -190,8 +190,9 @@ def environment(staged=False):
     inventory = preflight.evaluate()
     allowed = {key + ' contains a possible Hot Loader or probe conflict' for key in inventory['folders']}
     require(not set(inventory['blockers']) - allowed, 'Проверьте AE и доступ к папкам через PREFLIGHT.command')
-    for key, names in [('MediaCore', [BUNDLE] if staged else MEDIA_NAMES),
-                       ('ScriptUI Panels', [PANEL] if staged else PANEL_NAMES)]:
+    for key, folder, names in [('MediaCore', MEDIA, MEDIA_NAMES), ('ScriptUI Panels', PANELS, PANEL_NAMES)]:
+        if staged:
+            names = [p.name for p in copies() if p.parent == folder]
         require(sorted(inventory['folders'][key]['conflicts']) == sorted(names), 'Изменился список ' + key)
 
 
@@ -277,7 +278,7 @@ def run_host(report):
     report['visibility'] = 'VISIBLE'
 
 
-def main():
+def main(briefing=None, assess=None, verify_installed=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--recover', action='store_true', help='restore only, never launch')
     args = parser.parse_args()
@@ -293,8 +294,11 @@ def main():
         print('Программа временно переместит только эти компоненты в', WORK / 'backup')
         for path in originals():
             print(path)
-        print('Затем программа временно установит тестовый модуль и панель и запустит After Effects 2025.')
-        print('Вы вручную откроете панель, проверите связь и штатно закроете только пустой тестовый AE.')
+        if briefing:
+            print(briefing)
+        else:
+            print('Затем программа временно установит тестовый модуль и панель и запустит After Effects 2025.')
+            print('Вы вручную откроете панель, проверите связь и штатно закроете только пустой тестовый AE.')
         print('После выхода программа проверит файлы, уберёт пробу и восстановит десять компонентов.')
         require(input('Для подтверждения всех действий введите «ПЕРЕНЕСТИ 10» без кавычек: ') == 'ПЕРЕНЕСТИ 10',
                 'Проверка отменена')
@@ -312,7 +316,10 @@ def main():
                 install(created=True, approved=approved)
                 artifact()
                 installed()
-                signed(MEDIA / BUNDLE)
+                if verify_installed:
+                    verify_installed()
+                else:
+                    signed(MEDIA / BUNDLE)
                 environment(staged=True)
                 run_host(report)
         except (Exception, KeyboardInterrupt) as exc:
@@ -333,8 +340,13 @@ def main():
                 print('Проба убрана. Все десять компонентов восстановлены.')
             if 'error' in report:
                 print('Проверка не завершена:', report['error'])
+            if assess:
+                report.pop('visibility')
+                report['reference'] = assess(report)
             print(json.dumps(report, ensure_ascii=False, indent=2))
             record('report-' + str(time.time_ns()) + '.json', report)
+        if assess and not args.recover:
+            return 0 if report['reference'] == 'PASS' else 2
         return 0 if 'error' not in report and report['cleanup'] == 'RESTORED' else 2
     finally:
         os.close(fd)

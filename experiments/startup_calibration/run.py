@@ -157,6 +157,10 @@ def observation_complete(record, raw_result):
 
 def verify_observation(record, raw_result, samples):
     result = observation_complete(record, raw_result)
+    return verify_names(record, result, samples)
+
+
+def verify_names(record, result, samples):
     need(len(samples) == 3, 'three bounded samples required')
     selected = []
     metadata_selected = []
@@ -254,7 +258,7 @@ def verify_capture(record, raw_result, raw_metadata, pixels):
             'scope': 'verified transport/pixel assertions; real host provenance additionally requires owned launch/process/artifact checks'}
 
 
-def queue_templates(queue):
+def queue_templates(queue, *, rgb_only=False):
     from urllib.parse import unquote_to_bytes
     def decode(value):
         need(len(value) <= 1152, 'template field too large')
@@ -275,7 +279,7 @@ def queue_templates(queue):
         inventory.append(tuple(decode(v) for v in parts))
     names = [v[0] for v in inventory]; need(len(set(names)) == len(names), 'duplicate template names')
     selected = decode(queue.get('selected_template', ''))
-    eligible = [v for v in inventory if v[1] == 'PNG Sequence' and v[2] in ('RGB', 'RGB + Alpha')]
+    eligible = [v for v in inventory if v[1] == 'PNG Sequence' and v[2] in (('RGB',) if rgb_only else ('RGB', 'RGB + Alpha'))]
     need(eligible and eligible[0][0] == selected and eligible[0][2] == queue.get('channels'),
          'selected template differs from observed PNG format')
     return {'selected': selected, 'inventory': inventory}
@@ -399,6 +403,7 @@ def run(manifest, digest, execute, queue_mode=False, observation_mode=False):
     need(not (queue_mode and observation_mode), 'execution modes are mutually exclusive')
     need(platform.system() == 'Darwin' and platform.machine() == 'arm64', 'wrong execution platform')
     record, base, install = prepare(manifest, digest)
+    need(not record.get('reference_queue'), 'reference kit requires RUN_ONCE.command')
     need(not record.get("leased_match") or observation_mode, "leased candidate requires read-only observation")
     need(not record.get('registration_route_discriminator', False) or observation_mode,
          'route discriminator permits read-only observation only')

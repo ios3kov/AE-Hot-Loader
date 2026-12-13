@@ -32,12 +32,14 @@ inline std::string Quote(const std::string& value) {
 }
 inline std::string Script(const std::string& fixture, const std::string& match,
                           const std::string& output, std::uint64_t deadline,
-                          std::int64_t revision) {
+                          std::int64_t revision, int step=0) {
+    if (step<0 || step>3) throw std::invalid_argument("invalid reference step");
     if (revision<1 || deadline==0) throw std::invalid_argument("invalid queue scope");
     return std::string(R"JS((function () {
     var n=)JS")+Quote(fixture)+",m="+Quote(match)+",out="+Quote(output)+
-        ",deadline="+std::to_string(deadline)+",revision="+std::to_string(revision)+R"JS(;
+        ",step="+std::to_string(step)+",deadline="+std::to_string(deadline)+",revision="+std::to_string(revision)+R"JS(;
     var p=app.project,c=null,f=null,q=null,om=null,phase='scope';
+    var frame=step>=2?2:1, enabled=true, policy=step===3?'All Off':'All On';
     var inventory='',inventoryComplete=false,selected='',selectedChannels='';
     function evidence() {return 'inventory_complete='+(inventoryComplete?'YES':'NO')+
         '\ntemplates='+inventory+'\nselected_template='+encodeURIComponent(selected)+'\n';}
@@ -64,8 +66,12 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         c=cc;f=ff;
         var l=c.layer(1),e=l.property('ADBE Effect Parade');
         if(l.source!==f || l.name!==n || l.enabled!==true || e.numProperties!==1 ||
-            e.property(1).matchName!==m || e.property(1).enabled!==true ||
+            e.property(1).matchName!==m || e.property(1).enabled!==enabled ||
             c.resolutionFactor[0]!==1 || c.resolutionFactor[1]!==1) return 'effect';
+        if(step) {
+            var color=f.mainSource.color;
+            if(!color || color.length!==3 || color[0]!==0 || color[1]!==0 || color[2]!==0) return 'solid';
+        }
         var t=l.property('ADBE Transform Group');
         function pair(key,a,b) {var v=t.property(key).value;return v[0]===a && v[1]===b;}
         if(!pair('ADBE Anchor Point',32,24) || !pair('ADBE Position',32,24) ||
@@ -78,10 +84,16 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         if(p.revision!==revision) return fail('revision');
         var folder=new Folder(out);
         if(!folder.exists || folder.getFiles().length!==0) return fail('output-not-empty');
+        if(step===3) {
+            phase='disable';
+            c.layer(1).property('ADBE Effect Parade').property(1).enabled=false;
+            enabled=false;
+            reason=guard(false);if(reason) return fail(reason);
+        }
         phase='queue-add';q=p.renderQueue.items.add(c);
         reason=guard(true);if(reason) return fail(reason);
-        phase='settings';q.timeSpanStart=1/24;q.timeSpanDuration=1/24;
-        q.setSettings({'Quality':'Best','Resolution':'Full','Effects':'All On'});
+        phase='settings';q.timeSpanStart=frame/24;q.timeSpanDuration=1/24;
+        q.setSettings({'Quality':'Best','Resolution':'Full','Effects':policy});
         reason=guard(true);if(reason) return fail(reason);
         phase='templates';om=q.outputModule(1);
         var names=om.templates.slice(0),seen={},settings=null;
@@ -103,7 +115,7 @@ inline std::string Script(const std::string& fixture, const std::string& match,
             var entry=encodeURIComponent(name)+':'+encodeURIComponent(settings.Format)+':'+
                 encodeURIComponent(channels)+';';
             var candidate=!selected && settings.Format==='PNG Sequence' &&
-                (channels==='RGB' || channels==='RGB + Alpha');
+                (channels==='RGB' || (!step && channels==='RGB + Alpha'));
             if(inventory.length+entry.length>2600 || inventory.length+entry.length+
                 encodeURIComponent(candidate?name:selected).length>3300) return fail('template-budget');
             inventory+=entry;
@@ -118,8 +130,8 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         om.file=new File(out+'/control[#####].png');
         var settings=om.getSettings(GetSettingsFormat.STRING),rs=q.getSettings(GetSettingsFormat.STRING);
         if(settings.Channels!==selectedChannels || settings.Format!=='PNG Sequence' || (settings.Channels!=='RGB' && settings.Channels!=='RGB + Alpha') ||
-            rs.Quality!=='Best' || rs.Resolution!=='Full' || rs.Effects!=='All On' ||
-            q.timeSpanStart!==1/24 || q.timeSpanDuration!==1/24 || q.render!==true ||
+            rs.Quality!=='Best' || rs.Resolution!=='Full' || rs.Effects!==policy ||
+            q.timeSpanStart!==frame/24 || q.timeSpanDuration!==1/24 || q.render!==true ||
             om.postRenderAction!==PostRenderAction.NONE || om.file.fsName!==new File(out+'/control[#####].png').fsName)
             return fail('settings-readback');
         reason=guard(true);if(reason) return fail(reason);
@@ -127,9 +139,19 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         phase='render';p.renderQueue.render();
         phase='after-render';reason=guard(true);if(reason) return fail(reason);
         if(q.status!==RQItemStatus.DONE) return fail('not-done');
-        // Leave this exact queue item in the owned project as diagnostic evidence.
+        // Reference mode uses a new item for every single-frame job.
+        var receipt='';
+        if(step) {
+            if(q.timeSpanStart!==frame/24 || q.timeSpanDuration!==1/24 ||
+               q.outputModule(1).file.fsName!==new File(out+'/control[#####].png').fsName)
+                return fail('queue-changed');
+            q.remove();
+            reason=guard(false);if(reason) return fail(reason);
+            if(p.revision<=revision) return fail('revision');
+            receipt='state='+['','A','B','OFF'][step]+'\neffect='+(enabled?'ON':'OFF')+'\n';
+        }
         return 'AEHL-CAL-QUEUE-1\nstatus=DONE\nstage=after-render\nformat=PNG Sequence\nchannels='+
-            settings.Channels+'\nwidth=64\nheight=48\ntime=1/24\nduration=1/24\nrevision='+p.revision+'\n'+evidence();
+            settings.Channels+'\nwidth=64\nheight=48\ntime='+frame+'/24\nduration=1/24\nrevision='+p.revision+'\n'+receipt+evidence();
     } catch (_) {return fail('script-exception');}
 })())JS";
 }

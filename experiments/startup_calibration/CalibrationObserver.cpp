@@ -744,6 +744,10 @@ public:
                 PF_Cmd_COMPLETELY_GENERAL, &identity) != 0 ||
             strnlen(identity.build, sizeof(identity.build)) == sizeof(identity.build) ||
             std::strcmp(identity.build, calibration_build) != 0 || identity.seed != calibration_seed) return false;
+#ifdef AEHL_REFERENCE_QUEUE
+        if (identity.effect_version != 0x8001) return false;
+        Save("effect-version", std::to_string(identity.effect_version) + "\n");
+#endif
         Save("marker-identity", std::string("AEHL-MARKER-IDENTITY-1\nbuild=") + identity.build +
              "\nseed=" + std::to_string(identity.seed) + "\nrender_calls=" +
              std::to_string(identity.render_calls) + "\n"); return true;
@@ -798,7 +802,12 @@ public:
         return text;
     }
     bool CleanupSafe(bool queue_done=false) noexcept {
-        try { const auto text=OwnedSnapshot(queue_done,queue_done);
+        try {
+#ifdef AEHL_REFERENCE_QUEUE
+            const auto text=OwnedSnapshot(queue_done,false); // all three DONE items removed
+#else
+            const auto text=OwnedSnapshot(queue_done,queue_done);
+#endif
             Require(!queue_done || (!queue_snapshot_.empty() && text==queue_snapshot_));
             Save("cleanup-safe", std::string("AEHL-CAL-CLEANUP-1\nbuild=")+calibration_build+
                 "\npid="+std::to_string(getpid())+"\nbirth="+std::to_string(Birth())+"\n"+text);
@@ -823,6 +832,9 @@ public:
             PF_Cmd_COMPLETELY_GENERAL,&identity)==0 &&
             strnlen(identity.build,sizeof(identity.build))<sizeof(identity.build) &&
             std::strcmp(identity.build,calibration_build)==0 && identity.seed==calibration_seed);
+#ifdef AEHL_REFERENCE_QUEUE
+        Require(identity.effect_version == 0x8001);
+#endif
         Require(Dispose()); return identity.render_calls;
     }
     bool Dispose() { auto ref = reference_; reference_ = nullptr;
@@ -830,6 +842,39 @@ public:
         if (!okay) cleanup_ok = false;
         return okay; }
     bool QueueControl(std::int32_t key, std::uint64_t deadline) {
+#ifdef AEHL_REFERENCE_QUEUE
+        Require(OperationAllowed());
+        std::uint64_t previous = 0;
+        queue_snapshot_ = OwnedSnapshot(true);
+        const std::string run = std::string(calibration_build).substr(41);
+        int step = 0;
+        for (const std::string state : {"A", "B", "OFF"}) {
+            ++step;
+            const auto before = MarkerCounter(key);
+            Require((step == 1 || before == previous) && OwnedSnapshot(true) == queue_snapshot_);
+            const auto revision = std::stoll(queue_snapshot_.substr(std::strlen("AEHL-CAL-OWNED-1\n")));
+            const auto program = startup_queue::Script(calibration_fixture, calibration_match,
+                std::string(calibration_control) + "/queue-" + state, deadline, revision, step);
+            const auto request = run + "-" + state;
+            Save(("started-" + state).c_str(), request + "\n");
+            Require(OperationAllowed());
+            const auto response = Script(program);
+            Save(("response-" + state).c_str(), response);
+            Require(response.rfind("AEHL-CAL-QUEUE-1\nstatus=DONE\n", 0) == 0 && OperationAllowed());
+            const auto revision_text = startup_queue::RevisionLine(response);
+            Require(std::stoll(revision_text) > revision);
+            const auto after = MarkerCounter(key);
+            Require(step == 3 ? after == before : after > before);
+            previous = after;
+            queue_snapshot_ = std::string("AEHL-CAL-OWNED-1\n") + revision_text;
+            Require(OwnedSnapshot(true) == queue_snapshot_ && OperationAllowed());
+            Save(("metadata-" + state).c_str(), std::string("AEHL-REFERENCE-1\nbuild=") + calibration_build +
+                "\nkey=" + std::to_string(key) + "\nstate=" + state + "\nrequest=" + request +
+                "\ncounter_before=" + std::to_string(before) + "\ncounter_after=" + std::to_string(after) +
+                "\nworking_space=NONE\nrevision_before=" + std::to_string(revision) + "\nrevision=" + revision_text);
+        }
+        return true;
+#else
         Require(OperationAllowed());
         const auto before=MarkerCounter(key);
         const auto snapshot=OwnedSnapshot(true);
@@ -850,6 +895,7 @@ public:
             "\nkey="+std::to_string(key)+"\ncounter_before="+std::to_string(before)+
             "\ncounter_after="+std::to_string(after)+"\nworking_space=NONE\nrevision="+revision_text);
         return true;
+#endif
     }
 };
 
@@ -1104,6 +1150,12 @@ bool PollNames() {
     if (index==0) names->revision=snapshot.revision;
     diagnostic_stage="name-observation-between-samples-project-changed";
     Require(names->revision==snapshot.revision);
+#ifdef AEHL_REFERENCE_QUEUE
+    const auto exact = startup_names::Select(snapshot, calibration_name, calibration_match);
+    Require(exact.valid && exact.metadata && snapshot.own.size() == 1);
+    if (index == 0) { names->key = exact.metadata; names->count = snapshot.count; }
+    Require(names->key == exact.metadata && names->count == snapshot.count);
+#endif
     if (registry_observation) {
         diagnostic_stage="registry-observation-own-marker";
         const auto selected = startup_names::Select(snapshot, calibration_name, calibration_match
@@ -1167,6 +1219,10 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         Require(static_cast<bool>(input >> schema >> request.token >> request.pid >> request.birth >> request.deadline >> ownership >> binary));
         RequestTiming(1, request.deadline);
         DiagnosticStage("request-parse-contract");
+#ifdef AEHL_REFERENCE_QUEUE
+        Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-REFERENCE-QUEUE");
+        queue_control = true;
+#else
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" &&
             (ownership == "OWNED-STARTUP-APPLY-RENDER" || ownership == "OWNED-STARTUP-QUEUE-CONTROL" ||
              ownership == "OWNED-STARTUP-REGISTRY-OBSERVATION"));
@@ -1175,6 +1231,7 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
 #endif
         queue_control=ownership == "OWNED-STARTUP-QUEUE-CONTROL";
         registry_observation=ownership == "OWNED-STARTUP-REGISTRY-OBSERVATION";
+#endif
 #ifdef AEHL_REGISTRATION_ROUTE_RESOURCE_MATCH
         Require(registry_observation); // Contrast artifact cannot enter Apply/render even via a direct request.
 #endif
