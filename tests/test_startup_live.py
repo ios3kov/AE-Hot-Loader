@@ -64,6 +64,17 @@ class StartupLiveTests(unittest.TestCase):
         self.assertNotEqual(builder.compiled_pipl(dump.replace(b'1234', b'1235')), b'\x00\x80\xff\x00\x12\x34')
         self.assertEqual(builder.compiled_pipl(b'/* \x80 */'), b'')
 
+    def test_marker_pipl_declares_time_variation_without_changing_other_fixtures(self):
+        builder = live.load("startup_build_flags", ROOT / "experiments/startup_calibration/build.py")
+        name, match = "AEHL Marker", "AEHL.Marker"
+        flags_property = b"8BIMeGLO\x00\x00\x00\x00\x00\x00\x00\x04"
+        ordinary = builder.pipl.pipl(name, match)
+        self.assertEqual(ordinary.count(flags_property), 1)
+        flags_offset = ordinary.index(flags_property) + len(flags_property)
+        self.assertEqual(ordinary[flags_offset:flags_offset + 4], b"\x00" * 4)
+        self.assertEqual(builder.marker_pipl(name, match),
+                         ordinary[:flags_offset] + b"\x00\x00\x00\x04" + ordinary[flags_offset + 4:])
+
     def test_compact_identity_preserves_96_bits_and_refuses_invalid_nonce(self):
         run = '9e09478c2faf48819b4d61f4e34a3103'
         match = live.identity.marker_match(run)
