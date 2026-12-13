@@ -85,6 +85,12 @@ class QueueControlTests(unittest.TestCase):
     def test_reference_receipts_bind_three_distinct_rgb_frames(self):
         verify, record, key, frames = self.reference_frames()
         self.assertEqual(verify(record, key, frames)['pixel_status'], 'PASS')
+        a, _ = live.png.decode(frames['A'][2])
+        b, _ = live.png.decode(frames['B'][2])
+        different = [index for index, (left, right) in enumerate(zip(a, b)) if left != right]
+        self.assertEqual(different, [4 * (row * 64 + column)
+                                     for row in range(48) for column in range(1, 64, 2)])
+        self.assertEqual(len(different), 1536)
         for state, wrong_image in (
             ('A', image(channels=4)),
             ('A', image(channels=4, transparent=True)),
