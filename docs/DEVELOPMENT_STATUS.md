@@ -7,6 +7,21 @@ C0 пройден на исторической сборке. C2 для ново
 
 ## Результат и следующая задача
 
+**Шаг 2 · Решение по поддерживаемому пути, 13 декабря 2026, база `d61dd0e`.** Astra и Sol независимо проверили границы SDK 25.6_61.
+Adobe указывает, что [список эффектов обновляется только при запуске](https://helpx.adobe.com/after-effects/desktop/apply-effects-and-animation-presets/effects-and-animation-presets/effects-animation-presets-overview.html).
+Refresh List обновляет пресеты. [Effect Manager](https://helpx.adobe.com/after-effects/desktop/apply-effects-and-animation-presets/effects-and-animation-presets/effect-manager.html) применяет изменения после перезапуска.
+[AEGP_ApplyEffect](https://ae-plugins.docsforadobe.dev/aegps/aegp-suites/) требует ключ установленного эффекта.
+[Наблюдения PICA](PICA_INVENTORY_REVIEW_2026-10-03.md) не подтверждают регистрацию обычного эффекта через этот интерфейс.
+Команда не нашла поддерживаемого способа добавить выбранный файл в работающий AE. Шаг 4 заблокирован.
+Возобновить проверку при появлении документированного интерфейса или подтверждения от команды Adobe.
+Изменения диагностики V1/V2 не закрывают требования регистрации.
+
+**Вопрос для [Adobe After Effects C++](https://developer.adobe.com/developer-support/), черновик.**
+Does After Effects 25.6x101 on macOS support registering one newly installed native effect without restarting the application?
+Can an AEGP request this for one selected plug-in bundle and obtain an installed effect key?
+Which API handles module ownership, synchronization with preview and multi-frame rendering, and rollback after partial failure?
+How should the caller verify the outcome after a timeout before retrying?
+
 | Шаг | Состояние | Что установлено |
 |---|---|---|
 | 1А | Прошёл автономно | [Агент](../agent/src/bridge.rs) сохраняет диагностику и отклоняет старую команду. Собранная библиотека не содержит сканер. [Панель](../ui/AE%20Hot%20Loader.jsx) останавливается при ответе diagnostics-only-v1. |
