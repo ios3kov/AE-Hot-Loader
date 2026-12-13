@@ -8,6 +8,7 @@ import tempfile
 import unittest
 
 from binding_probe_preflight import BindingProbePreflightTests
+from binding_probe_run_once import BindingProbeRunOnceTests
 from binding_probe_verifier import BindingProbeVerifierTests
 
 ROOT = Path(__file__).resolve().parents[1]
