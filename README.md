@@ -18,8 +18,9 @@ Earlier rules and Evidence remain historical.
 ## Current Stage C
 
 Start with the [active plan](docs/PRODUCTION_PLAN.md) and [checkpoint](docs/DEVELOPMENT_STATUS.md).
-First isolate legacy scanning in the Agent and validate the two-state render control offline.
-The old Reload Plugins path can still trigger a broad scan. Do not run it.
+The current Agent is diagnostics-only. Older installations can still trigger a broad scan. Do not run them.
+Use `./RUN_QUICK_CHECKS.command` for parallel offline checks, or pass `agent` or `render` for one group.
+The marker distinguishes two test frames. No safe late-registration path has passed in AE.
 No live test, installation or release is approved by this plan.
 
 ## Historical research through October 2026

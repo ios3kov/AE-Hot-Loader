@@ -31,7 +31,10 @@ See [current evidence and remaining gates](../../docs/C1_STARTUP_CALIBRATION_202
 
 The marker has a real `PF_Cmd_RENDER` implementation: bounded positive-stride
 ARGB8 pixels, opaque alpha and a per-build 24-bit seed. PiPL and GLOBAL_SETUP
-agree on version/zero flags. No SmartFX, MFR, 16/32-bit or GPU support is claimed.
+agree on version and PF_OutFlag_NON_PARAM_VARY. State A applies at 0 and 1/24 s.
+State B at exactly 2/24 s inverts red in odd columns. The SDK adapter verifies both
+states offline. The existing live queue control requests one frame only.
+Pixel agreement alone cannot identify the loaded module or confirm a fresh render. No SmartFX, MFR, 16/32-bit or GPU support is claimed.
 It refuses unsupported depth/worlds before writing. Render has no UI/file/host
 callbacks. The independent Python oracle compares every channel and preserves
 the distinction between pixel agreement and host-render provenance.

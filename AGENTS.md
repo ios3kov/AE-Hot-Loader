@@ -1,6 +1,9 @@
 # AE Hot Loader development instructions
 
 Use the [current checkpoint](docs/DEVELOPMENT_STATUS.md) and [active plan](docs/PRODUCTION_PLAN.md) for task order.
+For this project, assign architecture and code to Astra 6.3 and independent tests and review to Sol 6.2 when available.
+Keep writers on separate files. Freeze one integrated commit before clean builds. Run the affected quick group during edits.
+Follow the active plan for full regression, evidence reuse and fallback when a model is unavailable.
 Only consult dated research notes for the specific decision or constraint under review.
 Preserve all existing safety, evidence and release requirements. Historical next steps do not grant authority.
 
