@@ -2,8 +2,7 @@ use after_effects::sys::{AEGP_GlobalRefcon, AEGP_IdleRefcon, AEGP_PluginID, SPBa
 use std::cell::RefCell;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
-use std::os::unix::fs::OpenOptionsExt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 mod bridge;
 mod diagnostic;
@@ -30,16 +29,6 @@ fn bridge_dir() -> Option<PathBuf> {
         PathBuf::from(std::env::var_os("HOME")?)
             .join("Library/Application Support/AE Hot Loader/bridge"),
     )
-}
-
-fn create(path: &Path, text: &str) -> std::io::Result<()> {
-    let mut file = OpenOptions::new()
-        .create_new(true)
-        .write(true)
-        .mode(0o600)
-        .open(path)?;
-    writeln!(file, "{text}")?;
-    file.sync_all()
 }
 
 struct Agent {
@@ -77,22 +66,21 @@ impl Agent {
         // A second image in this exact process invalidates both registrations.
         // No discovery by looking for the first file or by polling other PIDs.
         let owner = dir.join(format!("diagnostic-{pid}-{birth}.owner"));
-        if create(&owner, &token).is_err() {
-            let _ = create(&owner.with_extension("conflict"), "duplicate");
-            return None;
-        }
+        let (last, reference) = diagnostic::during_startup(&dir, || {
+            if diagnostic::create_record(&owner, &token).is_err() {
+                let _ = diagnostic::create_record(&owner.with_extension("conflict"), "duplicate");
+                return None;
+            }
+            // The only file capture happens during validation Agent startup.
+            // A failure stays visible to the selected panel; never retry in idle.
+            #[cfg(aehl_selected_reference)]
+            let reference =
+                Some(identity::selected_reference().unwrap_or_else(|| "UNAVAILABLE".to_owned()));
+            #[cfg(not(aehl_selected_reference))]
+            let reference = None;
+            Some(reference)
+        })?;
         let evidence = std::env::var_os("AEHL_DIAGNOSTIC_EVIDENCE").map(PathBuf::from);
-        if let Some(folder) = &evidence {
-            create(&folder.join("owner.txt"), &token).ok()?;
-        }
-        // The only file capture happens during validation Agent startup.
-        // A failure stays visible to the selected panel; never retry in idle.
-        #[cfg(aehl_selected_reference)]
-        let reference =
-            Some(identity::selected_reference().unwrap_or_else(|| "UNAVAILABLE".to_owned()));
-        #[cfg(not(aehl_selected_reference))]
-        let reference = None;
-        let last = diagnostic::wake(&dir);
         Some(Self {
             host,
             dir,
@@ -146,7 +134,7 @@ impl Agent {
                 response.push('|');
                 response.push_str(receipt);
             }
-            let _ = create(&folder.join("completed.txt"), &response);
+            let _ = diagnostic::create_record(&folder.join("completed.txt"), &response);
         }
     }
 }
@@ -157,13 +145,13 @@ thread_local! { static AGENT: RefCell<Option<Agent>> = const {RefCell::new(None)
 
 unsafe extern "C" fn idle(_: AEGP_GlobalRefcon, _: AEGP_IdleRefcon, sleep: *mut i32) -> i32 {
     std::panic::catch_unwind(|| {
-        if let Some(ms) = unsafe { sleep.as_mut() } {
-            *ms = (*ms).min(250);
-        }
         AGENT.with(|slot| {
             if let Ok(mut guard) = slot.try_borrow_mut()
                 && let Some(agent) = guard.as_mut()
             {
+                if let Some(ms) = unsafe { sleep.as_mut() } {
+                    *ms = (*ms).min(250);
+                }
                 agent.poll();
             }
         });
@@ -183,9 +171,10 @@ pub unsafe extern "C" fn EntryPointFunc(
     id: AEGP_PluginID,
     global: *mut AEGP_GlobalRefcon,
 ) -> i32 {
-    std::panic::catch_unwind(|| {
+    let mut registered = false;
+    let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         if basic.is_null() || global.is_null() {
-            return 1;
+            return None;
         }
         unsafe { *global = std::ptr::null_mut() };
         log_line(&format!(
@@ -193,15 +182,25 @@ pub unsafe extern "C" fn EntryPointFunc(
             identity::BUILD_ID
         ));
         log_line(identity::JSON);
-        let Some(agent) = Agent::new(sdk::Host { basic, id }) else {
-            return 1;
-        };
-        if agent.host.register(Some(idle)).is_none() {
-            return 1;
-        }
-        AGENT.with(|slot| slot.replace(Some(agent)));
+        let agent = Agent::new(sdk::Host { basic, id })?;
+        agent.host.register(Some(idle), || registered = true)?;
+        AGENT.with(|slot| {
+            // Hold the slot across publication. Even a nested idle cannot
+            // consume a wake until the fully prepared state is installed.
+            let mut state = slot.try_borrow_mut().ok()?;
+            if state.is_some() || !agent.owns_session() {
+                return None;
+            }
+            if let Some(folder) = &agent.evidence {
+                diagnostic::publish_owner(folder, &agent.token).ok()?;
+            }
+            *state = Some(agent);
+            Some(())
+        })?;
         log_line("idle hook registered; diagnostics only, broad scanning disabled");
-        0
-    })
-    .unwrap_or(1)
+        Some(())
+    }));
+    // Once registered, AE may retain the callback address even if suite
+    // release or publication fails. An empty slot keeps that hook inert.
+    i32::from(!registered)
 }

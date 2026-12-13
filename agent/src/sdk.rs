@@ -32,14 +32,18 @@ impl Host {
         result
     }
 
-    pub fn register(&self, hook: AEGP_IdleHook) -> Option<()> {
+    pub fn register(&self, hook: AEGP_IdleHook, registered: impl FnOnce()) -> Option<()> {
         unsafe {
             self.with_suite::<AEGP_RegisterSuite5, _>(
                 kAEGPRegisterSuite,
                 kAEGPRegisterSuiteVersion5,
                 |suite| {
-                    (suite.AEGP_RegisterIdleHook?(self.id, hook, ptr::null_mut()) == 0)
-                        .then_some(())
+                    if suite.AEGP_RegisterIdleHook?(self.id, hook, ptr::null_mut()) != 0 {
+                        return None;
+                    }
+                    // The callback is live before with_suite releases the suite.
+                    registered();
+                    Some(())
                 },
             )
         }

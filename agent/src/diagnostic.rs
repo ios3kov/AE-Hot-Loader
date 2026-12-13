@@ -7,6 +7,39 @@ use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::time::SystemTime;
 
+pub fn create_record(path: &Path, text: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    use std::os::unix::fs::OpenOptionsExt;
+    let mut file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .mode(0o600)
+        .open(path)?;
+    writeln!(file, "{text}")?;
+    file.sync_all()
+}
+
+// The launcher treats the first appearance of owner.txt as readiness.
+// Publish a complete, single-link file without replacing any previous owner.
+#[cfg(target_os = "macos")]
+pub fn publish_owner(folder: &Path, token: &str) -> std::io::Result<()> {
+    use std::ffi::{CString, c_char, c_uint};
+    use std::os::unix::ffi::OsStrExt;
+    unsafe extern "C" {
+        fn renamex_np(from: *const c_char, to: *const c_char, flags: c_uint) -> i32;
+    }
+    const RENAME_EXCL: c_uint = 4;
+    let pending = folder.join("owner.tmp");
+    let from = CString::new(pending.as_os_str().as_bytes())?;
+    let to = CString::new(folder.join("owner.txt").as_os_str().as_bytes())?;
+    create_record(&pending, token)?;
+    // Both paths remain valid, NUL-terminated strings throughout this call.
+    if unsafe { renamex_np(from.as_ptr(), to.as_ptr(), RENAME_EXCL) } != 0 {
+        return Err(std::io::Error::last_os_error());
+    }
+    Ok(())
+}
+
 // A rewrite with the same payload can signal a different pending panel.
 // This fingerprint only triggers a host-local query, never an authorization.
 #[derive(Debug, PartialEq, Eq)]
@@ -15,6 +48,16 @@ pub struct Wake {
     device: u64,
     inode: u64,
     modified: SystemTime,
+}
+
+// Ignore stale signals only. A panel may wake us during preparation or
+// registration, so the first idle must compare against the earlier baseline.
+pub fn during_startup<T>(
+    dir: &Path,
+    prepare: impl FnOnce() -> Option<T>,
+) -> Option<(Option<Wake>, T)> {
+    let last = wake(dir);
+    Some((last, prepare()?))
 }
 
 pub fn wake(dir: &Path) -> Option<Wake> {

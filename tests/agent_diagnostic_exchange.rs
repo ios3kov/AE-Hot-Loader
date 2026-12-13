@@ -32,6 +32,61 @@ fn check_wake_fixture(directory: &Path) -> io::Result<()> {
     Ok(())
 }
 
+fn check_startup_wake(directory: &Path) -> io::Result<()> {
+    let path = directory.join("diagnostic.wake");
+    fs::write(&path, b"1000-1-123\n")?;
+    let stale = diagnostic::wake(directory).expect("existing wake");
+    let (baseline, ready) =
+        diagnostic::during_startup(directory, || Some("prepared")).expect("startup succeeds");
+    assert_eq!(ready, "prepared");
+    assert_eq!(baseline, Some(stale));
+    assert_eq!(diagnostic::wake(directory), baseline, "old signal must not be replayed");
+    let (baseline, _) = diagnostic::during_startup(directory, || {
+        fs::write(&path, b"1001-1-124\n").unwrap();
+        Some(())
+    })
+    .expect("startup succeeds");
+    assert_ne!(diagnostic::wake(directory), baseline, "early signal lost during startup");
+    fs::remove_file(&path)?;
+    let (empty, _) = diagnostic::during_startup(directory, || {
+        fs::write(&path, b"1002-1-125\n").unwrap();
+        Some(())
+    })
+    .expect("startup succeeds without an initial wake");
+    assert_eq!(empty, None);
+    assert!(diagnostic::wake(directory).is_some());
+    assert!(diagnostic::during_startup(directory, || None::<()>).is_none());
+    #[cfg(target_os = "macos")]
+    check_owner_publication(directory)?;
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn check_owner_publication(directory: &Path) -> io::Result<()> {
+    use std::os::unix::fs::MetadataExt;
+
+    let success = directory.join("owner-success");
+    fs::create_dir(&success)?;
+    let owner = success.join("owner.txt");
+    diagnostic::publish_owner(&success, "owned-token")?;
+    assert_eq!(fs::read(&owner)?, b"owned-token\n");
+    let info = fs::metadata(&owner)?;
+    assert_eq!(info.mode() & 0o777, 0o600);
+    assert!(!success.join("owner.tmp").exists());
+    assert!(diagnostic::publish_owner(&success, "another-token").is_err());
+    assert_eq!(fs::read(&owner)?, b"owned-token\n");
+    assert_eq!(fs::metadata(&owner)?.ino(), info.ino());
+
+    let occupied = directory.join("owner-occupied");
+    fs::create_dir(&occupied)?;
+    let temp = occupied.join("owner.tmp");
+    fs::write(&temp, b"foreign temporary")?;
+    assert!(diagnostic::publish_owner(&occupied, "owned-token").is_err());
+    assert_eq!(fs::read(&temp)?, b"foreign temporary");
+    assert!(!occupied.join("owner.txt").exists());
+    Ok(())
+}
+
 fn main() -> io::Result<()> {
     let mut args = std::env::args().skip(1);
     let id = args.next().expect("request ID");
@@ -39,6 +94,10 @@ fn main() -> io::Result<()> {
     if id == "wake-fixture" {
         assert!(args.next().is_none());
         return check_wake_fixture(Path::new(&token));
+    }
+    if id == "startup-wake-fixture" {
+        assert!(args.next().is_none());
+        return check_startup_wake(Path::new(&token));
     }
     let mut selected = None;
     let local = match args.next().as_deref() {

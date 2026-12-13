@@ -340,6 +340,15 @@ if (process.env.AEHL_V2_RUST_DRIVER) {
         h.checkNoScan();
     });
 
+    test('V2 native startup preserves an early signal without replaying an old signal', t => {
+        const h = panel(t);
+        h.start();
+        const checked = spawnSync(process.env.AEHL_V2_RUST_DRIVER, ['startup-wake-fixture', h.dir],
+            {encoding: 'utf8', timeout: 5000});
+        assert.equal(checked.status, 0, checked.stderr);
+        h.checkNoScan();
+    });
+
     test('V2 real Rust exchange consumes the result of each exact JSX call', async t => {
         for (const good of [true, false]) {
             const h = panel(t);
