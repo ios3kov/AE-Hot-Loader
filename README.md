@@ -17,7 +17,14 @@ Earlier rules and Evidence remain historical.
 
 ## Current Stage C
 
-Latest bounded result: [selected own marker Match](docs/C1_SELECTED_MARKER_MATCH_2026-10-10.md)
+Start with the [active plan](docs/PRODUCTION_PLAN.md) and [checkpoint](docs/DEVELOPMENT_STATUS.md).
+First isolate legacy scanning in the Agent and validate the two-state render control offline.
+The old Reload Plugins path can still trigger a broad scan. Do not run it.
+No live test, installation or release is approved by this plan.
+
+## Historical research through October 2026
+
+Historical result: [selected own marker Match](docs/C1_SELECTED_MARKER_MATCH_2026-10-10.md)
 validates37 ranges/3340 bytes and3 bindings around a genuine SDK-returned own
 marker key/status0 call. Conditional indexed-reader entry is derived under
 explicit execution/stability premises. Retention, stable member identity and
@@ -110,8 +117,7 @@ The research branch uses:
 Green CI is build/offline evidence only. It does not prove a private Adobe call
 or late registration inside AE.
 
-The exact current code/CI identities and remaining gates are recorded in
-[DEVELOPMENT_STATUS](docs/DEVELOPMENT_STATUS.md).
+The [current checkpoint](docs/DEVELOPMENT_STATUS.md) separates recent checks from historical CI results.
 
 ## Safety boundaries
 

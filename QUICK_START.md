@@ -1,5 +1,8 @@
 # AE Hot Loader — Quick Start
 
+> **Historical Control Shell instructions.** Do not run these installation or reload steps on the current research branch.
+> Start with the [active plan](docs/PRODUCTION_PLAN.md) and [current status](docs/DEVELOPMENT_STATUS.md).
+
 Target: After Effects 25.6 on Apple Silicon Mac.
 
 > Validation note: cache Purge steps in this document are test-only ways to force a cache miss. The finished product must refresh affected output automatically after a successful reload.

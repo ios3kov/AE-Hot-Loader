@@ -1,5 +1,78 @@
 # AE Hot Loader development instructions
 
+Use the [current checkpoint](docs/DEVELOPMENT_STATUS.md) and [active plan](docs/PRODUCTION_PLAN.md) for task order.
+Only consult dated research notes for the specific decision or constraint under review.
+Preserve all existing safety, evidence and release requirements. Historical next steps do not grant authority.
+
+Start with [AE Development Rules AI_ENTRYPOINT](https://github.com/ios3kov/AE-Development-Rules/blob/04b606845e0f73ab28b9807bb45682eae4d6ce34/AI_ENTRYPOINT.md)
+and select the applicable canonical modules before each significant stage.
+Adopted on 2026-10-09 at the user's explicit migration request:
+AE-Development-Rules **11.1.0**, tag `v11.1.0`, peeled source
+`04b606845e0f73ab28b9807bb45682eae4d6ce34`.
+Before a significant step, select risk/component/delivery rules and relevant
+feature overlays (IPC, diagnostics, testing, distribution). Do not silently
+replace this accepted source with the latest main. Older baseline
+`b27f45467e0a9152fc82c1072438dfed07f0c36e` remains historical.
+Historical FSTR-Line rule identities in dated evidence remain historical.
+State the current project
+stage before each significant step; do not invent a completion percentage.
+Do not treat this short entry point as a replacement for the full rules.
+
+Read `docs/DEVELOPMENT_STATUS.md` and `docs/PRODUCTION_PLAN.md` first. Reports
+under `docs/archive/` and the dated baseline status describe historical source,
+not current release approval. Preserve historical evidence unchanged.
+
+For each stage: state status and scope; define acceptance and checks; record
+baseline; implement the smallest related change; run available regression;
+review logs; commit and update status with exact evidence and remaining gates.
+
+Keep work in the agreed research branch. Never force-update a changed branch,
+merge to main, publish or install a candidate without the relevant authorization
+and gates. Preserve the generic Agent, ordinary discovery, Control Shell and
+RSMB research when removing out-of-scope adapter references.
+
+Loaded images, registry presence, effect application and rendering are separate
+claims. Node mocks and native syntax checks are not live AE evidence. Do not
+label unavailable runtime tests PASS; retain BLOCKED/NOT RUN with the cause.
+
+Do not terminate a user's working AE process, delete preferences/projects or
+third-party plug-ins, purge shared state, weaken security settings, or call
+unverified private teardown/reinitialization functions. Automate only within
+owned/authorized test workspaces.
+
+The user explicitly permits normal quit of owned diagnostic AE sessions without
+waiting for manual closure. Verify fresh PID/birth/executable and safe debugger
+detach, request ordinary quit, and independently confirm absence before retirement
+or another launch. Preserve unknown unsaved work; this is not permission for
+force termination, save-discard, unrelated window/project reads or shared changes.
+
+No installable artifact handoff until the mandatory checks pass for the exact
+clean, identified candidate. Source commit, Build IDs, final SHA-256, loaded
+runtime identity and evidence must be traceable.
+
+For Validation, define pre-handoff safety prerequisites separately from the
+intended user-validation question and final release acceptance. A pending
+user-validation question does not block an otherwise safe identified test build;
+missing mandatory safety checks or actual live-operation authority still block
+the affected action. Full Release evaluates all applicable required checks.
+
+Apply the adopted MAC-001 to the macOS distributable: exact artifact integrity,
+documented installation, actual host loading and selected-channel evidence.
+Unsigned or locally ad-hoc-signed artifacts may qualify after these checks.
+Do not require paid accounts, distribution certificates or remote signing/
+notarization services. Existing local signing/verification remains part of the
+reviewed build profile; its PASS is not install/AE-load PASS. Do not weaken system
+security or remove quarantine automatically. Windows distribution is outside
+the current Mac-only native research scope; reassess WIN-001 if that scope changes.
+
+For significant multi-block work, TASK-CLOSE-001 requires a requirement/task/
+acceptance/check/Evidence mapping and final reconciliation in the existing plan
+and checkpoint. FEATURE-SET-001 applies to requested feature-set changes;
+preserve retained obligations. CLEANUP-001 requires an ownership-aware cleanup
+assessment; unknown materials and historical evidence stay in place.
+
+## Historical research notes through 2026-10-12
+
 Latest installed-client review — 2026-10-12: [Exact swap-client failure/output accounting](docs/C1_SWAP_CLIENT_ACCOUNTING_2026-10-12.md). Complete arm64/arm64e client plus five local helpers inspected, UUID/raw-byte/hash pins retained. Transport-error returns hide the local reply buffer; checker errors attempt destruction without public per-right cleanup receipts. Caller count is not a capacity input; successful copies can contain 32 entries, and installed bodies have no reachable MIG_ARRAY_TOO_LARGE. STOP_NATIVE_SWAP_REPLY_ACCOUNTING_UNESTABLISHED; no native provider changes, no leak/denial claim. 142 current and 133 historical pins unchanged; Python preparation syntax/scoped scanner PASS only. Runtime binding NOT_OBSERVED, generated-source correspondence NOT_ESTABLISHED. Native Mach/AE NOT_RUN, no authority consumed, A02 PROPOSED_NOT_ADOPTED, A01 unchanged, AE_allowed=false, C1/DP07 PARTIAL, C2/DP08 NOT_RUN. SC01–SC06 reconciled in checkpoint/index. Next distinct offline caller-owned retained RPC-envelope contract; no native trial or kernel expansion. Earlier milestones remain historical.
 
 Latest endpoint implementation — 2026-10-12: [Move-only endpoint setup and retained registration journal](docs/C1_ENDPOINT_SETUP_SESSION_2026-10-12.md). Removed copied EndpointContribution constructor flags; one private EndpointGrant handoff, separate registration/saved-handler contributions, worker borrow through actual join, and rooted private-destruction session preserve unresolved history/dependencies on handle loss. 31 new + 51 migrated cases in plain/ASan+UBSan/TSan, 52 unchanged C++ regressions: 298 executions PASS; 19 offline ledger methods PASS. 133 historical hashes verified, 129 current unchanged, four explicit source migrations retain old bytes. Native policies remain false; all native Mach/task/AE NOT_RUN, no authority consumed, A02 PROPOSED_NOT_ADOPTED, A01 unchanged, AE_allowed=false. C1/DP07 PARTIAL, C2/DP08 NOT_RUN. Next bounded concrete native provider/output and R2/R3 contract review; no native activation, kernel survey or generic acquisition retry. Earlier milestones below remain historical.
@@ -35,11 +108,6 @@ Latest owned control block: [Native child lifecycle](docs/C1_NATIVE_CHILD_LIFECY
 
 Latest offline implementation: [Pending acquisition owner](docs/C1_PENDING_ACQUISITION_OWNER_2026-10-11.md). Separate worker/late cleanup, irreversible expiry and accounting/join/reap prerequisite;21 scenarios plus ASan/UBSan/TSan,26 legacy native and42 Python regressions PASS. Original core/caller and operational files unchanged. Durable native supervisor/child lifecycle and pending failure policy still open; no task/dialog/AE run. Do not destroy a pending owner, infer bounded shutdown or enable the adapter from these tests. C1/DP07 PARTIAL, episode/profile unchanged.
 
-Start with [AE Development Rules AI_ENTRYPOINT](https://github.com/ios3kov/AE-Development-Rules/blob/04b606845e0f73ab28b9807bb45682eae4d6ce34/AI_ENTRYPOINT.md)
-and select the applicable canonical modules before each significant stage.
-Adopted on 2026-10-09 at the user's explicit migration request:
-AE-Development-Rules **11.1.0**, tag `v11.1.0`, peeled source
-`04b606845e0f73ab28b9807bb45682eae4d6ce34`.
 See [current owned resource transport and reconciliation](docs/C1_EFFECT_SUITE_READER_BRIDGE_2026-10-04.md#owned-resource-debugger-transport--2026-10-10).
 Latest preparation: [Separate signed caller](docs/C1_SIGNED_CALLER_PREPARATION_2026-10-11.md). User's “делай” accepts standard system interaction for a future applicable acquisition path; no repeated approval for that scope. Fresh local ad-hoc/runtime helper cs.debugger=true strictly verifies and returns Boolean true through public self-task API; absent/false controls, six signing-scope tests and ten CLI refusals PASS. Eligibility remains UNKNOWN; no task/dialog/AE run, existing native adapter/eight protected artifacts unchanged. Next direct-child/pending-dialog/deadline/reference lifecycle, not no-dialog cache proof or another unchanged generic trial. Profile/runtime/episode unchanged; C1/DP07 PARTIAL.
 Latest source plan: [Caller/service contract](docs/C1_AUTHORIZATION_SERVICE_PLAN_2026-10-11.md). Installed taskgated documents system.privilege.taskport; no Authorization Services-to-task_for_pid no-dialog handoff established. Apple staff's ad-hoc target policy context is not an exact caller grant; empty target entitlements are not denial. Separate signing/dialog variants design only; ACQUISITION_NOT_ADMITTED, no runtime/profile/approval change. Reopen on concrete applicable caller/service contract, not another generic trial.
@@ -125,68 +193,6 @@ Historical [Advertised registers and self read capability](docs/C1_REGISTER_CAPA
 Previous [FSRef initializer and cross-exec identity](docs/C1_FSREF_INITIALIZER_2026-10-10.md) remains historical; raw IPC source selection is blocked.
 Previous v11.0.1 and v11.0.0 adoptions remain historical.
 Previous v8.0.0 adoption and Evidence remain historical and unchanged.
-Before a significant step, select risk/component/delivery rules and relevant
-feature overlays (IPC, diagnostics, testing, distribution). Do not silently
-replace this accepted source with the latest main. Older baseline
-`b27f45467e0a9152fc82c1072438dfed07f0c36e` remains historical.
-Historical FSTR-Line rule identities in dated evidence remain historical.
-State the current project
-stage before each significant step; do not invent a completion percentage.
-Do not treat this short entry point as a replacement for the full rules.
-
-Read `docs/DEVELOPMENT_STATUS.md` and `docs/PRODUCTION_PLAN.md` first. Reports
-under `docs/archive/` and the dated baseline status describe historical source,
-not current release approval. Preserve historical evidence unchanged.
-
-For each stage: state status and scope; define acceptance and checks; record
-baseline; implement the smallest related change; run available regression;
-review logs; commit and update status with exact evidence and remaining gates.
-
-Keep work in the agreed research branch. Never force-update a changed branch,
-merge to main, publish or install a candidate without the relevant authorization
-and gates. Preserve the generic Agent, ordinary discovery, Control Shell and
-RSMB research when removing out-of-scope adapter references.
-
-Loaded images, registry presence, effect application and rendering are separate
-claims. Node mocks and native syntax checks are not live AE evidence. Do not
-label unavailable runtime tests PASS; retain BLOCKED/NOT RUN with the cause.
-
-Do not terminate a user's working AE process, delete preferences/projects or
-third-party plug-ins, purge shared state, weaken security settings, or call
-unverified private teardown/reinitialization functions. Automate only within
-owned/authorized test workspaces.
-
-The user explicitly permits normal quit of owned diagnostic AE sessions without
-waiting for manual closure. Verify fresh PID/birth/executable and safe debugger
-detach, request ordinary quit, and independently confirm absence before retirement
-or another launch. Preserve unknown unsaved work; this is not permission for
-force termination, save-discard, unrelated window/project reads or shared changes.
-
-No installable artifact handoff until the mandatory checks pass for the exact
-clean, identified candidate. Source commit, Build IDs, final SHA-256, loaded
-runtime identity and evidence must be traceable.
-
-For Validation, define pre-handoff safety prerequisites separately from the
-intended user-validation question and final release acceptance. A pending
-user-validation question does not block an otherwise safe identified test build;
-missing mandatory safety checks or actual live-operation authority still block
-the affected action. Full Release evaluates all applicable required checks.
-
-Apply the adopted MAC-001 to the macOS distributable: exact artifact integrity,
-documented installation, actual host loading and selected-channel evidence.
-Unsigned or locally ad-hoc-signed artifacts may qualify after these checks.
-Do not require paid accounts, distribution certificates or remote signing/
-notarization services. Existing local signing/verification remains part of the
-reviewed build profile; its PASS is not install/AE-load PASS. Do not weaken system
-security or remove quarantine automatically. Windows distribution is outside
-the current Mac-only native research scope; reassess WIN-001 if that scope changes.
-
-For significant multi-block work, TASK-CLOSE-001 requires a requirement/task/
-acceptance/check/Evidence mapping and final reconciliation in the existing plan
-and checkpoint. FEATURE-SET-001 applies to requested feature-set changes;
-preserve retained obligations. CLEANUP-001 requires an ownership-aware cleanup
-assessment; unknown materials and historical evidence stay in place.
-
 Latest bounded continuation: see docs/C1_RESTORE_CONTINUE_2026-10-11.md. One owned
 run reached normal return/next callback/zero exit but overall closure REFUSED.
 Absence-first closure repair is offline PASS, corrected runtime NOT RUN. Preserve
