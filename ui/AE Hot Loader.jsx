@@ -51,6 +51,10 @@
         return "refused";
     }
     function receive(phase, id, token) {
+        if (phase === "pending") {
+            return current(state.requestId) && armed && fresh() && !offered &&
+                g.AEHLDiagnosticV2 === receive ? state.requestId : "";
+        }
         if (!current(id)) return "refused";
         if (!armed || !fresh() || g.AEHLDiagnosticV2 !== receive) return refuse("Expired diagnostic.");
         if (typeof token !== "string" || token.length > 384) return refuse("Invalid Agent identity.");

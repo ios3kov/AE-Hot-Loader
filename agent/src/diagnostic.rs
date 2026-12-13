@@ -31,3 +31,15 @@ pub fn exchange(id: &str, token: &str, mut execute: impl FnMut(&str) -> Option<S
     }
     true
 }
+
+/// The wake is only an edge. Two panels may publish before either host
+/// reaches idle, so ask this host for its own pending ID, never the last writer's.
+pub fn exchange_local(
+    token: &str,
+    mut execute: impl FnMut(&str) -> Option<String>,
+) -> Option<String> {
+    let id = execute(
+        "(function(){var f=$.global.AEHLDiagnosticV2;return typeof f==='function'?f('pending','',''):'';}())",
+    )?;
+    exchange(&id, token, execute).then_some(id)
+}

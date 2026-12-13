@@ -124,19 +124,21 @@ impl Agent {
     fn poll(&mut self) {
         // Legacy collectors may still request read-only v1 metadata. No v2
         // request or reply is ever routed through those shared filenames.
-        bridge::process_request(&self.dir);
+        if self.evidence.is_none() {
+            bridge::process_request(&self.dir);
+        }
         let Some(id) = wake(&self.dir) else { return };
         if self.last.as_ref() == Some(&id) {
             return;
         }
-        self.last = Some(id.clone());
-        let ok = diagnostic::exchange(&id, &self.token, |script| {
+        self.last = Some(id);
+        let completed = diagnostic::exchange_local(&self.token, |script| {
             if !self.owns_session() {
                 return None;
             }
             self.host.execute(script)
         });
-        if ok
+        if let Some(id) = completed
             && self.owns_session()
             && let Some(folder) = &self.evidence
         {
