@@ -2,6 +2,7 @@
 from contextlib import ExitStack, contextmanager
 import hashlib
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -43,6 +44,13 @@ class BindingProbeRunOnceTests(unittest.TestCase):
                 BUNDLE=bundle, PANEL=panel, MEDIA_NAMES=media_names, PANEL_NAMES=panel_names,
             ))
             state = mocks.enter_context(patch.object(self.runner.preflight, 'process_state', return_value='ABSENT'))
+            if sys.platform != 'darwin':
+                def synthetic_rename(src, dst):
+                    # Linux CI cannot exercise Darwin's atomic RENAME_EXCL syscall.
+                    if os.path.lexists(dst):
+                        raise FileExistsError(dst)
+                    Path(src).rename(dst)
+                mocks.enter_context(patch.object(self.runner, 'rename_exclusive', side_effect=synthetic_rename))
             yield work, media, panels, original_bundle, original_panel, bundle, panel, state
 
     def assert_original(self, media, panels, original_bundle, original_panel):
