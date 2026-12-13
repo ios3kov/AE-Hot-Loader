@@ -165,7 +165,7 @@ def selected_completion(path, spec, owner):
     return text, current.st_dev, current.st_ino, current.st_ctime_ns, current.st_mtime_ns
 
 
-def parse_mfr(raw):
+def mfr_record(raw):
     result = json.loads(raw, object_pairs_hook=ops.unique)
     require(isinstance(result, dict), 'Некорректный ответ MFR')
     if result.get('status') == 'REFUSED':
@@ -174,9 +174,15 @@ def parse_mfr(raw):
         require(all(isinstance(v, str) and re.fullmatch('[a-z0-9-]{1,64}', v) for v in (stage, reason)),
                 'Некорректное сообщение об ошибке MFR')
         raise ValueError(f'Отказ MFR на этапе {stage} ({reason})')
+    return result
+
+
+def parse_mfr(raw, recovery=False):
+    result = mfr_record(raw)
+    extra = {'recovery'} if recovery else set()
     counters = {'key', 'revision', 'registrations_before', 'registrations_after',
                 'installed_before', 'installed_after', 'queue_start', 'queue_end', 'registration_ns'}
-    require(result.keys() == counters | {'status', 'records'} and result['status'] == 'DONE' and
+    require(result.keys() == counters | {'status', 'records'} | extra and result['status'] == 'DONE' and
             all(type(result[k]) is int and 0 < result[k] < 2**64 for k in counters) and
             result['registration_ns'] < result['queue_start'] and
             result['registrations_before'] == result['registrations_after'] and
@@ -210,20 +216,58 @@ def run_mfr(report, spec, control, child, identity, owner, request, check_live):
     frames.mkdir(mode=0o700)
     folder_id = ops.private_directory(frames, empty=True)
     permit = request + '|' + owner
-    temporary = control / 'mfr.pending'
-    with temporary.open('x') as stream:
-        stream.write(permit)
-    ops.rename_exclusive(temporary, control / 'mfr.go')
+    recovery = spec.get('mfr_recovery', False)
+    deadline = time.monotonic() + 150
+
+    def authorize(name, text):
+        temporary = control / 'mfr.pending'
+        with temporary.open('x') as stream:
+            stream.write(text)
+        ops.rename_exclusive(temporary, control / name)
+
+    def wait_for(path):
+        while not path.exists():
+            require(child.poll() is None and time.monotonic() < deadline, 'Нет результата рендера MFR')
+            time.sleep(0.1)
+        require(child.poll() is None and time.monotonic() < deadline and
+                read(control / 'mfr.go', 512).decode('ascii') == permit, 'Изменилось задание MFR')
+        return read(path, 16384)
+
+    authorize('mfr.go', permit)
+    if recovery:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import mfr
+        print('Агент проверяет отмену чтения. Дождитесь результата в Terminal.', flush=True)
+        first = control / 'mfr-a.json'
+        cancelled_raw = wait_for(first)
+        cancelled = mfr_record(cancelled_raw)
+        files = selected_files(spec)
+        original = b''.join(read(p, 65536) for p in sorted(files))
+        mfr.verify_cancelled(cancelled, ops.BUILD, request, child.pid, int(owner.split(':')[1]), original)
+        check_live()
+        loaded(child.pid, ops.MEDIA / ops.MFR_BUNDLE / 'Contents/MacOS/AEHLMFR')
+        sample = sample_selected(spec, identity)
+        report['selected_observations']['after_cancel'] = sample
+        report['selected_observed_ns']['after_cancel'] = time.time_ns()
+        require(sample == report['selected_observations']['before_ready'] and
+                selected_files(spec) == files and ops.private_directory(frames, empty=True) == folder_id and
+                {p.name for p in control.iterdir()} ==
+                {'ready.json', 'owner.txt', 'completed.txt', 'mfr.go', 'mfr-a.json'} and
+                read(first, 16384) == cancelled_raw and cancelled_raw.endswith(b'\n') and
+                cancelled_raw.count(b'\n') == 1 and read(control / 'mfr.go', 512).decode('ascii') == permit and
+                verify_completion(spec, owner, read(control / 'completed.txt', 512).decode('ascii')) == request and
+                child.poll() is None and time.monotonic() < deadline, 'Не подтверждена отмена задания')
+        report['mfr_cancelled'] = dict(cancelled, receipt_sha256=hashlib.sha256(cancelled_raw).hexdigest())
+        resume = request + '|B|' + owner[:-1] + '|' + cancelled_raw.decode('ascii')
+        authorize('mfr-b.go', resume)
     print('Агент получил задание на 23 кадра. Не закрывайте AE до подтверждения в Terminal.', flush=True)
     path = control / 'mfr.json'
-    deadline = time.monotonic() + 150
-    while not path.exists():
-        require(child.poll() is None and time.monotonic() < deadline, 'Нет результата рендера MFR')
-        time.sleep(0.1)
-    require(child.poll() is None and time.monotonic() < deadline and
-            read(control / 'mfr.go', 512).decode('ascii') == permit, 'Изменилось задание MFR')
-    raw = read(path, 16384)
-    result = parse_mfr(raw)
+    raw = wait_for(path)
+    result = parse_mfr(raw, recovery)
+    if recovery:
+        require(read(first, 16384) == cancelled_raw and read(control / 'mfr-b.go', 32768).decode('ascii') == resume,
+                'Изменилось разрешение второго задания')
+        mfr.verify_recovery(cancelled, result)
     check_live()
     loaded(child.pid, ops.MEDIA / ops.MFR_BUNDLE / 'Contents/MacOS/AEHLMFR')
     after = sample_selected(spec, identity)
@@ -234,6 +278,8 @@ def run_mfr(report, spec, control, child, identity, owner, request, check_live):
     files = selected_files(spec)
     payload = b''.join(read(p, 65536) for p in sorted(files))
     require(len(payload) == 58913 and selected_files(spec) == files, 'Изменились данные для сверки кадров')
+    if recovery:
+        require(original == payload, 'После отмены изменился эталон')
     verified = verify_mfr(ops.BUILD, request, child.pid, int(owner.split(':')[1]),
                           payload, result, images, raw)
     check_live()
@@ -373,6 +419,14 @@ def run_host(report):
         require(sha(control / 'mfr.json') == report['mfr']['receipt_sha256'] and
                 read(control / 'mfr.go', 512).decode('ascii') == live_result[0].split('|')[0] + '|' +
                 ready['owner'] + '\n', 'Задание или результат MFR изменились')
+        if spec.get('mfr_recovery'):
+            first = control / 'mfr-a.json'
+            expected.update({first, control / 'mfr-b.go'})
+            raw = read(first, 16384)
+            require(hashlib.sha256(raw).hexdigest() == report['mfr_cancelled']['receipt_sha256'] and
+                    read(control / 'mfr-b.go', 32768).decode('ascii') ==
+                    live_result[0].split('|')[0] + '|B|' + ready['owner'] + '|' + raw.decode('ascii'),
+                    'После выхода изменилось подтверждение отмены')
         for index, digest in report['mfr']['png_sha256'].items():
             require(sha(ops.OUT / 'frames' / f'control{int(index):05d}.png') == digest, 'Изменился кадр MFR')
     require(set(control.iterdir()) == expected and
@@ -408,6 +462,8 @@ def configure(out, digest):
     ops.PANEL = 'AEHL Diagnostics ' + ops.BUILD[:12] + '.jsx'
     require('mfr' not in spec or (spec['mfr'] is True and 'selected_reference' in spec),
             'Неверный профиль MFR')
+    require('mfr_recovery' not in spec or (spec['mfr_recovery'] is True and spec.get('mfr') is True),
+            'Неверный профиль восстановления')
     ops.MFR_BUNDLE = 'AEHLMFR-' + ops.BUILD[:12] + '.plugin' if spec.get('mfr') else None
     ops.copies, ops.artifact, ops.run_host = copies, artifact, run_host
 
@@ -415,7 +471,10 @@ def configure(out, digest):
 if __name__ == '__main__':
     try:
         configure(Path(__file__).resolve().parents[2], sys.argv.pop(1))
-        raise SystemExit(ops.main(briefing=MFR_BRIEFING if ops.MFR_BUNDLE else None))
+        briefing = MFR_BRIEFING if ops.MFR_BUNDLE else None
+        if manifest().get('mfr_recovery'):
+            briefing += '\nПеред рендером агент проверит отмену чтения при слишком коротком буфере.'
+        raise SystemExit(ops.main(briefing=briefing))
     except (Exception, KeyboardInterrupt) as exc:
         print('Остановка:', str(exc) or type(exc).__name__, file=sys.stderr)
         raise SystemExit(2)

@@ -29,7 +29,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def build_reader(kit, build_id, sdk):
+def build_reader(kit, build_id, sdk, recovery=False):
     """One signed startup effect with a unique match. No reference marker code enters it."""
     sys.path.insert(0, str(ROOT / 'experiments/ordinary_discovery'))
     from build_registration_pair import pipl
@@ -60,6 +60,7 @@ def build_reader(kit, build_id, sdk):
     subprocess.run(['clang++', '-std=c++17', '-arch', 'arm64', '-mmacosx-version-min=12.0', '-O2',
                     '-bundle', '-fvisibility=hidden', '-Wall', '-Wextra', '-Werror',
                     '-I' + str(sdk / 'Headers'), '-I' + str(sdk / 'Headers/SP'),
+                    *(['-DAEHL_MFR_RECOVERY=1'] if recovery else []),
                     '-DAEHL_MFR_BUILD=' + json.dumps(build_id), '-DAEHL_MFR_AGENT=' + json.dumps(str(agent)),
                     '-DAEHL_MFR_NAME=' + json.dumps(name), '-DAEHL_MFR_MATCH=' + json.dumps(match),
                     '-Wl,-exported_symbol,_EffectMain,-exported_symbol,_PluginDataEntryFunction2',
@@ -71,7 +72,9 @@ def build_reader(kit, build_id, sdk):
         raise ValueError('Wrong MFR exports')
 
 
-def build(out, reference_marker_kit=None, mfr_sdk=None):
+def build(out, reference_marker_kit=None, mfr_sdk=None, recovery=False):
+    if recovery and mfr_sdk is None:
+        raise ValueError('Recovery requires the opt-in MFR profile')
     commit = git(ROOT, 'rev-parse', 'HEAD')
     if git(ROOT, 'status', '--porcelain') or out.is_relative_to(ROOT):
         raise ValueError('Use a clean checkout and a new output directory outside the repository')
@@ -88,6 +91,9 @@ def build(out, reference_marker_kit=None, mfr_sdk=None):
                CARGO_TARGET_DIR=str(ROOT / 'agent/target'))
     env.pop('AEHL_SELECTED_REFERENCE_ROOT', None)
     env.pop('AEHL_MFR_SDK', None)
+    env.pop('AEHL_MFR_RECOVERY', None)
+    if recovery:
+        env['AEHL_MFR_RECOVERY'] = '1'
     scripts = list(SCRIPTS)
     temporary_manifest = None
     if reference_marker_kit is not None:
@@ -142,7 +148,7 @@ def build(out, reference_marker_kit=None, mfr_sdk=None):
     (out / 'identity.json').write_text(json.dumps(record, indent=2))
     build_panel.build(ROOT, kit / 'AE Hot Loader.jsx', env)
     if mfr_sdk is not None:
-        build_reader(kit, build_id, mfr_sdk)
+        build_reader(kit, build_id, mfr_sdk, recovery)
     for relative in scripts:
         destination = out / 'experiments' / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -156,6 +162,8 @@ def build(out, reference_marker_kit=None, mfr_sdk=None):
         spec.update(selected_reference=SELECTED_REFERENCE, selected_root=str(selected))
     if mfr_sdk is not None:
         spec.update(mfr=True)
+        if recovery:
+            spec.update(mfr_recovery=True)
     manifest.write_text(json.dumps(spec, sort_keys=True))
     pin = digest(manifest)
     command = out / 'RUN_ONCE.command'
@@ -176,5 +184,7 @@ if __name__ == '__main__':
     parser.add_argument('--reference-marker-kit', type=Path,
                         help='prepare and pin the private step 3 marker outside Adobe directories')
     parser.add_argument('--mfr-sdk', type=Path, help='opt in to one 23-frame job using SDK 25.6_61 Examples')
+    parser.add_argument('--mfr-recovery', action='store_true',
+                        help='cancel one bound agent read before authorizing the 23-frame job')
     args = parser.parse_args()
-    build(args.out.resolve(), args.reference_marker_kit, args.mfr_sdk)
+    build(args.out.resolve(), args.reference_marker_kit, args.mfr_sdk, args.mfr_recovery)

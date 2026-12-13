@@ -1,11 +1,13 @@
 """Explicit native test against the SDK named by AEHL_MFR_TEST_SDK."""
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 
+from test_agent_requests import rust_compiler
 from test_mfr_reference import BUILD, ROOT, independent_pixels
 
 
@@ -62,6 +64,39 @@ class MFRNativeTests(unittest.TestCase):
                             str(ROOT / 'tests/mfr_script_native.cpp'), '-o', str(executable)],
                            check=True, timeout=45)
             subprocess.run([str(executable)], check=True, timeout=20)
+
+    def test_recovery_cancels_reserved_readers_before_a_single_fresh_arm(self):
+        sdk = Path(os.environ['AEHL_MFR_TEST_SDK']).resolve(strict=True) / 'Headers'
+        sanitizer = os.environ.get('AEHL_MFR_TEST_SANITIZER', 'address,undefined')
+        with tempfile.TemporaryDirectory(prefix='aehl-mfr-recovery-') as directory:
+            root = Path(directory).resolve()
+            anchor, executable = root / 'anchor.dylib', root / 'mfr_recovery'
+            subprocess.run(['/usr/bin/clang++', '-arch', 'arm64', '-dynamiclib',
+                            '-x', 'c++', '-', '-o', str(anchor)],
+                           input=b'extern "C" void AEHLMfrAnchor() {}', check=True, timeout=45)
+            subprocess.run(['/usr/bin/clang++', '-std=c++17', '-arch', 'arm64', '-Wall', '-Wextra',
+                            '-Werror', '-fsanitize=' + sanitizer, '-I' + str(sdk), '-I' + str(sdk / 'SP'),
+                            f'-DAEHL_MFR_BUILD="{BUILD}"', f'-DAEHL_MFR_AGENT="{anchor}"',
+                            '-DAEHL_MFR_RECOVERY=1', str(ROOT / 'tests/mfr_recovery_native.cpp'),
+                            str(ROOT / 'experiments/addressed_agent/MfrEffect.cpp'), '-o', str(executable)],
+                           check=True, timeout=45)
+            subprocess.run([str(executable)], check=True, timeout=20)
+
+    def test_recovery_bridge_never_replays_an_unknown_or_consumed_attempt(self):
+        with tempfile.TemporaryDirectory(prefix="aehl-mfr-recovery-bridge-") as folder:
+            root = Path(folder).resolve()
+            binary, control = root / "bridge", root / "control"
+            subprocess.run([rust_compiler(), "--edition=2024", "-D", "warnings",
+                            "tests/mfr_recovery_state.rs", "-o", str(binary)],
+                           check=True, cwd=ROOT, timeout=60,
+                           env={**os.environ, "AEHL_MFR_CONTROL": str(control), "AEHL_MFR_RECOVERY": "1"})
+            for mode in ("valid", "early-b", "linked-a", "stale-a", "failure-a", "failure-b",
+                         "publication-conflict", "pending-conflict", "stale-b", "expired-b", "changed-receipt",
+                         "owner-loss", "changed-permit-a", "linked-b", "conflict-b", "pending-b"):
+                with self.subTest(mode=mode):
+                    control.mkdir(mode=0o700)
+                    subprocess.run([str(binary), mode], check=True, timeout=8)
+                    shutil.rmtree(control)
 
 
 if __name__ == '__main__':

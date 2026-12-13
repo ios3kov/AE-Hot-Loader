@@ -4,6 +4,9 @@
 #include "AE_GeneralPlug.h"
 #include "Mfr.hpp"
 #include "MfrScript.hpp"
+#ifdef AEHL_MFR_RECOVERY
+#include "MfrRecovery.hpp"
+#endif
 #include "../startup_calibration/ColorPreparation.hpp"
 #include "../startup_calibration/QueueControl.hpp"
 #include <ctime>
@@ -71,6 +74,9 @@ struct Host {
     AEGP_LayerH layer = nullptr;
     AEGP_InstalledEffectKey key = 0;
     std::uint64_t registered_at = 0;
+#ifdef AEHL_MFR_RECOVERY
+    bool unbound = false;
+#endif
     const std::string name = Title.data();
     const std::uint64_t begin = Now(), end = begin + 120000000000ULL;
 
@@ -309,14 +315,24 @@ struct Host {
         Need(message.accepted, "effect-binding");
         Need(message.registered_at && (!registered_at || registered_at == message.registered_at),
              "registration-changed");
+#ifdef AEHL_MFR_RECOVERY
+        if (action == Action::Cancel) {
+            unbound = message.unbound;
+            Need(unbound, "cancel-bound");
+        }
+#endif
         registered_at = message.registered_at;
         return message.registrations;
     }
 };
 
-inline std::string Run(Host& host, const std::shared_ptr<const Files>& files, const void* anchor,
-                       const char* request, std::uint64_t birth, const char*& stage) {
-    const auto session = std::make_shared<Session>(files);
+struct FixtureState {
+    A_long installed{};
+    std::int64_t revision{};
+    std::uint64_t registrations{};
+};
+
+inline FixtureState PrepareFixture(Host& host, const void* anchor, const char*& stage) {
     stage = "effect-key";
     const auto installed = host.CountInstalled();
     host.key = host.ResolveKey();
@@ -331,7 +347,15 @@ inline std::string Run(Host& host, const std::shared_ptr<const Files>& files, co
     const auto revision = host.SceneRevision();
     Need(revision >= initial, "project-revision");
     stage = "identity";
-    const auto registrations = host.ExchangeWithEffect(Action::Identify, session, anchor);
+    const auto registrations = host.ExchangeWithEffect(Action::Identify, {}, anchor);
+    return {installed, revision, registrations};
+}
+
+inline std::string Run(Host& host, const std::shared_ptr<const Files>& files, const void* anchor,
+                       const char* request, std::uint64_t birth, const char*& stage,
+                       const FixtureState& prepared, const std::string& recovery = {}) {
+    const auto [installed, revision, registrations] = prepared;
+    const auto session = std::make_shared<Session>(files);
     const auto program = startup_queue::Script(host.name, Match, AEHL_MFR_OUT,
                                                 std::time(nullptr) + 120, revision, 1, true);
     stage = "arm";
@@ -376,7 +400,7 @@ inline std::string Run(Host& host, const std::shared_ptr<const Files>& files, co
         << ",\"registrations_before\":" << registrations << ",\"registrations_after\":" << final_registrations
         << ",\"installed_before\":" << installed << ",\"installed_after\":" << final_installed
         << ",\"queue_start\":" << queue_start << ",\"queue_end\":" << queue_end
-        << ",\"registration_ns\":" << host.registered_at
+        << ",\"registration_ns\":" << host.registered_at << recovery
         << ",\"records\":[";
     for (unsigned i = 0; i != Count; ++i) {
         const auto& slot = session->slots[i];
@@ -390,4 +414,125 @@ inline std::string Run(Host& host, const std::shared_ptr<const Files>& files, co
     out << "]}";
     return out.str();
 }
+
+#ifdef AEHL_MFR_RECOVERY
+// Only value identities survive the idle boundary. Never reuse a host handle,
+// an SDK suite, a weak pointer or a render slot from the cancelled attempt.
+struct Ticket {
+    FixtureState fixture;
+    std::uintptr_t project{};
+    AEGP_LayerIDVal layer{};
+    AEGP_InstalledEffectKey key{};
+    std::uint64_t registered_at{}, released_ns{}, birth{};
+    char request[65]{};
+};
+
+inline AEGP_LayerIDVal SceneLayer(Host& host) {
+    Suite<AEGP_ItemSuite9> items(host.project.basic, kAEGPItemSuite, kAEGPItemSuiteVersion9, host.project.clean);
+    Suite<AEGP_LayerSuite9> layers(host.project.basic, kAEGPLayerSuite, kAEGPLayerSuiteVersion9, host.project.clean);
+    Need(items->AEGP_GetFirstProjItem && items->AEGP_GetNextProjItem && items->AEGP_GetItemType &&
+         host.comp->AEGP_GetCompFromItem && layers->AEGP_GetCompLayerByIndex && layers->AEGP_GetLayerID,
+         "scene-api");
+    // SceneRevision has already required exactly one owned composition.
+    AEGP_ItemH item = nullptr;
+    Need(!items->AEGP_GetFirstProjItem(host.owned, &item), "scene-items");
+    for (unsigned n = 0; item && n < 4; ++n) {
+        AEGP_ItemType type{};
+        Need(!items->AEGP_GetItemType(item, &type), "scene-type");
+        if (type == AEGP_ItemType_COMP) {
+            AEGP_CompH comp = nullptr;
+            AEGP_LayerH layer = nullptr;
+            AEGP_LayerIDVal id = AEGP_LayerIDVal_NONE;
+            Need(!host.comp->AEGP_GetCompFromItem(item, &comp) && comp &&
+                 !layers->AEGP_GetCompLayerByIndex(comp, 0, &layer) && layer &&
+                 !layers->AEGP_GetLayerID(layer, &id) && id > 0, "scene-layer");
+            if (host.layer) {
+                AEGP_LayerIDVal prior = AEGP_LayerIDVal_NONE;
+                Need(!layers->AEGP_GetLayerID(host.layer, &prior) && prior == id, "layer-changed");
+            }
+            host.layer = layer;
+            return id;
+        }
+        AEGP_ItemH next = nullptr;
+        Need(!items->AEGP_GetNextProjItem(host.owned, item, &next), "scene-next");
+        item = next;
+    }
+    throw Refusal{"scene-comp"};
+}
+
+inline std::string CancelFirst(Host& host, const std::shared_ptr<const Files>& files, const void* anchor,
+                               const char* request, std::uint64_t birth, const char*& stage,
+                               Ticket& ticket, CopyReference copy) {
+    ticket.fixture = PrepareFixture(host, anchor, stage);
+    stage = "reserve";
+    ticket.layer = SceneLayer(host);
+    ticket.project = reinterpret_cast<std::uintptr_t>(host.owned);
+    ticket.key = host.key;
+    ticket.registered_at = host.registered_at;
+    ticket.birth = birth;
+    std::memcpy(ticket.request, request, std::strlen(request) + 1);
+    // Exactly the startup snapshot and this call's alias. The probe adds a
+    // session and a short-lived reader. Neither may survive cancellation.
+    const auto before = files.use_count();
+    Need(before == 2 && host.project.clean, "owners-before");
+    auto session = std::make_shared<Session>(files);
+    std::weak_ptr<Session> witness = session;
+    const auto bound = host.ExchangeWithEffect(Action::Reserve, session, anchor);
+    Probe probe;
+    try {
+        stage = "probe";
+        Need(bound == ticket.fixture.registrations, "registration-changed");
+        probe = ProbeFailure(session, copy);
+    } catch (...) {
+        host.ExchangeWithEffect(Action::Cancel, session, anchor);
+        throw;
+    }
+    stage = "cancel";
+    const auto active = session->active.load();
+    Need(!active && !session->open && !session->fault, "reader-still-active");
+    Need(host.ExchangeWithEffect(Action::Cancel, session, anchor) == bound, "registration-changed");
+    session.reset();
+    const auto after = files.use_count();
+    const bool expired = witness.expired();
+    Need(expired && before == after, "retained-reader");
+    witness.reset();
+    ticket.released_ns = Now();
+    Need(ticket.released_ns > probe.failure_ns && host.CountInstalled() == ticket.fixture.installed &&
+         host.SceneRevision() == ticket.fixture.revision && SceneLayer(host) == ticket.layer &&
+         host.ExchangeWithEffect(Action::Identify, {}, anchor) == bound, "scene-changed");
+    std::ostringstream out;
+    out << std::boolalpha << "{\"status\":\"CANCELLED\",\"attempt\":1,\"build\":\"" << Build
+        << "\",\"request\":\"" << request << "\",\"pid\":" << getpid() << ",\"birth\":" << birth
+        << ",\"key\":" << host.key << ",\"revision\":" << ticket.fixture.revision
+        << ",\"layer_id\":" << ticket.layer << ",\"installed\":" << ticket.fixture.installed
+        << ",\"registrations\":" << bound << ",\"registration_ns\":" << host.registered_at
+        << ",\"seed\":" << probe.seed << ",\"copy_status\":" << probe.code
+        << ",\"output_cleared\":" << probe.output_cleared << ",\"active_during\":" << probe.active
+        << ",\"active_after\":" << active << ",\"owners_before\":" << before << ",\"owners_after\":" << after
+        << ",\"expired\":" << expired << ",\"unbound\":" << host.unbound
+        << ",\"read_start\":" << probe.read_start << ",\"failure_ns\":" << probe.failure_ns
+        << ",\"released_ns\":" << ticket.released_ns << "}";
+    return out.str();
+}
+
+inline std::string Resume(Host& host, const std::shared_ptr<const Files>& files, const void* anchor,
+                          const char* request, std::uint64_t birth, const char*& stage, const Ticket& ticket) {
+    stage = "resume";
+    Need(ticket.released_ns && ticket.birth == birth && !std::strcmp(request, ticket.request) &&
+         files.use_count() == 2 && Now() - ticket.released_ns < 60000000000ULL, "expired-cancellation");
+    host.Check();
+    Need(reinterpret_cast<std::uintptr_t>(host.owned) == ticket.project &&
+         host.SceneRevision() == ticket.fixture.revision && SceneLayer(host) == ticket.layer &&
+         host.project.clean, "scene-changed");
+    host.key = host.ResolveKey();
+    host.registered_at = ticket.registered_at;
+    Need(host.key == ticket.key && host.CountInstalled() == ticket.fixture.installed &&
+         host.ExchangeWithEffect(Action::Identify, {}, anchor) == ticket.fixture.registrations,
+         "registration-changed");
+    std::ostringstream proof;
+    proof << ",\"recovery\":{\"attempt\":2,\"layer_id\":" << ticket.layer
+          << ",\"revision_before\":" << ticket.fixture.revision << ",\"released_ns\":" << ticket.released_ns << "}";
+    return Run(host, files, anchor, request, birth, stage, ticket.fixture, proof.str());
+}
+#endif
 } // namespace mfr

@@ -57,12 +57,21 @@ int AEHotLoader_CopySelectedReference(char* output, std::size_t capacity) noexce
 #ifdef AEHL_MFR_BUILD
 extern "C" __attribute__((visibility("hidden")))
 bool AEHotLoader_RunMfr(SPBasicSuite* basic, AEGP_PluginID id, const void* context, mfr::Owns owns,
-                        const char* request, std::uint64_t birth, char* output, std::size_t size) noexcept {
-    static std::atomic_flag consumed = ATOMIC_FLAG_INIT;
+                        const char* request, std::uint64_t birth, bool resume,
+                        char* output, std::size_t size) noexcept {
+    // Each phase is consumed before the first operation. Only a completely
+    // validated cancellation and successful cleanup can unlock the second.
+    static std::atomic<unsigned> phase{0};
+    unsigned expected = resume ? 2 : 0;
+#ifdef AEHL_MFR_RECOVERY
+    static mfr::Ticket ticket;
+#else
+    if (resume) return false;
+#endif
     if (!pthread_main_np() || !basic || !basic->AcquireSuite || !basic->ReleaseSuite ||
         !context || !owns || !request || !birth || !output || size < 128 ||
         strnlen(request, 65) > 64 || std::strspn(request, "0123456789-") != std::strlen(request) ||
-        consumed.test_and_set()) return false;
+        !phase.compare_exchange_strong(expected, expected + 1)) return false;
     const char* stage = "setup";
     try {
         const auto& snapshot = Retained().snapshot;
@@ -72,12 +81,31 @@ bool AEHotLoader_RunMfr(SPBasicSuite* basic, AEGP_PluginID id, const void* conte
         std::string report;
         {
             mfr::Host host(basic, id, context, owns, released);
-            report = mfr::Run(host, files, reinterpret_cast<const void*>(&AEHotLoader_RunMfr),
-                              request, birth, stage);
+            const auto* anchor = reinterpret_cast<const void*>(&AEHotLoader_RunMfr);
+#ifdef AEHL_MFR_RECOVERY
+            if (resume) {
+                const auto saved = ticket;
+                ticket = {};
+                stage = "copy-retry";
+                char full[256]{};
+                mfr::Need(!AEHotLoader_CopySelectedReference(full, sizeof(full)) &&
+                          Retained().receipt == full, "receipt-changed");
+                report = mfr::Resume(host, files, anchor, request, birth, stage, saved);
+            } else {
+                report = mfr::CancelFirst(host, files, anchor, request, birth, stage, ticket,
+                                          AEHotLoader_CopySelectedReference);
+            }
+#else
+            const auto fixture = mfr::PrepareFixture(host, anchor, stage);
+            report = mfr::Run(host, files, anchor, request, birth, stage, fixture);
+#endif
         }
         stage = "release";
         mfr::Need(released && report.size() < size);
         std::memcpy(output, report.c_str(), report.size() + 1);
+#ifdef AEHL_MFR_RECOVERY
+        if (!resume) phase.store(2);
+#endif
         return true;
     } catch (const mfr::Refusal& refusal) {
         std::snprintf(output, size, "{\"status\":\"REFUSED\",\"stage\":\"%s\",\"reason\":\"%s\"}",

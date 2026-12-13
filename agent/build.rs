@@ -24,12 +24,17 @@ fn build_native_helpers() {
         println!("cargo:rustc-check-cfg=cfg(aehl_selected_reference)");
         println!("cargo:rustc-check-cfg=cfg(aehl_mfr)");
         println!("cargo:rerun-if-env-changed=AEHL_MFR_SDK");
+        println!("cargo:rerun-if-env-changed=AEHL_MFR_RECOVERY");
         if std::env::var_os("AEHL_SELECTED_REFERENCE_ROOT").is_some() {
             let mut selected = cc::Build::new();
             if let Some(root) = std::env::var_os("AEHL_MFR_SDK") {
                 let headers = std::path::PathBuf::from(root).join("Headers");
                 selected.include(&headers).include(headers.join("SP"));
                 println!("cargo:rustc-cfg=aehl_mfr");
+                if std::env::var("AEHL_MFR_RECOVERY").as_deref() == Ok("1") {
+                    selected.define("AEHL_MFR_RECOVERY", "1");
+                    println!("cargo:rustc-env=AEHL_MFR_RECOVERY=1");
+                }
             }
             selected
                 .cpp(true)

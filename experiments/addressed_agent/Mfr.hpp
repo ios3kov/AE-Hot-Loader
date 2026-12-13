@@ -46,10 +46,13 @@ struct Session {
     const std::shared_ptr<const Files> files;
     std::atomic<bool> open{false}, fault{false};
     std::atomic<unsigned> active{0};
+#ifdef AEHL_MFR_RECOVERY
+    std::atomic<bool> reserved{false};
+#endif
     std::array<Slot, Count> slots;
 };
 
-enum class Action : std::uint32_t { Identify = 1, Arm = 2, Disarm = 3 };
+enum class Action : std::uint32_t { Identify = 1, Arm = 2, Disarm = 3, Reserve = 4, Cancel = 5 };
 struct Exchange {
     std::uint32_t magic = 0x414d4652, size = sizeof(Exchange), version = 1;
     Action action = Action::Identify;
@@ -58,37 +61,51 @@ struct Exchange {
     std::weak_ptr<Session> session;
     std::uint64_t registrations = 0, registered_at = 0;
     bool accepted = false;
+#ifdef AEHL_MFR_RECOVERY
+    bool unbound = false;
+#endif
 };
 
-// Every output pixel is an independent challenge of all four immutable files.
-// No wait, render-thread host call, file I/O, or mutable sequence data.
-inline bool Texture(const Files& files, int frame, void* data, int stride, std::uint32_t& seed) noexcept {
-    if (frame < 1 || frame > static_cast<int>(Count) || !data || stride < 256 || stride > 65536) return false;
+inline bool Hash(const Files& files, const std::uint8_t* prefix, CC_LONG length,
+                 std::uint8_t* digest) noexcept {
+    CC_SHA256_CTX ctx;
+    if (!CC_SHA256_Init(&ctx) || !CC_SHA256_Update(&ctx, prefix, length)) return false;
+    for (const auto& file : files)
+        if (!CC_SHA256_Update(&ctx, file.second.data(), static_cast<CC_LONG>(file.second.size()))) return false;
+    return CC_SHA256_Final(digest, &ctx) != 0;
+}
+
+// The pre-queue recovery probe computes the same first challenge as Render.
+inline bool Challenge(const Files& files, int frame, std::uint8_t (&prefix)[35],
+                      std::uint32_t& seed) noexcept {
+    if (frame < 1 || frame > static_cast<int>(Count)) return false;
     std::size_t bytes = 0;
     for (const auto& file : files) {
         if (file.second.size() > 65536 - bytes) return false;
         bytes += file.second.size();
     }
     if (!bytes) return false;
-    std::uint8_t prefix[35]{}, digest[CC_SHA256_DIGEST_LENGTH]{};
     std::memcpy(prefix, Build, 32);
     prefix[32] = static_cast<std::uint8_t>(frame);
-    const auto hash = [&](CC_LONG length) {
-        CC_SHA256_CTX ctx;
-        if (!CC_SHA256_Init(&ctx) || !CC_SHA256_Update(&ctx, prefix, length)) return false;
-        for (const auto& file : files)
-            if (!CC_SHA256_Update(&ctx, file.second.data(), static_cast<CC_LONG>(file.second.size()))) return false;
-        return CC_SHA256_Final(digest, &ctx) != 0;
-    };
-    if (!hash(33)) return false;
+    std::uint8_t digest[CC_SHA256_DIGEST_LENGTH]{};
+    if (!Hash(files, prefix, 33, digest)) return false;
     seed = (digest[0] << 16) | (digest[1] << 8) | digest[2];
+    return true;
+}
+
+// Every output pixel is an independent challenge of all four immutable files.
+// No wait, render-thread host call, file I/O, or mutable sequence data.
+inline bool Texture(const Files& files, int frame, void* data, int stride, std::uint32_t& seed) noexcept {
+    if (!data || stride < 256 || stride > 65536) return false;
+    std::uint8_t prefix[35]{}, digest[CC_SHA256_DIGEST_LENGTH]{};
+    if (!Challenge(files, frame, prefix, seed)) return false;
     if (!startup_marker::Render(data, 64, 48, stride, seed)) return false;
     for (unsigned y = 0; y != 48; ++y) {
         auto* row = static_cast<std::uint8_t*>(data) + stride * y;
         for (unsigned x = 0; x != 64; ++x) {
             prefix[33] = x;
             prefix[34] = y;
-            if (!hash(35)) return false;
+            if (!Hash(files, prefix, 35, digest)) return false;
             for (unsigned c = 0; c != 3; ++c) row[4*x+1+c] ^= digest[c];
         }
     }

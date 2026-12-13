@@ -82,3 +82,33 @@ def verify_frames(build, request, pid, birth, payload, records, images):
         hashes[str(frame)] = hashlib.sha256(images[frame]).hexdigest()
     need(len(set(hashes.values())) == len(FRAMES), 'duplicated image output')
     return dict(frame_count=len(FRAMES), pixel_status='PASS', png_sha256=hashes, **pairs)
+
+
+def verify_cancelled(record, build, request, pid, birth, payload):
+    counters = {'attempt', 'pid', 'birth', 'key', 'revision', 'installed', 'registrations', 'registration_ns',
+                'layer_id', 'owners_before', 'owners_after', 'active_during', 'read_start', 'failure_ns',
+                'released_ns'}
+    other = {'status', 'build', 'request', 'seed', 'copy_status', 'active_after', 'expired', 'unbound',
+             'output_cleared'}
+    need(isinstance(record, dict) and record.keys() == counters | other and
+         all(type(record[k]) is int and 0 < record[k] < 2**64 for k in counters) and
+         all(type(record[k]) is int for k in ('seed', 'copy_status', 'active_after')) and
+         (record['status'], record['attempt'], record['build'], record['request'], record['pid'], record['birth'])
+         == ('CANCELLED', 1, build, request, pid, birth), 'invalid first attempt identity')
+    need(record['registration_ns'] < record['read_start'] < record['failure_ns'] < record['released_ns'] and
+         record['seed'] == frame_seed(build, 1, payload) and record['copy_status'] == -2 and
+         record['output_cleared'] is True and record['active_during'] == 1 and not record['active_after'] and
+         record['owners_before'] == record['owners_after'] == 2 and
+         record['unbound'] is True and record['expired'] is True, 'first attempt was not cleanly cancelled')
+
+
+def verify_recovery(cancelled, result):
+    resume = result.get('recovery')
+    need(isinstance(resume, dict) and all(type(value) is int for value in resume.values()) and
+         resume == dict(attempt=2, layer_id=cancelled['layer_id'], revision_before=cancelled['revision'],
+                        released_ns=cancelled['released_ns']) and
+         cancelled['released_ns'] < result['queue_start'] and cancelled['revision'] <= result['revision'] and
+         cancelled['key'] == result['key'] and cancelled['registration_ns'] == result['registration_ns'] and
+         cancelled['installed'] == result['installed_before'] == result['installed_after'] and
+         cancelled['registrations'] == result['registrations_before'] == result['registrations_after'],
+         'second attempt does not match the cancelled session')

@@ -21,6 +21,9 @@ std::mutex binding;
 std::weak_ptr<Session> current;
 void* agent_image = nullptr;
 bool used = false;
+#ifdef AEHL_MFR_RECOVERY
+bool reserved = false, cancelled = false;
+#endif
 
 bool RegisterView(Exchange* message) {
     if (!message || message->magic != 0x414d4652 || message->size != sizeof(Exchange) ||
@@ -30,8 +33,14 @@ bool RegisterView(Exchange* message) {
     const auto registrations = completed.load();
     message->registrations = registrations;
     if (!registrations || started.load() != registrations || failed.load()) return false;
-    if (message->action == Action::Arm) {
+    const bool reserve = message->action == Action::Reserve;
+    if (message->action == Action::Arm || reserve) {
         const auto session = message->session.lock();
+#ifdef AEHL_MFR_RECOVERY
+        if (reserved || reserve == cancelled || !session || session->reserved || session->fault) return false;
+#else
+        if (reserve) return false;
+#endif
         Dl_info image{};
         if (used || agent_image || !session || !session->files || session->open || session->active ||
             !message->agent_anchor || !dladdr(message->agent_anchor, &image) || !image.dli_fname ||
@@ -40,12 +49,33 @@ bool RegisterView(Exchange* message) {
         // prevent Disarm. Keep the pin through the last possible weak release.
         agent_image = dlopen(AEHL_MFR_AGENT, RTLD_NOLOAD | RTLD_LAZY | RTLD_LOCAL | RTLD_FIRST);
         if (!agent_image) return false;
-        used = true;
+        used = !reserve;
+#ifdef AEHL_MFR_RECOVERY
+        session->reserved = reserved = reserve;
+#endif
         current = message->session;
-    } else if (message->action == Action::Disarm) {
-        const auto session = current.lock();
+    } else if (message->action == Action::Disarm || message->action == Action::Cancel) {
+        auto session = current.lock();
         if (!session || session != message->session.lock() || session->open || session->active) return false;
+#ifdef AEHL_MFR_RECOVERY
+        if ((message->action == Action::Cancel) != reserved) return false;
+#else
+        if (message->action != Action::Disarm) return false;
+#endif
         current.reset();
+#ifdef AEHL_MFR_RECOVERY
+        if (reserved) {
+            // Reserve never admits render callbacks. Release all weak/strong
+            // references held here before dropping this temporary image pin.
+            session.reset();
+            void* pin = agent_image;
+            agent_image = nullptr;
+            if (!pin || dlclose(pin)) return false;
+            reserved = false;
+            cancelled = true;
+            message->unbound = current.expired() && !agent_image;
+        }
+#endif
     } else if (message->action != Action::Identify) {
         return false;
     }
@@ -61,7 +91,10 @@ PF_Err Render(PF_InData* in, PF_ParamDef* params[], PF_LayerDef* output) {
     std::shared_ptr<Session> session;
     {
         std::lock_guard<std::mutex> guard(binding);
-        session = current.lock();
+#ifdef AEHL_MFR_RECOVERY
+        if (!reserved)
+#endif
+            session = current.lock();
         if (session && session->open) {
             // A preview must not borrow the snapshot or trigger an AE error dialog.
             if (in->current_time == 0) {

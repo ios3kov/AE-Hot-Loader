@@ -158,6 +158,49 @@ class MFRReferenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.verify(self.records(), unexpected)
 
+    def cancelled(self):
+        return dict(status='CANCELLED', build=BUILD, request=REQUEST, pid=PID, birth=BIRTH,
+                    attempt=1, key=796, revision=32, installed=801, registrations=1,
+                    registration_ns=10, layer_id=72, seed=self.fixture[1][0],
+                    copy_status=-2, active_during=1, active_after=0, owners_before=2, owners_after=2,
+                    read_start=20, failure_ns=30, released_ns=40, expired=True, unbound=True,
+                    output_cleared=True)
+
+    def test_recovery_requires_exact_cancelled_first_attempt(self):
+        receipt = self.cancelled()
+        self.mfr.verify_cancelled(receipt, BUILD, REQUEST, PID, BIRTH, PAYLOAD)
+        for fields in (
+            dict(status='REFUSED'), dict(status='DONE'), dict(attempt=2), dict(copy_status=-1),
+            dict(copy_status=-3), dict(active_during=0), dict(active_after=1), dict(active_after=False),
+            dict(owners_before=1), dict(owners_after=3), dict(expired=False), dict(unbound=False),
+            dict(output_cleared=False), dict(read_start=31), dict(failure_ns=41), dict(released_ns=29),
+            dict(registration_ns=21), dict(pid=PID+1), dict(birth=BIRTH+1), dict(seed=1),
+            dict(build='b'*32), dict(request=REQUEST[:-1]+'8'), dict(partial='unexpected'),
+        ):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                self.mfr.verify_cancelled(dict(receipt, **fields), BUILD, REQUEST, PID, BIRTH, PAYLOAD)
+        missing = dict(receipt)
+        missing.pop('unbound')
+        with self.assertRaises(ValueError):
+            self.mfr.verify_cancelled(missing, BUILD, REQUEST, PID, BIRTH, PAYLOAD)
+
+    def test_recovery_requires_distinct_second_attempt_after_proved_release(self):
+        receipt = self.cancelled()
+        render = dict(status='DONE', key=796, revision=32, installed_before=801, installed_after=801,
+                      registrations_before=1, registrations_after=1, registration_ns=10,
+                      queue_start=99, queue_end=2500, records=self.records(),
+                      recovery=dict(attempt=2, layer_id=72, revision_before=32, released_ns=40))
+        self.mfr.verify_recovery(receipt, render)
+        for fields in (dict(key=797), dict(installed_before=800), dict(installed_after=800),
+                       dict(registrations_before=2), dict(registrations_after=2),
+                       dict(registration_ns=11), dict(queue_start=40)):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                self.mfr.verify_recovery(receipt, dict(render, **fields))
+        for fields in (dict(attempt=1), dict(layer_id=73), dict(revision_before=33),
+                       dict(released_ns=41), dict(extra=1)):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                self.mfr.verify_recovery(receipt, dict(render, recovery=dict(render['recovery'], **fields)))
+
     def test_launcher_requires_fresh_permit_receipt_and_queue_intervals(self):
         from addressed_agent_fds import load_launcher
 
@@ -228,3 +271,88 @@ class MFRReferenceTests(unittest.TestCase):
                             with self.assertRaises(ValueError):
                                 launcher.run_mfr(*args)
                             self.assertNotIn('mfr', report)
+
+    def test_launcher_authorizes_second_attempt_only_after_known_clean_cancellation(self):
+        from addressed_agent_fds import load_launcher
+
+        for mode in ('valid', 'missing-a', 'wrong-cause', 'active-reader', 'stale-a', 'changed-a',
+                     'changed-fd', 'partial-a', 'early-b', 'wrong-b'):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory(prefix='aehl-mfr-recovery-') as directory:
+                launcher = load_launcher()
+                root = Path(directory).resolve()
+                control = root / 'run'
+                control.mkdir(mode=0o700)
+                for name in ('ready.json', 'owner.txt', 'completed.txt'):
+                    (control / name).touch()
+                marker = root / 'synthetic-marker'
+                payload = b'x' * 58913
+                marker.write_bytes(payload)
+                reading = dict(files=[{'fd': 9}], marker_mapping='NOT_OBSERVED')
+                report = dict(selected_observations={'before_ready': reading}, selected_observed_ns={})
+                owner = f'{PID}:{BIRTH}:session\n'
+                (control / 'completed.txt').write_text(REQUEST + '|' + owner)
+                child = Mock(pid=PID)
+                child.poll.return_value = None
+                receipt = self.cancelled()
+                receipt['seed'] = int.from_bytes(
+                    hashlib.sha256(BUILD.encode() + b'\x01' + payload).digest()[:3], 'big')
+                if mode == 'wrong-cause':
+                    receipt['copy_status'] = -3
+                if mode == 'active-reader':
+                    receipt['active_after'] = 1
+                if mode == 'stale-a':
+                    receipt['request'] = REQUEST[:-1] + '8'
+                raw_a = json.dumps(receipt, separators=(',', ':')) + '\n'
+                first, followup = control / 'mfr.go', control / 'mfr-b.go'
+                a_path, b_path = control / 'mfr-a.json', control / 'mfr.json'
+                publications = []
+
+                def publish(src, dst):
+                    src.rename(dst)
+                    publications.append(dst)
+                    if dst == first:
+                        self.assertEqual(dst.read_text(), REQUEST + '|' + owner)
+                        if mode != 'missing-a':
+                            a_path.write_text(raw_a)
+                        if mode == 'partial-a':
+                            (root / 'frames/control00001.png').write_bytes(self.images[1])
+                        if mode == 'early-b':
+                            b_path.write_text('{}')
+                        return
+                    self.assertEqual(dst, followup)
+                    self.assertEqual(dst.read_text(), REQUEST + '|B|' + owner[:-1] + '|' + raw_a)
+                    result = dict(status='DONE', key=796, revision=32, installed_before=801,
+                                  installed_after=801, registrations_before=1, registrations_after=1,
+                                  registration_ns=10, queue_start=99, queue_end=2500, records=self.records(),
+                                  recovery=dict(attempt=1 if mode == 'wrong-b' else 2, layer_id=72,
+                                                revision_before=32, released_ns=40))
+                    b_path.write_text(json.dumps(result))
+                    for frame, data in self.images.items():
+                        (root / 'frames' / f'control{frame:05d}.png').write_bytes(data)
+
+                def sample(*args):
+                    if mode == 'changed-a':
+                        a_path.write_text(' ' + raw_a)
+                    return dict(reading, files=[]) if mode == 'changed-fd' else reading
+
+                ticks = iter((0, 151)) if mode == 'missing-a' else None
+                with patch.multiple(launcher.ops, OUT=root, BUILD=BUILD, MFR_BUNDLE='reader.plugin', create=True), \
+                     patch.object(launcher.ops, 'rename_exclusive', side_effect=publish), \
+                     patch.object(launcher.time, 'monotonic', side_effect=lambda: next(ticks, 500) if ticks else 0), \
+                     patch.object(launcher, 'loaded'), \
+                     patch.object(launcher, 'sample_selected', side_effect=sample), \
+                     patch.object(launcher, 'selected_files', return_value={marker: {}}), \
+                     patch.object(self.mfr, 'verify_frames', return_value={'frame_count': 23}), \
+                     patch.dict('sys.modules', mfr=self.mfr):
+                    args = (report, {'mfr_recovery': True}, control, child, {}, owner, REQUEST, Mock())
+                    if mode == 'valid':
+                        launcher.run_mfr(*args)
+                        self.assertEqual(report['mfr']['frame_count'], 23)
+                        self.assertEqual(report['selected_observations']['after_cancel'], reading)
+                    else:
+                        with self.assertRaises(ValueError):
+                            launcher.run_mfr(*args)
+                        self.assertNotIn('mfr', report)
+                    self.assertEqual(publications, [first, followup] if mode in ('valid', 'wrong-b') else [first])
+                    child.kill.assert_not_called()
+                    child.terminate.assert_not_called()
