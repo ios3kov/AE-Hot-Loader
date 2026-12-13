@@ -187,3 +187,5 @@ fn stale_reply_request_and_timer_cannot_affect_next_operation() {
     assert_eq!(model.state(), State::InFlight(current));
     assert!(model.accept(fresh));
 }
+
+mod processes;

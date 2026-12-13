@@ -1,7 +1,10 @@
 //! Offline event model for a single selected module. No transport or host calls.
 //! One trusted coordinator serializes all events and survives panel/agent changes.
-//! Its epoch must never be reused. Durable recovery, identity attestation, clocks
-//! and atomic claims across processes are assumptions, not implemented here.
+//! Its epoch must never be reused. Identity and timer events are trusted.
+//! The optional file-backed experiment serializes cooperating local workers.
+
+#[path = "request_store.rs"]
+pub mod store;
 
 use std::num::{NonZeroU32, NonZeroU64};
 
@@ -40,6 +43,7 @@ pub enum State {
     InFlight(Request),
     Unknown(Request),
     Confirmed(Reply),
+    Cancelled(Request),
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -71,7 +75,10 @@ impl Coordinator {
     }
 
     pub fn submit(&mut self, target: Instance, module_sha256: [u8; 32]) -> Option<Request> {
-        if !matches!(self.state, State::Idle | State::Confirmed(_)) {
+        if !matches!(
+            self.state,
+            State::Idle | State::Confirmed(_) | State::Cancelled(_)
+        ) {
             return None;
         }
         self.sequence = self.sequence.checked_add(1)?;
@@ -135,6 +142,16 @@ impl Coordinator {
         if self.state == State::InFlight(request) {
             self.state = State::Unknown(request);
         }
+    }
+
+    // A timeout alone never authorizes a retry. Under the same lock as claim,
+    // fence the original ticket only if no worker has ever acquired it.
+    pub fn cancel_unclaimed(&mut self, request: Request) -> bool {
+        if self.state != State::Unknown(request) || self.agent != AgentState::Unclaimed {
+            return false;
+        }
+        self.state = State::Cancelled(request);
+        true
     }
 
     // An explicit status check reads the original agent record, never a late reply.
