@@ -88,6 +88,13 @@ def cargo_lines(root: Path, env: dict[str, str]) -> list[str]:
                 config += "#define AEHL_MFR_BUILD " + json.dumps(record['build_id']) + "\n"
                 config += "#define AEHL_MFR_OUT " + json.dumps(str(selection.parent / 'frames')) + "\n"
                 lines.append("cargo:rustc-env=AEHL_MFR_CONTROL=" + str(selection.parent / 'run'))
+                if env.get('AEHL_MFR_READER_LEASE') == '1':
+                    if env.get('AEHL_MFR_RECOVERY') != '1':
+                        raise ValueError("Reader lease requires recovery")
+                    media = Path.home() / 'Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore'
+                    reader = media / ('AEHLMFR-' + record['build_id'][:12] + '.plugin') / 'Contents/MacOS/AEHLMFR'
+                    config += "#define AEHL_MFR_READER_LEASE 1\n"
+                    config += "#define AEHL_MFR_READER " + json.dumps(str(reader)) + "\n"
         finally:
             sys.path.pop(0)
         (Path(env["OUT_DIR"]) / "SelectedResourceConfig.hpp").write_text(config, encoding="utf-8")

@@ -15,6 +15,9 @@ pub(super) enum State {
 }
 
 unsafe extern "C" {
+    #[cfg(aehl_mfr_lease)]
+    fn AEHotLoader_AbortMfrLease() -> bool;
+
     fn AEHotLoader_RunMfr(
         basic: *const SPBasicSuite,
         id: AEGP_PluginID,
@@ -96,6 +99,17 @@ fn absent(path: &Path) -> bool {
 }
 
 pub(super) fn poll(agent: &mut Agent) -> bool {
+    let handled = advance(agent);
+    // Includes expiration, loss of ownership, failed publication and rejected
+    // permits. If a worker is still alive, native code defers until next idle.
+    #[cfg(aehl_mfr_lease)]
+    if matches!(agent.render, State::Consumed) {
+        let _ = unsafe { AEHotLoader_AbortMfrLease() };
+    }
+    handled
+}
+
+fn advance(agent: &mut Agent) -> bool {
     let (request, start, receipt) = match &agent.render {
         State::Idle => return false,
         State::Consumed => return true,

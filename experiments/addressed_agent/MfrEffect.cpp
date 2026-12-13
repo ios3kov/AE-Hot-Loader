@@ -13,6 +13,12 @@ static_assert(std::string_view(AEHL_MFR_NAME) == mfr::Title.data());
 static_assert(std::string_view(AEHL_MFR_MATCH) == mfr::Match);
 #endif
 
+#ifdef AEHL_MFR_READER_LEASE
+extern "C" PF_Err EffectMain(PF_Cmd, PF_InData*, PF_OutData*, PF_ParamDef*[], PF_LayerDef*, void*) noexcept;
+extern "C" PF_Err PluginDataEntryFunction2(PF_PluginDataPtr, PF_PluginDataCB2, struct SPBasicSuite*,
+                                           const char*, const char*) noexcept;
+#endif
+
 namespace {
 using namespace mfr;
 std::atomic<std::uint64_t> started{0}, completed{0}, registered_at{0};
@@ -79,6 +85,10 @@ bool RegisterView(Exchange* message) {
     } else if (message->action != Action::Identify) {
         return false;
     }
+#ifdef AEHL_MFR_READER_LEASE
+    message->effect_main = reinterpret_cast<const void*>(&EffectMain);
+    message->registration = reinterpret_cast<const void*>(&PluginDataEntryFunction2);
+#endif
     message->registered_at = registered_at.load();
     message->accepted = true;
     return true;

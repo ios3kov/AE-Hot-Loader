@@ -6,6 +6,9 @@
 #include "MfrScript.hpp"
 #ifdef AEHL_MFR_RECOVERY
 #include "MfrRecovery.hpp"
+#ifdef AEHL_MFR_READER_LEASE
+#include "MfrReaderLease.hpp"
+#endif
 #endif
 #include "../startup_calibration/ColorPreparation.hpp"
 #include "../startup_calibration/QueueControl.hpp"
@@ -61,6 +64,54 @@ template<class T> struct Suite {
     ~Suite() { if (basic->ReleaseSuite(name, version)) clean = false; }
     const T* operator->() const noexcept { return value; }
 };
+
+#ifdef AEHL_MFR_READER_LEASE
+// Main-thread only. One reference to the already resident diagnostic reader
+// spans both idles. Never hand out an executable pointer to the launcher.
+struct ReaderOwner {
+    std::unique_ptr<ReaderLease> lease;
+    std::uint64_t acquired{}, resumed{};
+
+    void Check(const Exchange& reply) {
+        if (!lease) {
+            Need(!acquired && reply.action == Action::Identify, "reader-not-held");
+            try {
+                lease = std::make_unique<ReaderLease>(AEHL_MFR_READER, reply.effect_main, reply.registration);
+            } catch (...) { throw Refusal{"reader-acquire"}; }
+            acquired = Now();
+        }
+        Need(lease->Check(reply.effect_main, reply.registration), "reader-anchor");
+    }
+
+    bool Release() noexcept {
+        if (!lease) return true;
+        if (!lease->Idle()) return false; // Only a later idle may retire a live session.
+        auto retiring = std::move(lease);
+        try { return retiring->Close() == 0; } catch (...) { return false; }
+    }
+
+    void Report(std::string& text, bool resume) {
+        Need(lease && lease->Idle() && lease->Check() && !text.empty() && text.back() == '}',
+             "reader-not-idle");
+        const auto checked = Now();
+        std::ostringstream proof;
+        proof << ",\"reader_lease\":{\"device\":" << lease->Device() << ",\"inode\":" << lease->Inode()
+              << ",\"acquired_ns\":" << acquired << ",\"checked_ns\":" << checked;
+        if (resume) {
+            Need(resumed && Release(), "reader-close");
+            proof << ",\"resumed_ns\":" << resumed << ",\"closed_ns\":" << Now() << ",\"close_status\":0";
+        }
+        proof << "}}";
+        text.pop_back();
+        text += proof.str();
+    }
+};
+
+inline ReaderOwner& Reader() {
+    static ReaderOwner owner;
+    return owner;
+}
+#endif
 
 struct Host {
     AEGP_PluginID id;
@@ -296,6 +347,13 @@ struct Host {
         // RegisterView writes the count even when it refuses a cached image
         // with no registration callback. Separate that case from no delivery.
         message.registrations = UINT64_MAX;
+#ifdef AEHL_MFR_READER_LEASE
+        if (action == Action::Reserve || action == Action::Arm) {
+            auto& held = Reader().lease;
+            Need(held && held->Idle() && held->Check(), "reader-not-held");
+            held->Watch(session);
+        }
+#endif
         message.agent_anchor = anchor;
         if (action != Action::Identify) message.session = session;
         AEGP_InstalledEffectKey actual = 0;
@@ -313,6 +371,9 @@ struct Host {
         Need(message.registrations > 0, "no-startup-registration");
         Need(called, "generic-call");
         Need(message.accepted, "effect-binding");
+#ifdef AEHL_MFR_READER_LEASE
+        Reader().Check(message);
+#endif
         Need(message.registered_at && (!registered_at || registered_at == message.registered_at),
              "registration-changed");
 #ifdef AEHL_MFR_RECOVERY
@@ -518,6 +579,11 @@ inline std::string CancelFirst(Host& host, const std::shared_ptr<const Files>& f
 inline std::string Resume(Host& host, const std::shared_ptr<const Files>& files, const void* anchor,
                           const char* request, std::uint64_t birth, const char*& stage, const Ticket& ticket) {
     stage = "resume";
+#ifdef AEHL_MFR_READER_LEASE
+    auto& reader = Reader();
+    Need(reader.lease && reader.lease->Idle() && reader.lease->Check() && !reader.resumed, "reader-resume");
+    reader.resumed = Now();
+#endif
     Need(ticket.released_ns && ticket.birth == birth && !std::strcmp(request, ticket.request) &&
          files.use_count() == 2 && Now() - ticket.released_ns < 60000000000ULL, "expired-cancellation");
     host.Check();

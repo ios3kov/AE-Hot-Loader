@@ -72,6 +72,22 @@ def loaded(pid, module=None):
             'Не удалось подтвердить загрузку ' + str(module))
 
 
+def loaded_reader(pid, spec):
+    path = ops.MEDIA / ops.MFR_BUNDLE / 'Contents/MacOS/AEHLMFR'
+    before = path.lstat()
+    require(sha(path) == spec['files']['kit/AEHLMFR.plugin/Contents/MacOS/AEHLMFR'],
+            'Другие байты тестового эффекта')
+    result = subprocess.run(['/usr/sbin/lsof', '-nP', '-a', '-p', str(pid), '-d', 'txt',
+                             '-F0fDin', str(path)], capture_output=True, timeout=10)
+    expected = (f'p{pid}\0\nftxt\0D{before.st_dev:#x}\0i{before.st_ino}\0n'.encode('ascii') +
+                os.fsencode(path) + b'\0\n')
+    after = path.lstat()
+    require(result.returncode == 0 and not result.stderr and result.stdout == expected and
+            os.path.samestat(before, after) and before.st_ctime_ns == after.st_ctime_ns,
+            'Не подтверждена загрузка точного файла тестового эффекта')
+    return before
+
+
 def selected_files(spec, *, kit=None, archive=False):
     """Recheck only the four pinned data files, never enumerate the host's files."""
     root = (ops.OUT if kit is None else kit) / 'selected-reference'
@@ -177,9 +193,12 @@ def mfr_record(raw):
     return result
 
 
-def parse_mfr(raw, recovery=False):
+def parse_mfr(raw, recovery=False, reader_lease=False):
     result = mfr_record(raw)
     extra = {'recovery'} if recovery else set()
+    if reader_lease:
+        require(recovery, 'Для удержания модуля требуется проверка восстановления')
+        extra.add('reader_lease')
     counters = {'key', 'revision', 'registrations_before', 'registrations_after',
                 'installed_before', 'installed_after', 'queue_start', 'queue_end', 'registration_ns'}
     require(result.keys() == counters | {'status', 'records'} | extra and result['status'] == 'DONE' and
@@ -217,6 +236,7 @@ def run_mfr(report, spec, control, child, identity, owner, request, check_live):
     folder_id = ops.private_directory(frames, empty=True)
     permit = request + '|' + owner
     recovery = spec.get('mfr_recovery', False)
+    reader_lease = spec.get('mfr_reader_lease', False)
     deadline = time.monotonic() + 150
 
     def authorize(name, text):
@@ -243,9 +263,14 @@ def run_mfr(report, spec, control, child, identity, owner, request, check_live):
         cancelled = mfr_record(cancelled_raw)
         files = selected_files(spec)
         original = b''.join(read(p, 65536) for p in sorted(files))
-        mfr.verify_cancelled(cancelled, ops.BUILD, request, child.pid, int(owner.split(':')[1]), original)
+        mfr.verify_cancelled(cancelled, ops.BUILD, request, child.pid, int(owner.split(':')[1]),
+                             original, reader_lease)
         check_live()
-        loaded(child.pid, ops.MEDIA / ops.MFR_BUNDLE / 'Contents/MacOS/AEHLMFR')
+        if reader_lease:
+            info = loaded_reader(child.pid, spec)
+            mfr.verify_reader_lease(cancelled, info.st_dev, info.st_ino)
+        else:
+            loaded(child.pid, ops.MEDIA / ops.MFR_BUNDLE / 'Contents/MacOS/AEHLMFR')
         sample = sample_selected(spec, identity)
         report['selected_observations']['after_cancel'] = sample
         report['selected_observed_ns']['after_cancel'] = time.time_ns()
@@ -263,13 +288,19 @@ def run_mfr(report, spec, control, child, identity, owner, request, check_live):
     print('Агент получил задание на 23 кадра. Не закрывайте AE до подтверждения в Terminal.', flush=True)
     path = control / 'mfr.json'
     raw = wait_for(path)
-    result = parse_mfr(raw, recovery)
+    result = parse_mfr(raw, recovery, reader_lease)
     if recovery:
         require(read(first, 16384) == cancelled_raw and read(control / 'mfr-b.go', 32768).decode('ascii') == resume,
                 'Изменилось разрешение второго задания')
         mfr.verify_recovery(cancelled, result)
     check_live()
-    loaded(child.pid, ops.MEDIA / ops.MFR_BUNDLE / 'Contents/MacOS/AEHLMFR')
+    if reader_lease:
+        current = loaded_reader(child.pid, spec)
+        require(os.path.samestat(info, current) and info.st_ctime_ns == current.st_ctime_ns,
+                'После рендера изменился тестовый эффект')
+        mfr.verify_reader_lease(cancelled, current.st_dev, current.st_ino, result)
+    else:
+        loaded(child.pid, ops.MEDIA / ops.MFR_BUNDLE / 'Contents/MacOS/AEHLMFR')
     after = sample_selected(spec, identity)
     report['selected_observations']['after_render'] = after
     report['selected_observed_ns']['after_render'] = time.time_ns()
@@ -464,6 +495,8 @@ def configure(out, digest):
             'Неверный профиль MFR')
     require('mfr_recovery' not in spec or (spec['mfr_recovery'] is True and spec.get('mfr') is True),
             'Неверный профиль восстановления')
+    require('mfr_reader_lease' not in spec or (spec['mfr_reader_lease'] is True and
+            spec.get('mfr_recovery') is True), 'Неверный профиль удержания модуля')
     ops.MFR_BUNDLE = 'AEHLMFR-' + ops.BUILD[:12] + '.plugin' if spec.get('mfr') else None
     ops.copies, ops.artifact, ops.run_host = copies, artifact, run_host
 

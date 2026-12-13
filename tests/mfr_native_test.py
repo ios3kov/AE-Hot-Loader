@@ -86,17 +86,41 @@ class MFRNativeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="aehl-mfr-recovery-bridge-") as folder:
             root = Path(folder).resolve()
             binary, control = root / "bridge", root / "control"
-            subprocess.run([rust_compiler(), "--edition=2024", "-D", "warnings",
-                            "tests/mfr_recovery_state.rs", "-o", str(binary)],
-                           check=True, cwd=ROOT, timeout=60,
-                           env={**os.environ, "AEHL_MFR_CONTROL": str(control), "AEHL_MFR_RECOVERY": "1"})
-            for mode in ("valid", "early-b", "linked-a", "stale-a", "failure-a", "failure-b",
-                         "publication-conflict", "pending-conflict", "stale-b", "expired-b", "changed-receipt",
-                         "owner-loss", "changed-permit-a", "linked-b", "conflict-b", "pending-b"):
-                with self.subTest(mode=mode):
-                    control.mkdir(mode=0o700)
-                    subprocess.run([str(binary), mode], check=True, timeout=8)
-                    shutil.rmtree(control)
+            for profile in ([], ["--cfg", "aehl_mfr_lease"]):
+                subprocess.run([rust_compiler(), "--edition=2024", "-D", "warnings", *profile,
+                                "tests/mfr_recovery_state.rs", "-o", str(binary)],
+                               check=True, cwd=ROOT, timeout=60,
+                               env={**os.environ, "AEHL_MFR_CONTROL": str(control), "AEHL_MFR_RECOVERY": "1"})
+                for mode in ("valid", "early-b", "linked-a", "stale-a", "failure-a", "failure-b",
+                             "publication-conflict", "pending-conflict", "stale-b", "expired-b", "changed-receipt",
+                             "owner-loss", "changed-permit-a", "linked-b", "conflict-b", "pending-b"):
+                    with self.subTest(lease=bool(profile), mode=mode):
+                        control.mkdir(mode=0o700)
+                        try:
+                            subprocess.run([str(binary), mode], check=True, timeout=8)
+                        finally:
+                            shutil.rmtree(control)
+
+    def test_reader_lease_holds_only_an_exact_already_loaded_macho_bundle(self):
+        sanitizer = os.environ.get("AEHL_MFR_TEST_SANITIZER", "address,undefined")
+        with tempfile.TemporaryDirectory(prefix="aehl-mfr-reader-lease-") as folder:
+            root = Path(folder).resolve()
+            reader, foreign, incomplete = (root / name for name in ("reader", "foreign", "incomplete"))
+            alias, absent, binary = (root / name for name in ("alias", "absent", "lease_test"))
+            for path, code in (
+                (reader, b"int EffectMain(void){return 796;} int PluginDataEntryFunction2(void){return 101;}"),
+                (foreign, b"int EffectMain(void){return 42;} int PluginDataEntryFunction2(void){return 21;}"),
+                (incomplete, b"int EffectMain(void){return 1;}"),
+            ):
+                subprocess.run(["/usr/bin/clang", "-arch", "arm64", "-bundle", "-x", "c", "-",
+                                "-o", str(path)], input=code, check=True, timeout=45)
+            alias.symlink_to(reader)
+            subprocess.run(["/usr/bin/clang++", "-std=c++17", "-arch", "arm64", "-Wall", "-Wextra",
+                            "-Werror", "-fsanitize=" + sanitizer,
+                            str(ROOT / "tests/mfr_reader_lease_native.cpp"),
+                            "-o", str(binary)], check=True, timeout=45)
+            subprocess.run([str(binary), str(reader), str(foreign), str(alias), str(absent), str(incomplete)],
+                           check=True, timeout=20)
 
 
 if __name__ == '__main__':

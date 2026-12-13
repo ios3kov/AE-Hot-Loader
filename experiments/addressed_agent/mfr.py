@@ -84,12 +84,14 @@ def verify_frames(build, request, pid, birth, payload, records, images):
     return dict(frame_count=len(FRAMES), pixel_status='PASS', png_sha256=hashes, **pairs)
 
 
-def verify_cancelled(record, build, request, pid, birth, payload):
+def verify_cancelled(record, build, request, pid, birth, payload, reader_lease=False):
     counters = {'attempt', 'pid', 'birth', 'key', 'revision', 'installed', 'registrations', 'registration_ns',
                 'layer_id', 'owners_before', 'owners_after', 'active_during', 'read_start', 'failure_ns',
                 'released_ns'}
     other = {'status', 'build', 'request', 'seed', 'copy_status', 'active_after', 'expired', 'unbound',
              'output_cleared'}
+    if reader_lease:
+        other.add('reader_lease')
     need(isinstance(record, dict) and record.keys() == counters | other and
          all(type(record[k]) is int and 0 < record[k] < 2**64 for k in counters) and
          all(type(record[k]) is int for k in ('seed', 'copy_status', 'active_after')) and
@@ -112,3 +114,21 @@ def verify_recovery(cancelled, result):
          cancelled['installed'] == result['installed_before'] == result['installed_after'] and
          cancelled['registrations'] == result['registrations_before'] == result['registrations_after'],
          'second attempt does not match the cancelled session')
+
+
+def verify_reader_lease(cancelled, device, inode, result=None):
+    first = cancelled.get('reader_lease')
+    fields = {'device', 'inode', 'acquired_ns', 'checked_ns'}
+    need(isinstance(first, dict) and first.keys() == fields and
+         all(type(v) is int and 0 < v < 2**64 for v in first.values()) and
+         (first['device'], first['inode']) == (device, inode) and
+         cancelled['registration_ns'] < first['acquired_ns'] < cancelled['read_start'] and
+         cancelled['released_ns'] < first['checked_ns'], 'wrong reader lease before resume')
+    if result is None:
+        return
+    last = result.get('reader_lease')
+    need(isinstance(last, dict) and last.keys() == fields | {'resumed_ns', 'closed_ns', 'close_status'} and
+         all(type(v) is int and 0 <= v < 2**64 for v in last.values()) and
+         all(first[key] == last[key] for key in ('device', 'inode', 'acquired_ns')) and
+         first['checked_ns'] < last['resumed_ns'] < result['queue_start'] < result['queue_end'] <
+         last['checked_ns'] < last['closed_ns'] and last['close_status'] == 0, 'wrong reader lease after render')

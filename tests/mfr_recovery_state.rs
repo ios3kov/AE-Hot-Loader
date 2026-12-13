@@ -49,6 +49,20 @@ thread_local! {
     static CALLS: RefCell<Vec<bool>> = const { RefCell::new(Vec::new()) };
     static FAIL_A: RefCell<bool> = const { RefCell::new(false) };
     static FAIL_B: RefCell<bool> = const { RefCell::new(false) };
+    static LEASE: RefCell<bool> = const { RefCell::new(false) };
+    static LEASE_CLOSES: RefCell<usize> = const { RefCell::new(0) };
+}
+
+#[cfg(aehl_mfr_lease)]
+#[unsafe(no_mangle)]
+extern "C" fn AEHotLoader_AbortMfrLease() -> bool {
+    LEASE.with_borrow_mut(|held| {
+        if *held {
+            *held = false;
+            LEASE_CLOSES.with_borrow_mut(|count| *count += 1);
+        }
+    });
+    true
 }
 
 #[unsafe(no_mangle)]
@@ -77,6 +91,19 @@ unsafe extern "C" fn AEHotLoader_RunMfr(
     } else {
         A
     };
+    #[cfg(aehl_mfr_lease)]
+    if reply == A {
+        LEASE.with_borrow_mut(|held| {
+            assert!(!*held);
+            *held = true;
+        });
+    } else if reply == B {
+        LEASE.with_borrow_mut(|held| {
+            assert!(*held);
+            *held = false;
+            LEASE_CLOSES.with_borrow_mut(|count| *count += 1);
+        });
+    }
     assert!(reply.len() < size);
     unsafe {
         std::ptr::copy_nonoverlapping(reply.as_ptr(), output.cast(), reply.len());
@@ -233,5 +260,14 @@ fn main() {
             std::fs::read_to_string(control.join("mfr.tmp")).unwrap(),
             "foreign\n"
         );
+    }
+    #[cfg(aehl_mfr_lease)]
+    {
+        assert!(!LEASE.with_borrow(|held| *held));
+        let first_completed = !matches!(
+            mode.as_str(),
+            "stale-a" | "early-b" | "linked-a" | "publication-conflict" | "pending-conflict" | "failure-a"
+        );
+        assert_eq!(LEASE_CLOSES.with_borrow(|count| *count), usize::from(first_completed));
     }
 }

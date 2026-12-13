@@ -25,6 +25,8 @@ fn build_native_helpers() {
         println!("cargo:rustc-check-cfg=cfg(aehl_mfr)");
         println!("cargo:rerun-if-env-changed=AEHL_MFR_SDK");
         println!("cargo:rerun-if-env-changed=AEHL_MFR_RECOVERY");
+        println!("cargo:rustc-check-cfg=cfg(aehl_mfr_lease)");
+        println!("cargo:rerun-if-env-changed=AEHL_MFR_READER_LEASE");
         if std::env::var_os("AEHL_SELECTED_REFERENCE_ROOT").is_some() {
             let mut selected = cc::Build::new();
             if let Some(root) = std::env::var_os("AEHL_MFR_SDK") {
@@ -34,6 +36,9 @@ fn build_native_helpers() {
                 if std::env::var("AEHL_MFR_RECOVERY").as_deref() == Ok("1") {
                     selected.define("AEHL_MFR_RECOVERY", "1");
                     println!("cargo:rustc-env=AEHL_MFR_RECOVERY=1");
+                    if std::env::var("AEHL_MFR_READER_LEASE").as_deref() == Ok("1") {
+                        println!("cargo:rustc-cfg=aehl_mfr_lease");
+                    }
                 }
             }
             selected

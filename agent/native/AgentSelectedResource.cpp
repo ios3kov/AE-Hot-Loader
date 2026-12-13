@@ -101,7 +101,12 @@ bool AEHotLoader_RunMfr(SPBasicSuite* basic, AEGP_PluginID id, const void* conte
 #endif
         }
         stage = "release";
-        mfr::Need(released && report.size() < size);
+        mfr::Need(released, "suite-release");
+#ifdef AEHL_MFR_READER_LEASE
+        stage = "reader-lease";
+        mfr::Reader().Report(report, resume);
+#endif
+        mfr::Need(report.size() < size, "receipt-size");
         std::memcpy(output, report.c_str(), report.size() + 1);
 #ifdef AEHL_MFR_RECOVERY
         if (!resume) phase.store(2);
@@ -115,5 +120,12 @@ bool AEHotLoader_RunMfr(SPBasicSuite* basic, AEGP_PluginID id, const void* conte
         std::snprintf(output, size, "{\"status\":\"REFUSED\",\"stage\":\"%s\"}", stage);
         return true;
     }
+}
+#endif
+
+#ifdef AEHL_MFR_READER_LEASE
+extern "C" __attribute__((visibility("hidden")))
+bool AEHotLoader_AbortMfrLease() noexcept {
+    return pthread_main_np() && mfr::Reader().Release();
 }
 #endif

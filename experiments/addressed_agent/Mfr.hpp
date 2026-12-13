@@ -61,6 +61,10 @@ struct Exchange {
     std::weak_ptr<Session> session;
     std::uint64_t registrations = 0, registered_at = 0;
     bool accepted = false;
+#ifdef AEHL_MFR_READER_LEASE
+    const void* effect_main = nullptr;
+    const void* registration = nullptr;
+#endif
 #ifdef AEHL_MFR_RECOVERY
     bool unbound = false;
 #endif

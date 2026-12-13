@@ -4,6 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 import struct
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import Mock, patch
@@ -200,6 +201,82 @@ class MFRReferenceTests(unittest.TestCase):
                        dict(released_ns=41), dict(extra=1)):
             with self.subTest(fields=fields), self.assertRaises(ValueError):
                 self.mfr.verify_recovery(receipt, dict(render, recovery=dict(render['recovery'], **fields)))
+
+    def test_reader_lease_binds_exact_mapped_inode_across_both_operations(self):
+        initial_lease = dict(device=17, inode=119, acquired_ns=12, checked_ns=50)
+        stop = dict(self.cancelled(), reader_lease=initial_lease)
+        last_lease = dict(initial_lease, resumed_ns=60, checked_ns=2501, closed_ns=2502, close_status=0)
+        done = dict(queue_start=99, queue_end=2500, reader_lease=last_lease)
+        self.mfr.verify_cancelled(stop, BUILD, REQUEST, PID, BIRTH, PAYLOAD, reader_lease=True)
+        self.mfr.verify_reader_lease(stop, 17, 119)
+        self.mfr.verify_reader_lease(stop, 17, 119, done)
+        for device, inode in ((18, 119), (17, 120)):
+            with self.subTest(device=device, inode=inode), self.assertRaises(ValueError):
+                self.mfr.verify_reader_lease(stop, device, inode, done)
+        for fields in (dict(acquired_ns=10), dict(acquired_ns=20), dict(checked_ns=40),
+                       dict(inode=True), dict(extra=1)):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                self.mfr.verify_reader_lease(dict(stop, reader_lease=dict(initial_lease, **fields)), 17, 119, done)
+        for fields in (dict(device=18), dict(inode=120), dict(acquired_ns=13), dict(resumed_ns=50),
+                       dict(resumed_ns=99), dict(checked_ns=2500), dict(closed_ns=2501), dict(close_status=1),
+                       dict(close_status=False), dict(extra=1)):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                self.mfr.verify_reader_lease(stop, 17, 119, dict(done, reader_lease=dict(last_lease, **fields)))
+
+    def test_reader_mapping_requires_exact_host_device_inode_and_pinned_bytes(self):
+        from addressed_agent_fds import load_launcher
+
+        launcher = load_launcher()
+        with tempfile.TemporaryDirectory(prefix='aehl-mfr-reader-mapping-') as directory:
+            root = Path(directory).resolve()
+            bundle = 'reader.plugin'
+            path = root / bundle / 'Contents/MacOS/AEHLMFR'
+            path.parent.mkdir(parents=True)
+            contents = b'example reader for mocked lsof'
+            path.write_bytes(contents)
+            original = path.stat()
+            spec = {'files': {'kit/AEHLMFR.plugin/Contents/MacOS/AEHLMFR': hashlib.sha256(contents).hexdigest()}}
+            pid_field = f'p{PID}\0\n'.encode()
+            device_field = f'D{hex(original.st_dev)}\0'.encode()
+            inode_field = f'i{original.st_ino}\0'.encode()
+            name_field = f'n{path}\0\n'.encode()
+            record = pid_field + b'ftxt\0' + device_field + inode_field + name_field
+            results = (
+                (0, record, b'', True),
+                (1, record, b'', False),
+                (0, record, b'warning', False),
+                (0, record.replace(pid_field, b'p3\0\n'), b'', False),
+                (0, record.replace(device_field, b'D0x2\0'), b'', False),
+                (0, record.replace(inode_field, b'i1\0'), b'', False),
+                (0, record.replace(name_field, b'n/foreign\0\n'), b'', False),
+                (0, record.replace(b'ftxt\0', b'f9\0'), b'', False),
+                (0, record + record, b'', False),
+            )
+            with patch.multiple(launcher.ops, MEDIA=root, MFR_BUNDLE=bundle, create=True):
+                for code, stdout, stderr, accepted in results:
+                    reply = subprocess.CompletedProcess([], code, stdout, stderr)
+                    with self.subTest(stdout=stdout, code=code, stderr=stderr), \
+                         patch.object(launcher.subprocess, 'run', return_value=reply):
+                        if accepted:
+                            actual = launcher.loaded_reader(PID, spec)
+                            self.assertEqual((actual.st_dev, actual.st_ino), (original.st_dev, original.st_ino))
+                        else:
+                            with self.assertRaises(ValueError):
+                                launcher.loaded_reader(PID, spec)
+
+                def changed_mapping(*args, **kwargs):
+                    saved = path.with_suffix('.previous')
+                    path.rename(saved)
+                    path.write_bytes(contents)
+                    return subprocess.CompletedProcess([], 0, record, b'')
+
+                with patch.object(launcher.subprocess, 'run', side_effect=changed_mapping):
+                    with self.assertRaises(ValueError):
+                        launcher.loaded_reader(PID, spec)
+                path.write_bytes(contents + b' changed')
+                with patch.object(launcher.subprocess, 'run', return_value=reply):
+                    with self.assertRaises(ValueError):
+                        launcher.loaded_reader(PID, spec)
 
     def test_launcher_requires_fresh_permit_receipt_and_queue_intervals(self):
         from addressed_agent_fds import load_launcher
