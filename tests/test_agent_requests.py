@@ -20,6 +20,20 @@ def rust_compiler():
 
 
 class AgentRequestsTests(unittest.TestCase):
+    def test_deferred_binding_probe_and_native_protocol(self):
+        compiler = shutil.which("clang++") or shutil.which("g++")
+        if not compiler:
+            self.fail("C++ compiler unavailable")
+        with tempfile.TemporaryDirectory(prefix="aehl-binding-probe-") as folder:
+            binary = Path(folder) / "binding_probe"
+            subprocess.run([
+                compiler, "-std=c++17", "-Wall", "-Wextra", "-Wpedantic", "-Werror",
+                "tests/binding_probe.cpp", "-o", str(binary),
+            ], check=True, cwd=ROOT, timeout=60)
+            subprocess.run([str(binary)], check=True, cwd=ROOT, timeout=15)
+            subprocess.run(["node", "tests/binding_probe.cjs", str(binary), folder],
+                           check=True, cwd=ROOT, timeout=15)
+
     def test_diagnostic_process_and_session_binding_model(self):
         subprocess.run(["node", "--test", "tests/diagnostic_binding.test.cjs"],
                        check=True, cwd=ROOT, timeout=15)
