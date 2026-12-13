@@ -17,7 +17,7 @@ unsafe extern "C" {
         basic: *const SPBasicSuite,
         id: AEGP_PluginID,
         context: *const c_void,
-        execute: unsafe extern "C" fn(*const c_void, *const c_char, *mut c_char, usize) -> bool,
+        owns: unsafe extern "C" fn(*const c_void) -> bool,
         request: *const c_char,
         birth: u64,
         output: *mut c_char,
@@ -27,33 +27,9 @@ unsafe extern "C" {
 
 // Called synchronously on the main thread. The native driver never stores
 // this function or its context, and never exposes either to the effect.
-unsafe extern "C" fn execute(
-    context: *const c_void,
-    program: *const c_char,
-    output: *mut c_char,
-    capacity: usize,
-) -> bool {
-    std::panic::catch_unwind(|| {
-        let agent = unsafe { &*context.cast::<Agent>() };
-        let Ok(program) = unsafe { CStr::from_ptr(program) }.to_str() else {
-            return false;
-        };
-        if !agent.owns_session() {
-            return false;
-        }
-        let Some(text) = agent.host.execute(program) else {
-            return false;
-        };
-        if text.len() >= capacity || text.contains('\0') {
-            return false;
-        }
-        unsafe {
-            std::ptr::copy_nonoverlapping(text.as_ptr(), output.cast(), text.len());
-            *output.add(text.len()) = 0;
-        }
-        true
-    })
-    .unwrap_or(false)
+unsafe extern "C" fn owns(context: *const c_void) -> bool {
+    std::panic::catch_unwind(|| unsafe { &*context.cast::<Agent>() }.owns_session())
+        .unwrap_or(false)
 }
 
 fn run(agent: &Agent, request: &str) -> Option<String> {
@@ -64,7 +40,7 @@ fn run(agent: &Agent, request: &str) -> Option<String> {
             agent.host.basic,
             agent.host.id,
             std::ptr::from_ref(agent).cast(),
-            execute,
+            owns,
             request.as_ptr(),
             agent.birth,
             output.as_mut_ptr().cast(),

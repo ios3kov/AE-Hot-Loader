@@ -38,10 +38,11 @@ void WriteFrame(const mfr::Files& files, int frame) {
     std::cout << std::dec << '\n';
 }
 
-A_Err RecordRegistration(PF_PluginDataPtr, const A_u_char*, const A_u_char* match,
+A_Err RecordRegistration(PF_PluginDataPtr, const A_u_char* name, const A_u_char* match,
                          const A_u_char*, const A_u_char* entry, A_long kind,
                          A_long major, A_long minor, A_long, const A_u_char*) {
-    assert(std::strcmp(reinterpret_cast<const char*>(match), mfr::Match) == 0);
+    assert(reinterpret_cast<const char*>(name) == std::string("AEHL MFR ") + std::string(mfr::Build,12));
+    assert(reinterpret_cast<const char*>(match) == std::string("AEHL.MFR.") + std::string(mfr::Build,22));
     assert(std::strcmp(reinterpret_cast<const char*>(entry), "EffectMain") == 0);
     assert(kind == 0x65464b54 && major == PF_AE_PLUG_IN_VERSION && minor == PF_AE_PLUG_IN_SUBVERS);
     return 0;

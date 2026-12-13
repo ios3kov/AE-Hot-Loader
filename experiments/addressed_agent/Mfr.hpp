@@ -15,7 +15,19 @@
 namespace mfr {
 constexpr char Build[] = AEHL_MFR_BUILD;
 static_assert(sizeof(Build) == 33);
-constexpr char Match[] = "AEHL.MFR." AEHL_MFR_BUILD;
+// Keep display and match names within the host's item/layer and stream
+// limits. Exchange and frame hashes still require the full build identity.
+template<std::size_t Digits, std::size_t N>
+constexpr auto Label(const char (&prefix)[N]) {
+    static_assert(Digits < sizeof(Build));
+    std::array<char, N + Digits> value{};
+    for (std::size_t i = 0; i < N-1; ++i) value[i] = prefix[i];
+    for (std::size_t i = 0; i < Digits; ++i) value[N-1+i] = Build[i];
+    return value;
+}
+constexpr auto Title = Label<12>("AEHL MFR ");
+constexpr auto MatchBytes = Label<22>("AEHL.MFR.");
+constexpr const char* Match = MatchBytes.data();
 constexpr unsigned Count = 23;
 using Files = std::map<std::string, std::string>;
 inline std::uint64_t Now() noexcept {

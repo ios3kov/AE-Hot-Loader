@@ -52,6 +52,17 @@ class MFRNativeTests(unittest.TestCase):
             subprocess.run(['node', str(ROOT / 'tests/mfr_fixture_script.cjs')], input=script,
                            check=True, timeout=10)
 
+    def test_bounded_sdk_script_results_release_both_handles_and_suites(self):
+        sdk = Path(os.environ['AEHL_MFR_TEST_SDK']).resolve(strict=True) / 'Headers'
+        sanitizer = os.environ.get('AEHL_MFR_TEST_SANITIZER', 'address,undefined')
+        with tempfile.TemporaryDirectory(prefix='aehl-mfr-script-') as directory:
+            executable = Path(directory) / 'mfr_script'
+            subprocess.run(['/usr/bin/clang++', '-std=c++17', '-arch', 'arm64', '-Wall', '-Wextra',
+                            '-Werror', '-fsanitize=' + sanitizer, '-I' + str(sdk), '-I' + str(sdk / 'SP'),
+                            str(ROOT / 'tests/mfr_script_native.cpp'), '-o', str(executable)],
+                           check=True, timeout=45)
+            subprocess.run([str(executable)], check=True, timeout=20)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -6,8 +6,11 @@
 #include <dlfcn.h>
 #include <mutex>
 #include <pthread.h>
-#ifndef AEHL_MFR_NAME
-#define AEHL_MFR_NAME "AEHL MFR Reader"
+#include <string_view>
+#ifdef AEHL_MFR_NAME
+// The package builder passes the exact PiPL strings to the compiler.
+static_assert(std::string_view(AEHL_MFR_NAME) == mfr::Title.data());
+static_assert(std::string_view(AEHL_MFR_MATCH) == mfr::Match);
 #endif
 
 namespace {
@@ -108,7 +111,7 @@ extern "C" __attribute__((visibility("default")))
 PF_Err PluginDataEntryFunction2(PF_PluginDataPtr data, PF_PluginDataCB2 callback,
                               struct SPBasicSuite*, const char*, const char*) noexcept {
     ++started;
-    const auto err = callback ? callback(data, reinterpret_cast<const A_u_char*>(AEHL_MFR_NAME),
+    const auto err = callback ? callback(data, reinterpret_cast<const A_u_char*>(mfr::Title.data()),
         reinterpret_cast<const A_u_char*>(mfr::Match), reinterpret_cast<const A_u_char*>("AE Hot Loader Diagnostic"),
         reinterpret_cast<const A_u_char*>("EffectMain"), 0x65464b54,
         PF_AE_PLUG_IN_VERSION, PF_AE_PLUG_IN_SUBVERS, 0,

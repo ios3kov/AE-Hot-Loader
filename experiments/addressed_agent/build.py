@@ -34,7 +34,8 @@ def build_reader(kit, build_id, sdk):
     sys.path.insert(0, str(ROOT / 'experiments/ordinary_discovery'))
     from build_registration_pair import pipl
     name = 'AEHL MFR ' + build_id[:12]
-    data = pipl(name, 'AEHL.MFR.' + build_id, out_flags=4, out_flags2=1 << 27)
+    match = 'AEHL.MFR.' + build_id[:22]
+    data = pipl(name, match, out_flags=4, out_flags2=1 << 27)
     bundle = kit / 'AEHLMFR.plugin'
     contents = bundle / 'Contents'
     binary = contents / 'MacOS/AEHLMFR'
@@ -60,7 +61,7 @@ def build_reader(kit, build_id, sdk):
                     '-bundle', '-fvisibility=hidden', '-Wall', '-Wextra', '-Werror',
                     '-I' + str(sdk / 'Headers'), '-I' + str(sdk / 'Headers/SP'),
                     '-DAEHL_MFR_BUILD=' + json.dumps(build_id), '-DAEHL_MFR_AGENT=' + json.dumps(str(agent)),
-                    '-DAEHL_MFR_NAME=' + json.dumps(name),
+                    '-DAEHL_MFR_NAME=' + json.dumps(name), '-DAEHL_MFR_MATCH=' + json.dumps(match),
                     '-Wl,-exported_symbol,_EffectMain,-exported_symbol,_PluginDataEntryFunction2',
                     Path(__file__).with_name('MfrEffect.cpp'), '-o', binary], check=True, timeout=90)
     subprocess.run(['/usr/bin/codesign', '--force', '--sign', '-', bundle], check=True, timeout=30)

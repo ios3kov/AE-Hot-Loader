@@ -3,18 +3,29 @@
 #include "AEConfig.h"
 #include "AE_GeneralPlug.h"
 #include "Mfr.hpp"
+#include "MfrScript.hpp"
 #include "../startup_calibration/ColorPreparation.hpp"
 #include "../startup_calibration/QueueControl.hpp"
 #include <ctime>
 #include <pthread.h>
+#include <set>
 #include <sstream>
 #include <unistd.h>
 #include <vector>
 
 namespace mfr {
-using Execute = bool (*)(const void*, const char*, char*, std::size_t);
-struct Refusal { std::string reason; };
-inline void Need(bool ok, const char* reason = "sdk-call") { if (!ok) throw Refusal{reason}; }
+static_assert(Title.size() <= AEGP_MAX_ITEM_NAME_SIZE && Title.size() <= AEGP_MAX_LAYER_NAME_SIZE);
+static_assert(MatchBytes.size() <= AEGP_MAX_EFFECT_MATCH_NAME_SIZE);
+static_assert(MatchBytes.size() <= AEGP_MAX_STREAM_MATCH_NAME_SIZE);
+using Owns = bool (*)(const void*);
+
+inline std::int64_t Revision(const std::string& text) {
+    Need(!text.empty() && text.size() <= 16 && text.front() != '0' &&
+         text.find_first_not_of("0123456789") == text.npos, "project-revision");
+    const auto value = std::stoll(text);
+    Need(value <= 9007199254740991LL, "project-revision");
+    return value;
+}
 
 inline std::string BlankScript(int bits, bool clean) {
     Need(bits == 8 || bits == 16 || bits == 32, "unsupported-depth");
@@ -51,7 +62,7 @@ template<class T> struct Suite {
 struct Host {
     AEGP_PluginID id;
     const void* context;
-    Execute execute;
+    Owns owns;
     Suite<AEGP_ProjSuite6> project;
     Suite<AEGP_CompSuite12> comp;
     Suite<AEGP_EffectSuite5> effect;
@@ -60,11 +71,11 @@ struct Host {
     AEGP_LayerH layer = nullptr;
     AEGP_InstalledEffectKey key = 0;
     std::uint64_t registered_at = 0;
-    const std::string name = std::string("AEHL MFR ") + Build;
+    const std::string name = Title.data();
     const std::uint64_t begin = Now(), end = begin + 120000000000ULL;
 
-    Host(SPBasicSuite* api, AEGP_PluginID plugin, const void* ctx, Execute run, bool& clean)
-        : id(plugin), context(ctx), execute(run),
+    Host(SPBasicSuite* api, AEGP_PluginID plugin, const void* ctx, Owns owner, bool& clean)
+        : id(plugin), context(ctx), owns(owner),
           project(api, kAEGPProjSuite, kAEGPProjSuiteVersion6, clean),
           comp(api, kAEGPCompSuite, kAEGPCompSuiteVersion12, clean),
           effect(api, kAEGPEffectSuite, kAEGPEffectSuiteVersion5, clean),
@@ -84,6 +95,7 @@ struct Host {
         AEGP_ProjectH current = nullptr;
         AEGP_ProjBitDepth depth = AEGP_ProjBitDepth_NUM_VALID_DEPTHS;
         A_Boolean ocio = TRUE, dirty = TRUE;
+        Need(owns && owns(context), "owner");
         Need(Now() < end, "deadline");
         Need(!project->AEGP_GetNumProjects(&count) && count == 1 &&
              !project->AEGP_GetProjectByIndex(0, &current) && current && (!owned || current == owned),
@@ -100,54 +112,63 @@ struct Host {
         return bits;
     }
 
-    std::string Script(const std::string& program, int initial_bits = 0) {
+    std::string Script(const std::string& program, const char* call, int initial_bits = 0) try {
         const auto verify = [&] {
             const int bits = Check(initial_bits != 0);
             Need(!initial_bits || bits == initial_bits, "depth-changed");
         };
         verify();
-        char answer[1024]{};
-        Need(execute(context, program.c_str(), answer, sizeof(answer)), "script-failed");
+        const auto answer = ExecuteScript(project.basic, id, program);
         verify();
         return answer;
+    } catch (Refusal& failure) {
+        failure.stage = call;
+        throw;
     }
 
-    std::pair<bool, std::int64_t> BlankState(int bits, bool clean) {
-        const auto text = Script(BlankScript(bits, clean), clean ? bits : 0);
+    std::pair<bool, std::int64_t> BlankState(int bits, bool clean, const char* call) try {
+        const auto text = Script(BlankScript(bits, clean), call, clean ? bits : 0);
         Need(text != "VERSION", "host-version");
         Need(text != "DEPTH", "color-properties");
+        Need(text != "PROJECT", "nonempty-project");
         const bool color_needed = text.rfind("COLOR|", 0) == 0;
-        Need(color_needed || text.rfind("BLANK|", 0) == 0, "nonempty-project");
-        const auto revision = text.substr(6);
-        Need(!revision.empty() && revision.size() <= 16 && revision.front() != '0' &&
-             revision.find_first_not_of("0123456789") == revision.npos &&
-             std::stoll(revision) <= 9007199254740991LL, "project-revision");
-        return {color_needed, std::stoll(revision)};
+        Need(color_needed || text.rfind("BLANK|", 0) == 0, "blank-receipt");
+        return {color_needed, Revision(text.substr(6))};
+    } catch (Refusal& failure) {
+        failure.stage = call;
+        throw;
     }
 
     void PrepareBlank() {
         const auto bits = Check(true);
-        auto state = BlankState(bits, true);
-        Need(state == BlankState(bits, true), "project-changed");
+        auto state = BlankState(bits, true, "blank-initial");
+        Need(state == BlankState(bits, true, "blank-recheck"), "project-changed");
         // Only these project-local writes can make the owned blank project dirty.
         // Keep all other checks, including the native handle and empty queue.
         if (bits != 8) {
             Need(Check(true) == bits, "depth-changed");
             Need(project->AEGP_SetProjectBitDepth &&
                  !project->AEGP_SetProjectBitDepth(owned, AEGP_ProjBitDepth_8), "depth-write");
-            const auto adjusted = BlankState(8, false);
+            const auto adjusted = BlankState(8, false, "depth-confirm");
             Need(adjusted.second >= state.second, "project-revision");
             state = adjusted;
         }
         if (state.first) {
-            Need(Script(startup_color::script) == "AEHL-CAL-COLOR-1\n", "working-space");
-            const auto adjusted = BlankState(8, false);
+            const auto answer = Script(startup_color::script, "color-prepare");
+            if (answer != "AEHL-CAL-COLOR-1\n") {
+                // Diagnostic returns only fixed tokens, including for an unknown reply.
+                const auto text = startup_color::Diagnostic(answer);
+                const auto stage = text.find("stage=") + 6, reason = text.find("reason=") + 7;
+                throw Refusal{text.substr(stage, text.find('\n', stage) - stage) + "-" +
+                              text.substr(reason, text.find('\n', reason) - reason), "color-prepare"};
+            }
+            const auto adjusted = BlankState(8, false, "color-confirm");
             Need(!adjusted.first && adjusted.second >= state.second, "color-readback");
         }
         Check();
     }
 
-    std::int64_t Fixture() {
+    void Fixture() {
         PrepareBlank();
         AEGP_ItemH root = nullptr;
         AEGP_CompH fixture = nullptr;
@@ -156,36 +177,105 @@ struct Host {
         const AEGP_ColorVal black{1, 0, 0, 0};
         std::vector<A_UTF16Char> title(name.begin(), name.end());
         title.push_back(0);
-        Need(!project->AEGP_GetProjectRootFolder(owned, &root) && root &&
-             !comp->AEGP_CreateComp(root, title.data(), 64, 48, &aspect, &duration, &fps, &fixture) && fixture);
+        Need(!project->AEGP_GetProjectRootFolder(owned, &root) && root, "project-root");
+        Need(!comp->AEGP_CreateComp(root, title.data(), 64, 48, &aspect, &duration, &fps, &fixture) &&
+             fixture, "create-comp");
         Check();
-        Need(!comp->AEGP_CreateSolidInComp(title.data(), 64, 48, &black, fixture, &duration, &layer) && layer);
+        Need(!comp->AEGP_CreateSolidInComp(title.data(), 64, 48, &black, fixture, &duration, &layer) &&
+             layer, "create-solid");
+    }
+
+    std::int64_t SceneRevision(bool applied = true) {
         const auto revision = Script(std::string("(function(){var n=") + startup_queue::Quote(name) +
+            ",applied=" + (applied ? "true" : "false") +
             ",m=" + startup_queue::Quote(Match) + R"JS(,p=app.project,c=null,f=null;
             if(!p || p.file!==null || p.renderQueue.numItems!==0 || p.renderQueue.rendering!==false ||
-               p.numItems>3) return 'REFUSED';
+               p.numItems>3) return 'PROJECT';
             for(var i=1;i<=p.numItems;i++){
                 var x=p.item(i);
                 if(x instanceof CompItem && x.name===n && !c && x.numLayers===1) c=x;
                 else if(x instanceof FootageItem && x.name===n && !f) f=x;
-                else if(!(x instanceof FolderItem && x.numItems===1 && x.item(1).name===n)) return 'REFUSED';
+                else if(!(x instanceof FolderItem && x.parentFolder===p.rootFolder && x.numItems===1 &&
+                        x.item(1) instanceof FootageItem && x.item(1).name===n)) return 'ITEMS';
             }
             if(!c || !f || c.duration!==1 || c.frameRate!==24 || c.width!==64 || c.height!==48 ||
-               c.layer(1).source!==f || c.layer(1).name!==n) return 'REFUSED';
+               c.layer(1).source!==f || c.layer(1).name!==n) return 'SCENE';
             var e=c.layer(1).property('ADBE Effect Parade');
-            if(e.numProperties!==0 || !e.canAddProperty(m)) return 'REFUSED';
-            var fx=e.addProperty(m);
-            return fx && fx.matchName===m ? String(p.revision) : 'REFUSED';
-        })())JS");
-        Need(!revision.empty() && revision.size() <= 16 &&
-             revision.find_first_not_of("0123456789") == revision.npos, "application");
-        return std::stoll(revision);
+            if(!e || e.numProperties!==(applied?1:0)) return 'COUNT';
+            if(applied && (e.property(1).matchName!==m || e.property(1).enabled!==true)) return 'EFFECT';
+            return String(p.revision);
+        })())JS", applied ? "scene-check" : "scene-before");
+        Need(revision != "PROJECT", "project-changed");
+        Need(revision != "ITEMS", "scene-items");
+        Need(revision != "SCENE", "scene-shape");
+        Need(revision != "COUNT", "effect-count");
+        Need(revision != "EFFECT", "effect-match");
+        return Revision(revision);
     }
 
     A_long CountInstalled() {
         A_long count = 0;
-        Need(!effect->AEGP_GetNumInstalledEffects(&count) && count > 0);
+        Need(Now() < end, "deadline");
+        Need(!effect->AEGP_GetNumInstalledEffects(&count), "installed-read");
+        Need(count > 0 && count <= 8192, "installed-count");
         return count;
+    }
+
+    bool Matches(AEGP_InstalledEffectKey candidate) {
+        A_char text[AEGP_MAX_EFFECT_MATCH_NAME_SIZE];
+        std::memset(text, 0xff, sizeof(text));
+        Need(Now() < end, "deadline");
+        Need(!effect->AEGP_GetEffectMatchName(candidate, text), "match-read");
+        const auto n = strnlen(text, sizeof(text));
+        Need(n > 0 && n < sizeof(text), "match-length");
+        return n + 1 == MatchBytes.size() && !std::memcmp(text, Match, n + 1);
+    }
+
+    // The same bounded installed-effect iteration as calibration 7666. Never
+    // search the filesystem or register anything. Retain only the unique key.
+    AEGP_InstalledEffectKey ResolveKey() {
+        Need(owns && owns(context), "owner");
+        Need(effect->AEGP_GetNextInstalledEffect, "next-api");
+        const auto count = CountInstalled();
+        std::set<AEGP_InstalledEffectKey> seen;
+        AEGP_InstalledEffectKey cursor = AEGP_InstalledEffectKey_NONE, target = 0;
+        for (A_long i = 0; i < count; ++i) {
+            AEGP_InstalledEffectKey next = 0;
+            Need(Now() < end, "deadline");
+            Need(!effect->AEGP_GetNextInstalledEffect(cursor, &next), "next-read");
+            Need(next > 0 && seen.insert(next).second, "invalid-key");
+            cursor = next;
+            if (Matches(cursor)) {
+                Need(!target, "duplicate-match");
+                target = cursor;
+            }
+        }
+        AEGP_InstalledEffectKey tail = -1;
+        Need(Now() < end, "deadline");
+        Need(!effect->AEGP_GetNextInstalledEffect(cursor, &tail) &&
+             tail == AEGP_InstalledEffectKey_NONE, "missing-end");
+        Need(CountInstalled() == count, "installed-changed");
+        Need(Now() < end, "deadline");
+        Need(target > 0, "missing-match");
+        return target;
+    }
+
+    void Apply() {
+        Check();
+        Need(layer && key > 0 && effect->AEGP_ApplyEffect, "apply-api");
+        A_long count = -1;
+        Need(!effect->AEGP_GetLayerNumEffects(layer, &count) && count == 0, "existing-effects");
+        Need(Matches(key), "match-changed");
+        Need(Now() < end, "deadline");
+        AEGP_EffectRefH ref = nullptr;
+        const auto error = effect->AEGP_ApplyEffect(id, layer, key, &ref);
+        AEGP_InstalledEffectKey actual = 0;
+        const bool valid = !error && ref && !effect->AEGP_GetInstalledKeyFromLayerEffect(ref, &actual);
+        if (ref) Need(!effect->AEGP_DisposeEffect(ref), "dispose-effect");
+        Need(!error, "apply-failed");
+        Need(valid && actual == key, "apply-key");
+        Check();
+        Need(!effect->AEGP_GetLayerNumEffects(layer, &count) && count == 1, "applied-count");
     }
 
     std::uint64_t ExchangeWithEffect(Action action, const std::shared_ptr<Session>& session,
@@ -193,27 +283,33 @@ struct Host {
         Check();
         A_long count = 0;
         AEGP_EffectRefH ref = nullptr;
-        Need(!effect->AEGP_GetLayerNumEffects(layer, &count) && count == 1 &&
-             !effect->AEGP_GetLayerEffectByIndex(id, layer, 0, &ref) && ref);
+        Need(layer && key > 0 && Matches(key), "match-changed");
+        Need(!effect->AEGP_GetLayerNumEffects(layer, &count) && count == 1, "effect-count");
         Exchange message;
         message.action = action;
+        // RegisterView writes the count even when it refuses a cached image
+        // with no registration callback. Separate that case from no delivery.
+        message.registrations = UINT64_MAX;
         message.agent_anchor = anchor;
         if (action != Action::Identify) message.session = session;
         AEGP_InstalledEffectKey actual = 0;
-        A_char match[AEGP_MAX_EFFECT_MATCH_NAME_SIZE]{};
         const A_Time time{1, 24};
-        const bool accepted =
-            !effect->AEGP_GetInstalledKeyFromLayerEffect(ref, &actual) && actual > 0 && (!key || key == actual) &&
-            !effect->AEGP_GetEffectMatchName(actual, match) && !std::memcmp(match, Match, sizeof(Match)) &&
-            !effect->AEGP_EffectCallGeneric(id, ref, &time, PF_Cmd_COMPLETELY_GENERAL, &message) &&
-            message.accepted;
-        Need(!effect->AEGP_DisposeEffect(ref), "dispose-effect");
+        const auto error = effect->AEGP_GetLayerEffectByIndex(id, layer, 0, &ref);
+        const bool acquired = !error && ref;
+        const bool valid = acquired && !effect->AEGP_GetInstalledKeyFromLayerEffect(ref, &actual) &&
+                           actual == key;
+        const bool called = valid && !effect->AEGP_EffectCallGeneric(id, ref, &time,
+                                                                     PF_Cmd_COMPLETELY_GENERAL, &message);
+        if (ref) Need(!effect->AEGP_DisposeEffect(ref), "dispose-effect");
+        Need(acquired, "effect-reference");
+        Need(valid, "effect-key");
+        Need(message.registrations != UINT64_MAX, "generic-undelivered");
         Need(message.registrations > 0, "no-startup-registration");
-        Need(accepted, "effect-binding");
+        Need(called, "generic-call");
+        Need(message.accepted, "effect-binding");
         Need(message.registered_at && (!registered_at || registered_at == message.registered_at),
              "registration-changed");
         registered_at = message.registered_at;
-        key = actual;
         return message.registrations;
     }
 };
@@ -221,9 +317,19 @@ struct Host {
 inline std::string Run(Host& host, const std::shared_ptr<const Files>& files, const void* anchor,
                        const char* request, std::uint64_t birth, const char*& stage) {
     const auto session = std::make_shared<Session>(files);
-    stage = "fixture";
+    stage = "effect-key";
     const auto installed = host.CountInstalled();
-    const auto revision = host.Fixture();
+    host.key = host.ResolveKey();
+    Need(host.CountInstalled() == installed, "installed-changed");
+    stage = "fixture";
+    host.Fixture();
+    stage = "scene-before";
+    const auto initial = host.SceneRevision(false);
+    stage = "apply";
+    host.Apply();
+    stage = "scene-check";
+    const auto revision = host.SceneRevision();
+    Need(revision >= initial, "project-revision");
     stage = "identity";
     const auto registrations = host.ExchangeWithEffect(Action::Identify, session, anchor);
     const auto program = startup_queue::Script(host.name, Match, AEHL_MFR_OUT,
@@ -237,7 +343,7 @@ inline std::string Run(Host& host, const std::shared_ptr<const Files>& files, co
     {
         struct Close { Session& s; ~Close() { s.open = false; } } close{*session};
         session->open = true;
-        done = host.Script(program);
+        done = host.Script(program, "queue");
     }
     const auto queue_end = Now();
     // QueueControl returns this only after removing its own DONE job and
@@ -246,13 +352,18 @@ inline std::string Run(Host& host, const std::shared_ptr<const Files>& files, co
     const std::string refusal = "AEHL-MFR-REFUSED|";
     if (done.rfind(refusal, 0) == 0) {
         const auto code = done.substr(refusal.size());
-        if (!code.empty() && code.size() <= 64 && code.find_first_not_of("abcdefghijklmnopqrstuvwxyz-") == code.npos)
-            throw Refusal{code};
+        for (const auto* phase : {"scope", "queue-add", "settings", "templates", "before-render",
+                                  "render", "after-render", "remove", "after-remove"})
+            for (const auto* reason : {"deadline", "project", "revision", "queue", "items", "fixture", "effect",
+                                       "solid", "transform", "output-not-empty", "template-count", "template-name",
+                                       "template-settings", "template-budget", "png-template-unavailable",
+                                       "settings-readback", "output-changed", "not-done", "queue-changed",
+                                       "script-exception"})
+                if (code == std::string(phase) + "-" + reason) throw Refusal{code};
     }
     Need(done.rfind(prefix, 0) == 0, "queue-receipt");
-    const auto after = done.substr(prefix.size());
-    Need(!after.empty() && after.size() <= 16 && after.find_first_not_of("0123456789") == after.npos &&
-         std::stoll(after) >= revision);
+    const auto after = Revision(done.substr(prefix.size()));
+    Need(after >= revision, "project-revision");
     stage = "disarm";
     const auto final_registrations = host.ExchangeWithEffect(Action::Disarm, session, anchor);
     const auto final_installed = host.CountInstalled();

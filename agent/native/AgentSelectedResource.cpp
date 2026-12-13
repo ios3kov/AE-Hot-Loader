@@ -56,11 +56,11 @@ int AEHotLoader_CopySelectedReference(char* output, std::size_t capacity) noexce
 
 #ifdef AEHL_MFR_BUILD
 extern "C" __attribute__((visibility("hidden")))
-bool AEHotLoader_RunMfr(SPBasicSuite* basic, AEGP_PluginID id, const void* context, mfr::Execute execute,
+bool AEHotLoader_RunMfr(SPBasicSuite* basic, AEGP_PluginID id, const void* context, mfr::Owns owns,
                         const char* request, std::uint64_t birth, char* output, std::size_t size) noexcept {
     static std::atomic_flag consumed = ATOMIC_FLAG_INIT;
     if (!pthread_main_np() || !basic || !basic->AcquireSuite || !basic->ReleaseSuite ||
-        !context || !execute || !request || !birth || !output || size < 128 ||
+        !context || !owns || !request || !birth || !output || size < 128 ||
         strnlen(request, 65) > 64 || std::strspn(request, "0123456789-") != std::strlen(request) ||
         consumed.test_and_set()) return false;
     const char* stage = "setup";
@@ -71,7 +71,7 @@ bool AEHotLoader_RunMfr(SPBasicSuite* basic, AEGP_PluginID id, const void* conte
         bool released = true;
         std::string report;
         {
-            mfr::Host host(basic, id, context, execute, released);
+            mfr::Host host(basic, id, context, owns, released);
             report = mfr::Run(host, files, reinterpret_cast<const void*>(&AEHotLoader_RunMfr),
                               request, birth, stage);
         }
@@ -81,7 +81,7 @@ bool AEHotLoader_RunMfr(SPBasicSuite* basic, AEGP_PluginID id, const void* conte
         return true;
     } catch (const mfr::Refusal& refusal) {
         std::snprintf(output, size, "{\"status\":\"REFUSED\",\"stage\":\"%s\",\"reason\":\"%s\"}",
-                      stage, refusal.reason.c_str());
+                      refusal.stage ? refusal.stage : stage, refusal.reason.c_str());
         return true;
     } catch (...) {
         std::snprintf(output, size, "{\"status\":\"REFUSED\",\"stage\":\"%s\"}", stage);
