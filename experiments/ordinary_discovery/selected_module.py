@@ -1,4 +1,4 @@
-"""Pin one owned Embedded fixture or the exact startup reference marker. No host or loader."""
+"""Pin one owned fixture. Only --executable runs getters from a private copy of the 7666 marker."""
 import argparse
 import hashlib
 import json
@@ -194,24 +194,57 @@ def header(record, *, offline=False, agent=False):
             ',\n'.join(map(quote, fields)) + ',\n{' + files + '}};\n')
 
 
-def snapshot(record, manifest):
+def _executable_copy(record, work):
+    """Never load from the user's selection or grant execute permission to agent data."""
+    original = Path(record['selected'])
+    require(record['build_id'] == _MARKER_RUN and record['manifest_sha256'] == _MARKER_MANIFEST and
+            original.name == 'AEHLMarker' + _MARKER_RUN[:12] + '.plugin', 'unexpected executable')
+    root = work / 'private'
+    root.mkdir(mode=0o700)
+    target = root / original.name
+    files = list(map(Path, record['files']))
+    require(all(not path.is_absolute() and '..' not in path.parts for path in files),
+            'unexpected marker file')
+    attributes = subprocess.check_output(['/usr/bin/xattr', original, *(original / path for path in files)],
+                                         timeout=10)
+    require(b'com.apple.quarantine' not in attributes, 'quarantined marker')
+    for relative, digest in record['files'].items():
+        source = original / relative
+        data = read(source, 64 * 1024)
+        require(hashlib.sha256(data).hexdigest() == digest, 'marker source changed')
+        destination = target / relative
+        destination.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with destination.open('xb') as stream:
+            stream.write(data)
+        destination.chmod(0o500 if relative == 'Contents/MacOS/' + original.stem else 0o400)
+    subprocess.run(['/usr/bin/codesign', '--verify', '--strict', target], timeout=10, check=True)
+    return dict(record, scan_root=str(root))
+
+
+def snapshot(record, manifest, *, executable=False):
     """Build the isolated reader from trusted inputs. Paths travel as data, never as code."""
     native = Path(__file__).resolve().parents[2] / 'agent/native'
     with tempfile.TemporaryDirectory(prefix='aehl-read-marker-') as directory:
-        work = Path(directory)
-        (work / 'SelectedResourceConfig.hpp').write_text(header(record, offline=True), encoding='utf-8')
+        work = Path(directory).resolve(strict=True)
+        if executable:
+            record = _executable_copy(record, work)
+        inputs = header(record, offline=not executable, agent=executable)
+        (work / 'SelectedResourceConfig.hpp').write_text(inputs, encoding='utf-8')
         reader = work / 'read-marker'
         subprocess.run(['/usr/bin/clang++', '-std=c++17', '-arch', 'arm64', '-Wall', '-Wextra', '-Werror',
+                        *(['-DAEHL_CHECK_EXECUTABLE=1'] if executable else []),
                         '-I', work, '-I', native, native / 'ReadSelectedResource.cpp', '-o', reader],
                        timeout=45, check=True)
         result = subprocess.run([reader, record['scan_root'], manifest, _MARKER_MANIFEST],
                                 timeout=10, check=True, stdout=subprocess.PIPE)
     result = json.loads(result.stdout, object_pairs_hook=_unique)
     stem = Path(record['selected']).stem
-    require(result == dict(status='LOCAL_SNAPSHOT_READY', registration='NOT_RUN', file_count=4,
-                           byte_count=58913, binary_sha256=record['files']['Contents/MacOS/' + stem],
-                           resource_sha256=record['files']['Contents/Resources/' + stem + '.rsrc']),
-            'snapshot does not match the reference marker')
+    expected = dict(status='LOCAL_SNAPSHOT_READY', registration='NOT_RUN', file_count=4,
+                    byte_count=58913, binary_sha256=record['files']['Contents/MacOS/' + stem],
+                    resource_sha256=record['files']['Contents/Resources/' + stem + '.rsrc'])
+    if executable:
+        expected.update(status='LOCAL_EXECUTABLE_RELEASED', readers=2)
+    require(result == expected, 'snapshot does not match the reference marker')
     return result
 
 
@@ -228,15 +261,19 @@ if __name__ == '__main__':
     output = parser.add_mutually_exclusive_group()
     output.add_argument('--header', action='store_true', help='print C++ inputs instead of JSON')
     output.add_argument('--snapshot', action='store_true', help='read a local marker snapshot without AE')
+    output.add_argument('--executable', action='store_true',
+                        help='verify ownership of the exact 7666 executable outside AE')
     args = parser.parse_args()
-    if args.snapshot and not args.reference_marker:
-        parser.error('--snapshot requires --reference-marker')
+    if (args.snapshot or args.executable) and not args.reference_marker:
+        parser.error('--snapshot and --executable require --reference-marker')
     try:
         check = inspect_marker if args.reference_marker else inspect
         result = check(args.manifest, args.owned_base, args.sha256, args.selected, args.match,
                        args.bundle_version, args.effect_version)
         if args.snapshot:
             result['snapshot'] = snapshot(result, args.manifest)
+        if args.executable:
+            result['executable'] = snapshot(result, args.manifest, executable=True)
     except (ValueError, OSError, plistlib.InvalidFileException, subprocess.SubprocessError) as error:
         parser.exit(1, 'Selection refused: ' + str(error) + '\n')
     print(header(result) if args.header else json.dumps(result, indent=2))

@@ -145,6 +145,55 @@ class SelectedReferenceMarkerTests(unittest.TestCase):
                 finally:
                     shutil.rmtree(control)
 
+    def test_exact_signed_executable_can_drain_readers_without_any_registration(self):
+        record = self.check()
+        (self.base / 'SelectedReferenceConfig.hpp').write_text(header(record))
+        subprocess.run(['/usr/bin/codesign', '--verify', '--strict', str(self.bundle)], check=True)
+        original = self.kit / 'pair' / self.bundle.name
+        pins = self.marker['files']
+        source = {name: hashlib.sha256((original / name).read_bytes()).hexdigest() for name in pins}
+        self.assertEqual(source, pins)
+        self.assertEqual({name: hashlib.sha256((self.bundle / name).read_bytes()).hexdigest()
+                          for name in pins}, pins)
+        binary = self.base / 'selected-executable-test'
+        includes = [flag for flag in self.marker['command'] if flag.startswith('-I') and
+                    (flag.endswith('/Headers') or flag.endswith('/Headers/SP'))]
+        self.assertEqual(len(includes), 2)
+        sanitizer = os.environ.get('AEHL_SELECTED_SANITIZER', 'address,undefined')
+        self.assertIn(sanitizer, ('address,undefined', 'thread'))
+        subprocess.run(['/usr/bin/clang++', '-std=c++17', '-arch', 'arm64', '-mmacosx-version-min=12.0',
+                        '-Wall', '-Wextra', '-Werror', '-fsanitize=' + sanitizer, '-I' + str(self.base),
+                        '-I' + str(ROOT / 'experiments/ordinary_discovery'), *includes,
+                        str(ROOT / 'tests/selected_executable_native.cpp'), '-o', str(binary)],
+                       check=True, timeout=45)
+        for mode in ('readers', 'unloaded', 'expired', 'cancelled-before-acquire', 'tampered', 'stale-image'):
+            with self.subTest(mode=mode):
+                subprocess.run([str(binary), mode], check=True, timeout=15)
+        self.assertEqual({name: hashlib.sha256((original / name).read_bytes()).hexdigest()
+                          for name in pins}, source)
+
+    def test_executable_cli_reports_only_local_lifetime_for_the_exact_reference(self):
+        command = [sys.executable, '-B', str(ROOT / 'experiments/ordinary_discovery/selected_module.py'),
+                   str(self.manifest), '--owned-base', str(self.base), '--sha256', MANIFEST_SHA,
+                   '--selected', str(self.bundle), '--match', self.record['match_name'],
+                   '--bundle-version', '1', '--effect-version', '0x8001', '--reference-marker', '--executable']
+        initial = {path: (path.stat().st_ino, hashlib.sha256(path.read_bytes()).hexdigest())
+                   for name in self.marker['files'] for path in (self.bundle / name,)}
+        report = json.loads(subprocess.check_output(command, timeout=35))
+        self.assertIs(report['operation_allowed'], False)
+        resource = next(digest for name, digest in self.marker['files'].items() if name.endswith('.rsrc'))
+        self.assertEqual(report['executable'], dict(status='LOCAL_EXECUTABLE_RELEASED', registration='NOT_RUN',
+                                                   file_count=4, byte_count=58913, readers=2,
+                                                   binary_sha256=self.marker['binary_sha256'],
+                                                   resource_sha256=resource))
+        for flags in (['--executable'], ['--snapshot'], ['--reference-marker', '--snapshot', '--executable']):
+            with self.subTest(flags=flags):
+                refused = subprocess.run([*command[:-2], *flags], capture_output=True, timeout=15)
+                self.assertEqual(refused.returncode, 2)
+                self.assertEqual(refused.stdout, b'')
+        self.assertEqual({path: (path.stat().st_ino, hashlib.sha256(path.read_bytes()).hexdigest())
+                          for path in initial}, initial)
+
     def test_tampered_bytes_and_recomputed_manifest_are_refused(self):
         resource = next((self.bundle / 'Contents/Resources').iterdir())
         data = resource.read_bytes()

@@ -33,6 +33,10 @@ public:
                         "cannot retain selected object");
     }
 
+    bool Identify(const Path& path, struct stat& identity) const {
+        return fstat(held_.at(path).fd, &identity) == 0 && S_ISREG(identity.st_mode);
+    }
+
     // Always read through the retained file. Bytes in an open file can
     // change in place, so readers receive a private copy, never mmap or a path.
     std::string ReadFile(const Path& path, std::size_t limit) const {
@@ -167,6 +171,12 @@ class Snapshot {
 public:
     scoped::Config config;
     Files bytes;
+
+    scoped::fs::path Binary() const {
+        return scoped::fs::path(config.root) / config.bundle / "Contents/MacOS" /
+               scoped::fs::path(config.bundle).stem();
+    }
+    bool BinaryIdentity(struct stat& identity) const { return held_.Identify(Binary(), identity); }
 
     // Compare the already-open descriptors with their startup bytes. No
     // directory traversal or reopening of a possibly replaced pathname.
