@@ -48,3 +48,35 @@ pub unsafe extern "C" fn AEHotLoader_AgentImagePath(output: *mut c_char, capacit
         -3
     }
 }
+
+#[cfg(aehl_selected_reference)]
+unsafe extern "C" {
+    fn AEHotLoader_CopySelectedReference(output: *mut c_char, capacity: usize) -> i32;
+}
+
+/// # Safety
+/// Same writable-buffer contract as AEHotLoader_AgentBuildIdentity. Only the
+/// opt-in validation image exports this function. -3 means capture failed.
+#[cfg(aehl_selected_reference)]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn AEHotLoader_AgentSelectedReference(
+    output: *mut c_char,
+    capacity: usize,
+) -> i32 {
+    unsafe { AEHotLoader_CopySelectedReference(output, capacity) }
+}
+
+#[cfg(aehl_selected_reference)]
+pub fn selected_reference() -> Option<String> {
+    let mut bytes = [0u8; 256];
+    let result =
+        unsafe { AEHotLoader_AgentSelectedReference(bytes.as_mut_ptr().cast(), bytes.len()) };
+    if result != 0 {
+        return None;
+    }
+    let value = std::ffi::CStr::from_bytes_until_nul(&bytes)
+        .ok()?
+        .to_str()
+        .ok()?;
+    (value == env!("AEHL_EXPECTED_REFERENCE")).then(|| value.to_owned())
+}

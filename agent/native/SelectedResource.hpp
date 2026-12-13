@@ -159,6 +159,20 @@ public:
     Files bytes;
 };
 
+struct Summary {
+    std::size_t file_count, byte_count;
+    std::string binary_sha256, resource_sha256;
+};
+
+inline Summary Describe(const Snapshot& snapshot) {
+    std::size_t size = 0;
+    for (const auto& file : snapshot.bytes) size += file.second.size();
+    const auto stem = scoped::fs::path(snapshot.config.bundle).stem().string();
+    return {snapshot.bytes.size(), size,
+            scoped::Hash(snapshot.bytes.at("Contents/MacOS/" + stem)),
+            scoped::Hash(snapshot.bytes.at("Contents/Resources/" + stem + ".rsrc"))};
+}
+
 // One owner per inspection session. Hold the returned shared_ptr for the whole
 // read. A detached or replaced snapshot closes its files only at its last reader.
 class Publication {

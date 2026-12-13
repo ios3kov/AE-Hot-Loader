@@ -52,7 +52,16 @@ pub fn valid_id(id: &str) -> bool {
             .all(|part| !part.is_empty() && part.bytes().all(|b| b.is_ascii_digit()))
 }
 
-pub fn exchange(id: &str, token: &str, mut execute: impl FnMut(&str) -> Option<String>) -> bool {
+pub fn exchange(id: &str, token: &str, execute: impl FnMut(&str) -> Option<String>) -> bool {
+    exchange_with_receipt(id, token, None, execute)
+}
+
+fn exchange_with_receipt(
+    id: &str,
+    token: &str,
+    receipt: Option<&str>,
+    mut execute: impl FnMut(&str) -> Option<String>,
+) -> bool {
     // Both literals are interpolated into an ES3 expression. Never quote or
     // execute arbitrary file content, including an untrusted script result.
     if !valid_id(id)
@@ -65,10 +74,19 @@ pub fn exchange(id: &str, token: &str, mut execute: impl FnMut(&str) -> Option<S
         return false;
     }
     for (phase, expected) in [("offer", "get_build_identity"), ("answer", "accepted")] {
+        let mut reply = format!("{expected}|{id}|{token}");
+        let mut extra = String::new();
+        if phase == "answer"
+            && let Some(value) = receipt
+        {
+            extra = format!(",'{value}'");
+            reply.push('|');
+            reply.push_str(value);
+        }
         let script = format!(
-            "(function(){{var f=$.global.AEHLDiagnosticV2;return typeof f==='function'?f('{phase}','{id}','{token}'):'refused';}}())"
+            "(function(){{var f=$.global.AEHLDiagnosticV2;return typeof f==='function'?f('{phase}','{id}','{token}'{extra}):'refused';}}())"
         );
-        if execute(&script).as_deref() != Some(format!("{expected}|{id}|{token}").as_str()) {
+        if execute(&script).as_deref() != Some(reply.as_str()) {
             return false;
         }
     }
@@ -81,8 +99,32 @@ pub fn exchange_local(
     token: &str,
     mut execute: impl FnMut(&str) -> Option<String>,
 ) -> Option<String> {
-    let id = execute(
-        "(function(){var f=$.global.AEHLDiagnosticV2;return typeof f==='function'?f('pending','',''):'';}())",
-    )?;
+    let id = pending(&mut execute)?;
     exchange(&id, token, execute).then_some(id)
+}
+
+fn pending(execute: &mut impl FnMut(&str) -> Option<String>) -> Option<String> {
+    execute(
+        "(function(){var f=$.global.AEHLDiagnosticV2;return typeof f==='function'?f('pending','',''):'';}())",
+    )
+}
+
+/// The receipt is sent only in the answer and must be echoed exactly. No
+/// path, code or arbitrary text may enter the host's script expression.
+pub fn exchange_local_selected(
+    token: &str,
+    receipt: &str,
+    mut execute: impl FnMut(&str) -> Option<String>,
+) -> Option<String> {
+    if receipt.is_empty()
+        || receipt.len() > 255
+        || !receipt
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b":_".contains(&b))
+    {
+        return None;
+    }
+    let id = pending(&mut execute)?;
+    (exchange_with_receipt(&id, token, Some(receipt), execute) && receipt != "UNAVAILABLE")
+        .then_some(id)
 }

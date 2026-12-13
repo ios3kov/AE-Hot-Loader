@@ -148,7 +148,40 @@ def _bundle(selected, pins, name, identifier, expected_pipl, pipl_sha256, effect
     _resource(payload['Contents/Resources/' + stem + '.rsrc'], expected_pipl)
 
 
-def header(record, *, offline=False):
+def agent_selection(root: Path):
+    """The validation build accepts only the pinned step 3 marker in a private sibling."""
+    base = root.parent
+    manifest = base / ('startup-calibration-' + _MARKER_RUN) / 'manifest.json'
+    bundle = root / ('AEHLMarker' + _MARKER_RUN[:12] + '.plugin')
+    return inspect_marker(manifest, base, _MARKER_MANIFEST, bundle, 'AEHL.M.' + _MARKER_RUN[:24],
+                          '1', 0x8001)
+
+
+def stage_agent_selection(kit: Path, out: Path):
+    """Copy only the four pinned files. The observer and launcher never enter the selection."""
+    require(kit.is_absolute() and kit == kit.resolve(strict=True)
+            and kit.name == 'startup-calibration-' + _MARKER_RUN, 'wrong startup kit')
+    private_directory(kit)
+    private_directory(kit / 'pair')
+    private_directory(out)
+    source = kit / 'manifest.json'
+    spec = _manifest(source, kit.parent, _MARKER_MANIFEST)
+    marker = spec['bundles'][0]
+    root = out / 'selected-reference'
+    root.mkdir(mode=0o700)
+    for relative, digest in marker['files'].items():
+        data = read(kit / 'pair' / marker['bundle'] / relative, 64 * 1024)
+        require(hashlib.sha256(data).hexdigest() == digest, 'marker source changed')
+        target = root / marker['bundle'] / relative
+        target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with target.open('xb') as stream:
+            stream.write(data)
+        # This copy is data only. Do not grant execute permission.
+        target.chmod(0o600)
+    return root
+
+
+def header(record, *, offline=False, agent=False):
     """Emit immutable inputs for SelectedModule.hpp, with no activation credentials."""
     def quote(value):
         return json.dumps(value, ensure_ascii=False)
@@ -156,7 +189,7 @@ def header(record, *, offline=False):
     fields = [record['build_id'], record['source_commit'], '', '', '' if offline else record['scan_root'],
               Path(record['selected']).name, '', record['match']]
     files = ',\n'.join('{' + quote(k) + ',' + quote(v) + '}' for k, v in sorted(record['files'].items()))
-    include = 'SelectedResource.hpp' if offline else 'SelectedModule.hpp'
+    include = 'SelectedResource.hpp' if offline or agent else 'SelectedModule.hpp'
     return ('#pragma once\n#include "' + include + '"\nstatic const scoped::Config selected_config {\n' +
             ',\n'.join(map(quote, fields)) + ',\n{' + files + '}};\n')
 

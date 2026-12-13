@@ -11,6 +11,15 @@ import subprocess
 import sys
 
 
+# The opt-in profile is reviewed against one specific startup reference. The
+# native reader derives its response from retained bytes independently.
+SELECTED_REFERENCE = (
+    "LOCAL_SNAPSHOT_READY:7666fbbb5bc649d4bf87db9f53b8a738:4:58913:"
+    "81a64827b5c01912dc7ac6abf2f1574c7bcc1b81d854460fbf724d92d66a897b:"
+    "e24ea0c61846527990b04927c07e3f01aecfb9105e980e50c2e6ab7be030ec52:NOT_RUN"
+)
+
+
 def git(root: Path, *args: str) -> str:
     return subprocess.run(
         ["git", "-C", str(root), *args], check=True, capture_output=True,
@@ -39,7 +48,7 @@ def make_identity(root: Path, env: dict[str, str]) -> dict:
     lock = root / "agent/Cargo.lock"
     if lock.is_symlink():
         raise ValueError("Dependency lock must not be a symlink")
-    return {
+    record = {
         "schema_version": 1,
         "component": "agent",
         "git_commit": commit,
@@ -50,6 +59,9 @@ def make_identity(root: Path, env: dict[str, str]) -> dict:
         "loader_path_id": "diagnostics-only-v1",
         "dependency_lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
     }
+    if "AEHL_SELECTED_REFERENCE_ROOT" in env:
+        record["selected_reference"] = SELECTED_REFERENCE
+    return record
 
 
 def cargo_lines(root: Path, env: dict[str, str]) -> list[str]:
@@ -58,6 +70,25 @@ def cargo_lines(root: Path, env: dict[str, str]) -> list[str]:
     for field in ("build_id", "git_commit", "target", "version", "loader_path_id"):
         lines.append(f"cargo:rustc-env=AEHL_AGENT_{field.upper()}={record[field]}")
     lines.append("cargo:rustc-env=AEHL_AGENT_SOURCE_CLEAN=" + str(record["source_clean"]).lower())
+    if "selected_reference" in record:
+        sys.path.insert(0, str(root / "experiments/ordinary_discovery"))
+        try:
+            from selected_module import agent_selection, header
+            selection = Path(env["AEHL_SELECTED_REFERENCE_ROOT"])
+            if any(c in str(selection) for c in "\r\n"):
+                raise ValueError("Invalid reference root")
+            checked = agent_selection(selection)
+            config = header(checked, agent=True)
+            info = selection.stat()
+            config += (f"static constexpr auto selected_device = {info.st_dev}ULL;\n"
+                       f"static constexpr auto selected_inode = {info.st_ino}ULL;\n")
+        finally:
+            sys.path.pop(0)
+        (Path(env["OUT_DIR"]) / "SelectedResourceConfig.hpp").write_text(config, encoding="utf-8")
+        lines.append("cargo:rerun-if-changed=" + str(selection))
+        lines.append("cargo:rerun-if-changed=" + str(selection.parent /
+                     ("startup-calibration-" + checked["build_id"]) / "manifest.json"))
+        lines.append("cargo:rustc-env=AEHL_EXPECTED_REFERENCE=" + SELECTED_REFERENCE)
     # Track the commit as well as source, including detached HEAD and worktrees.
     paths = git(root, "ls-files", "-z").split("\0")
     for special in ("HEAD", "index", "packed-refs"):
@@ -75,7 +106,7 @@ def cargo_lines(root: Path, env: dict[str, str]) -> list[str]:
             raise ValueError("Newlines in source paths are not supported")
         absolute = Path(path) if Path(path).is_absolute() else root / path
         lines.append("cargo:rerun-if-changed=" + str(absolute))
-    for name in ("PACKAGE_BUILD_ID", "GITHUB_SHA", "CI", "AEHL_ALLOW_DIRTY"):
+    for name in ("PACKAGE_BUILD_ID", "GITHUB_SHA", "CI", "AEHL_ALLOW_DIRTY", "AEHL_SELECTED_REFERENCE_ROOT"):
         lines.append("cargo:rerun-if-env-changed=" + name)
     return lines
 

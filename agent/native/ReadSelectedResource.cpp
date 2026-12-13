@@ -20,14 +20,11 @@ int main(int argc, char** argv) {
         }
         const auto snapshot = store.Read();
         if (!snapshot) return 1;
-        std::size_t size = 0;
-        for (const auto& file : snapshot->bytes) size += file.second.size();
-        const auto stem = scoped::fs::path(snapshot->config.bundle).stem().string();
-        const auto binary = scoped::Hash(snapshot->bytes.at("Contents/MacOS/" + stem));
-        const auto resource = scoped::Hash(snapshot->bytes.at("Contents/Resources/" + stem + ".rsrc"));
+        const auto info = selected::Describe(*snapshot);
         std::cout << R"({"status":"LOCAL_SNAPSHOT_READY","registration":"NOT_RUN","file_count":)"
-                  << snapshot->bytes.size() << R"(,"byte_count":)" << size
-                  << R"(,"binary_sha256":")" << binary << R"(","resource_sha256":")" << resource << "\"}\n";
+                  << info.file_count << R"(,"byte_count":)" << info.byte_count
+                  << R"(,"binary_sha256":")" << info.binary_sha256
+                  << R"(","resource_sha256":")" << info.resource_sha256 << "\"}\n";
         return std::cout ? 0 : 1;
     } catch (...) {
         return 1;

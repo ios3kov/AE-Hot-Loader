@@ -40,9 +40,14 @@ fn main() -> io::Result<()> {
         assert!(args.next().is_none());
         return check_wake_fixture(Path::new(&token));
     }
+    let mut selected = None;
     let local = match args.next().as_deref() {
         None => false,
         Some("local") => true,
+        Some("local-selected") => {
+            selected = Some(args.next().expect("selected reference receipt"));
+            true
+        }
         Some("local-wake") => {
             let directory = args.next().expect("bridge directory");
             if diagnostic::wake(Path::new(&directory)).is_none() {
@@ -68,7 +73,9 @@ fn main() -> io::Result<()> {
         }
         Some(reply.trim_end_matches(['\r', '\n']).to_owned())
     };
-    let result = if local {
+    let result = if let Some(receipt) = selected {
+        diagnostic::exchange_local_selected(&token, &receipt, execute).is_some()
+    } else if local {
         diagnostic::exchange_local(&token, execute).is_some()
     } else {
         diagnostic::exchange(&id, &token, execute)

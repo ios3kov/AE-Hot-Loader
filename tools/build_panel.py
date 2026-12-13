@@ -11,7 +11,7 @@ import sys
 import subprocess
 import tomllib
 
-from agent_build_identity import make_identity
+from agent_build_identity import SELECTED_REFERENCE, make_identity
 
 MARKER = 'var PANEL_IDENTITY = null; // @AEHL_PANEL_IDENTITY@'
 
@@ -31,6 +31,10 @@ def render(source: str, agent: dict) -> str:
     if agent.get("target") != "aarch64-apple-darwin":
         raise ValueError("Unsupported panel package target")
     record = {key: agent[key] for key in ("git_commit", "build_id", "source_clean", "target", "version")}
+    if "selected_reference" in agent:
+        if agent["selected_reference"] != SELECTED_REFERENCE:
+            raise ValueError("Unsupported reference snapshot")
+        record["selected_reference"] = SELECTED_REFERENCE
     record.update(schema_version=1, component="panel")
     return source.replace(MARKER, "var PANEL_IDENTITY = " + json.dumps(record, sort_keys=True, separators=(",", ":")) + ";")
 

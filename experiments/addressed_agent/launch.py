@@ -28,6 +28,10 @@ def manifest():
 def artifact():
     spec = manifest()
     require(not os.path.lexists(ops.OUT / 'run'), 'Комплект уже использован')
+    if 'selected_reference' in spec:
+        selected = ops.OUT / 'selected-reference'
+        require(spec.get('selected_root') == str(selected), 'Изменился путь к эталону')
+        ops.private_directory(selected)
     files = {}
     for path in ops.OUT.rglob('*'):
         ops.no_links(path)
@@ -44,6 +48,17 @@ def loaded(pid):
     require(result.returncode == 0 and not result.stderr and
             result.stdout.splitlines() == ['p' + str(pid), 'ftxt', 'n' + str(module)],
             'Не удалось подтвердить загрузку ' + str(module))
+
+
+def verify_completion(spec, owner, result):
+    require(owner.endswith('\n') and owner.count('\n') == 1, 'Некорректный владелец')
+    request, _, response = result.partition('|')
+    expected = owner
+    if 'selected_reference' in spec:
+        expected = owner[:-1] + '|' + spec['selected_reference'] + '\n'
+    require(response == expected and re.fullmatch('[0-9]{13}-1-[0-9]{1,12}', request),
+            'Чужой ответ или повторная заявка')
+    return request
 
 
 def run_host(report):
@@ -116,14 +131,14 @@ def run_host(report):
     require(set(control.iterdir()) == {owner_path, control / 'ready.json', result_path} and
             json.loads(read(control / 'ready.json')) == ready, 'Неполный результат проверки')
     result = read(result_path, 512).decode('ascii')
-    request, _, response = result.partition('|')
-    require(response == owner and re.fullmatch('[0-9]{13}-1-[0-9]{1,12}', request),
-            'Чужой ответ или повторная заявка')
+    request = verify_completion(spec, owner, result)
     clicked = int(request[:13])
     finished = result_path.stat().st_mtime_ns // 1000000
     require(started <= clicked <= started + 300000 and clicked <= finished < clicked + 30000,
             'Устаревшая заявка')
     report.update(visibility='DIAGNOSTIC_CONFIRMED', request_id=request)
+    if 'selected_reference' in spec:
+        report.update(selected_reference=spec['selected_reference'], registration='NOT_RUN')
 
 
 def configure(out, digest):

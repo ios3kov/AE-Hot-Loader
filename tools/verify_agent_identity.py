@@ -39,7 +39,8 @@ def exercise(function) -> bytes:
     return result
 
 
-def verify(binary: Path, commit: str, build_id: str, lock: Path) -> dict:
+def verify(binary: Path, commit: str, build_id: str, lock: Path, *,
+           selected_reference: str | None = None) -> dict:
     binary = binary.resolve(strict=True)
     digest = hashlib.sha256(binary.read_bytes()).hexdigest()
     library = ctypes.CDLL(str(binary))
@@ -51,6 +52,10 @@ def verify(binary: Path, commit: str, build_id: str, lock: Path) -> dict:
         "loader_path_id": "diagnostics-only-v1",
         "dependency_lock_sha256": hashlib.sha256(lock.read_bytes()).hexdigest(),
     }
+    if selected_reference is not None:
+        expected["selected_reference"] = selected_reference
+        receipt = exercise(getter(library, "AEHotLoader_AgentSelectedReference")).decode("ascii")
+        require(receipt == selected_reference, "retained reference differs from the pinned build")
     require(record == expected, "loaded metadata differs from expected clean source")
     image_path = exercise(getter(library, "AEHotLoader_AgentImagePath")).decode("utf-8")
     require(Path(image_path).resolve(strict=True) == binary, "getter belongs to another loaded image")
@@ -58,7 +63,7 @@ def verify(binary: Path, commit: str, build_id: str, lock: Path) -> dict:
     return {
         "status": "PASS", "scope": "standalone-macOS-dylib-not-AE",
         "identity": record, "binary_sha256": digest, "loaded_image_path": image_path,
-        "getters": 2, "calls_per_getter": 8,
+        "getters": 3 if selected_reference is not None else 2, "calls_per_getter": 8,
         "host_entrypoint_called": False, "live_ae_status": "NOT RUN",
     }
 

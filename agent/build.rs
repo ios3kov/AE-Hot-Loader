@@ -3,6 +3,7 @@ use std::process::Command;
 
 fn emit_identity() {
     let output = Command::new("python3")
+        .arg("-B")
         .arg("../tools/agent_build_identity.py")
         .output()
         .expect("python3 is required for Agent build identity");
@@ -20,6 +21,20 @@ fn emit_identity() {
 fn build_native_helpers() {
     #[cfg(target_os = "macos")]
     {
+        println!("cargo:rustc-check-cfg=cfg(aehl_selected_reference)");
+        if std::env::var_os("AEHL_SELECTED_REFERENCE_ROOT").is_some() {
+            cc::Build::new()
+                .cpp(true)
+                .include(std::env::var_os("OUT_DIR").expect("Cargo OUT_DIR"))
+                .include("native")
+                .file("native/AgentSelectedResource.cpp")
+                .flag("-std=c++17")
+                .flag("-Wall")
+                .flag("-Wextra")
+                .flag("-Werror")
+                .compile("ae_hot_loader_selected_resource");
+            println!("cargo:rustc-cfg=aehl_selected_reference");
+        }
         cc::Build::new()
             .cpp(true)
             .file("native/ShellReloader.cpp")

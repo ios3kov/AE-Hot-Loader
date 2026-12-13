@@ -19,6 +19,15 @@ const metadata = {
 const marker = 'var PANEL_IDENTITY = null; // @AEHL_PANEL_IDENTITY@';
 const stamped = process.env.PANEL_SOURCE ? fs.readFileSync(process.env.PANEL_SOURCE, 'utf8') :
     template.replace(marker, 'var PANEL_IDENTITY = ' + JSON.stringify(metadata) + ';');
+const selectedReceipt = [
+    'LOCAL_SNAPSHOT_READY', '7666fbbb5bc649d4bf87db9f53b8a738', '4', '58913',
+    '81a64827b5c01912dc7ac6abf2f1574c7bcc1b81d854460fbf724d92d66a897b',
+    'e24ea0c61846527990b04927c07e3f01aecfb9105e980e50c2e6ab7be030ec52', 'NOT_RUN',
+].join(':');
+const selectedSource = process.env.PANEL_SELECTED_SOURCE ?
+    fs.readFileSync(process.env.PANEL_SELECTED_SOURCE, 'utf8') :
+    template.replace(marker, 'var PANEL_IDENTITY = ' +
+        JSON.stringify({...metadata, selected_reference: selectedReceipt}) + ';');
 
 function wireWake(id) {
     return id.split('-').map((part, i) => part.padStart([16, 10, 12][i], '0')).join('-') + '\n';
@@ -91,9 +100,9 @@ function panel(t, {source = stamped, scriptUI = true, scheduleFails = false, sha
     return {
         state: host.AEHotLoader_state, host, wake, run, root, dir, scheduled,
         describe() { return this.state.status.text; },
-        call(phase, id, value) {
+        call(...args) {
             return typeof host.AEHLDiagnosticV2 === 'function' ?
-                host.AEHLDiagnosticV2(phase, id, value) : 'refused';
+                host.AEHLDiagnosticV2(...args) : 'refused';
         },
         tick(delay) {
             const task = scheduled.find(task => !task.cancelled && task.delay === delay);
@@ -142,6 +151,30 @@ test('V2 Reload runs only the diagnostic exchange and shows the scan refusal', t
     assert.equal(h.call('offer', id, value), 'get_build_identity|' + id + '|' + value);
     assert.equal(h.call('answer', id, value), 'accepted|' + id + '|' + value);
     assert.match(h.describe(), /scanning is disabled/i);
+    h.checkNoScan();
+});
+
+test('V2 selected profile requires the exact selected-resource receipt', t => {
+    for (const receipt of [selectedReceipt, undefined, selectedReceipt.replace(':4:', ':3:'),
+        selectedReceipt.replace(':NOT_RUN', ':PASS'), selectedReceipt + '|extra']) {
+        const h = panel(t, {source: selectedSource});
+        const id = h.start();
+        const value = token();
+        assert.equal(h.call('offer', id, value), 'get_build_identity|' + id + '|' + value);
+        const result = h.call('answer', id, value, receipt);
+        assert.equal(result, receipt === selectedReceipt ? 'accepted|' + id + '|' + value + '|' + receipt : 'refused');
+        assert.equal(h.state.waiting, false);
+        assert.equal(h.call('answer', id, value, selectedReceipt), 'refused');
+        h.checkNoScan();
+    }
+});
+
+test('V2 ordinary profile refuses a selected-resource receipt', t => {
+    const h = panel(t);
+    const id = h.start();
+    const value = token();
+    assert.equal(h.call('offer', id, value), 'get_build_identity|' + id + '|' + value);
+    assert.equal(h.call('answer', id, value, selectedReceipt), 'refused');
     h.checkNoScan();
 });
 
@@ -272,6 +305,32 @@ async function exchange(binary, id, value, evaluate, mode = []) {
 }
 
 if (process.env.AEHL_V2_RUST_DRIVER) {
+    test('V2 selected profile uses the production Rust exchange and rejects a forged receipt', async t => {
+        const good = panel(t, {source: selectedSource});
+        const goodId = good.start();
+        assert.deepEqual(await exchange(process.env.AEHL_V2_RUST_DRIVER, goodId, token(), good.run,
+            ['local-selected', selectedReceipt]), {code: 0, scripts: 3});
+        good.checkNoScan();
+
+        const bad = panel(t, {source: selectedSource});
+        const badId = bad.start();
+        const evaluate = script => {
+            const value = bad.run(script);
+            return String(value).startsWith('accepted|') ? String(value).replace(selectedReceipt, 'forged') : value;
+        };
+        assert.deepEqual(await exchange(process.env.AEHL_V2_RUST_DRIVER, badId, token(), evaluate,
+            ['local-selected', selectedReceipt]), {code: 1, scripts: 3});
+        bad.checkNoScan();
+
+        const unavailable = panel(t, {source: selectedSource});
+        const unavailableId = unavailable.start();
+        assert.deepEqual(await exchange(process.env.AEHL_V2_RUST_DRIVER, unavailableId, token(), unavailable.run,
+            ['local-selected', "invalid');"]), {code: 1, scripts: 0});
+        assert.deepEqual(await exchange(process.env.AEHL_V2_RUST_DRIVER, unavailableId, token(), unavailable.run,
+            ['local-selected', 'UNAVAILABLE']), {code: 1, scripts: 3});
+        assert.match(unavailable.describe(), /snapshot mismatch/i);
+        unavailable.checkNoScan();
+    });
     test('V2 native wake distinguishes renewed signals and rejects malformed payloads', t => {
         const h = panel(t);
         h.start();

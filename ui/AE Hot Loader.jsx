@@ -50,7 +50,7 @@
         finish(reason + " Scan not started.");
         return "refused";
     }
-    function receive(phase, id, token) {
+    function receive(phase, id, token, receipt) {
         if (phase === "pending") {
             return current(state.requestId) && armed && fresh() && !offered &&
                 g.AEHLDiagnosticV2 === receive ? state.requestId : "";
@@ -69,16 +69,19 @@
             return refuse("Agent identity mismatch.");
         if (g.AEHLDiagnosticSessionV2 && g.AEHLDiagnosticSessionV2 !== token)
             return refuse("Agent session mismatch.");
-        if (phase === "offer" && !offered) {
+        if (phase === "offer" && !offered && receipt === undefined) {
             offered = token;
             g.AEHLDiagnosticSessionV2 = token;
             return "get_build_identity|" + id + "|" + token;
         }
         if (phase !== "answer" || offered !== token) return refuse("Conflicting diagnostic.");
+        if (receipt !== PANEL_IDENTITY.selected_reference) return refuse("Reference snapshot mismatch.");
         state.identityText.text = "Panel: " + PANEL_IDENTITY.build_id +
             "\nAgent: " + fields[3] + " (PID " + fields[0] + ")";
-        finish(reload ? disabled : "Build match verified. No plugins scanned.");
-        return "accepted|" + id + "|" + token;
+        var message = "Build match verified. No plugins scanned.";
+        if (receipt !== undefined) message = "Reference 7666 verified. No effect registered.";
+        finish(reload ? disabled : message);
+        return "accepted|" + id + "|" + token + (receipt === undefined ? "" : "|" + receipt);
     }
     function wakeText(id) {
         // Hosts can both truncate the wake before either writes. Align each

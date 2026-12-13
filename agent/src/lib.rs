@@ -50,6 +50,7 @@ struct Agent {
     token: String,
     last: Option<diagnostic::Wake>,
     evidence: Option<PathBuf>,
+    reference: Option<String>,
 }
 
 impl Agent {
@@ -84,6 +85,13 @@ impl Agent {
         if let Some(folder) = &evidence {
             create(&folder.join("owner.txt"), &token).ok()?;
         }
+        // The only file capture happens during validation Agent startup.
+        // A failure stays visible to the selected panel; never retry in idle.
+        #[cfg(aehl_selected_reference)]
+        let reference =
+            Some(identity::selected_reference().unwrap_or_else(|| "UNAVAILABLE".to_owned()));
+        #[cfg(not(aehl_selected_reference))]
+        let reference = None;
         let last = diagnostic::wake(&dir);
         Some(Self {
             host,
@@ -93,6 +101,7 @@ impl Agent {
             token,
             last,
             evidence,
+            reference,
         })
     }
 
@@ -118,20 +127,26 @@ impl Agent {
             return;
         }
         self.last = Some(signal);
-        let completed = diagnostic::exchange_local(&self.token, |script| {
+        let execute = |script: &str| {
             if !self.owns_session() {
                 return None;
             }
             self.host.execute(script)
-        });
+        };
+        let completed = match &self.reference {
+            Some(receipt) => diagnostic::exchange_local_selected(&self.token, receipt, execute),
+            None => diagnostic::exchange_local(&self.token, execute),
+        };
         if let Some(id) = completed
             && self.owns_session()
             && let Some(folder) = &self.evidence
         {
-            let _ = create(
-                &folder.join("completed.txt"),
-                &format!("{id}|{}", self.token),
-            );
+            let mut response = format!("{id}|{}", self.token);
+            if let Some(receipt) = &self.reference {
+                response.push('|');
+                response.push_str(receipt);
+            }
+            let _ = create(&folder.join("completed.txt"), &response);
         }
     }
 }
