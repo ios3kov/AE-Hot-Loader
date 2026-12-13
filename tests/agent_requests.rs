@@ -13,8 +13,106 @@ mod identity {
 
 fn log_line(_: &str) {}
 
-use std::fs;
-use std::path::PathBuf;
+use std::fs::{self, File};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::time::{Duration, Instant};
+
+fn case(name: &str) -> PathBuf {
+    let path = PathBuf::from(std::env::var_os("AEHL_TEST_BRIDGE_DIR").unwrap()).join(name);
+    fs::create_dir(&path).unwrap();
+    path
+}
+
+fn diagnostic(dir: &Path, id: &str) {
+    fs::write(
+        dir.join("request.txt"),
+        format!("version=1\nrequest_id={id}\ncommand=get_build_identity\n"),
+    )
+    .unwrap();
+}
+
+#[test]
+fn v1_preserves_unconsumed_response_and_pending_request() {
+    let dir = case("v1-unconsumed");
+    let response = dir.join("response.txt");
+    diagnostic(&dir, "first");
+    bridge::process_request(&dir);
+    let first = fs::read(&response).unwrap();
+    diagnostic(&dir, "second");
+    bridge::process_request(&dir);
+    assert_eq!(fs::read(&response).unwrap(), first);
+    assert!(dir.join("request.txt").exists());
+    fs::remove_file(&response).unwrap();
+    bridge::process_request(&dir);
+    assert!(fs::read_to_string(response).unwrap().contains("request_id=second\n"));
+    assert!(!dir.join("request.txt").exists());
+}
+
+#[test]
+fn v1_does_not_replace_an_unowned_temporary_response() {
+    let dir = case("v1-existing-temp");
+    let temp = dir.join("response.tmp");
+    fs::write(&temp, b"interrupted response").unwrap();
+    diagnostic(&dir, "waiting");
+    bridge::process_request(&dir);
+    assert_eq!(fs::read(temp).unwrap(), b"interrupted response");
+    assert!(dir.join("request.txt").exists());
+    assert!(!dir.join("response.txt").exists());
+}
+
+#[test]
+fn v1_child_process() {
+    let Some(dir) = std::env::var_os("AEHL_TEST_V1_CHILD_DIR").map(PathBuf::from) else {
+        return;
+    };
+    let ready = std::env::var("AEHL_TEST_V1_CHILD_READY").unwrap();
+    fs::write(dir.join(ready), b"ready").unwrap();
+    let until = Instant::now() + Duration::from_secs(5);
+    while !dir.join("go").exists() {
+        assert!(Instant::now() < until, "test parent did not release child");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    bridge::process_request(&dir);
+}
+
+#[test]
+fn v1_nonblocking_when_locked_and_serialized_across_processes() {
+    let dir = case("v1-child-race");
+    diagnostic(&dir, "shared");
+    let lock = File::open(&dir).unwrap();
+    lock.try_lock().unwrap();
+    let worker = |ready: &str| {
+        Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "v1_child_process"])
+            .env("AEHL_TEST_V1_CHILD_DIR", &dir)
+            .env("AEHL_TEST_V1_CHILD_READY", ready)
+            .spawn()
+            .unwrap()
+    };
+    fs::write(dir.join("go"), b"start").unwrap();
+    assert!(worker("locked").wait().unwrap().success());
+    assert!(dir.join("request.txt").exists());
+    assert!(!dir.join("response.txt").exists());
+    drop(lock);
+
+    fs::remove_file(dir.join("go")).unwrap();
+    let mut first = worker("first-ready");
+    let mut second = worker("second-ready");
+    let until = Instant::now() + Duration::from_secs(5);
+    while !dir.join("first-ready").exists() || !dir.join("second-ready").exists() {
+        assert!(Instant::now() < until, "both agents must be ready before release");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    fs::write(dir.join("go"), b"start").unwrap();
+    assert!(first.wait().unwrap().success());
+    assert!(second.wait().unwrap().success());
+    let response = fs::read_to_string(dir.join("response.txt")).unwrap();
+    assert!(response.starts_with("version=1\nrequest_id=shared\nstatus=success\n"));
+    assert_eq!(response.matches("request_id=").count(), 1);
+    assert!(!dir.join("request.txt").exists());
+    assert!(!dir.join("response.tmp").exists());
+}
 
 fn request(id: &str, version: &str, command: &str) -> String {
     let dir = PathBuf::from(std::env::var_os("AEHL_TEST_BRIDGE_DIR").unwrap()).join(id);
