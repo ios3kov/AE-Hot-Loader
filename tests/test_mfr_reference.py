@@ -94,6 +94,14 @@ class MFRReferenceTests(unittest.TestCase):
         self.assertCountEqual(evidence['read_overlap'], (1, 2))
         self.assertEqual(len(set(self.images.values())), 23)
 
+    def test_accepts_shared_clock_tick_at_either_nested_boundary(self):
+        records = self.records()
+        records[0]['read_start'] = records[0]['render_start']
+        records[1]['read_end'] = records[1]['render_end']
+        evidence = self.verify(records)
+        self.assertCountEqual(evidence['render_overlap'], (1, 2))
+        self.assertCountEqual(evidence['read_overlap'], (1, 2))
+
     def test_rejects_touching_or_sequential_intervals_and_same_thread(self):
         for fields in (
             dict(thread=201),
@@ -101,6 +109,7 @@ class MFRReferenceTests(unittest.TestCase):
             dict(read_start=180, read_end=185, render_end=192),
             dict(read_start=125),
             dict(read_end=140),
+            dict(render_end=159),
         ):
             with self.subTest(fields=fields):
                 records = self.records()

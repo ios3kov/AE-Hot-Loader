@@ -72,10 +72,13 @@ def loaded(pid, module=None):
             'Не удалось подтвердить загрузку ' + str(module))
 
 
-def selected_files(spec):
+def selected_files(spec, *, kit=None, archive=False):
     """Recheck only the four pinned data files, never enumerate the host's files."""
-    root = ops.OUT / 'selected-reference'
-    require(str(root) == spec.get('selected_root'), 'Изменился путь к эталону')
+    root = (ops.OUT if kit is None else kit) / 'selected-reference'
+    original = Path(spec['selected_root'])
+    require((root == original and not archive) or
+            (archive and kit is not None and original.is_absolute() and original.name == root.name and
+             root != original), 'Изменился путь к эталону')
     ops.private_directory(root)
     prefix = root.name + '/'
     pins = {key[len(prefix):]: value for key, value in spec['files'].items() if key.startswith(prefix)}
@@ -162,9 +165,44 @@ def selected_completion(path, spec, owner):
     return text, current.st_dev, current.st_ino, current.st_ctime_ns, current.st_mtime_ns
 
 
-def run_mfr(report, spec, control, child, identity, owner, request, check_live):
+def parse_mfr(raw):
+    result = json.loads(raw, object_pairs_hook=ops.unique)
+    require(isinstance(result, dict), 'Некорректный ответ MFR')
+    if result.get('status') == 'REFUSED':
+        stage = result.get('stage', '')
+        reason = result.get('reason', 'unknown')
+        require(all(isinstance(v, str) and re.fullmatch('[a-z0-9-]{1,64}', v) for v in (stage, reason)),
+                'Некорректное сообщение об ошибке MFR')
+        raise ValueError(f'Отказ MFR на этапе {stage} ({reason})')
+    counters = {'key', 'revision', 'registrations_before', 'registrations_after',
+                'installed_before', 'installed_after', 'queue_start', 'queue_end', 'registration_ns'}
+    require(result.keys() == counters | {'status', 'records'} and result['status'] == 'DONE' and
+            all(type(result[k]) is int and 0 < result[k] < 2**64 for k in counters) and
+            result['registration_ns'] < result['queue_start'] and
+            result['registrations_before'] == result['registrations_after'] and
+            result['installed_before'] == result['installed_after'], 'Изменилась регистрация эффекта')
+    return result
+
+
+def frame_images(frames, folder_id):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import mfr
+    require(ops.private_directory(frames) == folder_id and
+            set(frames.iterdir()) == {frames / f'control{i:05d}.png' for i in mfr.FRAMES},
+            'Неполный набор кадров')
+    return {i: read(frames / f'control{i:05d}.png', 1024 * 1024) for i in mfr.FRAMES}
+
+
+def verify_mfr(build, request, pid, birth, payload, result, images, raw):
+    import mfr
+    verified = mfr.verify_frames(build, request, pid, birth, payload, result['records'], images)
+    require(all(result['queue_start'] < item['render_start'] < item['render_end'] < result['queue_end']
+                for item in result['records']), 'Кадр вне интервала очереди')
+    return dict(verified, receipt_sha256=hashlib.sha256(raw).hexdigest(),
+                **{key: value for key, value in result.items() if key not in ('status', 'records')})
+
+
+def run_mfr(report, spec, control, child, identity, owner, request, check_live):
     check_live()
     require(set(control.iterdir()) == {control / name for name in ('ready.json', 'owner.txt', 'completed.txt')},
             'Посторонние данные перед рендером')
@@ -185,42 +223,29 @@ def run_mfr(report, spec, control, child, identity, owner, request, check_live):
     require(child.poll() is None and time.monotonic() < deadline and
             read(control / 'mfr.go', 512).decode('ascii') == permit, 'Изменилось задание MFR')
     raw = read(path, 16384)
-    result = json.loads(raw, object_pairs_hook=ops.unique)
-    if result.get('status') == 'REFUSED':
-        stage = result.get('stage', '')
-        reason = result.get('reason', 'unknown')
-        require(all(isinstance(v, str) and re.fullmatch('[a-z0-9-]{1,64}', v) for v in (stage, reason)),
-                'Некорректное сообщение об ошибке MFR')
-        raise ValueError(f'Отказ MFR на этапе {stage} ({reason})')
-    counters = {'key', 'revision', 'registrations_before', 'registrations_after',
-                'installed_before', 'installed_after', 'queue_start', 'queue_end', 'registration_ns'}
-    require(result.keys() == counters | {'status', 'records'} and result['status'] == 'DONE' and
-            all(type(result[k]) is int and 0 < result[k] < 2**64 for k in counters) and
-            result['registration_ns'] < result['queue_start'] and
-            result['registrations_before'] == result['registrations_after'] and
-            result['installed_before'] == result['installed_after'], 'Изменилась регистрация эффекта')
+    result = parse_mfr(raw)
     check_live()
     loaded(child.pid, ops.MEDIA / ops.MFR_BUNDLE / 'Contents/MacOS/AEHLMFR')
     after = sample_selected(spec, identity)
     report['selected_observations']['after_render'] = after
     report['selected_observed_ns']['after_render'] = time.time_ns()
     require(after == report['selected_observations']['before_ready'], 'После рендера изменились файлы эталона')
-    require(ops.private_directory(frames) == folder_id and
-            set(frames.iterdir()) == {frames / f'control{i:05d}.png' for i in mfr.FRAMES},
-            'Неполный набор кадров')
-    images = {i: read(frames / f'control{i:05d}.png', 1024 * 1024) for i in mfr.FRAMES}
+    images = frame_images(frames, folder_id)
     files = selected_files(spec)
     payload = b''.join(read(p, 65536) for p in sorted(files))
     require(len(payload) == 58913 and selected_files(spec) == files, 'Изменились данные для сверки кадров')
-    verified = mfr.verify_frames(ops.BUILD, request, child.pid, int(owner.split(':')[1]),
-                                 payload, result['records'], images)
-    require(all(result['queue_start'] < item['render_start'] < item['render_end'] < result['queue_end']
-                for item in result['records']), 'Кадр вне интервала очереди')
+    verified = verify_mfr(ops.BUILD, request, child.pid, int(owner.split(':')[1]),
+                          payload, result, images, raw)
     check_live()
     require(read(path, 16384) == raw and ops.private_directory(frames) == folder_id,
             'Изменился результат рендера')
-    report['mfr'] = dict(verified, receipt_sha256=hashlib.sha256(raw).hexdigest(),
-                         **{key: result[key] for key in counters})
+    report['mfr'] = verified
+
+
+def verify_owner(owner, pid, birth, build, commit):
+    suffix = f":{build}:{commit}:true:aarch64-apple-darwin:0.1.0:diagnostics-only-v1\n"
+    require(re.fullmatch(f'{pid}:{birth}:(?!0{{32}}:)[0-9a-f]{{32}}' + re.escape(suffix), owner),
+            'Другой агент или сеанс')
 
 
 def observe_host(report, spec, control, child):
@@ -238,9 +263,7 @@ def observe_host(report, spec, control, child):
         require(child.poll() is None and time.monotonic() < deadline, 'Нет ответа агента')
         time.sleep(0.2)
     owner = read(owner_path, 400).decode('ascii')
-    suffix = f":{ops.BUILD}:{spec['commit']}:true:aarch64-apple-darwin:0.1.0:diagnostics-only-v1\n"
-    require(re.fullmatch(f'{pid}:{birth}:(?!0{{32}}:)[0-9a-f]{{32}}' + re.escape(suffix), owner),
-            'Другой агент или сеанс')
+    verify_owner(owner, pid, birth, ops.BUILD, spec['commit'])
     bridge = Path.home() / 'Library/Application Support/AE Hot Loader/bridge'
     claim = bridge / f'diagnostic-{pid}-{birth}.owner'
 

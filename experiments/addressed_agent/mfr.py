@@ -49,9 +49,12 @@ def verify_frames(build, request, pid, birth, payload, records, images):
     for row in records:
         need(isinstance(row, dict) and row.keys() == FIELDS and
              (row['build'], row['request'], row['pid'], row['birth']) == (build, request, pid, birth) and
-             all(type(row[key]) is int and 0 < row[key] < 2**64 for key in FIELDS - {'build', 'request', 'seed'})
-             and row['render_start'] < row['read_start'] < row['read_end'] < row['render_end'],
-             'unbound frame or invalid render and read intervals')
+             all(type(row[key]) is int and 0 < row[key] < 2**64 for key in FIELDS - {'build', 'request', 'seed'}),
+             'unbound frame or invalid frame fields')
+        # Adjacent samples within one callback may share a clock tick. Reads
+        # must last strictly longer than zero and stay inside their callback.
+        need(row['render_start'] <= row['read_start'] < row['read_end'] <= row['render_end'],
+             f"read interval empty or outside render in frame {row['frame']}")
         frame, seed = row['frame'], row['seed']
         need(frame not in frames and type(seed) is int and seed not in seeds and
              seed == frame_seed(build, frame, payload), 'duplicate frame or wrong marker seed')
