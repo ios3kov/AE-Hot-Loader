@@ -26,13 +26,13 @@ function token({session = 'd'.repeat(32), build = metadata.build_id, commit = me
     return [pid, birth, session, build, commit, clean, target, version, 'diagnostics-only-v1'].join(':');
 }
 
-function panel(t, {source = stamped, scriptUI = true, scheduleFails = false} = {}) {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'aehl-v2-'));
-    t.after(() => fs.rmSync(root, {recursive: true}));
+function panel(t, {source = stamped, scriptUI = true, scheduleFails = false, shared, startTime = 1000} = {}) {
+    const root = shared || fs.mkdtempSync(path.join(os.tmpdir(), 'aehl-v2-'));
+    if (!shared) t.after(() => fs.rmSync(root, {recursive: true}));
     const dir = path.join(root, 'AE Hot Loader', 'bridge');
     const wake = path.join(dir, 'diagnostic.wake');
     const scheduled = [];
-    let now = 1000;
+    let now = startTime;
     let registryReads = 0;
     let projectReads = 0;
     function File(name) { this.fsName = name; }
@@ -83,7 +83,7 @@ function panel(t, {source = stamped, scriptUI = true, scheduleFails = false} = {
     const run = code => vm.runInContext(code, context, {timeout: 1000});
     run('(function(){' + source + '\n}).call(panel)');
     return {
-        state: host.AEHotLoader_state, host, wake, run, dir, scheduled,
+        state: host.AEHotLoader_state, host, wake, run, root, dir, scheduled,
         describe() { return this.state.status.text; },
         call(phase, id, value) {
             return typeof host.AEHLDiagnosticV2 === 'function' ?
@@ -96,9 +96,11 @@ function panel(t, {source = stamped, scriptUI = true, scheduleFails = false} = {
             now += delay;
             run(task.code);
         },
-        start() {
-            this.state.diagnosticsButton.onClick();
-            assert.equal(fs.existsSync(wake), false, 'wake must follow the button handler return');
+        start(reload = false) {
+            const bytes = () => fs.existsSync(wake) ? fs.readFileSync(wake, 'utf8') : null;
+            const before = bytes();
+            (reload ? this.state.button : this.state.diagnosticsButton).onClick();
+            assert.equal(bytes(), before, 'wake must follow the button handler return');
             this.tick(1);
             const id = this.state.requestId;
             assert.match(id, /^\d+-\d+-\d+$/);
@@ -116,9 +118,6 @@ function panel(t, {source = stamped, scriptUI = true, scheduleFails = false} = {
 
 test('V2 panel completes only the deferred, addressed diagnostic exchange', t => {
     const h = panel(t);
-    assert.equal(h.state.button.enabled, false);
-    if (typeof h.state.button.onClick === 'function') h.state.button.onClick();
-    assert.equal(fs.existsSync(h.wake), false);
     const id = h.start();
     const value = token();
     assert.equal(h.call('offer', '100-1-1', value), 'refused');
@@ -127,6 +126,16 @@ test('V2 panel completes only the deferred, addressed diagnostic exchange', t =>
     assert.equal(h.call('answer', id, value), 'accepted|' + id + '|' + value);
     assert.equal(h.state.waiting, false);
     assert.equal(h.call('answer', id, value), 'refused');
+    h.checkNoScan();
+});
+
+test('V2 Reload runs only the diagnostic exchange and shows the scan refusal', t => {
+    const h = panel(t);
+    const id = h.start(true);
+    const value = token();
+    assert.equal(h.call('offer', id, value), 'get_build_identity|' + id + '|' + value);
+    assert.equal(h.call('answer', id, value), 'accepted|' + id + '|' + value);
+    assert.match(h.describe(), /scanning is disabled/i);
     h.checkNoScan();
 });
 
@@ -162,8 +171,6 @@ test('V2 binds subsequent requests to the same agent session for this panel life
     const h = panel(t);
     const first = h.start();
     const value = token();
-    // The native agent removes its wake before invoking the panel callback.
-    fs.unlinkSync(h.wake);
     assert.equal(h.call('offer', first, value), 'get_build_identity|' + first + '|' + value);
     assert.equal(h.call('answer', first, value), 'accepted|' + first + '|' + value);
     const next = h.start();
@@ -200,8 +207,8 @@ test('V2 refuses raw unstamped and non-ScriptUI execution', t => {
     assert.equal(ordinary.call('offer', '100-1-1', token()), 'refused');
 });
 
-async function exchange(binary, id, value, evaluate) {
-    const child = spawn(binary, [id, value], {stdio: ['pipe', 'pipe', 'inherit']});
+async function exchange(binary, id, value, evaluate, local = false) {
+    const child = spawn(binary, [id, value, ...(local ? ['local'] : [])], {stdio: ['pipe', 'pipe', 'inherit']});
     const timer = setTimeout(() => child.kill(), 5000);
     const ended = new Promise((resolve, reject) => {
         child.once('error', reject);
@@ -235,6 +242,26 @@ if (process.env.AEHL_V2_RUST_DRIVER) {
             assert.deepEqual(result, good ? {code: 0, scripts: 2} : {code: 1, scripts: 1});
             assert.equal(h.state.waiting, false);
             h.checkNoScan();
+        }
+    });
+
+    test('V2 completes both host-local diagnostics when either panel writes the last shared wake', async t => {
+        for (const foreignFirst of [false, true]) {
+            const a = panel(t);
+            const b = panel(t, {shared: a.root, startTime: 2000});
+            const order = foreignFirst ? [b, a] : [a, b];
+            const ids = order.map(h => h.start());
+            assert.notEqual(ids[0], ids[1]);
+            assert.equal(fs.readFileSync(a.wake, 'utf8'), ids[1] + '\n');
+            assert.ok(a.state.waiting && b.state.waiting);
+            for (const [index, host] of [a, b].entries()) {
+                const value = token({pid: 1234 + index, session: (index ? 'e' : 'd').repeat(32)});
+                assert.deepEqual(await exchange(process.env.AEHL_V2_RUST_DRIVER, ids[1], value, host.run, true),
+                    {code: 0, scripts: 3});
+                assert.equal(host.state.waiting, false);
+                assert.match(host.describe(), /Build match verified/);
+                host.checkNoScan();
+            }
         }
     });
 }
