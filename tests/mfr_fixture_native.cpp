@@ -3,7 +3,7 @@
 #include <cstring>
 #include <iostream>
 #include <string_view>
-#include <vector>
+#include <type_traits>
 
 namespace {
 struct Model {
@@ -11,7 +11,7 @@ struct Model {
     const char* initial = "BLANK";
     bool sdk_dirty = false, ocio = false, depth_error = false, setter_error = false;
     bool keep_depth = false, change_project = false, different_revision = false;
-    bool foreign_after_set = false, color = false, emit = false;
+    bool foreign_after_set = false, color = false, emit = false, keep_color = false;
     int checks = 0, writes = 0, colors = 0, creates = 0, releases = 0;
 } model;
 
@@ -109,7 +109,7 @@ bool Execute(const void*, const char* script, char* answer, std::size_t size) {
     if (text == startup_color::script) {
         assert(model.depth == AEGP_ProjBitDepth_8 && model.checks >= 2);
         ++model.colors;
-        model.color = false;
+        if (!model.keep_color) model.color = false;
         result = "AEHL-CAL-COLOR-1\n";
     } else {
         ++model.checks;
@@ -178,4 +178,12 @@ int main(int argc, char**) {
     model = {};
     Run();
     assert(!model.writes && !model.colors && model.creates == 1);
+    model = {};
+    model.depth = AEGP_ProjBitDepth_NUM_VALID_DEPTHS;
+    Run();
+    assert(!model.writes && !model.colors && !model.creates);
+    model = {};
+    model.color = model.keep_color = true;
+    Run();
+    assert(!model.writes && model.colors == 1 && !model.creates);
 }
