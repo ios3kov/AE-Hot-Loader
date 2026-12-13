@@ -72,7 +72,7 @@ class QueueControlTests(unittest.TestCase):
             metadata = (f"AEHL-REFERENCE-1\nbuild={record['build_id']}\nkey={key}\nstate={state}\n"
                         f'request={run}-{state}\ncounter_before={before}\ncounter_after={after}\n'
                         f'working_space=NONE\nrevision_before={previous}\nrevision={revision}\n').encode()
-            queue = (f'AEHL-CAL-QUEUE-1\nstatus=DONE\nstate={state}\neffect={effect}\n'
+            queue = (f'AEHL-CAL-QUEUE-1\nstatus=DONE\nstage=after-render\nstate={state}\neffect={effect}\n'
                      'format=PNG Sequence\nchannels=RGB\nwidth=64\nheight=48\n'
                      f'time={time}\nduration=1/24\nrevision={revision}\ninventory_complete=YES\n'
                      'templates=Frame:PNG%20Sequence:RGB;\nselected_template=Frame\n').encode()
@@ -122,6 +122,7 @@ class QueueControlTests(unittest.TestCase):
             ('B', 1, b'revision=15', b'revision=11'),
             ('B', 1, b'time=2/24', b'time=1/24'),
             ('B', 1, b'status=DONE', b'status=USER_STOPPED'),
+            ('B', 1, b'stage=after-render', b'stage=render'),
             ('OFF', 1, b'effect=OFF', b'effect=ON'),
         ):
             with self.subTest(state=state, field=field):
