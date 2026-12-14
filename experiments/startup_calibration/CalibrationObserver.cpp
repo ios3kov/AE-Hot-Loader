@@ -1241,12 +1241,17 @@ public:
             Require(OwnedSnapshot(true) == queue_snapshot_);
             const auto revision = std::stoll(queue_snapshot_.substr(std::strlen("AEHL-CAL-OWNED-1\n")));
             Require(queue_snapshot_ == "AEHL-CAL-OWNED-1\n" + std::to_string(revision) + "\n");
+#ifdef AEHL_SKELETON_BRIDGE
+            const auto program = gain_snapshot::QueueScript(startup_queue::Script(calibration_fixture, calibration_match,
+                std::string(calibration_control) + "/queue-" + state, deadline, revision, step, false, true, saved_project_));
+#else
             const auto program = startup_queue::Script(calibration_fixture, calibration_match,
                 std::string(calibration_control) + "/queue-" + state, deadline, revision, step
 #ifdef AEHL_SKELETON
                 , false, true, saved_project_
 #endif
                 );
+#endif
             const auto request = run + "-" + state;
             Save(("started-" + state).c_str(), request + "\n");
             Require(OperationAllowed());
@@ -1256,6 +1261,8 @@ public:
             const auto revision_text = startup_queue::ReferenceRevisionLine(response, revision);
 #ifdef AEHL_SKELETON_BRIDGE
             const auto after = GainCounter(true);
+            if (step == 4 && after <= before)
+                GainCheck{"REOPEN_RENDER", after == before ? "counter-unchanged" : "counter-regressed"}.Refusal(key);
 #elif !defined(AEHL_SKELETON)
             const auto after = MarkerCounter(key);
 #endif

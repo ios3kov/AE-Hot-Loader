@@ -82,6 +82,11 @@ class GainReferenceTests(unittest.TestCase):
 
     def test_saved_project_is_bound_to_reopened_gain_and_fresh_frame(self):
         record, frames = self.frame_case('bridge')
+        meta, queue, image = frames['REOPEN']
+        for replay in [(meta, queue.replace(b'time=3/24', b'time=2/24'), image),
+                       (meta.replace(b'counter_after=3', b'counter_after=2'), queue, image)]:
+            with self.assertRaises(ValueError):
+                REFERENCE.verify_gain_frames(record, self.key, dict(frames, REOPEN=replay))
         project = b'RIFX\x00\x00\x00\x08Egg!aepx'
         jobs = REFERENCE.verify_gain_frames(record, self.key, frames)['jobs']
         fields = dict(build=record['build_id'], pid=123, birth=123000001, key=self.key,
@@ -142,9 +147,13 @@ class GainReferenceTests(unittest.TestCase):
                 script = folder / (stage + '.js')
                 script.write_bytes(subprocess.check_output([emitter, stage], timeout=5))
                 scripts.append(str(script))
+            for step in ('1', '2', '4', '3'):
+                script = folder / (step + '.js')
+                script.write_bytes(subprocess.check_output([emitter, 'queue', step], timeout=5))
+                scripts.append(str(script))
             result = subprocess.run(['node', str(ROOT / 'tests/startup_gain_snapshot.mjs'), *scripts],
                                     check=True, capture_output=True, timeout=10)
-            self.assertEqual(result.stdout, b'GAIN_SNAPSHOT_CASES=20 PASS; model-only; Adobe_calls=0\n')
+            self.assertEqual(result.stdout, b'GAIN_SNAPSHOT_CASES=20 GAIN_QUEUE_CASES=4 PASS; model-only; Adobe_calls=0\n')
 
             command = [emitter, 'parse', '123/456/789']
             prefix = b'AEHL-CAL-OWNED-1\n'

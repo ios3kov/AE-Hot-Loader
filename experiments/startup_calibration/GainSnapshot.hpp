@@ -5,6 +5,18 @@
 // Read only the already-verified Gain fixture. Persist decimal project object
 // identifiers, never SDK handles, across the explicit new/open boundary.
 namespace gain_snapshot {
+// ExtendScript groups nested ?: from the left, selecting frame 2 for REOPEN.
+// Keep the native reference script unchanged. Require a unique whole declaration
+// prefix, including a newline that startup_queue::Quote forbids in all inputs.
+inline std::string QueueScript(std::string program) {
+    constexpr std::string_view selector = "\n    var frame=step===4?3:step>=2?2:1,";
+    const auto start = program.find(selector);
+    if (start == program.npos || program.find(selector, start + 1) != program.npos)
+        throw std::invalid_argument("unexpected queue frame selector");
+    program.replace(start, selector.size(), "\n    var frame=[0,1,2,2,3][step],");
+    return program;
+}
+
 inline std::string Script(const std::string& fixture, const std::string& match,
                           const std::string& saved_project) {
     return std::string("(function () {var n=") + startup_queue::Quote(fixture) +
