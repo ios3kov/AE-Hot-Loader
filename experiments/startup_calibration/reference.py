@@ -876,7 +876,10 @@ _MOTION_DIGESTS = {
 }
 
 
-def verify_generic_registry(record, names, observed, read):
+def verify_generic_registry(record, names, observed, read, panel_index=None):
+    panel = panel_index is not None
+    need(panel == (record.get('generic_project') is True) and
+         (not panel or type(panel_index) is int and 0 <= panel_index < 32), 'invalid panel selection')
     spec = record['generic_guest']
     records = {step: live.fields(read('generic-' + step), 'AEHL-GENERIC-1')
                for step in ('before', 'connected', 'after')}
@@ -886,7 +889,7 @@ def verify_generic_registry(record, names, observed, read):
     need(re.fullmatch('[0-9a-f]{64}', digest) and matches in ('0', '1') and (record['generic'] in ('motion', 'universal') or matches == '0')
          and names['terminal'] == 'EXPLICIT_NONE' and 0 < names['installed_key'] < 2**31
          and names['count'] > int(matches)
-         and read('generic-selection') == ('CONNECT|0|' + spec['sha256'] + '\n').encode('ascii'),
+         and read('generic-selection') == (f'CONNECT|{panel_index if panel else 0}|' + spec['sha256'] + '\n').encode('ascii'),
          'invalid selected effect or registry')
     fixed = dict(build=record['build_id'], pid=str(observed['pid']), birth=str(live.birth(observed)),
                  key=str(names['installed_key']), count=str(names['count']), traversed=str(names['count']),
@@ -912,9 +915,9 @@ def verify_generic_registry(record, names, observed, read):
                     flags=str(spec['flags']), flags2=str(spec['flags2']), effect_version=str(spec['eVER']))
     need(set(final) == set(expected) | set(counters) and expected.items() <= final.items()
          and min(counts[k] for k in ('global', 'parameters', 'sequences')) >= 1
-         and 2 <= counts['renders'] + counts['smart_renders'] < 2**64
+         and (0 if panel else 2) <= counts['renders'] + counts['smart_renders'] < 2**64
          and counts['pre_renders'] >= counts['smart_renders']
-         and (record['generic'] != 'universal' or counts['smart_renders'] >= 3), 'guest lifecycle differs')
+         and (panel or record['generic'] != 'universal' or counts['smart_renders'] >= 3), 'guest lifecycle differs')
     return records
 
 

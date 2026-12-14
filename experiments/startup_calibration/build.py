@@ -177,7 +177,7 @@ def main():
     parser.add_argument("--reuse-native-baselines", action="store_true",
                         help="reproduce the pinned native references offline before using this universal slot")
     parser.add_argument("--native-motion", type=Path, help="installed .plugin bundle for a native motion reference")
-    parser.add_argument("--runtime-slot", choices=("motion", "opacity", "universal"),
+    parser.add_argument("--runtime-slot", choices=("motion", "opacity", "universal", "project"),
                         help="select a class-compatible guest only after the observed process reports ready")
     parser.add_argument("--generic", choices=("motion", "opacity"), help="generic slot and test scene")
     parser.add_argument("--generic-bundle", type=Path, help="canonical absolute path to an effect .plugin")
@@ -213,7 +213,12 @@ def main():
     if bool(args.skeleton) != bool(args.skeleton_kit) or (
             args.skeleton and (args.bridge_marker or not args.reference_queue)):
         parser.error("use --reference-queue --skeleton native|bridge --skeleton-kit PATH without --bridge-marker")
-    if args.reuse_native_baselines and args.runtime_slot != "universal":
+    project_panel = args.runtime_slot == "project"
+    if project_panel:
+        if args.generic_auto:
+            parser.error("project panel requires explicit user selection")
+        args.runtime_slot = "universal"
+    if args.reuse_native_baselines and (project_panel or args.runtime_slot != "universal"):
         parser.error("--reuse-native-baselines requires --runtime-slot universal")
     if args.native_motion:
         if args.compatibility or not args.native_motion.is_absolute():
@@ -314,6 +319,15 @@ def main():
             config.update({"calibration_guest_" + k: candidate[k] for k in ("module", "sha256", "version", "match")})
         match = resource_match = "AEHL.G." + run_id[:24]
         config.update(calibration_match=match, calibration_name="AEHL Slot " + run_id[:12])
+        if project_panel:
+            slot["generic_project"] = True
+            config["calibration_fixture"] = "AEHL Calibration cacc3aa1416c"
+            palette = ROOT / "ui/GenericProject.jsx"
+            if sha(palette) != source["tracked_sha256"]["ui/GenericProject.jsx"]:
+                raise ValueError("project panel changed")
+            with (output / "GenericProject.hpp").open("x") as stream:
+                stream.write("#pragma once\nstatic constexpr const char* generic_project_panel = " +
+                             cpp(palette.read_text(encoding="utf-8")) + ";\n")
         panel = ROOT / "ui/EffectPicker.jsx"
         if sha(panel) != source["tracked_sha256"]["ui/EffectPicker.jsx"]:
             raise ValueError("panel changed")
@@ -473,6 +487,8 @@ def main():
                 command.append("-DAEHL_RSMB_MOTION=1" if args.generic != "opacity" else "-DAEHL_SIMPLEST=1")
                 if args.runtime_slot:
                     command.append("-DAEHL_GENERIC_RUNTIME=1")
+                if project_panel:
+                    command.append("-DAEHL_GENERIC_PROJECT=1")
         if args.compatibility:
             command.append("-DAEHL_PIPL_BRIDGE=1" if marker_bridge else "-DAEHL_RSMB_MOTION=1")
             if args.native_motion:
@@ -507,6 +523,8 @@ def main():
         tests[0] = ("generic_capture", ROOT / "tests/generic_bridge.cpp")
         if args.generic == "universal":
             tests.append(("generic_capability_matrix", ROOT / "tests/generic_capability_matrix.cpp"))
+    if project_panel:
+        tests.append(("generic_project_host", ROOT / "tests/generic_project_host.cpp"))
     if args.compatibility == "rsmb":
         tests.append(("rsmb_refusal", ROOT / "tests/pipl_rsmb_refusal.cpp"))
     if marker_bridge:

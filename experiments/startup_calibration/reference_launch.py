@@ -37,6 +37,8 @@ def package(out, record, digest):
         scripts.append('marker_bridge/skeleton.py')
     if 'generic' in record:
         scripts += ['marker_bridge/generic.py', 'marker_bridge/discovery.py']
+    if record.get('generic_project'):
+        scripts.append('startup_calibration/project_panel.py')
     if record.get('generic') == 'universal':
         scripts.append('startup_calibration/native_baseline.py')
     if record.get('compatibility') == 'native-motion':
@@ -193,7 +195,20 @@ def run_universal(report, first, second, references):
 
 
 def final_status(report):
-    if 'universal_sessions' in report:
+    if 'panel' in report:
+        panel = report.get('panel')
+        success = (isinstance(panel, dict) and isinstance(panel.get('applied'), dict)
+                   and panel['applied'].get('comp_id') == '1' and panel['applied'].get('layer_id') in ('15', '17')
+                   and panel.get('callback') in ('OBSERVED', 'NOT_OBSERVED')
+                   and set(panel.get('registry', {})) == {'before', 'connected', 'after'}
+                   and panel['applied'].get('sha256') == panel.get('guest', {}).get('sha256')
+                   and re.fullmatch('[a-f0-9]{64}', panel['applied'].get('sha256', ''))
+                   and report.get('selection') == 'MANUAL' and report.get('registration_scope') == 'BRIDGE_ONLY'
+                   and report.get('application') == 'APPLY_ONLY' and report.get('render') == 'NOT_RUN'
+                   and 'frames' not in report and 'generic' not in report
+                   and 'generic_engine_sha256' not in report and 'project_sessions' not in report
+                   and 'universal_sessions' not in report)
+    elif 'universal_sessions' in report:
         success = universal_status(report)
     elif 'project_sessions' in report:
         success = project_status(report)
@@ -242,6 +257,11 @@ def generic_package():
 
 
 def compatibility_mode(record):
+    if 'generic_project' in record:
+        need(record['generic_project'] is True and record.get('generic') == 'universal'
+             and record.get('generic_auto') is False and 'native_baselines' not in record
+             and record['offline_tests']['generic_project_host'] == 'GENERIC_PROJECT_HOST=PASS\n',
+             'Неверная сборка панели')
     if 'generic_runtime' in record:
         need(record['generic_runtime'] is True and 'generic' in record, 'Неверный режим выбора')
     if record.get('generic') == 'universal':
@@ -827,7 +847,7 @@ def launch_host(record, control):
 
     def wait_for(name, stop):
         while not (control / name).exists():
-            if name.startswith(('hot-', 'project-', 'generic-')) and os.path.lexists(control / 'result'):
+            if name.startswith(('hot-', 'project-', 'generic-', 'panel-')) and os.path.lexists(control / 'result'):
                 failure = live.fields(ops.read(control / 'result', 4096), 'AEHL-CAL-RESULT-2')
                 stage = failure.get('stage', '')
                 need(failure.get('build') == record['build_id'] and re.fullmatch('[a-zA-Z0-9_-]{1,96}', stage),
@@ -850,7 +870,7 @@ def check_runtime_folder(folder):
          'Укажите отдельную папку эффектов без ссылок')
 
 
-def runtime_catalog(record, folder, check_host):
+def runtime_catalog(record, folder, check_host, allow_empty=False):
     """Only inspect direct children of the explicitly supplied directory after ready."""
     need(not record['generic_auto'], 'Папка доступна только для ручного выбора')
     check_runtime_folder(folder)
@@ -869,7 +889,7 @@ def runtime_catalog(record, folder, check_host):
                 continue
             candidates[path] = guest
             need(len(candidates) <= 32, 'Больше 32 подходящих эффектов. Укажите меньшую папку')
-    need(candidates, 'В папке нет проверенных эффектов для этого класса')
+    need(candidates or allow_empty and record.get('generic_project') is True, 'В папке нет проверенных эффектов для этого класса')
     return candidates
 
 
@@ -1115,6 +1135,23 @@ def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, nativ
         report['hot_restored'] = True
 
 
+def panel_arguments(args):
+    need(len(args) == 4 and args[0] == '--runtime-folder' and args[2] == '--test-project'
+         and all(a.isprintable() and a.isascii() for a in args),
+         'Укажите --runtime-folder ПАПКА --test-project ПУТЬ_К_INPUT.AEP')
+    folder, source = Path(args[1]), Path(args[3])
+    check_runtime_folder(folder)
+    need(source.is_absolute() and source.resolve(strict=True) == source and source.name == 'Input.aep'
+         and ops.OUT not in source.parents, 'Нужен исходный тестовый проект шага 5')
+    panel = live.load('project_panel', HERE / 'project_panel.py')
+    panel.project_data(ops, source)
+    ops.run_host = lambda report: panel.run(sys.modules[__name__], report, folder, source)
+    return ('Программа временно установит мост и наблюдатель. AE откроет отдельную копию проекта из ' + str(source) +
+            '\nНажмите Reload Plugins. Программа проверит эффекты в папке ' + str(folder) +
+            '\nВыберите эффект и нажмите Connect. Выделите один слой и нажмите Apply to Selected Layer.'
+            '\nДождитесь проверки. Не открывайте другие проекты. Программа не сохранит и не закроет проект автоматически.')
+
+
 def universal_arguments(record, args):
     option = '--runtime-bundle' if record['generic_auto'] else '--runtime-folder'
     need(len(args) == 9 and args[0] == option and args[3] == '--native-reference'
@@ -1183,7 +1220,11 @@ if __name__ == '__main__':
             briefing = briefing.replace('маркер и наблюдатель', 'мост и наблюдатель')
             guest = 'PiPL-only' if record.get('compatibility') == 'pipl' else '7666'
             briefing += '\nПосле запуска AE мост загрузит частную копию маркера ' + guest + '.'
-        if 'generic' in record:
+        if record.get('generic_project'):
+            if sys.argv[1:] != ['--recover']:
+                briefing = panel_arguments(sys.argv[1:])
+                del sys.argv[1:]
+        elif 'generic' in record:
             briefing = BRIEFING.replace('маркер и наблюдатель', 'универсальный мост и наблюдатель')
             if record['generic'] == 'universal':
                 briefing = briefing.replace('одну композицию', 'две композиции').replace('три задания', 'шесть заданий')
