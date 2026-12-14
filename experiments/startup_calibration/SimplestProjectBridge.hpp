@@ -10,6 +10,7 @@ namespace simplest_project {
 // the exact executable across both checks and reject even a renamed duplicate.
 class Bridge {
     const resident_binding::Pin pin_;
+    const std::vector<std::string> symbols_;
     selected::Selection held_;
     simplest_absence::UUID uuid_{};
     bool absent_ = false, attempted_ = false;
@@ -36,11 +37,14 @@ class Bridge {
         resident_binding::Require(held_.Unchanged(true), "project-bridge-replaced");
     }
 public:
-    Bridge(resident_binding::Pin pin, bool restart) : pin_(std::move(pin)) {
+    enum class Kind { Project, Universal };
+    Bridge(resident_binding::Pin pin, bool restart, Kind kind = Kind::Project)
+        : pin_(std::move(pin)), symbols_{"_AEHL_MarkerBuildIdentity",
+            kind == Kind::Project ? "_AEHL_SimplestConnect" : "_AEHL_GenericConnect",
+            kind == Kind::Project ? "_AEHL_BridgeCounter" : "_AEHL_GenericState", "_EffectMain"} {
         held_.Pin(pin_.path, false);
         const auto bytes = resident_binding::ReadPinned(pin_);
-        uuid_ = resident_binding::Parse(bytes, {"_AEHL_MarkerBuildIdentity", "_AEHL_SimplestConnect",
-                                                 "_AEHL_BridgeCounter", "_EffectMain"}).uuid;
+        uuid_ = resident_binding::Parse(bytes, symbols_).uuid;
         absent_ = !Resident();
         resident_binding::Require(restart || !absent_, "project-bridge-not-resident");
         Verify();
@@ -50,7 +54,7 @@ public:
         File();
         resident_binding::Require(Resident() == !absent_, "project-bridge-changed");
     }
-    // One attempt, only after the exact project confirmation. Never invoke
+    // One attempt, only after verifying the current authorization. Never invoke
     // registration or unload a module AE may start using, even on failure.
     template<class Check> bool Admit(Check check) {
         resident_binding::Require(!attempted_, "project-bridge-repeat");
@@ -69,7 +73,7 @@ public:
             resident_binding::Require(handle != nullptr, "project-bridge-load");
             absent_ = false;
             Verify();
-            const auto image = resident_binding::Resolve(pin_, {"_AEHL_SimplestConnect", "_EffectMain"});
+            const auto image = resident_binding::Resolve(pin_, symbols_);
             for (const auto& symbol : image.functions)
                 resident_binding::Require(dlsym(handle, symbol.first.c_str() + 1) == symbol.second,
                                           "project-bridge-symbol");

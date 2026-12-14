@@ -65,7 +65,34 @@ def prepare(source, out, scene, automatic):
 
 # The registered shell's PiPL flags are fixed at startup. These are scene
 # capabilities, not package identities.
-CLASSES = {'motion': (0x06400013, 0x08B21489), 'opacity': (0x02000440, 0x08800000)}
+CLASSES = {'motion': (0x06400013, 0x08B21489), 'opacity': (0x02000440, 0x08800000),
+           'universal': (0x06408257, 0x08B8148F)}
+
+# AE_Effect.h, PF_Cmd_QUERY_DYNAMIC_FLAGS. Only these bits can change on
+# query. The slot does not support every dynamic capability in the SDK.
+QUERY_BITS = (0x00080406, 0x001800C6)
+# Deep color, sequence flattening, query, group collapse, Smart Render,
+# float color, GUID dependencies, flattened sequence data and MFR.
+SMART_REQUIRED = (0x02000010, 0x08A01409)
+# The shell over-declares time, mask and camera dependencies. The guest
+# may additionally track time automatically or set the unused AE13.5 bit.
+SETUP_EXTRAS = (0, (1 << 17) | (1 << 22))
+
+
+def compatible(flags, flags2):
+    """Admit a guest to the common Smart Render slot, before loading code."""
+    for value, required, shell, extra, dynamic in zip(
+            (flags, flags2), SMART_REQUIRED, CLASSES['universal'], SETUP_EXTRAS, QUERY_BITS):
+        if type(value) is not int or value & required != required:
+            return False
+        setup = value & ~dynamic
+        query = value & dynamic
+        if setup & ~(shell | extra) or query & ~shell:
+            return False
+    # AUTOMATIC_WIDE_TIME_INPUT requires WIDE_TIME_INPUT even on Smart FX.
+    return not (flags2 & (1 << 17)) or bool(flags & (1 << 1))
+
+
 GUEST_CONFIG = ('module', 'sha256', 'version', 'match')
 
 
@@ -73,14 +100,15 @@ def prepare_runtime(out, scene, automatic):
     """Build a single-use slot without accessing or embedding any guest."""
     need(scene in CLASSES and type(automatic) is bool, 'invalid runtime class')
     flags, flags2 = CLASSES[scene]
+    sdk_count, ui_count = {'motion': (14, 14), 'opacity': (2, 1), 'universal': (-1, -1)}[scene]
     root = out / 'private'
     root.mkdir(mode=0o700)
     with (out / 'GenericConfig.hpp').open('x', encoding='ascii') as stream:
         stream.write('#pragma once\n#include "GenericState.hpp"\n'
                      f'static constexpr unsigned generic_flags = {flags}u;\n'
                      f'static constexpr unsigned generic_flags2 = {flags2}u;\n'
-                     f'static constexpr int generic_sdk_param_count = {14 if scene == "motion" else 2};\n'
-                     f'static constexpr int generic_parameter_count = {14 if scene == "motion" else 1};\n'
+                     f'static constexpr int generic_sdk_param_count = {sdk_count};\n'
+                     f'static constexpr int generic_parameter_count = {ui_count};\n'
                      'static constexpr bool generic_auto = ' + json.dumps(automatic) + ';\n')
     return dict(generic=scene, generic_runtime=True, generic_auto=automatic, generic_flags=flags,
                 generic_flags2=flags2, generic_directory=private_identity(root))
@@ -112,13 +140,15 @@ def _source_path(record, out, source):
 
 
 def _candidate(record):
-    flags = _runtime_class(record)
+    slot = _runtime_class(record)
     guest = record['generic_guest']
     source = Path(record['generic_source'])
     need(source.is_absolute() and source.suffix == '.plugin' and not source.name.startswith('.')
          and not any(c in str(source) for c in ('%', '\\', '/.')), 'invalid descriptor source')
+    flags = (guest['flags'], guest['flags2'])
     need(type(guest['flags']) is int and type(guest['flags2']) is int
-         and (guest['flags'], guest['flags2']) == flags and guest['match'] != record['match_name'],
+         and (compatible(*flags) if record['generic'] == 'universal' else flags == slot)
+         and guest['match'] != record['match_name'],
          'incompatible slot flags or match')
     need(type(guest['eVER']) is int and 0 <= guest['eVER'] < 2**32
          and re.fullmatch('[A-Za-z_][A-Za-z_0-9]{0,126}', guest['entry'])
@@ -174,7 +204,9 @@ def verify(record, out, installed=False):
     root = out / 'private'
     config = record['config']
     run = record['run_id']
-    need(record['generic'] in ('motion', 'opacity') and type(record['generic_auto']) is bool
+    need((record['generic'] in ('motion', 'opacity') or
+          (record['generic'] == 'universal' and record.get('generic_runtime') is True))
+         and type(record['generic_auto']) is bool
          and record.get('reference_queue') is True and record.get('explicit_terminal') is True
          and not {'compatibility', 'bridge_marker', 'skeleton', 'simplest', 'rsmb_guest'}.intersection(record)
          and record['marker_version'] == 0x8001

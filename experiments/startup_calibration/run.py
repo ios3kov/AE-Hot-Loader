@@ -395,6 +395,8 @@ def _compatibility_flags(record, profile):
               '-DAEHL_MARKER_MATCH=' + json.dumps(record['match_name'])]
     mode = ['-DAEHL_REFERENCE_QUEUE=1'] + (['-DAEHL_PIPL_BRIDGE=1', '-DAEHL_MARKER_BRIDGE=1']
                                           if profile == 'pipl' else ['-DAEHL_RSMB_MOTION=1'])
+    if profile == 'native-motion':
+        mode.append('-DAEHL_NATIVE_MOTION=1')
     first, second = record['bundles']
     for item, expected in ((first, flags + marker + mode), (second, flags + mode)):
         need(item['build_id'] == record['build_id']
@@ -425,6 +427,23 @@ def verify_rsmb(record, base):
     subprocess.run(['/usr/bin/codesign', '--verify', '--strict', str(binary.parents[2])],
                    check=True, capture_output=True, timeout=30)
     need(common.sha(binary) == RSMB_GUEST['sha256'], 'RSMB changed during verification')
+
+
+def verify_native_motion(record, base):
+    _compatibility_flags(record, 'native-motion')
+    run, config, guest = record['run_id'], record['config'], record['motion_guest']
+    need(not {'generic', 'rsmb_guest', 'bridge_marker'}.intersection(record)
+         and re.fullmatch('[0-9a-f]{32}', run) and record['build_id'] == record['source']['commit'] + ':' + run
+         and type(record['seed']) is int and record['seed'] == int(run[:6], 16)
+         and record['match_name'] == config['calibration_match'] == identity.marker_match(run)
+         and config['calibration_name'] == 'AEHL Marker ' + run[:12] and record['marker_version'] == 0x8001
+         and record['build_id'] == config['calibration_build'] and config['calibration_token'] == record['token']
+         and all(config.get('calibration_guest_' + k) == guest[k]
+                 for k in ('module', 'match', 'sha256', 'version', 'uuid', 'entry'))
+         and not os.path.lexists(base / 'private'), 'native motion control profile differs')
+    source = Path(guest['bundle'])
+    need(PLUGIN_ROOT in source.parents and source.resolve(strict=True) == source and
+         generic_package().selection(source, source.parent) == guest, 'installed motion effect changed')
 
 
 def verify_guest(record, base):
@@ -488,8 +507,8 @@ def generic_package():
 
 def verify_generic(record, base, installed=False):
     run, config = record['run_id'], record['config']
-    need(record.get('generic') in ('motion', 'opacity') and type(record.get('generic_auto')) is bool
-         and not {'compatibility', 'rsmb_guest', 'simplest', 'skeleton', 'bridge_marker'}.intersection(record)
+    need(record.get('generic') in ('motion', 'opacity', 'universal') and type(record.get('generic_auto')) is bool
+         and not {'motion_guest', 'compatibility', 'rsmb_guest', 'simplest', 'skeleton', 'bridge_marker'}.intersection(record)
          and record['match_name'] == config['calibration_match'] == 'AEHL.G.' + run[:24]
          and config['calibration_name'] == 'AEHL Slot ' + run[:12]
          and record['marker_version'] == 0x8001
@@ -498,13 +517,15 @@ def verify_generic(record, base, installed=False):
          and type(record['seed']) is int and record['seed'] == int(run[:6], 16),
          'invalid generic reference scope')
     runtime = record.get('generic_runtime', False)
-    need(type(runtime) is bool, 'invalid slot selection mode')
+    universal = record['generic'] == 'universal'
+    need(type(runtime) is bool and (runtime or not universal), 'invalid slot selection mode')
     if runtime:
         need(all(type(record.get(k)) is int and 0 <= record[k] <= 0xffffffff
                  for k in ('generic_flags', 'generic_flags2')), 'invalid runtime capabilities')
         values = (record['generic_flags'], record['generic_flags2'])
         if installed:
-            need(values == (record['generic_guest']['flags'], record['generic_guest']['flags2']),
+            actual = (record['generic_guest']['flags'], record['generic_guest']['flags2'])
+            need(generic_package().compatible(*actual) if universal else values == actual,
                  'selected effect does not match the slot')
         else:
             need(not {'generic_guest', 'generic_source'}.intersection(record)
@@ -520,7 +541,11 @@ def verify_generic(record, base, installed=False):
             '-DAEHL_MARKER_MATCH=' + json.dumps(record['match_name'])]
     flags = ['-DAEHL_GENERIC_FLAGS=' + str(values[0]) + 'u',
              '-DAEHL_GENERIC_FLAGS2=' + str(values[1]) + 'u', '-DAEHL_GENERIC_VERSION=0x8001']
-    scene = '-DAEHL_RSMB_MOTION=1' if record['generic'] == 'motion' else '-DAEHL_SIMPLEST=1'
+    engine_mode = mode[::-1]
+    if universal:
+        mode.append('-DAEHL_GENERIC_UNIVERSAL=1')
+        engine_mode.append('-DAEHL_GENERIC_UNIVERSAL=1')
+    scene = '-DAEHL_SIMPLEST=1' if record['generic'] == 'opacity' else '-DAEHL_RSMB_MOTION=1'
     observer_mode = shared + mode + [scene]
     if runtime:
         observer_mode.append('-DAEHL_GENERIC_RUNTIME=1')
@@ -530,7 +555,7 @@ def verify_generic(record, base, installed=False):
              'generic slot and scene flags differ')
     engine = str(base / 'GenericBridge.o')
     need(marker['command'].count(engine) == 1 and record['generic_engine_command'][-2:] == ['-o', engine]
-         and [v for v in record['generic_engine_command'] if v.startswith('-DAEHL_')] == mode[::-1],
+         and [v for v in record['generic_engine_command'] if v.startswith('-DAEHL_')] == engine_mode,
          'unexpected generic forwarding engine')
     generic_package().verify(record, base, installed=installed)
 
@@ -614,6 +639,8 @@ def prepare(manifest, expected_hash):
     generic = 'generic' in record
     if generic or any(k.startswith('generic_') for k in record):
         verify_generic(record, base)
+    elif record.get('compatibility') == 'native-motion' or 'motion_guest' in record:
+        verify_native_motion(record, base)
     elif 'compatibility' in record or 'rsmb_guest' in record:
         need(record.get('compatibility') == ('pipl' if bridge else 'rsmb'), 'unknown compatibility mode')
         if bridge:

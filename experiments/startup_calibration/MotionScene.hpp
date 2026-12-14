@@ -11,8 +11,10 @@ inline std::string Script(const std::string& fixture, const std::string& control
                           const std::string& effect_match, int parameter_count) {
     if (version.empty() || version.size()>64 || sha256.size()!=64 ||
         sha256.find_first_not_of("0123456789abcdef")!=sha256.npos ||
-        effect_match.empty() || effect_match.size()>127 || parameter_count<0 || parameter_count>1024 ||
-        (state!="OFF_A" && state!="OFF_B" && state!="A" && state!="B" && state!="CHECK" && state!="FINAL") ||
+        effect_match.empty() || effect_match.size()>127 || parameter_count < -1 || parameter_count>1024 ||
+        (parameter_count == -1 && state!="A" && state!="OFF_A" && state!="OFF_B") ||
+        (state!="OFF_A" && state!="OFF_B" && state!="A" && state!="B" &&
+         state!="CHANGE" && state!="RESTORE" && state!="CHECK" && state!="FINAL") ||
         (state=="OFF_A") != expected_ids.empty() ||
         !deadline || deadline>9007199254740991ULL || revision<1 || revision>9007199254740991LL ||
         fixture.empty() || control.empty() || control.front()!='/' || control.back()=='/' ||
@@ -26,7 +28,8 @@ inline std::string Script(const std::string& fixture, const std::string& control
         ",deadline="+std::to_string(deadline)+",revision="+std::to_string(revision)+R"JS(;
     var p=app.project,c=null,source=null,q=null,om=null,observed=revision;
     var verify=state==='CHECK' || state==='FINAL';
-    var enabled=state==='B' || verify,ids=pinned.split('|').join('\n'),phase='scope',reason;
+    var altered=state==='RESTORE',edit=state==='CHANGE' || altered;
+    var enabled=state==='B' || edit || verify,ids=pinned.split('|').join('\n'),phase='scope',reason;
     var frame=(state==='OFF_A' || state==='A')?4:12,step=1,span=1,simplest=true;
     var out=root+'/queue-'+state,policy='All On';
     var inventory='',inventoryComplete=false,selected='',selectedChannels='';
@@ -73,6 +76,12 @@ inline std::string Script(const std::string& fixture, const std::string& control
         var rgb=f.mainSource.color;
         return rgb.length===3 && rgb[0]===value && rgb[1]===value && rgb[2]===value;
     }
+    // Keep frame 12 fixed. Double the local speed by changing only its neighbours.
+    function xAt(i) {
+        if(altered && i===11) return 64;
+        if(altered && i===13) return 80;
+        return 24+4*i;
+    }
     function guard(queued) {
         if(!scope()) return 'project';
         observed=p.revision;
@@ -97,7 +106,7 @@ inline std::string Script(const std::string& fixture, const std::string& control
         if(pos.expressionEnabled || pos.dimensionsSeparated || pos.numKeys!==24) return 'position';
         for(i=0;i<24;i++) {
             var v=pos.keyValue(i+1);
-            if(Math.abs(pos.keyTime(i+1)-i/24)>0.000001 || v[0]!==24+4*i || v[1]!==48) return 'motion';
+            if(Math.abs(pos.keyTime(i+1)-i/24)>0.000001 || v[0]!==xAt(i) || v[1]!==48) return 'motion';
         }
         var current='comp_id='+c.id+'\ntarget_id='+target.id+'\nsource_id='+source.id+
             '\nsquare_id='+square.id+'\nbackground_id='+bg.id+'\n';
@@ -107,6 +116,8 @@ inline std::string Script(const std::string& fixture, const std::string& control
         if(effects.numProperties!==(enabled?1:0)) return 'count';
         if(enabled) {
             var fx=effects.property(1);
+            if(parameterCount===-1 && fx && valid(fx.numProperties) && fx.numProperties<=1024)
+                parameterCount=fx.numProperties;
             if(!target.effectsActive || !fx.enabled || fx.matchName!==m || fx.numProperties!==parameterCount) return 'effect';
         }
         return '';
@@ -145,6 +156,15 @@ inline std::string Script(const std::string& fixture, const std::string& control
         reason=guard(false);if(reason) return fail(reason);
         if(state!=='OFF_A' && observed!==revision) return fail('revision');
         if(verify) return 'OK';
+        if(edit) {
+            phase='neighbours';
+            var pos=source.layer(1).property('ADBE Transform Group').property('ADBE Position');
+            altered=state==='CHANGE';
+            pos.setValueAtKey(12,[xAt(11),48]);
+            pos.setValueAtKey(14,[xAt(13),48]);
+            reason=guard(false);if(reason) return fail(reason);
+            if(observed<=revision) return fail('unchanged');
+        }
         if(state==='A') {
             phase='apply';
             var group=c.layer(1).property('ADBE Effect Parade');
@@ -155,10 +175,13 @@ inline std::string Script(const std::string& fixture, const std::string& control
             reason=guard(false);if(reason) return fail(reason);
         }
 )JS"+startup_queue::RenderJob()+R"JS(        }
+        var count=0,effect='NONE',scene='SQUARE4';
+        if(enabled) { count=parameterCount; effect='ON'; }
+        if(altered) scene='SQUARE8';
         return 'AEHL-CAL-QUEUE-1\nstatus=DONE\nstage=after-render\nformat=PNG Sequence\nchannels='+
             settings.Channels+'\nwidth=128\nheight=96\ntime='+frame+'/24\nduration=1/24\nrevision='+observed+
-            '\nstate='+state+'\neffect='+(enabled?'ON':'NONE')+'\nscene=SQUARE4\nversion='+version+
-            '\nsha256='+sha+'\nparameters='+(enabled?parameterCount:0)+'\n'+ids+
+            '\nstate='+state+'\neffect='+effect+'\nscene='+scene+'\nversion='+version+
+            '\nsha256='+sha+'\nparameters='+count+'\n'+ids+
             'inventory_complete=YES\ntemplates='+inventory+'\nselected_template='+encodeURIComponent(selected)+'\n';
     } catch (_) {return fail('script-exception');}
 })())JS";

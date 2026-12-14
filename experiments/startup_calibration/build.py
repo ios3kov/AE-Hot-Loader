@@ -174,7 +174,8 @@ def main():
     parser.add_argument("--expected-commit", required=True)
     parser.add_argument("--reference-queue", action="store_true",
                         help="one normal-startup Dynamic marker, two frames and a disabled control")
-    parser.add_argument("--runtime-slot", choices=("motion", "opacity"),
+    parser.add_argument("--native-motion", type=Path, help="installed .plugin bundle for a native motion reference")
+    parser.add_argument("--runtime-slot", choices=("motion", "opacity", "universal"),
                         help="select a class-compatible guest only after the observed process reports ready")
     parser.add_argument("--generic", choices=("motion", "opacity"), help="generic slot and test scene")
     parser.add_argument("--generic-bundle", type=Path, help="canonical absolute path to an effect .plugin")
@@ -210,6 +211,10 @@ def main():
     if bool(args.skeleton) != bool(args.skeleton_kit) or (
             args.skeleton and (args.bridge_marker or not args.reference_queue)):
         parser.error("use --reference-queue --skeleton native|bridge --skeleton-kit PATH without --bridge-marker")
+    if args.native_motion:
+        if args.compatibility or not args.native_motion.is_absolute():
+            parser.error("--native-motion expects a single absolute bundle path")
+        args.compatibility = "native-motion"
     if args.compatibility and (not args.reference_queue or args.skeleton or args.simplest or args.bridge_marker):
         parser.error("use --reference-queue --compatibility pipl|rsmb without another guest")
     if args.runtime_slot:
@@ -313,6 +318,11 @@ def main():
                          cpp(panel.read_text(encoding="utf-8")) + ";\n")
     if args.compatibility == "rsmb":
         config.update({"calibration_guest_" + k: v for k, v in live.RSMB_GUEST.items()})
+    if args.native_motion:
+        discovery = load("motion_discovery", ROOT / "experiments/marker_bridge/discovery.py")
+        motion_guest = discovery.inspect_bundle(args.native_motion)
+        config.update({"calibration_guest_" + k: motion_guest[k]
+                       for k in ("module", "match", "version", "sha256", "uuid", "entry")})
     if args.prospective_host:
         if not args.prospective_host.is_absolute() or not args.prospective_module.is_absolute():
             parser.error("prospective paths must be absolute")
@@ -359,6 +369,7 @@ def main():
         engine = output / "GenericBridge.o"
         engine_cmd = [v for v in common if v != "-I" + str(output)]
         engine_cmd += ["-fvisibility=hidden", "-DAEHL_GENERIC_BRIDGE=1", "-DAEHL_REFERENCE_QUEUE=1",
+                       *(["-DAEHL_GENERIC_UNIVERSAL=1"] if args.generic == "universal" else []),
                        "-c", str(bridge_dir / "GenericBridge.cpp"), "-o", str(engine)]
         run(*engine_cmd)
         slot.update(generic_engine_sha256=sha(engine), generic_engine_command=engine_cmd)
@@ -448,16 +459,20 @@ def main():
                 command.append("-DAEHL_SIMPLEST_" + args.simplest.upper() + "=1")
         if args.generic:
             command += ["-DAEHL_GENERIC_BRIDGE=1", "-I" + str(bridge_dir)]
+            if args.generic == "universal":
+                command.append("-DAEHL_GENERIC_UNIVERSAL=1")
             if stem == marker:
                 command += [str(engine), "-DAEHL_GENERIC_FLAGS=" + str(flags) + "u",
                             "-DAEHL_GENERIC_FLAGS2=" + str(flags2) + "u",
                             "-DAEHL_GENERIC_VERSION=0x8001"]
             else:
-                command.append("-DAEHL_RSMB_MOTION=1" if args.generic == "motion" else "-DAEHL_SIMPLEST=1")
+                command.append("-DAEHL_RSMB_MOTION=1" if args.generic != "opacity" else "-DAEHL_SIMPLEST=1")
                 if args.runtime_slot:
                     command.append("-DAEHL_GENERIC_RUNTIME=1")
         if args.compatibility:
             command.append("-DAEHL_PIPL_BRIDGE=1" if marker_bridge else "-DAEHL_RSMB_MOTION=1")
+            if args.native_motion:
+                command.append("-DAEHL_NATIVE_MOTION=1")
         if marker_bridge:
             command += ["-DAEHL_MARKER_BRIDGE=1", "-I" + str(ROOT / "agent/native")]
         if args.skeleton:
@@ -486,6 +501,8 @@ def main():
              ("recorded_match", ROOT / "tests/startup_recorded_match.cpp")]
     if args.generic:
         tests[0] = ("generic_capture", ROOT / "tests/generic_bridge.cpp")
+        if args.generic == "universal":
+            tests.append(("generic_capability_matrix", ROOT / "tests/generic_capability_matrix.cpp"))
     if args.compatibility == "rsmb":
         tests.append(("rsmb_refusal", ROOT / "tests/pipl_rsmb_refusal.cpp"))
     if marker_bridge:
@@ -544,6 +561,8 @@ def main():
                     command.append("-DAEHL_SIMPLEST_BRIDGE=1")
         if label == "generic_capture":
             command += ["-DAEHL_REFERENCE_QUEUE=1", "-fno-sanitize-recover=all"]
+            if args.generic == "universal":
+                command.append("-DAEHL_GENERIC_UNIVERSAL=1")
         if label == "rsmb_refusal" or (label == "bridge" and args.compatibility == "pipl"):
             command += ["-DAEHL_PIPL_BRIDGE=1", "-I" + str(ROOT / "agent/native"), "-fno-sanitize-recover=all"]
         if label == "simplest_bridge":
@@ -639,6 +658,8 @@ def main():
               "scope": "offline diagnostic preparation; not a release or live approval"}
     if args.compatibility:
         record["compatibility"] = args.compatibility
+        if args.native_motion:
+            record["motion_guest"] = motion_guest
         if args.compatibility == "rsmb":
             record["rsmb_guest"] = live.RSMB_GUEST
     if marker_bridge:
@@ -669,6 +690,8 @@ def main():
     if args.generic:
         record.update(slot)
         generic.verify(record, output)
+    if args.native_motion:
+        live.verify_native_motion(record, output)
     if args.compatibility == "rsmb":
         live.verify_rsmb(record, output)
     elif args.compatibility == "pipl":

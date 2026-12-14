@@ -7,9 +7,9 @@ const vm = require('node:vm');
 
 const sha = '2d675b53129872a37c8e86a702f807bdd8c87003443f31d1beeb100ba0ca4ed2';
 const matchName = 'Smart Motion Blur 3.x';
-function script(state, {ids = '', version = '6.4.1', digest = sha, revision = 1, deadline = 4000000000} = {}) {
+function script(state, {ids = '', version = '6.4.1', digest = sha, revision = 1, deadline = 4000000000, params} = {}) {
     return execFileSync(process.env.RSMB_MOTION_SCRIPT,
-        [String(deadline), String(revision), state, version, digest, ids], {encoding: 'utf8'});
+        [String(deadline), String(revision), state, version, digest, ids, ...(params===undefined?[]:[String(params)])], {encoding: 'utf8'});
 }
 function host() {
     class File {constructor(name) { this.fsName = name; }}
@@ -33,6 +33,7 @@ function host() {
         const position = {
             value: [64,48], get numKeys() { return keys.length; },
             keyValue(i) { return keys[i-1][1]; }, keyTime(i) { return keys[i-1][0]; },
+            setValueAtKey(i,v) { keys[i-1][1]=v; p.revision++; },
             setValueAtTime(t,v) { keys.push([t,v]); p.revision++; },
         };
         const fx = [], group = {
@@ -143,4 +144,26 @@ test('RSMB sees the same two moving inputs as the two controls', () => {
         [4,24,1,'/owned/control/queue-A/control[#####].png'],
         [12,56,1,'/owned/control/queue-B/control[#####].png'],
     ]);
+});
+
+test('temporal probe pins the initial property count and restores the neighbouring keys',()=>{
+    const {p,run,frames}=host();
+    let ids='';
+    const positions=()=>[12,13,14].map(i=>p.item(1).layer(1).position.keyValue(i)[0]);
+    for (const state of ['OFF_A','OFF_B','A','B','CHANGE','RESTORE']) {
+        const params=['OFF_A','OFF_B','A'].includes(state)?-1:14;
+        if (state==='CHANGE') {
+            assert.throws(()=>script(state,{ids,params:-1}));
+            assert.match(run(state,{ids,params:15}),/reason=effect/);
+        }
+        const output=run(state,{ids,params});
+        assert.match(output,/status=DONE/);
+        assert.match(output,state==='CHANGE'?/scene=SQUARE8/:/scene=SQUARE4/);
+        assert.match(output,state.startsWith('OFF')?/parameters=0/:/parameters=14/);
+        assert.deepEqual(positions(),state==='CHANGE'?[64,72,80]:[68,72,76]);
+        ids=output.match(/^(?:comp|target|source|square|background)_id=\d+$/gm).join('|')+'|';
+    }
+    assert.equal(run('CHECK',{ids,params:14}),'OK');
+    assert.match(run('RESTORE',{ids,params:14}),/reason=motion/);
+    assert.deepEqual(frames.slice(-3).map(f=>f.slice(0,3)),Array(3).fill([12,56,1]));
 });

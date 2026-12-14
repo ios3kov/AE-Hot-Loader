@@ -1,5 +1,6 @@
 #pragma once
 #include "GenericState.hpp"
+#include "GenericCapabilities.hpp"
 #include "../ordinary_discovery/ResidentImageBinding.hpp"
 #include <charconv>
 #include <filesystem>
@@ -66,7 +67,7 @@ public:
     Candidate(const std::string& text, const std::string& root,
               const std::string& build, const std::string& token,
               std::uint64_t pid, std::uint64_t birth, std::uint64_t deadline,
-              std::uint32_t flags, std::uint32_t flags2)
+              std::uint32_t flags, std::uint32_t flags2, bool universal = false)
         : root_(root), flags_(flags), flags2_(flags2) {
         Need(text.size() <= limit && resident_binding::Path(root) &&
              std::filesystem::path(root).filename() == "private" && pid && birth && deadline &&
@@ -96,7 +97,11 @@ public:
         version_ = Decode(line(), 64);
         match_ = Decode(line(), 127);
         name_ = Decode(line(), 128);
-        Need(Number(line()) == flags && Number(line()) == flags2);
+        flags_ = Number(line());
+        flags2_ = Number(line());
+        if (universal)
+            Need(flags == shell_flags && flags2 == shell_flags2 && Supports(flags_, flags2_));
+        else Need(flags_ == flags && flags2_ == flags2);
         version_code_ = Number(line());
         const auto count = Number(line());
         Need(count && count <= 256);

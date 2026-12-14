@@ -1,6 +1,9 @@
 #include "GenericBridge.hpp"
 #include "GenericSource.hpp"
 #include <atomic>
+#ifdef AEHL_GENERIC_UNIVERSAL
+#include "GenericDispatch.hpp"
+#endif
 
 namespace generic_effect {
 namespace {
@@ -9,6 +12,9 @@ std::atomic<unsigned> phase{Empty};
 std::atomic<std::uint64_t> globals{}, parameters{}, sequences{}, renders{}, pre{}, smart{}, failures{};
 std::atomic<std::uint32_t> flags{}, flags2{}, version{}, count{};
 std::atomic<std::int32_t> error{}, last{};
+#ifdef AEHL_GENERIC_UNIVERSAL
+Profile profile{}; // Published together with the immutable function pointer.
+#endif
 PF_FilterProc effect = nullptr; // Immutable after publication. Never unload or replace.
 }
 
@@ -22,6 +28,10 @@ bool Attach(const Selection* selection) noexcept {
     try {
         using Clock = std::chrono::steady_clock;
         const auto deadline = Clock::now() + std::chrono::seconds(5);
+#ifdef AEHL_GENERIC_UNIVERSAL
+        if (!Supports(selection->flags, selection->flags2)) return false;
+        profile = {selection->flags, selection->flags2, selection->effect_version};
+#endif
         Source source;
         if (!source.Capture(*selection) || !source.Image(false)) return false;
         std::unique_ptr<void, decltype(&dlclose)> existing(
@@ -58,7 +68,13 @@ PF_Err Forward(PF_Cmd cmd, PF_InData* in, PF_OutData* out, PF_ParamDef* params[]
     // AE owns all lifetimes, including global/sequence data, parameters, smart
     // pre-render state and checkout/checkin. No synthesized setup or services.
     PF_Err result = PF_Err_INTERNAL_STRUCT_DAMAGED;
-    try { result = effect(cmd, in, out, params, output, extra); }
+    try {
+#ifdef AEHL_GENERIC_UNIVERSAL
+        result = Dispatch(effect, profile, cmd, in, out, params, output, extra);
+#else
+        result = effect(cmd, in, out, params, output, extra);
+#endif
+    }
     catch (...) { phase.store(Closed); }
     if (result) {
         error.store(result);
@@ -68,7 +84,13 @@ PF_Err Forward(PF_Cmd cmd, PF_InData* in, PF_OutData* out, PF_ParamDef* params[]
     }
     switch (cmd) {
     case PF_Cmd_GLOBAL_SETUP:
+#ifdef AEHL_GENERIC_UNIVERSAL
+        // Dispatch validates these values against the guest's actual global
+        // setup before publishing the shell's flags to the host.
+        flags.store(profile.flags); flags2.store(profile.flags2); version.store(profile.version);
+#else
         if (out) { flags.store(out->out_flags); flags2.store(out->out_flags2); version.store(out->my_version); }
+#endif
         ++globals;
         break;
     case PF_Cmd_PARAMS_SETUP:

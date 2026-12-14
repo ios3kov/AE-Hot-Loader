@@ -11,6 +11,9 @@
 #include "../marker_bridge/GenericSource.hpp"
 #ifdef AEHL_GENERIC_RUNTIME
 #include "GenericCandidate.hpp"
+#ifdef AEHL_GENERIC_UNIVERSAL
+#include "SimplestProjectBridge.hpp"
+#endif
 #endif
 #include "GenericConfig.hpp"
 #include "EffectPicker.hpp"
@@ -1595,12 +1598,19 @@ public:
         descriptor_ = Read("generic-candidate", generic_effect::Candidate::limit);
         const auto root = std::filesystem::path(calibration_control).parent_path() / "private";
         candidate_ = std::make_unique<generic_effect::Candidate>(descriptor_, root.string(),
-            calibration_build, calibration_token, getpid(), Birth(), deadline_, generic_flags, generic_flags2);
+            calibration_build, calibration_token, getpid(), Birth(), deadline_, generic_flags, generic_flags2
+#ifdef AEHL_GENERIC_UNIVERSAL
+            , true
+#endif
+        );
         DiagnosticStage("runtime-descriptor-binding");
         Require(candidate_->Digest() == digest && (generic_auto || choice_ == candidate_->Original() + "\n"));
         generic_selection = candidate_->View();
         CheckCandidate();
     }
+#endif
+#ifdef AEHL_GENERIC_UNIVERSAL
+    std::unique_ptr<simplest_project::Bridge> slot_;
 #endif
     generic_effect::Source generic_source_;
     std::string generic_registry_, generic_request_;
@@ -1662,6 +1672,23 @@ public:
         Require(generic_registry_ == digest);
         DiagnosticStage("generic-image");
         Require(generic_source_.Check() && (connected ? GenericImage() : generic_source_.Image(false)));
+#ifdef AEHL_GENERIC_UNIVERSAL
+        if (!slot_) {
+            DiagnosticStage("generic-slot-load");
+            using Shell = simplest_project::Bridge;
+            slot_ = std::make_unique<Shell>(resident_binding::Pin{calibration_marker_module, Digest(calibration_marker_sha256)},
+                                           true, Shell::Kind::Universal);
+            const auto loaded = slot_->Admit([this] {
+                CheckCandidate();
+                Require(ObservationAllowed() && cleanup_ok && Read("request") == generic_request_);
+            });
+            Save("generic-slot", std::string("AEHL-GENERIC-SLOT-1\nbuild=") + calibration_build +
+                "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
+                "\nkey=" + std::to_string(generic_key_) + "\nbinding=" + (loaded ? "LOADED" : "RESIDENT") +
+                "\nsha256=" + calibration_marker_sha256 + "\n");
+        }
+        slot_->Verify();
+#endif
         DiagnosticStage("generic-slot");
         const auto s = GenericState();
         DiagnosticStage("generic-state");
@@ -1692,7 +1719,13 @@ public:
             // PF_OutData::num_params includes the implicit layer. The JSX
             // property group is a separate view, checked by the scene script.
             DiagnosticStage("generic-sdk-param-count");
+#ifdef AEHL_GENERIC_UNIVERSAL
+            Require(s.params >= 1 && s.params <= 1024);
+            DiagnosticStage("generic-smart-render-counts");
+            Require(s.smart_renders >= 3 && s.pre_renders >= s.smart_renders);
+#else
             Require(s.params == generic_sdk_param_count);
+#endif
         } else Require(!s.global && !s.parameters && !s.sequences && !s.renders && !s.smart_renders);
     }
 
@@ -1734,6 +1767,9 @@ public:
 #ifdef AEHL_GENERIC_RUNTIME
         CheckCandidate();
 #endif
+#ifdef AEHL_GENERIC_UNIVERSAL
+        slot_->Verify();
+#endif
         DiagnosticStage("generic-recheck");
         Require(generic_source_.Check() && generic_source_.Image(false) && Read("request") == request &&
                 BlankProjectRevision() == revision && cleanup_ok && ObservationAllowed());
@@ -1758,23 +1794,30 @@ public:
         DiagnosticStage("rsmb-image");
         const resident_binding::Pin pin{calibration_guest_module, Digest(calibration_guest_sha256)};
         const auto bytes = resident_binding::ReadPinned(pin);
-        const auto parsed = resident_binding::Parse(bytes, {"_mainB"});
-        Require(Hex(std::string(parsed.uuid.begin(), parsed.uuid.end())) == "97ff06cd09c33072ae5f2b5b8e5985a6");
+#ifdef AEHL_NATIVE_MOTION
+        const auto entry = std::string("_") + calibration_guest_entry;
+        const auto uuid = calibration_guest_uuid;
+#else
+        const std::string entry = "_mainB";
+        const auto uuid = "97ff06cd09c33072ae5f2b5b8e5985a6";
+#endif
+        const auto parsed = resident_binding::Parse(bytes, {entry});
+        Require(Hex(std::string(parsed.uuid.begin(), parsed.uuid.end())) == uuid);
         const auto images = resident_binding::Snapshot();
         unsigned matches = 0;
         for (const auto& image : images) {
             if (image.path == pin.path) ++matches;
             else {
-                Require(std::filesystem::path(image.path).filename() != "RSMB64");
+                Require(std::filesystem::path(image.path).filename() != std::filesystem::path(pin.path).filename());
                 simplest_absence::CheckUUID(image.header, parsed.uuid);
             }
         }
         Require(matches <= 1 && images == resident_binding::Snapshot());
         if (matches) {
-            const auto bound = resident_binding::Resolve(pin, {"_mainB"});
+            const auto bound = resident_binding::Resolve(pin, {entry});
             struct stat file{};
             Require(rsmb_file_.Identify(pin.path, file) && selected::BoundSymbols(pin.path, file,
-                std::array<void*, 1>{const_cast<void*>(bound.functions.at("_mainB"))}));
+                std::array<void*, 1>{const_cast<void*>(bound.functions.at(entry))}));
         }
         Require(rsmb_file_.Unchanged(true) && ObservationAllowed());
         return matches != 0;
@@ -1861,9 +1904,11 @@ public:
         rsmb_key_ = marker;
 #else
         DiagnosticStage("rsmb-pin");
+#ifndef AEHL_NATIVE_MOTION
         Require(!std::strcmp(calibration_guest_match, "Smart Motion Blur 3.x") &&
                 !std::strcmp(calibration_guest_version, "6.4.1") &&
                 !std::strcmp(calibration_guest_sha256, "2d675b53129872a37c8e86a702f807bdd8c87003443f31d1beeb100ba0ca4ed2"));
+#endif
         rsmb_file_.Pin(calibration_guest_module, false);
         MotionRegistry(false, marker, count);
 #endif
@@ -1874,23 +1919,38 @@ public:
         Require(initial == std::to_string(current) && current >= revision);
         revision = current;
         std::string ids;
+#if defined(AEHL_GENERIC_UNIVERSAL) || defined(AEHL_NATIVE_MOTION)
+        int scene_params = -1;
+#elif defined(AEHL_GENERIC_BRIDGE)
+        constexpr auto scene_params = generic_parameter_count;
+#endif
         const auto run = [&](const std::string& state) {
 #ifdef AEHL_GENERIC_BRIDGE
             const auto program = motion_scene::Script(calibration_fixture, calibration_control, deadline_,
                 revision, state, generic_selection.version, generic_selection.sha256, ids,
-                calibration_match, generic_parameter_count);
+                calibration_match, scene_params);
             Require(cleanup_ok && NonOCIO() && Read("request") == request &&
                     generic_source_.Check() && ObservationAllowed());
 #else
+#ifdef AEHL_NATIVE_MOTION
+            const auto program = motion_scene::Script(calibration_fixture, calibration_control, deadline_,
+                revision, state, calibration_guest_version, calibration_guest_sha256, ids,
+                calibration_guest_match, scene_params);
+#else
             const auto program = rsmb_motion::Script(calibration_fixture, calibration_control, deadline_,
                 revision, state, calibration_guest_version, calibration_guest_sha256, ids);
+#endif
             Require(cleanup_ok && NonOCIO() && Read("request") == request &&
                     rsmb_file_.Unchanged(true) && ObservationAllowed());
 #endif
             return Script(program);
         };
-        for (const std::string state : {"OFF_A", "OFF_B", "A", "B"}) {
-            const bool applied = state == "A" || state == "B";
+        for (const std::string state : {"OFF_A", "OFF_B", "A", "B"
+#if defined(AEHL_GENERIC_UNIVERSAL) || defined(AEHL_NATIVE_MOTION)
+                                       , "CHANGE", "RESTORE"
+#endif
+                                       }) {
+            const bool applied = state != "OFF_A" && state != "OFF_B";
             const auto id = std::string(calibration_build).substr(41) + "-" + state;
 #ifdef AEHL_GENERIC_BRIDGE
             Require(MotionImage());
@@ -1909,10 +1969,18 @@ public:
                 actual += label + std::to_string(MotionId(response, label)) + "|";
             if (ids.empty()) ids = actual;
             Require(actual == ids && (!applied || MotionImage()));
+#if defined(AEHL_GENERIC_UNIVERSAL) || defined(AEHL_NATIVE_MOTION)
+            if (applied) {
+                DiagnosticStage("motion-parameters");
+                const auto n = MotionId(response, "parameters=");
+                Require(n <= 1024 && (state == "A" || n == scene_params));
+                scene_params = n;
+            }
+#endif
 #ifdef AEHL_GENERIC_BRIDGE
             DiagnosticStage("generic-render-count");
             const auto after = GenericCounter();
-            Require(applied ? after > before : after == before);
+            Require(!applied ? after == before : state == "RESTORE" ? after >= before : after > before);
 #endif
             MotionLayer(MotionId(response, "comp_id="), MotionId(response, "target_id="), applied);
             Require(cleanup_ok && ObservationAllowed());
@@ -2866,7 +2934,9 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         RequestTiming(1, request.deadline);
         DiagnosticStage("request-parse-contract");
 #ifdef AEHL_GENERIC_BRIDGE
-#ifdef AEHL_RSMB_MOTION
+#ifdef AEHL_GENERIC_UNIVERSAL
+        constexpr auto mode = "OWNED-GENERIC-UNIVERSAL";
+#elif defined(AEHL_RSMB_MOTION)
         constexpr auto mode = "OWNED-GENERIC-MOTION";
 #else
         constexpr auto mode = "OWNED-GENERIC-OPACITY";
@@ -2882,6 +2952,8 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
 #else
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == mode);
 #endif
+#elif defined(AEHL_NATIVE_MOTION)
+        Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-NATIVE-MOTION");
 #elif defined(AEHL_RSMB_MOTION)
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-RSMB-MOTION");
 #elif defined(AEHL_PIPL_BRIDGE)

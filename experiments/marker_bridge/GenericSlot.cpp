@@ -2,12 +2,20 @@
 // or guest address is compiled into the forwarding engine.
 #include "../startup_calibration/MarkerRegistration.hpp"
 #include "GenericBridge.hpp"
+#ifdef AEHL_GENERIC_UNIVERSAL
+#include "GenericCapabilities.hpp"
+static_assert(AEHL_GENERIC_FLAGS == generic_effect::shell_flags &&
+              AEHL_GENERIC_FLAGS2 == generic_effect::shell_flags2);
+#endif
 
 extern "C" __attribute__((visibility("default")))
 bool AEHL_GenericConnect(const generic_effect::Selection* s) noexcept {
-    if (!s || s->flags != AEHL_GENERIC_FLAGS || s->flags2 != AEHL_GENERIC_FLAGS2 ||
-        !s->match || !std::strcmp(AEHL_MARKER_MATCH, s->match))
-        return false;
+    if (!s || !s->match || !std::strcmp(AEHL_MARKER_MATCH, s->match)) return false;
+#ifdef AEHL_GENERIC_UNIVERSAL
+    if (!generic_effect::Supports(s->flags, s->flags2)) return false;
+#else
+    if (s->flags != AEHL_GENERIC_FLAGS || s->flags2 != AEHL_GENERIC_FLAGS2) return false;
+#endif
     return generic_effect::Attach(s);
 }
 

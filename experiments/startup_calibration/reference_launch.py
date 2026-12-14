@@ -37,6 +37,8 @@ def package(out, record, digest):
         scripts.append('marker_bridge/skeleton.py')
     if 'generic' in record:
         scripts += ['marker_bridge/generic.py', 'marker_bridge/discovery.py']
+    if record.get('compatibility') == 'native-motion':
+        scripts += ['marker_bridge/discovery.py', 'marker_bridge/generic.py']
     if 'simplest' in record or record.get('generic') == 'opacity':
         scripts.append('marker_bridge/simplest.py')
     pins = ''.join(f'{record["source"]["tracked_sha256"]["experiments/" + name]}  experiments/{name}\n'
@@ -98,8 +100,100 @@ def project_status(report):
         return False
 
 
+TEMPORAL_STATES = {'OFF_A', 'OFF_B', 'A', 'B', 'CHANGE', 'RESTORE'}
+UNIVERSAL_PINS = ('generic_engine_sha256', 'slot_sha256', 'observer_sha256', 'pipl_sha256')
+
+
+def different_guests(first, second):
+    return (first['sha256'] != second['sha256'] and
+            (first['flags'], first['flags2']) != (second['flags'], second['flags2']))
+
+
+def universal_complete(session):
+    frames = session['frames']
+    return (session['registration_scope'] == 'BRIDGE_ONLY' and session['registration'] == 'PASS'
+            and session['generic_scene'] == 'universal' and session['generic_runtime'] is True
+            and session['selection'] in ('MANUAL', 'DIAGNOSTIC')
+            and session['application'] == 'PASS' and frames['pixel_status'] == 'PASS'
+            and frames['scope'] == 'BRIDGE_TEMPORAL' and frames['native_comparison'] == 'PASS'
+            and frames['native_report_sha256'] == session['native_reference_sha256']
+            and set(frames['jobs']) == TEMPORAL_STATES
+            and all(re.fullmatch('[0-9a-f]{64}', session[key]) for key in (*UNIVERSAL_PINS, 'native_reference_sha256'))
+            and type(session['exit_code']) is int and session['exit_code'] == 0
+            and session['absence'] is True and 'error' not in session)
+
+
+def universal_status(report):
+    try:
+        first, second = report['universal_sessions']
+        return (report['archive_verified'] is True and universal_complete(first) and universal_complete(second)
+                and first['build'] == second['build'] == report['build'] and first['selection'] == second['selection']
+                and all(first[k] == second[k] for k in UNIVERSAL_PINS)
+                and first['native_reference_sha256'] != second['native_reference_sha256']
+                and different_guests(first['generic_guest'], second['generic_guest'])
+                and new_process(first['owned_process'], second['owned_process']))
+    except (TypeError, KeyError, ValueError):
+        return False
+
+
+def archive_universal(first):
+    """Preserve both the first receipt tree and the exact private copy without reusing either."""
+    ops.check_absent()
+    control, root = ops.OUT / 'control', ops.OUT / 'private'
+    stage = ops.OUT / 'generic-stage'
+    ops.private_directory(stage, empty=True)
+    kit = generic_package()
+    spec = first['generic_guest']
+    bundle = root / Path(first['generic_source']).name
+    need(str(bundle) == spec['bundle'] and set(root.iterdir()) == {bundle}
+         and kit.inventory(bundle) == first['generic_inventory'] and kit.selection(bundle, root) == spec,
+         'Изменилась первая копия эффекта')
+    # The empty staging folder becomes the archive, keeping the private root inode unchanged.
+    ops.transfer(bundle, stage / bundle.name, ops.fingerprint(bundle))
+    destination = ops.OUT / 'first-private'
+    archive = ops.OUT / 'first-control'
+    pins = {'first-control': ops.fingerprint(control), 'first-private': ops.fingerprint(stage)}
+    ops.transfer(stage, destination, pins['first-private'])
+    ops.transfer(control, archive, pins['first-control'])
+    control.mkdir(mode=0o700)
+    need(kit.inventory(destination / bundle.name) == first['generic_inventory']
+         and kit.selection(destination / bundle.name, root) == spec, 'Изменился архив эффекта')
+    return pins
+
+
+def run_universal(report, first, second, references):
+    record = manifest()
+    need(record.get('generic') == 'universal' and record.get('generic_runtime') is True
+         and len(references) == 2 and references[0][1] != references[1][1], 'Нужны два разных эталона')
+    sessions = report['universal_sessions'] = []
+    for index, source in enumerate((first, second)):
+        prior = sessions[0] if index else None
+        ops.check_absent()
+        ops.installed()
+        ops.environment(staged=True)
+        live.verify_sources(record)
+        verify_pair(ops.MEDIA / ops.BUNDLE)
+        need(record == manifest(), 'Манифест изменился')
+        session = dict(build=record['run_id'])
+        sessions.append(session)
+        print('Сеанс', index + 1, 'из 2.', flush=True)
+        selection = {'runtime_bundle' if record['generic_auto'] else 'runtime_folder': source}
+        run_host(session, **selection, prior=prior, native_reference=references[index])
+        need(universal_complete(session), 'Эталон или результат сеанса не подтверждён')
+        if not index:
+            pins = archive_universal(session)
+    ops.check_absent()
+    need(all(ops.fingerprint(ops.OUT / name) == pin for name, pin in pins.items()),
+         'Изменился архив первого сеанса')
+    report.update(archive_verified=True, archive_pins=pins)
+    need(universal_status(report), 'Сеансы не подтвердили работу одного слота')
+    report.update(exit_code=0, absence=True)
+
+
 def final_status(report):
-    if 'project_sessions' in report:
+    if 'universal_sessions' in report:
+        success = universal_status(report)
+    elif 'project_sessions' in report:
         success = project_status(report)
     elif 'simplest_absence' in report:
         success = (report.get('application') == report.get('render') == 'NOT_RUN' and 'frames' not in report
@@ -115,6 +209,12 @@ def final_status(report):
                    and isinstance(report.get('generic'), dict) and 'after' in report['generic']
                    and re.fullmatch('[a-f0-9]{64}', report.get('generic_engine_sha256', ''))
                    and report['frames'].get('native_comparison') == 'PASS')
+    elif 'motion' in report or report.get('compatibility') == 'native-motion':
+        success = (success and report.get('compatibility') == 'native-motion'
+                   and report.get('registration_scope') == 'NATIVE' and report.get('license') == 'UNKNOWN'
+                   and isinstance(report.get('motion'), dict) and set(report['motion']) == {'before', 'after', 'saved'}
+                   and report['frames'].get('scope') == 'NATIVE_TEMPORAL'
+                   and set(report['frames'].get('jobs', {})) == TEMPORAL_STATES)
     elif 'rsmb' in report or 'bridge_refusal' in report or report.get('compatibility') == 'rsmb':
         success = (success and report.get('compatibility') == 'rsmb'
                    and report.get('registration_scope') == 'NATIVE' and report.get('license') == 'UNKNOWN'
@@ -127,7 +227,7 @@ def final_status(report):
     if 'hot' in report:
         success = (success and report.get('hot_refusals') == dict(replaced='REFUSED', incompatible='REFUSED')
                    and report.get('registration_scope') == 'BRIDGE_ONLY' and report.get('hot_restored') is True)
-    if (success and ('project_sessions' in report or report.get('registration') == 'PASS')
+    if (success and ('project_sessions' in report or 'universal_sessions' in report or report.get('registration') == 'PASS')
             and type(report.get('exit_code')) is int and report['exit_code'] == 0
             and report.get('absence') is True and report.get('cleanup') == 'RESTORED'
             and report.get('recovery_only') is False and 'error' not in report and 'cleanup_error' not in report):
@@ -142,15 +242,18 @@ def generic_package():
 def compatibility_mode(record):
     if 'generic_runtime' in record:
         need(record['generic_runtime'] is True and 'generic' in record, 'Неверный режим выбора')
+    if record.get('generic') == 'universal':
+        need(record.get('generic_runtime') is True, 'Нужен выбор после запуска')
     if 'generic' in record or 'generic_guest' in record:
-        need(record.get('generic') in ('motion', 'opacity') and ('generic_guest' in record or record.get('generic_runtime'))
+        need(record.get('generic') in ('motion', 'opacity', 'universal') and ('generic_guest' in record or record.get('generic_runtime'))
              and not {'rsmb_guest', 'compatibility', 'bridge_marker', 'simplest', 'skeleton'}.intersection(record),
              'Неверный профиль универсального моста')
     if 'compatibility' not in record:
-        need('rsmb_guest' not in record, 'Не указан режим RSMB')
+        need(not {'rsmb_guest', 'motion_guest'}.intersection(record), 'Не указан режим проверки движения')
         return None
     mode = record['compatibility']
-    need(mode in ('pipl', 'rsmb') and 'simplest' not in record and 'skeleton' not in record
+    need(mode in ('pipl', 'rsmb', 'native-motion') and ('motion_guest' in record) == (mode == 'native-motion')
+         and 'simplest' not in record and 'skeleton' not in record
          and ('bridge_marker' in record) == (mode == 'pipl') and ('rsmb_guest' in record) == (mode == 'rsmb'),
          'Неверное сочетание профилей совместимости')
     return mode
@@ -163,6 +266,9 @@ def manifest():
     record = json.loads(ops.read(path), object_pairs_hook=ops.unique)
     compatibility_mode(record)
     version = 557057 if record.get('skeleton') == 'native' else 0x8001
+    if record.get('generic') == 'universal':
+        need(record['offline_tests']['generic_capability_matrix'] == 'GENERIC_CAPABILITY_MATRIX=PASS\n',
+             'Не подтверждена проверка совместимости слота')
     if 'simplest' in record:
         need(record['simplest'] in ('native', 'bridge', 'absence', 'hot', 'project') and 'skeleton' not in record and 'bridge_marker' not in record,
              'Неверный режим Simplest')
@@ -378,6 +484,8 @@ def queue_request(record, observed, deadline):
     profile = compatibility_mode(record)
     if 'generic' in record:
         mode = (' OWNED-GENERIC-' + record['generic'].upper() + ' ').encode('ascii')
+    elif profile == 'native-motion':
+        mode = b' OWNED-NATIVE-MOTION '
     elif profile:
         mode = b' OWNED-PIPL-BRIDGE ' if profile == 'pipl' else b' OWNED-RSMB-MOTION '
     elif 'simplest' in record:
@@ -463,8 +571,20 @@ def checked_evidence(record, control, observed, baseline=None, request=None):
                            generic_capture=record['offline_tests']['generic_capture'])
         checked.update(generic_engine_sha256=record['generic_engine_sha256'],
                        generic_inventory=baseline, generic_scene=record['generic'])
+        if record['generic'] == 'universal':
+            checked.update(slot_sha256=record['bundles'][0]['binary_sha256'],
+                           observer_sha256=record['bundles'][1]['binary_sha256'],
+                           pipl_sha256=record['resource_pipl_identity']['pipl_sha256'],
+                           native_reference_sha256=record['native_reference_sha256'])
     if profile:
         checked['compatibility'] = profile
+    if profile == 'native-motion':
+        live.verify_native_motion(record, ops.OUT)
+        need(request and ops.read(control / 'request', 1024) == request
+             and checked.get('registration_scope') == 'NATIVE' and checked.get('motion'),
+             'Не подтверждён штатный запуск эффекта')
+        checked['motion_guest'] = record['motion_guest']
+        checked['license'] = 'UNKNOWN'
     if profile == 'rsmb':
         live.verify_rsmb(record, ops.OUT)
         need(request and ops.read(control / 'request', 1024) == request
@@ -822,7 +942,7 @@ def runtime_selection(record, source, control, observed, deadline, stop, guard, 
     return bound
 
 
-def run_host(report, runtime_bundle=None, runtime_folder=None):
+def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, native_reference=None):
     record = manifest()
     control = ops.OUT / 'control'
     ops.private_directory(control, empty=True)
@@ -830,6 +950,8 @@ def run_host(report, runtime_bundle=None, runtime_folder=None):
         (control / ('queue-' + state)).mkdir(mode=0o700)
     hot = record.get('simplest') == 'hot'
     child, observed, check_host, wait_for = launch_host(record, control)
+    if prior is not None:
+        need(new_process(prior['owned_process'], observed), 'Нужен новый процесс для второго эффекта')
     baseline = None
     runtime = record.get('generic_runtime') is True
     if runtime:
@@ -847,6 +969,12 @@ def run_host(report, runtime_bundle=None, runtime_folder=None):
 
         record = runtime_selection(record, runtime_bundle, control, observed, deadline, stop,
                                    runtime_guard, wait_for, candidates)
+    if record.get('generic') == 'universal':
+        record['native_reference'], record['native_reference_sha256'] = native_reference
+        if prior is not None:
+            need(different_guests(prior['generic_guest'], record['generic_guest']), 'Нужен другой эффект с другими флагами')
+        reference.native_reference(record)
+        runtime_guard()
     if 'generic' in record:
         check_host()
         baseline = generic_package().install(record, ops.OUT, ops.rename_exclusive)
@@ -857,6 +985,8 @@ def run_host(report, runtime_bundle=None, runtime_folder=None):
         deadline = int(time.time()) + 110
         stop = time.monotonic() + 120
     bridge = 'bridge_marker' in record
+    if record.get('compatibility') == 'native-motion':
+        live.verify_native_motion(record, ops.OUT)
     if record.get('compatibility') == 'rsmb':
         live.verify_rsmb(record, ops.OUT)
     request = queue_request(record, observed, deadline)
@@ -868,7 +998,8 @@ def run_host(report, runtime_bundle=None, runtime_folder=None):
         digest = runtime_proof(record, control, observed, deadline)
         request = request[:-1] + b' ' + digest.encode('ascii') + b'\n'
         runtime_guard()
-    ops.record('intent.json', dict(build=record['build_id'], process=observed, deadline=deadline))
+    ops.record('second-intent.json' if prior else 'intent.json',
+               dict(build=record['build_id'], process=observed, deadline=deadline))
     if runtime:
         need(runtime_proof(record, control, observed, deadline) == digest
              and generic_package().verify(record, ops.OUT, installed=True) == baseline,
@@ -921,6 +1052,8 @@ def run_host(report, runtime_bundle=None, runtime_folder=None):
     live.write(control / 'checked.json', json.dumps(checked, indent=2).encode())
     if record.get('simplest') == 'absence':
         print('AE зарегистрировал мост. Simplest отсутствует в папке, реестре и памяти. PID', child.pid, flush=True)
+    elif record.get('compatibility') == 'native-motion' or record.get('generic') == 'universal':
+        print('Проверены шесть кадров. Убедитесь, что открыт только тестовый проект Motion.aep. PID', child.pid, flush=True)
     elif record.get('compatibility') == 'rsmb' or record.get('generic') == 'motion':
         print('Проверены два кадра движения и два контрольных кадра. PID', child.pid, flush=True)
         print('Убедитесь, что открыт только тестовый проект Motion.aep.')
@@ -951,6 +1084,33 @@ def run_host(report, runtime_bundle=None, runtime_folder=None):
         ops.check_absent()
         kit.restore_hot(record, ops.OUT, ops.rename_exclusive)
         report['hot_restored'] = True
+
+
+def universal_arguments(record, args):
+    option = '--runtime-bundle' if record['generic_auto'] else '--runtime-folder'
+    need(len(args) == 9 and args[0] == option and args[3] == '--native-reference'
+         and args[6] == '--native-reference-sha256' and all(arg.isprintable() for arg in args),
+         f'Нужны {option} ПУТЬ1 ПУТЬ2 --native-reference КАТАЛОГ1 КАТАЛОГ2 --native-reference-sha256 SHA1 SHA2')
+    sources = [Path(value) for value in args[1:3]]
+    for source in sources:
+        if record['generic_auto']:
+            need(source.is_absolute() and source.suffix == '.plugin', 'Укажите полный путь к пакету')
+        else:
+            check_runtime_folder(source)
+    references = list(zip(args[4:6], args[7:9]))
+    guests = []
+    for output, pin in references:
+        need(Path(output).is_absolute() and re.fullmatch('[0-9a-f]{64}', pin), 'Некорректная ссылка на эталон')
+        native, _ = reference.native_reference(dict(record, native_reference=output, native_reference_sha256=pin))
+        guests.append(native['motion_guest'])
+    need(different_guests(*guests), 'Нужны разные эффекты с разными флагами')
+    ops.run_host = lambda report: run_universal(report, *sources, references)
+    briefing = '\nДва отдельных запуска AE. После первого выхода программа сама запустит второй сеанс.'
+    for index, (source, guest) in enumerate(zip(sources, guests), 1):
+        briefing += f"\n{index}. {source} — {guest['name']} {guest['version']} · {guest['sha256']}"
+    if record['generic_auto']:
+        return briefing + '\nПрограмма автоматически проверит оба указанных пакета.'
+    return briefing + '\nВ каждом сеансе выберите указанный эффект и нажмите Connect.'
 
 
 if __name__ == '__main__':
@@ -996,12 +1156,19 @@ if __name__ == '__main__':
             briefing += '\nПосле запуска AE мост загрузит частную копию маркера ' + guest + '.'
         if 'generic' in record:
             briefing = BRIEFING.replace('маркер и наблюдатель', 'универсальный мост и наблюдатель')
-            if record['generic'] == 'motion':
+            if record['generic'] == 'universal':
+                briefing = briefing.replace('одну композицию', 'две композиции').replace('три задания', 'шесть заданий')
+                briefing += '\nВ каждом сеансе программа сохранит тестовый проект Motion.aep.'
+            elif record['generic'] == 'motion':
                 briefing = briefing.replace('одну композицию', 'две композиции').replace('три задания', 'четыре задания')
                 briefing += '\nПрограмма сохранит тестовый проект Motion.aep.'
             briefing += '\nПосле запуска AE программа проверит и скопирует эффект в отдельную папку.'
             if record.get('generic_runtime'):
-                if record['generic_auto'] and sys.argv[1:] != ['--recover']:
+                if record['generic'] == 'universal':
+                    if sys.argv[1:] != ['--recover']:
+                        briefing += universal_arguments(record, sys.argv[1:])
+                        del sys.argv[1:]
+                elif record['generic_auto'] and sys.argv[1:] != ['--recover']:
                     need(len(sys.argv) == 3 and sys.argv[1] == '--runtime-bundle'
                          and Path(sys.argv[2]).is_absolute() and sys.argv[2].isprintable(),
                          'Укажите --runtime-bundle и полный путь к тестовому эффекту')
@@ -1023,6 +1190,9 @@ if __name__ == '__main__':
                 briefing += '\nИсточник — ' + record['generic_source'] + '\nSHA-256 — ' + record['generic_guest']['sha256']
                 briefing += ('\nПрограмма автоматически выберет этот эффект для проверки.' if record['generic_auto'] else
                              '\nВ панели нажмите Reload Plugins. Сверьте эффект и нажмите Connect.')
+        if record.get('compatibility') == 'native-motion':
+            briefing = BRIEFING.replace('одну композицию', 'две композиции').replace('три задания', 'шесть заданий')
+            briefing += '\nAE штатно применит ' + record['motion_guest']['bundle'] + ' и сохранит тестовый проект Motion.aep.'
         if record.get('compatibility') == 'rsmb':
             briefing = briefing.replace('одну композицию', 'две композиции').replace('три задания', 'четыре задания')
             briefing += '\nAE применит установленный RSMB 6.4.1 к движущемуся объекту. Программа сохранит тестовый проект Motion.aep.'
