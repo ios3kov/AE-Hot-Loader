@@ -109,6 +109,40 @@ class NativeBaselineReuseTests(unittest.TestCase):
             if '--sign' in args:
                 self.assertFalse(Path(args[-1]).is_relative_to(self.root))
 
+    def test_paired_capture_only_supplies_isolated_glow_with_identical_inputs(self):
+        native = deepcopy(self.native[RUNS[0]][0])
+        out = self.output / ('startup-calibration-' + RUNS[0])
+        native.update(run_id=BASELINE.FIXTURE_RUN, build_id=BASELINE.FIXTURE_COMMIT + ':' + BASELINE.FIXTURE_RUN)
+        native['source'].update(commit=BASELINE.FIXTURE_COMMIT, inventory_sha256=BASELINE.FIXTURE_SOURCE_SHA)
+        tracked = native['source']['tracked_sha256']
+        for file in ('GlowScene.hpp', 'GlowControls.hpp', 'TwixtorScene.hpp', 'TwixtorControls.hpp', 'SceneControls.hpp'):
+            tracked['experiments/startup_calibration/' + file] = digest(file.encode())
+        manifest = json.dumps(native).encode()
+        self.enterContext(patch.multiple(BASELINE, FIXTURE_MANIFEST_SHA=digest(manifest),
+                                        FIXTURE_CONFIG_SHA=file_sha(out/'CalibrationConfig.hpp'),
+                                        command=self.fake_command))
+        profile = dict(self.record, isolated_glow=True, scene_profile='glow', generic_auto=True,
+                       run_id='3'*32, slotset=[{}, {}, {}], native_reference_sha256=BASELINE.FIXTURE_REPORT_SHA)
+
+        def verify(item, raw=manifest):
+            source = dict(item['source'], tracked_sha256=item.get('tracked', tracked))
+            payload = json.dumps(source['tracked_sha256'], sort_keys=True, separators=(',', ':')).encode()
+            source.update(inventory_sha256=digest(payload))
+            BASELINE.verify_fixture(dict(item, source=source), native, raw, out, self.reference.live.common)
+
+        verify(profile)
+        for changed in (dict(compiler='other'), dict(sdk_files={}), dict(system_sdk='other'),
+                        dict(scene_pair=True), dict(isolated_glow=False), dict(scene_profile='retime'),
+                        dict(native_reference_sha256='0'*64), dict(build_id='unknown'),
+                        dict(tracked={**tracked, 'experiments/startup_calibration/GlowScene.hpp': '0'*64})):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                verify(dict(profile, **changed))
+        with self.assertRaises(ValueError):
+            verify(profile, manifest + b' ')
+        (out/'CalibrationConfig.hpp').write_bytes(b'changed')
+        with self.assertRaises(ValueError):
+            verify(profile)
+
     def test_same_source_run_does_not_require_reproduction(self):
         native, manifest = self.native[RUNS[0]]
         self.assertTrue(BASELINE.verify(dict(self.record, source=native['source']), native, manifest))

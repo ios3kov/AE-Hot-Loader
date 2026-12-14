@@ -1127,12 +1127,15 @@ def _generic_evidence(record, control, observed, result, cleanup, *, pair=None):
         checked.update(native_run_id=native_run, native_comparison='PASS')
     else:
         checked.update(native_comparison='NOT_RUN')
-    return dict(registration='PASS', registration_scope='BRIDGE_ONLY', application='PASS', installed_key=key,
-                startup=startup, owned_process=dict(observed), enumeration=names, frames=checked,
-                generic=registry, selection='DIAGNOSTIC' if record['generic_auto'] else 'MANUAL')
+    summary = dict(registration='PASS', registration_scope='BRIDGE_ONLY', application='PASS', installed_key=key,
+                   startup=startup, owned_process=dict(observed), enumeration=names, frames=checked,
+                   generic=registry, selection='DIAGNOSTIC' if record['generic_auto'] else 'MANUAL')
+    if pair is None and record.get('isolated_glow'):
+        _pair_absence(record, control, observed, {'glow': summary}, registry['runtime']['deadline'])
+    return summary
 
 
-def _native_receipts(record, paired):
+def _native_receipts(record, paired, *, fixture=False):
     """Replay the separate, restored native run before admitting a comparison."""
     out = Path(record['native_reference'])
     need(out.parent == live.ROOT / 'build-ae-hot-loader' and re.fullmatch('startup-calibration-[a-f0-9]{32}', out.name),
@@ -1147,7 +1150,11 @@ def _native_receipts(record, paired):
          and native['source']['clean'] is True and record['source']['clean'] is True
          and native['sdk_files'] == record['sdk_files'] and native['config']['calibration_control'] == str(control)
          and native['config']['calibration_executable'] == str(live.HOST), 'native source, SDK or process scope differs')
-    if paired:
+    baseline = live.load('native_baseline', Path(__file__).with_name('native_baseline.py'))
+    if fixture:
+        need(paired and native.get('scene_pair') is True, 'paired fixture required')
+        baseline.verify_fixture(record, native, manifest, out, live.common)
+    elif paired:
         need(native.get('scene_pair') is True and record.get('scene_pair') is True and
              native['source'] == record['source'], 'paired native source mismatch')
     elif 'slotset' in record:
@@ -1156,8 +1163,8 @@ def _native_receipts(record, paired):
              and ('generic_guest' not in record or 'scene_profile' in record), 'native scene mismatch')
     else:
         need('scene_profile' not in native, 'unexpected scene-specific baseline')
-    baseline = live.load('native_baseline', Path(__file__).with_name('native_baseline.py'))
-    need(baseline.verify(record, native, manifest) is True, 'native baseline not verified')
+    if not fixture:
+        need(baseline.verify(record, native, manifest) is True, 'native baseline not verified')
     if 'native_baselines' in record:
         baseline.verify_artifacts(native, out, live.common)
     work = Path.home() / 'Library/Application Support' / ('AEHL-reference-' + run)
@@ -1199,6 +1206,13 @@ def _match_native_guest(record, native):
 
 
 def native_reference(record):
+    if 'isolated_glow' in record:
+        native, report = _replay_pair(record, fixture=True)
+        _match_native_guest(record, native['scene_records']['glow'])
+        frames = report['scene_pair']['glow']['frames']
+        need(len(frames['jobs']) == 3 and len(report['scene_pair']['retime']['frames']['jobs']) == 11,
+             'incomplete paired capture')
+        return native, dict(report, frames=frames)
     native, report, control = _native_receipts(record, False)
     guest = _match_native_guest(record, native)
     owner = report['owned_process']
@@ -1211,7 +1225,10 @@ def native_reference(record):
 
 def compare_native_motion(record, observed, checked, scene_pixels=None):
     native, report = native_reference(record)
-    _compare_frames(record, observed, checked, scene_pixels, native, report, Path(record['native_reference']) / 'control')
+    control = Path(record['native_reference']) / 'control'
+    if record.get('isolated_glow'):
+        control = control / 'glow'
+    _compare_frames(record, observed, checked, scene_pixels, native, report, control)
 
 
 def _compare_frames(record, observed, checked, scene_pixels, native, report, control):
@@ -1246,7 +1263,11 @@ _PROFILES = ('retime', 'glow')
 
 def pair_reference(record):
     """Re-read and verify the native pair before selection and again before comparing pixels."""
-    native, report, control = _native_receipts(record, True)
+    return _replay_pair(record, fixture=False)
+
+
+def _replay_pair(record, *, fixture):
+    native, report, control = _native_receipts(record, True, fixture=fixture)
     checked = pair_evidence(native, control, report['owned_process'])
     need(report['reference'] == checked['retime']['frames']['pixel_status']
          and checked['glow']['frames']['pixel_status'] == 'PASS'
@@ -1259,9 +1280,14 @@ def pair_reference(record):
 
 
 def _absence_identity(record):
-    need(record.get('isolated_glow') is True and record.get('scene_pair') is True
-         and record.get('generic') == 'universal', 'unexpected absence scope')
-    scene = record['scene_records']['glow']
+    need(record.get('isolated_glow') is True and record.get('generic') == 'universal',
+         'unexpected absence scope')
+    if record.get('scene_pair') is True:
+        scene = record['scene_records']['glow']
+    else:
+        need('scene_pair' not in record and record.get('scene_profile') == 'glow'
+             and record.get('generic_slot_index') == 2 and 'slotset' in record, 'unexpected single guest')
+        scene = record
     guest, source = scene['generic_guest'], scene['generic_source']
     basename = Path(guest['module']).name
     need(Path(source).is_absolute() and source.endswith('.plugin')
@@ -1299,7 +1325,7 @@ def absence_proof(record, control, observed, deadline):
 
 def _pair_absence(record, control, observed, checked, deadline):
     proof = absence_proof(record, control, observed, deadline)
-    for profile in _PROFILES:
+    for profile in (_PROFILES if record.get('scene_pair') else ('glow',)):
         registry = checked[profile]['generic']
         for stage in ('before', 'connected', 'after'):
             snapshot = registry[stage]

@@ -174,8 +174,10 @@ def verify_slotset(record, base, installed=False):
     extra = ['-DAEHL_SCENE_PAIR=1'] if record.get('scene_pair') is True else []
     absence = []
     if 'isolated_glow' in record:
-        need(record['isolated_glow'] is True and record.get('scene_pair') is True
-             and record.get('generic_auto') is True, 'invalid absence profile')
+        need(record['isolated_glow'] is True and record.get('generic_auto') is True
+             and (record.get('scene_pair') is True or ('scene_pair' not in record and
+                  ('generic_guest' not in record or record.get('generic_slot_index') == 2))),
+             'invalid absence profile')
         absence = ['-DAEHL_REQUIRE_ABSENCE=1']
     observer = record['bundles'][1]
     need(observer['build_id'] == record['build_id'] and macros(observer['command']) ==

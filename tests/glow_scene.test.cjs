@@ -7,17 +7,18 @@ const vm = require('node:vm');
 
 const sha = 'a'.repeat(64);
 const matchName = 'Test slot';
-function script(state, {ids = '', version = '1.2.3', digest = sha, revision = 1, deadline = 4000000000, params} = {}) {
+function script(state, {ids = '', version = '1.2.3', digest = sha, revision = 1, deadline = 4000000000, params, isolated = false} = {}) {
     return execFileSync(process.env.GLOW_SCENE_SCRIPT,
-        [String(deadline), String(revision), state, version, digest, ids, String(params===undefined?-1:params)], {encoding: 'utf8'});
+        [String(deadline), String(revision), state, version, digest, ids, String(params===undefined?-1:params), ...(isolated?["isolated"]:[])], {encoding: 'utf8'});
 }
-function host() {
+function host({templates = ['_HIDDEN X-Factor 8'], settings = () =>
+    ({Channels: 'RGB + Alpha', Format: 'PNG Sequence'})} = {}) {
     class File {constructor(name) { this.fsName = name; }}
     class Folder {constructor() { this.exists = true; } getFiles() { return []; }}
     class CompItem {}
     class FootageItem {}
     class FolderItem {}
-    const items = [], frames = [];
+    const items = [], frames = [], appliedTemplates = [];
     const queue = {
         rendering: false, current: null, get numItems() { return this.current ? 1 : 0; },
         item() { return this.current; },
@@ -75,8 +76,12 @@ function host() {
         return comp;
     }};
     queue.items = {add(comp) {
-        const om = {templates: ['_HIDDEN X-Factor 8'], applyTemplate() {},
-            getSettings: () => ({Channels: 'RGB + Alpha', Format: 'PNG Sequence'})};
+        let current, applications = 0;
+        const om = {templates, applyTemplate(name) {
+            appliedTemplates.push(name);
+            current = name;
+            applications++;
+        }, getSettings: () => settings(current, applications)};
         p.revision++;
         return queue.current = {comp, render:true, numOutputModules:1, outputModule:()=>om,
             setSettings(v) { this.settings = v; }, getSettings() { return this.settings; },
@@ -93,7 +98,7 @@ function host() {
         PropertyValueType:{OneD:1},GetSettingsFormat:{STRING:1}, RQItemStatus:{DONE:1}, PostRenderAction:{NONE:1}};
     const run = (state, options) => vm.runInNewContext(script(state,{revision:p.revision,...options}),
         context,{timeout:1000});
-    return {app,p,frames,run,controls};
+    return {app,p,frames,run,controls,appliedTemplates};
 }
 function sequence(h,states) {
     let ids='',params=-1;
@@ -181,4 +186,37 @@ test('the narrower halo is mandatory and checked after setting Glow Width',()=>{
     h.controls[3].setValue=()=>{};
     assert.match(h.run('CLIPPED',opts),/reason=width-readback/);
     assert.equal(h.frames.length,1);
+});
+
+test('isolated glow applies only its pinned PNG exporter',()=>{
+    const pinned='_HIDDEN X-Factor 8';
+    const h=host({templates:['HAP',pinned,pinned+' Premul'], settings:name=>
+        name===pinned?{Format:'PNG Sequence',Channels:'RGB + Alpha'}:{Channels:'RGB'}});
+    const raw=h.run('OFF',{isolated:true});
+    assert.match(raw,/status=DONE/);
+    assert.match(raw,/inventory_scope=PINNED_PNG/);
+    assert.match(raw,/template_names=HAP;_HIDDEN%20X-Factor%208;_HIDDEN%20X-Factor%208%20Premul;/);
+    assert.match(raw,/^templates=_HIDDEN%20X-Factor%208:PNG%20Sequence:RGB%20%2B%20Alpha;$/m);
+    assert.deepEqual(h.appliedTemplates,[pinned,pinned]);
+    assert.equal(h.frames.length,1);
+    const normal=host({templates:['HAP',pinned],settings:()=>({Channels:'RGB'})});
+    assert.match(normal.run('OFF'),/reason=template-settings/);
+    assert.deepEqual(normal.appliedTemplates,['HAP']);
+    assert.equal(normal.frames.length,0);
+});
+test('isolated glow refuses substitutes, duplicate names, malformed settings and failed readback',()=>{
+    const pinned='_HIDDEN X-Factor 8';
+    for(const [options, reason] of [
+        [{templates:[pinned+' Premul']},'png-template-unavailable'],
+        [{templates:[pinned,pinned]},'template-name'],
+        [{settings:()=>({Format:'PNG Sequence',Channels:'RGB'})},'png-template-settings'],
+        [{settings:()=>({Channels:'RGB + Alpha'})},'png-template-settings'],
+        [{settings:(name,n)=>({Format:n===1?'PNG Sequence':'QuickTime',Channels:'RGB + Alpha'})},'settings-readback'],
+    ]) {
+        const h=host(options);
+        const raw=h.run('OFF',{isolated:true});
+        assert.match(raw,/status=REFUSED/);
+        assert.match(raw,new RegExp('reason='+reason+'\\n'));
+        assert.equal(h.frames.length,0,reason);
+    }
 });

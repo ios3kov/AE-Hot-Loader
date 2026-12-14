@@ -149,5 +149,41 @@ class AbsenceProof(unittest.TestCase):
                 REF._pair_absence(self.record, self.control, OWNER, current, DEADLINE)
 
 
+class IsolatedGlowStatusTests(unittest.TestCase):
+    def test_single_glow_requires_pinned_reference_and_process_bound_absence(self):
+        fixture = LAUNCHER.fixture()
+        kit = LAUNCHER.generic_package()
+        slots = [dict(flags=f, flags2=f2, match=f'Slot {i}', sha256=str(i) * 64, pipl_sha256=str(i + 3) * 64)
+                 for i, (f, f2) in enumerate(kit.SLOTSET, 1)]
+        proof = dict(image='ABSENT', guest_matches='0', match_hex='S_Glow'.encode().hex(), uuid=UUID,
+                     pid=str(OWNER['pid']), birth=str(LAUNCHER.live.birth(OWNER)), registry_sha256=REGISTRY,
+                     count='12', traversed='12', terminal='EXPLICIT_NONE')
+        report = dict(isolated_glow=True, application='PASS', registration='PASS', cleanup='RESTORED',
+                      absence=True, exit_code=0, recovery_only=False, selection='DIAGNOSTIC',
+                      registration_scope='BRIDGE_ONLY', generic_engine_sha256='a' * 64, owned_process=OWNER,
+                      generic_capture='GENERIC_CAPTURE=PASS\n', isolation_policy_sha256='b' * 64,
+                      generic_slot_index=2, slot_pins=slots, slot_sha256=slots[2]['sha256'],
+                      pipl_sha256=slots[2]['pipl_sha256'], absence_proof=proof,
+                      generic_guest=dict(match='S_Glow', uuid=UUID, flags=slots[2]['flags'], flags2=slots[2]['flags2']),
+                      generic={stage: dict(proof) for stage in ('before', 'connected', 'after')},
+                      native_reference_sha256=fixture.FIXTURE_REPORT_SHA,
+                      frames=dict(scene_profile='glow', scope='BRIDGE_TEMPORAL', pixel_status='PASS',
+                                  native_comparison='PASS', native_run_id=fixture.FIXTURE_RUN,
+                                  native_report_sha256=fixture.FIXTURE_REPORT_SHA,
+                                  jobs=dict.fromkeys(('OFF', 'CLIPPED', 'EXPANDED'))))
+        self.assertEqual(LAUNCHER.final_status(report), 'PASS')
+        for section, key, value in (
+            ('absence_proof', 'pid', '43'), ('absence_proof', 'image', 'PRESENT'),
+            ('absence_proof', 'guest_matches', '1'), ('absence_proof', 'uuid', 'd' * 32),
+            ('frames', 'native_run_id', 'd' * 32), ('frames', 'native_report_sha256', 'd' * 64),
+            ('frames', 'native_comparison', 'NOT_VERIFIED'), ('frames', 'jobs', {'OFF': None}),
+            ('generic', 'connected', dict(proof, registry_sha256='d' * 64)),
+        ):
+            with self.subTest(section=section, field=key):
+                changed = dict(report, **{section: dict(report[section], **{key: value})})
+                self.assertEqual(LAUNCHER.final_status(changed), 'NOT_VERIFIED')
+        self.assertEqual(LAUNCHER.final_status(dict(report, generic_slot_index=1)), 'NOT_VERIFIED')
+
+
 if __name__ == '__main__':
     unittest.main()

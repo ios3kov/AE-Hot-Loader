@@ -284,6 +284,8 @@ def final_status(report):
     elif 'compatibility' in report:
         success = (success and report['compatibility'] == 'pipl' and report.get('registration_scope') == 'BRIDGE_ONLY'
                    and report.get('bridge') and set(report['frames'].get('jobs', {})) == {'A', 'B', 'OFF'})
+    if 'isolated_glow' in report and 'scene_pair' not in report:
+        success = success and isolated_status(report)
     if 'hot' in report:
         success = (success and report.get('hot_refusals') == dict(replaced='REFUSED', incompatible='REFUSED')
                    and report.get('registration_scope') == 'BRIDGE_ONLY' and report.get('hot_restored') is True)
@@ -301,7 +303,7 @@ def generic_package():
 
 def compatibility_mode(record):
     if 'isolated_glow' in record:
-        need(record['isolated_glow'] is True and record.get('scene_pair') is True
+        need(record['isolated_glow'] is True and record.get('scene_pair', True) is True
              and record.get('generic_auto') is True and 'slotset' in record and record.get('generic') == 'universal',
              'Неверный профиль изоляции')
     if 'generic_project' in record:
@@ -886,8 +888,10 @@ def isolation_prefix(bundle):
 
 def isolation_check(record, sources):
     """Exercise the exact profile without loading or copying either module."""
-    allowed, denied = [], []
-    for profile in PROFILES:
+    single = record.get('isolated_glow') is True and 'scene_pair' not in record
+    allowed = [record['config']['calibration_marker_module']] if single else []
+    denied = []
+    for profile in (('glow',) if single else PROFILES):
         source = sources[profile]
         guest = generic_package().selection(source, source.parent)
         reference.scene_oracle().verify_source(profile, guest)
@@ -1102,6 +1106,20 @@ def runtime_selection(record, source, control, observed, deadline, stop, guard, 
     if candidates is not None:
         need(bound['generic_guest'] == candidates[source], 'Эффект изменился после выбора папки')
         bound['generic_catalog_sha256'] = pick_record['generic_catalog_sha256']
+    if record.get('isolated_glow'):
+        bound['scene_profile'] = 'glow'
+        request = reference.absence_request(bound, observed, deadline)
+        policy = isolation_prefix(source)[-1]
+        ops.record('absence-intent.json', dict(build=record['build_id'], process=observed, deadline=deadline,
+                   policy_sha256=hashlib.sha256(policy.encode()).hexdigest(),
+                   request_sha256=hashlib.sha256(request).hexdigest()))
+        need(not os.path.lexists(control / 'absence-proof'), 'Преждевременная квитанция отсутствия')
+        guard()
+        live.publish(control, request, 'absence-request')
+        wait_for('absence-proof', stop)
+        guard()
+        bound['initial_absence'] = reference.absence_proof(bound, control, observed, deadline)
+        ops.private_directory(ops.OUT / 'private', empty=True)
     inspect_runtime(bound, kit)
     verify_pick(bound, control, observed, deadline)
     need(manifest() == record, 'Изменился манифест до установки')
@@ -1114,21 +1132,31 @@ def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, nativ
     control = ops.OUT / 'control'
     ops.private_directory(control, empty=True)
     queue = record
-    if 'slotset' in record:
+    isolated = record.get('isolated_glow') is True
+    if isolated:
+        need(runtime_bundle is not None and runtime_folder is None and prior is None and 'scene_pair' not in record,
+             'Нужен отдельный сеанс S_Glow')
+        queue = dict(record, scene_profile='glow')
+    elif 'slotset' in record:
         output, pin = native_reference
         native, _ = reference.native_reference(dict(record, native_reference=output, native_reference_sha256=pin))
         queue = dict(record, scene_profile=native['scene_profile'])
     for state in job_states(queue):
         (control / ('queue-' + state)).mkdir(mode=0o700)
     hot = record.get('simplest') == 'hot'
-    child, observed, check_host, wait_for = launch_host(record, control)
+    if isolated:
+        policy = isolation_check(record, {'glow': runtime_bundle})
+        report.update(isolated_glow=True, isolation_policy_sha256=policy)
+        child, observed, check_host, wait_for = launch_host(record, control, isolated_bundle=runtime_bundle)
+    else:
+        child, observed, check_host, wait_for = launch_host(record, control)
     if prior is not None:
         need(new_process(prior['owned_process'], observed), 'Нужен новый процесс для второго эффекта')
     baseline = None
     runtime = record.get('generic_runtime') is True
     if runtime:
         candidates = runtime_catalog(record, runtime_folder, check_host) if runtime_folder is not None else None
-        budget = 110 if record['generic_auto'] else 590
+        budget = 110 if record['generic_auto'] and not isolated else 590
         deadline = int(time.time()) + budget
         stop = time.monotonic() + budget + 10
 
@@ -1148,7 +1176,11 @@ def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, nativ
         record['native_reference'], record['native_reference_sha256'] = native_reference
         if prior is not None:
             need(different_guests(prior['generic_guest'], record['generic_guest']), 'Нужен другой эффект с другими флагами')
-        reference.native_reference(record)
+        _, previous = reference.native_reference(record)
+        if isolated:
+            need(new_process(previous['owned_process'], observed), 'Нужен отдельный процесс для проверки')
+            need(reference.absence_proof(record, control, observed, deadline) == record['initial_absence'],
+                 'Изменилось подтверждение отсутствия')
         runtime_guard()
     if 'generic' in record:
         check_host()
@@ -1176,6 +1208,9 @@ def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, nativ
     ops.record('second-intent.json' if prior else 'intent.json',
                dict(build=record['build_id'], process=observed, deadline=deadline))
     if runtime:
+        if isolated:
+            need(reference.absence_proof(record, control, observed, deadline) == record['initial_absence'],
+                 'Изменилось подтверждение отсутствия')
         need(runtime_proof(record, control, observed, deadline) == digest
              and generic_package().verify(record, ops.OUT, installed=True) == baseline,
              'Изменились файл или выбор перед отправкой')
@@ -1224,6 +1259,9 @@ def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, nativ
     ops.installed()
     check_host()
     report.update(checked)
+    if isolated:
+        need(report.get('absence_proof') == record['initial_absence'] and isolated_status(report),
+             'Не подтверждён изолированный запуск')
     live.write(control / 'checked.json', json.dumps(checked, indent=2).encode())
     if record.get('simplest') == 'absence':
         print('AE зарегистрировал мост. Simplest отсутствует в папке, реестре и памяти. PID', child.pid, flush=True)
@@ -1482,6 +1520,51 @@ def run_pair(report, sources=None, native_reference=None):
     report['absence'] = True
 
 
+def fixture():
+    return live.load('glow_reference', HERE / 'native_baseline.py')
+
+
+def isolated_status(report):
+    try:
+        frames = report['frames']
+        proof = report['absence_proof']
+        guest = report['generic_guest']
+        owner = report['owned_process']
+        baseline = fixture()
+        return (report['isolated_glow'] is True and report['selection'] == 'DIAGNOSTIC'
+                and report['generic_slot_index'] == 2 and selected_slot(report)
+                and report['generic_capture'] == 'GENERIC_CAPTURE=PASS\n'
+                and re.fullmatch('[a-f0-9]{64}', report['isolation_policy_sha256']) is not None
+                and report['native_reference_sha256'] == frames['native_report_sha256'] == baseline.FIXTURE_REPORT_SHA
+                and frames['native_run_id'] == baseline.FIXTURE_RUN and frames['scene_profile'] == 'glow'
+                and frames['scope'] == 'BRIDGE_TEMPORAL' and temporal_jobs(frames)
+                and proof['image'] == 'ABSENT' and proof['guest_matches'] == '0'
+                and proof['uuid'] == guest['uuid'] and proof['match_hex'] == guest['match'].encode().hex()
+                and proof['pid'] == str(owner['pid']) and proof['birth'] == str(live.birth(owner))
+                and all(proof[k] == report['generic'][stage][k] for stage in ('before', 'connected', 'after')
+                        for k in ('registry_sha256', 'count', 'traversed', 'terminal', 'guest_matches')))
+    except (TypeError, KeyError, ValueError, AttributeError):
+        return False
+
+
+def prepare_single(record, args):
+    need(not args and record.get('isolated_glow') is True and 'scene_pair' not in record
+         and record['generic_auto'] is True and 'slotset' in record, 'Нужен отдельный профиль изоляции')
+    baseline = fixture()
+    output = str(live.ROOT / 'build-ae-hot-loader' / ('startup-calibration-' + baseline.FIXTURE_RUN))
+    pin = baseline.FIXTURE_REPORT_SHA
+    native, _ = reference.native_reference(dict(record, scene_profile='glow', native_reference=output,
+                                                native_reference_sha256=pin))
+    guest = native['second_guest']
+    reference.scene_oracle().verify_source('glow', guest)
+    source = Path(guest['bundle'])
+    ops.run_host = lambda report: run_host(report, runtime_bundle=source, native_reference=(output, pin))
+    return ('Один запуск AE. Процесс не сможет читать исходный пакет ' + str(source)
+            + '\nПосле проверки реестра и памяти мост подключит отдельную копию S_Glow. SHA-256 ' + guest['sha256']
+            + '\nПрограмма сохранит тестовый Motion.aep и сверит три кадра с проверенным эталоном '
+            + baseline.FIXTURE_RUN + '.\nНе меняйте проект. Дождитесь результата и штатно закройте тестовый AE.')
+
+
 def prepare_scene_pair(record, args):
     need(record.get('scene_pair') is True, 'Нужен комплект для двух сцен')
     briefing = ('Один процесс AE создаст и сохранит два тестовых проекта по очереди. '
@@ -1606,6 +1689,10 @@ if __name__ == '__main__':
         if record.get('scene_pair'):
             if sys.argv[1:] != ['--recover']:
                 briefing = prepare_scene_pair(record, sys.argv[1:])
+                del sys.argv[1:]
+        elif record.get('isolated_glow'):
+            if sys.argv[1:] != ['--recover']:
+                briefing = prepare_single(record, sys.argv[1:])
                 del sys.argv[1:]
         elif record.get('generic_project'):
             if sys.argv[1:] != ['--recover']:

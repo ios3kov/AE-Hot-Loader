@@ -181,6 +181,18 @@ def controls(profile, raw, value):
     return [[name, value] for name, value in zip(names, values)]
 
 
+def pinned_png(queue):
+    target = '_HIDDEN X-Factor 8'
+    raw = queue.get('template_names', '')
+    need(raw.endswith(';') and len(raw) <= 1800, 'missing template inventory')
+    names = [text(part) for part in raw[:-1].split(';')]
+    need(1 <= len(names) <= 64 and len(set(names)) == len(names) and target in names and
+         queue.get('inventory_scope') == 'PINNED_PNG' and
+         queue.get('templates') == '_HIDDEN%20X-Factor%208:PNG%20Sequence:RGB%20%2B%20Alpha;',
+         'isolated PNG selector differs')
+    return dict(inventory_scope='PINNED_PNG', template_names=raw)
+
+
 def verify(profile, record, key, frames, spec, live, *, bridge):
     """Verify metadata and fresh callbacks. Keep decoded bytes until the two runs have been compared."""
     layout = FRAMES[profile]
@@ -240,6 +252,10 @@ def verify(profile, record, key, frames, spec, live, *, bridge):
                         scene=scene, state=state, version=spec['version'], sha256=spec['sha256'], controls=evidence,
                         effect='ON' if enabled else 'NONE', parameters=str(count) if enabled else '0', **objects)
         expected['expand' if glow else 'speed'] = value
+        if bridge and record.get('isolated_glow') is True and not record.get('scene_pair'):
+            need(glow and record.get('generic') == 'universal' and 'slotset' in record,
+                 'unexpected isolated PNG profile')
+            expected.update(pinned_png(queue))
         need(set(queue) == set(expected) | {'templates', 'inventory_complete', 'selected_template'}
              and expected.items() <= queue.items(), 'queue differs: ' + state)
         live.queue_templates(queue, rgba_only=True)

@@ -257,3 +257,26 @@ class CrossDiagnostics(unittest.TestCase):
             invalid[index] ^= 1
             with self.subTest(index=index), self.assertRaises(ValueError):
                 scene.cross_pixels('A', invalid)
+
+
+class PinnedPng(unittest.TestCase):
+    def test_only_standalone_isolated_glow_can_use_the_targeted_exporter(self):
+        record, spec, frames = jobs('glow', True)
+        record.update(generic='universal', slotset=[], isolated_glow=True, scene_profile='glow')
+        with self.assertRaises(ValueError):
+            scene.verify('glow', record, 42, frames, spec, live, bridge=True)
+        names = b'HAP;_HIDDEN%20X-Factor%208;png;'
+        extra = b'inventory_scope=PINNED_PNG\ntemplate_names=' + names + b'\n'
+        candidate = {k: (header, queue + extra, image) for k, (header, queue, image) in frames.items()}
+        result = scene.verify('glow', record, 42, candidate, spec, live, bridge=True)
+        self.assertEqual(scene.compare('glow', Outputs().check('glow'), result)['native_comparison'], 'PASS')
+        for options in (dict(isolated_glow=False), dict(scene_pair=True), dict(generic='opacity')):
+            with self.assertRaises(ValueError):
+                scene.verify('glow', dict(record, **options), 42, candidate, spec, live, bridge=True)
+        header, queue, image = candidate['CLIPPED']
+        for original, modified in ((names, b'png;'), (names, names*2), (names, b'HAP;;'+names),
+                                   (names, names+b'EXTRA'), (names, b'%ZZ;'+names), (names, b'A;'*64+names),
+                                   (b'PINNED_PNG', b'PARTIAL'), (b'templates=', b'templates=HAP:x:y;')):
+            with self.subTest(modified=modified), self.assertRaises(ValueError):
+                changed = dict(candidate, CLIPPED=(header, queue.replace(original, modified), image))
+                scene.verify('glow', record, 42, changed, spec, live, bridge=True)

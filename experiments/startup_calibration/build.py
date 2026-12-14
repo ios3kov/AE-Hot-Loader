@@ -245,8 +245,8 @@ def main():
         args.native_motion = args.native_pair[0]
     if args.scene_pair and not (slotset and args.generic_auto):
         parser.error("--scene-pair requires --runtime-slot slotset --generic-auto")
-    if args.isolate_glow and not args.scene_pair:
-        parser.error("--isolate-glow requires --scene-pair --runtime-slot slotset --generic-auto")
+    if args.isolate_glow and not (slotset and args.generic_auto):
+        parser.error("--isolate-glow requires --runtime-slot slotset --generic-auto")
     paired = args.scene_pair or bool(args.native_pair)
     if paired:
         pair_kit = load("scene_pair_kit", ROOT / "experiments/marker_bridge/scene_pair.py")
