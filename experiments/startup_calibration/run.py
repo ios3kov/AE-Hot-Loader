@@ -181,6 +181,8 @@ def verify_names(record, result, samples):
         count, revision = int(s['count']), int(s['revision'])
         need(1 <= count <= 8192 and int(s['traversed']) == count and revision > 0 and
              1 <= int(s['own_observations']) <= 16, 'observation bounds differ')
+        if 'bridge_marker' in record:
+            need(explicit and s['own_observations'] == '1', 'bridge must be the sole observed marker')
         matches = []
         resources = []
         for own in range(int(s['own_observations'])):
@@ -322,6 +324,63 @@ def verify_queue(record, raw_result, raw_metadata, raw_queue, image):
             'scope': 'startup-only queue control; no async receipt or late-registration proof'}
 
 
+# The opt-in bridge is limited to the previously verified, unchanged 7666
+# fixture. Its build, seed and files never come from the new bridge nonce.
+GUEST_RUN = '7666fbbb5bc649d4bf87db9f53b8a738'
+GUEST_BUILD = '29a037f123d62e91a382f337b24fe689bfb9a298:' + GUEST_RUN
+GUEST_MATCH = identity.marker_match(GUEST_RUN)
+GUEST_SEED = int(GUEST_RUN[:6], 16)
+GUEST_STEM = 'AEHLMarker' + GUEST_RUN[:12]
+GUEST_SHA = '81a64827b5c01912dc7ac6abf2f1574c7bcc1b81d854460fbf724d92d66a897b'
+GUEST_FILES = {
+    'Contents/Info.plist': 'f6393f71d9cf791ace9006a9d0b1a52b7135a9f48a021050e48091c5e3586245',
+    'Contents/MacOS/' + GUEST_STEM: GUEST_SHA,
+    'Contents/Resources/' + GUEST_STEM + '.rsrc': 'e24ea0c61846527990b04927c07e3f01aecfb9105e980e50c2e6ab7be030ec52',
+    'Contents/_CodeSignature/CodeResources': '485ea30c8b5e394ce4cc01f274ec4ee5f1f901a65f89ba966b6ed2021d957ca6',
+}
+
+
+def verify_guest(record, base):
+    private = base / 'private'
+    bundle = private / (GUEST_STEM + '.plugin')
+    binary = bundle / 'Contents/MacOS' / GUEST_STEM
+    run = record['run_id']
+    match = 'AEHL.B.' + run[:24]
+    config = record['config']
+    need(record['bridge_marker'] == dict(bundle=bundle.name, files=GUEST_FILES)
+         and record.get('reference_queue') is True and record.get('explicit_terminal') is True
+         and record.get('marker_version') == 0x8001 and run[:12] != GUEST_RUN[:12]
+         and record['build_id'] == config['calibration_build'] and config['calibration_token'] == record['token']
+         and type(record['seed']) is int and record['seed'] == GUEST_SEED
+         and record['match_name'] == config['calibration_match'] == match
+         and record['resource_match_name'] == record['resource_pipl_identity']['match'] == match
+         and record['resource_pipl_identity']['status'] == 'PASS'
+         and config['calibration_name'] == 'AEHL Bridge ' + run[:12]
+         and config['calibration_guest_build'] == GUEST_BUILD and config['calibration_guest_match'] == GUEST_MATCH
+         and config['calibration_guest_sha256'] == GUEST_SHA and config['calibration_guest_module'] == str(binary),
+         'bridge or guest identity differs')
+    common.private_directory(private)
+    need(binary.resolve(strict=True) == binary and PLUGIN_ROOT not in binary.parents and
+         set(private.iterdir()) == {bundle} and common.bundle_hashes(bundle) == GUEST_FILES,
+         'private guest changed')
+    subprocess.run(['/usr/bin/codesign', '--verify', '--strict', str(bundle)], check=True, capture_output=True, timeout=30)
+
+
+def verify_bridge_frames(checks):
+    lines = checks.get('bridge', '').splitlines()
+    need([line for line in lines if line.startswith('SEED=')] == ['SEED=' + str(GUEST_SEED)],
+         'offline bridge seed differs')
+    digests = []
+    for state in ('A', 'B'):
+        prefix = 'FRAME_' + state + '='
+        frames = [line[len(prefix):] for line in lines if line.startswith(prefix)]
+        need(len(frames) == 1, 'offline bridge frame absent or repeated')
+        frame = oracle.compare(bytes.fromhex(frames[0]), 64, 48, GUEST_SEED, stride=272, state=state)
+        need(frame['pixel_status'] == 'PASS', 'offline guest pixels differ')
+        digests.append(f"frame {state}: {frame['packed_sha256']}")
+    need(checks.get('bridge_oracle', '').splitlines() == digests, 'offline guest oracle differs')
+
+
 def prepare(manifest, expected_hash):
     raw = common.read(manifest, 4 * 1024 * 1024)
     need(hashlib.sha256(raw).hexdigest() == expected_hash, 'manifest hash changed')
@@ -355,14 +414,20 @@ def prepare(manifest, expected_hash):
          'wrong candidate scope')
     run = record['run_id']; need(len(run) == 32 and set(run) <= set('0123456789abcdef'), 'invalid run identity')
     need(len(record['token']) == 32 and set(record['token']) <= set('0123456789abcdef'), 'invalid activation token')
-    need(record['build_id'] == record['source']['commit'] + ':' + run and
-         record['match_name'] == identity.marker_match(run) and record['seed'] == int(run[:6], 16), 'candidate identity differs')
+    need(record['build_id'] == record['source']['commit'] + ':' + run, 'candidate build differs')
+    bridge = 'bridge_marker' in record
+    if bridge:
+        verify_guest(record, base)
+    else:
+        need(record['match_name'] == identity.marker_match(run) and record['seed'] == int(run[:6], 16),
+             'candidate identity differs')
     route = record.get('registration_route_discriminator', False)
     resource_only = record.get('resource_only_marker', False)
     need(type(resource_only) is bool and (not resource_only or route is True),
          'resource-only marker requires explicit route discriminator')
     need(type(route) is bool and record.get('resource_match_name', record['match_name']) ==
-         identity.resource_match(run, route), 'resource route identity differs')
+         (record['match_name'] if bridge and not route else identity.resource_match(run, route)),
+         'resource route identity differs')
     need(not route or record.get('trace_identity') is False, 'route discriminator cannot mix debugger trace')
     if route:
         proof = record.get('resource_pipl_identity', {})
@@ -383,8 +448,11 @@ def prepare(manifest, expected_hash):
     common.private_directory(base); common.private_directory(base / 'control', empty=True)
     need(not install.exists() and not install.is_symlink() and not (base / 'live').exists(), 'replay or occupied destination')
     checks = record['offline_tests']
-    for key, result in oracle.check_adapter(checks.get('adapter', ''), record['seed']).items():
-        need(checks.get(key) == result, 'marker offline pixel evidence differs')
+    if bridge:
+        verify_bridge_frames(checks)
+    else:
+        for key, result in oracle.check_adapter(checks.get('adapter', ''), record['seed']).items():
+            need(checks.get(key) == result, 'marker offline pixel evidence differs')
     need(record['offline_tests']['frame'].startswith('PASS:21 SDK async frame cases') and
          record['offline_tests']['backend'].startswith('PASS:13 SDK-backend cases') and
          record['offline_tests'].get('request', '').startswith('PASS:14 owned request refusals; 5 owned SDK-acquisition cases;') and

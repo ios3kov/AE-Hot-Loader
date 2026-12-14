@@ -28,7 +28,8 @@ def verify_frames(record, key, frames):
     run = record.get('run_id')
     need(isinstance(run, str) and re.fullmatch('[0-9a-f]{32}', run) and
          re.fullmatch('[0-9a-f]{40}:' + run, record.get('build_id', '')) and
-         type(record.get('seed')) is int and record['seed'] == int(run[:6], 16) and
+         type(record.get('seed')) is int and
+         record['seed'] == (live.GUEST_SEED if 'bridge_marker' in record else int(run[:6], 16)) and
          type(key) is int and 0 < key < 2**31 and set(frames) == set(STATES),
          'invalid build, effect key or job inventory')
     results = {}
@@ -66,6 +67,28 @@ def verify_frames(record, key, frames):
     return dict(pixel_status='PASS', jobs=results)
 
 
+def verify_bridge(record, key, observed, names, before, after):
+    """Require the same SDK registry, one bridge and an exact, unregistered guest."""
+    prior = live.fields(before, 'AEHL-BRIDGE-1')
+    final = live.fields(after, 'AEHL-BRIDGE-1')
+    digest = prior.get('registry_sha256', '')
+    need('bridge_marker' in record and record.get('seed') == live.GUEST_SEED
+         and record.get('match_name') == 'AEHL.B.' + record['run_id'][:24]
+         and type(key) is int and 0 < key < 2**31 and names.get('installed_key') == key
+         and names.get('terminal') == 'EXPLICIT_NONE' and 1 <= names['count'] <= 8192
+         and re.fullmatch('[0-9a-f]{64}', digest), 'invalid bridge inventory')
+    common = dict(build=record['build_id'], key=str(key), pid=str(observed['pid']), birth=str(live.birth(observed)),
+                  count=str(names['count']), traversed=str(names['count']), terminal='EXPLICIT_NONE',
+                  registry_sha256=digest, bridge_matches='1', guest_matches='0', guest_build=live.GUEST_BUILD,
+                  guest_match_hex=live.GUEST_MATCH.encode().hex(), guest_sha256=live.GUEST_SHA)
+    need(prior == dict(common, connected='NO', guest_image='ABSENT'), 'guest absence not confirmed')
+    need(final == dict(common, connected='YES', guest_image='EXACT_OWN_RESIDENT_IMAGE',
+                       registration_started='0', registration_completed='0', callback_address='0', context_ready='0',
+                       global_setup_calls='1', parameter_setup_calls='1', metadata_entry_present='1'),
+         'guest image, setup or registration differs')
+    return dict(before=prior, after=final, status='PASS')
+
+
 def evidence(record, control, observed):
     def read(name):
         return live.common.read(control / name, 4096)
@@ -86,7 +109,9 @@ def evidence(record, control, observed):
          'Dynamic registration or setup not confirmed')
     names = live.verify_names(record, result, [read('names-' + str(i)) for i in range(3)])
     identity = live.fields(read('marker-identity'), 'AEHL-MARKER-IDENTITY-1')
-    need(identity.get('build') == record['build_id'] and number(identity.get('seed')) == record['seed']
+    bridge = 'bridge_marker' in record
+    need(identity.get('build') == (live.GUEST_BUILD if bridge else record['build_id'])
+         and number(identity.get('seed')) == record['seed']
          and read('effect-version') == b'32769\n' and record['marker_version'] == 0x8001
          and read('begin') == (record['build_id'] + '\n').encode()
          and read('color-engine') == b'AEHL-CAL-COLOR-ENGINE-1\nocio=FALSE\n'
@@ -109,6 +134,9 @@ def evidence(record, control, observed):
          'project or counter continuity not established')
     checked = dict(registration='PASS', application='PASS', marker=identity, startup=startup,
                    installed_key=key, frames=comparison, owned_process=observed)
+    if bridge:
+        checked['bridge'] = verify_bridge(record, key, observed, names, read('bridge-before'), read('bridge-after'))
+        checked['registration_scope'] = 'BRIDGE_ONLY'
     if 'terminal' in names:
         checked['enumeration'] = names
     return checked

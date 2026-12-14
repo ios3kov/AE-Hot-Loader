@@ -66,6 +66,8 @@ def manifest():
 
 def verify_pair(folder):
     record = manifest()
+    if 'bridge_marker' in record:
+        live.verify_guest(record, ops.OUT)
     ops.private_directory(folder)
     need(set(folder.iterdir()) == {folder / b['bundle'] for b in record['bundles']}, 'Изменился состав пары')
     for item in record['bundles']:
@@ -178,8 +180,9 @@ def run_host(report):
     verify_pair(ops.MEDIA / ops.BUNDLE)
     deadline = int(time.time()) + 110
     stop = time.monotonic() + 120
+    bridge = 'bridge_marker' in record
     request = live.request(record, observed, deadline, queue_mode=True).replace(
-        b' OWNED-STARTUP-QUEUE-CONTROL ', b' OWNED-REFERENCE-QUEUE ')
+        b' OWNED-STARTUP-QUEUE-CONTROL ', b' OWNED-BRIDGE-QUEUE ' if bridge else b' OWNED-REFERENCE-QUEUE ')
     ops.record('intent.json', dict(build=record['build_id'], process=observed, deadline=deadline))
     check_host()
     live.publish(control, request)
@@ -188,6 +191,8 @@ def run_host(report):
          'Истёк срок или изменилась заявка')
     verify_cleanup(record, control, observed)
     checked = evidence(record, control, observed)
+    if bridge:
+        live.verify_guest(record, ops.OUT)
     ops.installed()
     check_host()
     report.update(checked)
@@ -198,6 +203,8 @@ def run_host(report):
     report['exit_code'] = child.wait()
     ops.check_absent()
     report['absence'] = True
+    if bridge:
+        live.verify_guest(record, ops.OUT)
     ops.installed()
     need(report['exit_code'] == 0 and evidence(record, control, observed) == checked,
          'Нештатный выход или изменились результаты')
@@ -206,7 +213,11 @@ def run_host(report):
 if __name__ == '__main__':
     try:
         configure(Path(sys.argv.pop(1)), sys.argv.pop(1))
-        raise SystemExit(ops.main(BRIEFING, final_status, lambda: verify_pair(ops.MEDIA / ops.BUNDLE)))
+        briefing = BRIEFING
+        if 'bridge_marker' in manifest():
+            briefing = briefing.replace('маркер и наблюдатель', 'мост и наблюдатель')
+            briefing += '\nПосле запуска AE мост загрузит частную копию маркера 7666.'
+        raise SystemExit(ops.main(briefing, final_status, lambda: verify_pair(ops.MEDIA / ops.BUNDLE)))
     except (Exception, KeyboardInterrupt) as exc:
         print('Остановка:', str(exc) or type(exc).__name__, file=sys.stderr)
         raise SystemExit(2)

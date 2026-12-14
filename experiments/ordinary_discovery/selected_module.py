@@ -221,6 +221,32 @@ def _executable_copy(record, work):
     return dict(record, scan_root=str(root))
 
 
+def stage_bridge_marker(kit: Path, output: Path):
+    """Stage the pinned guest outside the installable observer/shell pair."""
+    require(kit.is_absolute() and kit.resolve(strict=True) == kit and
+            kit.name == 'startup-calibration-' + _MARKER_RUN, 'wrong reference kit')
+    private_directory(kit / 'pair')
+    private_directory(output)
+    spec = _manifest(kit / 'manifest.json', kit.parent, _MARKER_MANIFEST)
+    marker = spec['bundles'][0]
+    original = kit / 'pair' / marker['bundle']
+    no_links(original)
+    record = _executable_copy(dict(build_id=_MARKER_RUN, manifest_sha256=_MARKER_MANIFEST,
+        source_commit=_MARKER_COMMIT, match=spec['match_name'], selected=str(original),
+        files=marker['files']), output)
+    guest = Path(record['scan_root']) / original.name
+    _bundle(guest, marker['files'], original.stem, 'com.os3kov.AEHotLoader.Calibration.' + original.stem,
+            pipl(spec['config']['calibration_name'], spec['match_name'], out_flags=4),
+            spec['resource_pipl_identity']['pipl_sha256'], 0x8001)
+    record['selected'] = str(guest)
+    with (output / 'SelectedReferenceConfig.hpp').open('x', encoding='utf-8') as stream:
+        stream.write(header(record, agent=True))
+    return (dict(bundle=guest.name, files=marker['files']), spec['seed'],
+            dict(calibration_guest_build=spec['build_id'], calibration_guest_match=spec['match_name'],
+                 calibration_guest_module=str(guest / 'Contents/MacOS' / guest.stem),
+                 calibration_guest_sha256=marker['binary_sha256']))
+
+
 def snapshot(record, manifest, *, executable=False):
     """Build the isolated reader from trusted inputs. Paths travel as data, never as code."""
     native = Path(__file__).resolve().parents[2] / 'agent/native'

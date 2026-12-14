@@ -13,6 +13,7 @@ import platform
 import plistlib
 import re
 import subprocess
+import sys
 import tempfile
 import uuid
 
@@ -79,6 +80,8 @@ def main():
     parser.add_argument("--expected-commit", required=True)
     parser.add_argument("--reference-queue", action="store_true",
                         help="one normal-startup Dynamic marker, two frames and a disabled control")
+    parser.add_argument("--bridge-marker", type=Path, metavar="KIT",
+                        help="reference queue through a separate shell and the preserved 7666 guest")
     parser.add_argument("--trace-identity", action="store_true", help="enable inert register boundary sentinels and bounded own-key repeat; never a private call")
     parser.add_argument("--discriminate-registration-route", action="store_true",
                         help="give resource PiPL a distinct match name; read-only startup experiment, no trace/Apply/render")
@@ -92,6 +95,8 @@ def main():
     parser.add_argument("--prospective-host", type=Path, help="future authorized host executable; this argument performs no host operation")
     parser.add_argument("--prospective-module", type=Path, help="future exact observer executable location; no installation")
     args = parser.parse_args()
+    if args.bridge_marker and not args.reference_queue:
+        parser.error("--bridge-marker requires --reference-queue")
     if args.reference_queue:
         if any((args.trace_identity, args.discriminate_registration_route, args.resource_only_marker,
                 args.leased_match, args.snapshot_match, args.terminal_reader, args.guarded_idle,
@@ -147,6 +152,18 @@ def main():
               "calibration_module": str(observer_module), "calibration_control": str(control),
               "calibration_match": match, "calibration_name": "AEHL Marker " + run_id[:12],
               "calibration_fixture": "AEHL Calibration " + run_id[:12]}
+    if args.bridge_marker:
+        if run_id.startswith("7666fbbb5bc6"):
+            parser.error("bridge must have a distinct identity")
+        discovery = ROOT / "experiments/ordinary_discovery"
+        sys.path.insert(0, str(discovery))
+        try:
+            selected = load("bridge_selection", discovery / "selected_module.py")
+        finally:
+            sys.path.pop(0)
+        guest, seed, guest_config = selected.stage_bridge_marker(args.bridge_marker, output)
+        match = resource_match = "AEHL.B." + run_id[:24]
+        config.update(guest_config, calibration_match=match, calibration_name="AEHL Bridge " + run_id[:12])
     if args.prospective_host:
         if not args.prospective_host.is_absolute() or not args.prospective_module.is_absolute():
             parser.error("prospective paths must be absolute")
@@ -187,6 +204,8 @@ def main():
     for stem, source_name, exports in [
         (marker, "MarkerEffect.cpp", ["_EffectMain", "_AEHL_MarkerBuildIdentity", "_PluginDataEntryFunction2", "_AEHL_MarkerStartupState"]),
         (observer, "CalibrationObserver.cpp", ["_EntryPointFunc", "_AEHL_CalibrationBuildIdentity"])]:
+        if stem == marker and args.bridge_marker:
+            exports += ["_AEHL_BridgeConnect", "_AEHL_BridgeState"]
         if stem == marker and args.resource_only_marker:
             exports.remove("_PluginDataEntryFunction2")
         if args.trace_identity:
@@ -199,7 +218,7 @@ def main():
             "CFBundleVersion": "1", "LSRequiresCarbon": True}))
         resource = output / (stem + ".r")
         if stem == marker:
-            data = marker_pipl("AEHL Marker " + run_id[:12], resource_match)
+            data = marker_pipl(config["calibration_name"], resource_match)
             resource.write_text("data 'PiPL' (16000) {\n" + "\n".join(
                 '$"' + data[i:i+32].hex() + '"' for i in range(0, len(data), 32)) + "\n};\n")
         else:
@@ -218,14 +237,19 @@ def main():
             resource_proof = {"status": "PASS", "match": resource_match,
                               "pipl_sha256": hashlib.sha256(compiled).hexdigest()}
         binary = contents / "MacOS" / stem
+        source_path = Path(__file__).with_name(source_name)
+        if stem == marker and args.bridge_marker:
+            source_path = ROOT / "experiments/marker_bridge/BridgeEffect.cpp"
         command = common + ["-bundle", "-fvisibility=hidden", "-Wl," + ",".join("-exported_symbol," + name for name in exports),
                   "-DAEHL_BUILD_ID=" + cpp(build), "-DAEHL_MARKER_SEED=" + str(seed) + "u",
-                  str(Path(__file__).with_name(source_name)), "-o", str(binary)]
+                  str(source_path), "-o", str(binary)]
         if stem == marker:
-            command += ["-DAEHL_MARKER_NAME=" + cpp("AEHL Marker " + run_id[:12]),
+            command += ["-DAEHL_MARKER_NAME=" + cpp(config["calibration_name"]),
                         "-DAEHL_MARKER_MATCH=" + cpp(match)]
         if args.reference_queue:
             command.append("-DAEHL_REFERENCE_QUEUE=1")
+        if args.bridge_marker:
+            command += ["-DAEHL_MARKER_BRIDGE=1", "-I" + str(ROOT / "agent/native")]
         compile_log = run(*command)
         run("codesign", "--force", "--sign", "-", str(bundle)); run("codesign", "--verify", "--strict", str(bundle))
         actual_exports = run("nm", "-arch", "arm64", "-gU", str(binary))
@@ -246,6 +270,8 @@ def main():
              ("backend", ROOT / "tests/startup_calibration_backend.cpp"), ("frame", ROOT / "tests/startup_frame_capture.cpp"),
              ("request", ROOT / "tests/startup_request_diagnostics.cpp"),
              ("recorded_match", ROOT / "tests/startup_recorded_match.cpp")]
+    if args.bridge_marker:
+        tests[0] = ("bridge", ROOT / "tests/marker_bridge.cpp")
     if args.terminal_reader:
         tests.append(("terminal_reader_gate", ROOT / "tests/terminal_reader_gate.cpp"))
         tests.append(("independent_release", ROOT / "tests/independent_release.cpp"))
@@ -278,7 +304,7 @@ def main():
             if label == "request":
                 test_common = test_common + ["-DAEHL_CALIBRATION_DIAGNOSTIC_CLOCK_TEST=1"]
         command = test_common + ["-fsanitize=address,undefined", "-fno-omit-frame-pointer", str(test)]
-        if label == "backend" and args.reference_queue:
+        if label in ("backend", "bridge") and args.reference_queue:
             command.append("-DAEHL_REFERENCE_QUEUE=1")
         if label == "adapter":
             if args.reference_queue:
@@ -289,11 +315,17 @@ def main():
         if label in ("backend", "request", "guarded_idle"):
             test_control = output / (label + "-test-control"); test_control.mkdir(mode=0o700)
             test_args = [str(test_control)]
+        elif label == "bridge":
+            test_args = [str(marker_binary), config["calibration_guest_module"], build]
         elif label in ("frame", "recorded_match", "terminal_reader_gate", "independent_release", "idle_completion"):
             test_args = []
         else:
             test_args = [str(observer_module), token] if label == "inert" else [str(marker_binary), build, "AEHL Marker " + run_id[:12], match]
         results[label] = run(str(binary), *test_args)
+        if label == "bridge":
+            log = output / "bridge-frames.log"
+            log.write_text(results[label])
+            results["bridge_oracle"] = run(sys.executable, "-IBS", str(ROOT / "tests/marker_bridge_oracle.py"), str(log))
         if label == "adapter":
             oracle = load("calibration_artifact_oracle", Path(__file__).with_name("oracle.py"))
             results.update(oracle.check_adapter(results[label], seed))
@@ -335,6 +367,8 @@ def main():
               "observer_host_binding": "PROSPECTIVE_ONLY_NOT_AUTHORIZATION" if args.prospective_host else "UNCONFIGURED_INERT",
               "install": "NOT RUN", "AE_load": "NOT RUN", "AE_render": "NOT RUN", "late_registration": "NOT RUN",
               "scope": "offline diagnostic preparation; not a release or live approval"}
+    if args.bridge_marker:
+        record["bridge_marker"] = guest
     if args.reference_queue:
         record["reference_queue"] = True
         record["explicit_terminal"] = True

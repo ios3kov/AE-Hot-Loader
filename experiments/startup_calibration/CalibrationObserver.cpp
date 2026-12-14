@@ -375,6 +375,55 @@ constexpr const char* blank_script = R"JS((function () {
     return 'AEHL-CAL-BLANK-1\n' + p.revision + '\n';
 })())JS";
 
+#ifdef AEHL_MARKER_BRIDGE
+#ifndef AEHL_REFERENCE_QUEUE
+#error Bridge requires the isolated reference queue
+#endif
+constexpr auto effect_build = calibration_guest_build;
+resident_binding::Digest Digest(const std::string& binary);
+
+// Compare stable dyld inventories without loading the guest. An error resolving
+// an image is never interpreted as absence. Refuse same-name copies elsewhere.
+void CheckGuestImage(bool connected) {
+    const auto before = resident_binding::Snapshot();
+    const auto stem = std::filesystem::path(calibration_guest_module).filename();
+    unsigned matches = 0;
+    for (const auto& image : before) {
+        if (std::filesystem::path(image.path).filename() != stem) continue;
+        Require(image.path == calibration_guest_module);
+        ++matches;
+    }
+    Require(matches == (connected ? 1u : 0u) && before == resident_binding::Snapshot());
+    if (connected) {
+        resident_binding::Resolve({calibration_guest_module, Digest(calibration_guest_sha256)},
+                                  {"_EffectMain", "_AEHL_MarkerBuildIdentity", "_AEHL_MarkerStartupState"});
+    }
+}
+
+void CheckGuestState(const resident_binding::BoundImage& bridge, bool connected, std::ostream& log) {
+    startup_marker::StartupState state;
+    const auto read = reinterpret_cast<startup_marker::ReadStartupState>(const_cast<void*>(
+        bridge.functions.at("_AEHL_BridgeState")));
+    Require(read(&state) == connected);
+    CheckGuestImage(connected);
+    if (!connected) return;
+    Require(state.magic == 0x41454853 && state.version == 4 && !state.reserved && !state.reserved2 &&
+            !state.registration_started && !state.registration_completed && !state.last_callback_result &&
+            !state.registration_on_main && !state.callback_address && !state.context_ready &&
+            state.metadata_entry_present == 1 && state.global_setup_calls == 1 &&
+            state.parameter_setup_calls == 1 && std::strncmp(state.registration_match,
+                calibration_guest_match, sizeof(state.registration_match)) == 0);
+    log << "registration_started=" << state.registration_started
+        << "\nregistration_completed=" << state.registration_completed
+        << "\ncallback_address=" << state.callback_address << "\ncontext_ready=" << state.context_ready
+        << "\nmetadata_entry_present=" << state.metadata_entry_present
+        << "\nglobal_setup_calls=" << state.global_setup_calls
+        << "\nparameter_setup_calls=" << state.parameter_setup_calls << '\n';
+}
+#else
+constexpr auto effect_build = calibration_build;
+#endif
+
 class Backend {
     static std::chrono::seconds Budget(std::uint64_t deadline) {
         const auto now=::Now(); return std::chrono::seconds(deadline>now ?
@@ -747,7 +796,70 @@ public:
         return comp_.value->AEGP_CreateSolidInComp(name.data(), 64, 48, &color,
                                                  fixture_, &duration, &layer_) == 0 && layer_;
     }
-    bool Apply(std::int32_t key) { return OperationAllowed() &&
+#ifdef AEHL_MARKER_BRIDGE
+    std::int32_t bridge_key_ = 0, bridge_count_ = 0;
+    std::string bridge_registry_;
+    void ExpectBridge(std::int32_t key, std::int32_t count) {
+        bridge_key_ = key;
+        bridge_count_ = count;
+    }
+    void ObserveBridge(std::int32_t key, bool connected) {
+        Require(ObservationAllowed() && key == bridge_key_ && key > 0 && Count() == bridge_count_ &&
+                bridge_count_ > 0 && bridge_count_ <= 8192);
+        std::set<std::int32_t> seen;
+        std::int32_t cursor = 0;
+        int bridges = 0, guests = 0;
+        std::string registry;
+        for (int i = 0; i < bridge_count_; ++i) {
+            Require(ObservationAllowed());
+            cursor = Next(cursor);
+            Require(cursor && seen.insert(cursor).second);
+            const auto match = Match(cursor);
+            if (match == calibration_match) {
+                Require(cursor == key && Name(key) == calibration_name);
+                ++bridges;
+            }
+            if (match == calibration_guest_match) ++guests;
+            registry += std::to_string(cursor) + "=" + match + '\0';
+        }
+        const char* terminal = nullptr;
+        Require(ObservationAllowed() && ExplicitEnd(cursor, &terminal) && Count() == bridge_count_ &&
+                bridges == 1 && !guests);
+        const auto hash = resident_binding::Hash({registry.begin(), registry.end()});
+        const auto digest = Hex(std::string(hash.begin(), hash.end()));
+        if (connected) Require(digest == bridge_registry_);
+        else bridge_registry_ = digest;
+
+        const auto bridge = resident_binding::Resolve({calibration_marker_module, Digest(calibration_marker_sha256)},
+            {"_AEHL_BridgeConnect", "_AEHL_BridgeState", "_AEHL_MarkerBuildIdentity"});
+        using Build = const char* (*)() noexcept;
+        Require(std::strcmp(reinterpret_cast<Build>(const_cast<void*>(
+            bridge.functions.at("_AEHL_MarkerBuildIdentity")))(), calibration_build) == 0);
+        std::ostringstream log;
+        log << "AEHL-BRIDGE-1\nbuild=" << calibration_build << "\npid=" << getpid()
+            << "\nbirth=" << Birth() << "\nkey=" << key << "\ncount=" << bridge_count_
+            << "\ntraversed=" << seen.size() << "\nterminal=" << terminal << "\nregistry_sha256=" << digest
+            << "\nbridge_matches=" << bridges << "\nguest_matches=" << guests
+            << "\nguest_build=" << calibration_guest_build << "\nguest_match_hex=" << Hex(calibration_guest_match)
+            << "\nguest_sha256=" << calibration_guest_sha256
+            << "\nconnected=" << (connected ? "YES" : "NO")
+            << "\nguest_image=" << (connected ? "EXACT_OWN_RESIDENT_IMAGE" : "ABSENT") << '\n';
+        CheckGuestState(bridge, connected, log);
+        Save(connected ? "bridge-after" : "bridge-before", log.str());
+        if (!connected) {
+            using Connect = bool (*)() noexcept;
+            Require(ObservationAllowed() && reinterpret_cast<Connect>(const_cast<void*>(
+                bridge.functions.at("_AEHL_BridgeConnect")))());
+            std::ostringstream setup;
+            CheckGuestState(bridge, true, setup);
+        }
+    }
+#endif
+    bool Apply(std::int32_t key) {
+#ifdef AEHL_MARKER_BRIDGE
+        ObserveBridge(key, false);
+#endif
+        return OperationAllowed() &&
         effect_.value->AEGP_ApplyEffect(plugin_id, layer_, key, &reference_) == 0 && reference_; }
     bool VerifyBuild() {
         if (!OperationAllowed()) return false;
@@ -755,7 +867,7 @@ public:
         if (effect_.value->AEGP_EffectCallGeneric(plugin_id, reference_, &time,
                 PF_Cmd_COMPLETELY_GENERAL, &identity) != 0 ||
             strnlen(identity.build, sizeof(identity.build)) == sizeof(identity.build) ||
-            std::strcmp(identity.build, calibration_build) != 0 || identity.seed != calibration_seed) return false;
+            std::strcmp(identity.build, effect_build) != 0 || identity.seed != calibration_seed) return false;
 #ifdef AEHL_REFERENCE_QUEUE
         if (identity.effect_version != 0x8001) return false;
         Save("effect-version", std::to_string(identity.effect_version) + "\n");
@@ -843,7 +955,7 @@ public:
         Require(Reverse()==key && effect_.value->AEGP_EffectCallGeneric(plugin_id,reference_,&time,
             PF_Cmd_COMPLETELY_GENERAL,&identity)==0 &&
             strnlen(identity.build,sizeof(identity.build))<sizeof(identity.build) &&
-            std::strcmp(identity.build,calibration_build)==0 && identity.seed==calibration_seed);
+            std::strcmp(identity.build,effect_build)==0 && identity.seed==calibration_seed);
 #ifdef AEHL_REFERENCE_QUEUE
         Require(identity.effect_version == 0x8001);
 #endif
@@ -885,6 +997,9 @@ public:
                 "\ncounter_before=" + std::to_string(before) + "\ncounter_after=" + std::to_string(after) +
                 "\nworking_space=NONE\nrevision_before=" + std::to_string(revision) + "\nrevision=" + revision_text);
         }
+#ifdef AEHL_MARKER_BRIDGE
+        ObserveBridge(key, true);
+#endif
         return true;
 #else
         Require(OperationAllowed());
@@ -1205,6 +1320,10 @@ bool PollNames() {
                 "\nrender=NOT_RUN\napply=NOT_RUN\n");
             return true;
         }
+#ifdef AEHL_MARKER_BRIDGE
+        CheckGuestImage(false);
+        ready->backend->ExpectBridge(ready->key, ready->count);
+#endif
         FinishCalibration(std::move(ready->backend),ready->request,ready->bound);
     }
     return true;
@@ -1234,7 +1353,10 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         Require(static_cast<bool>(input >> schema >> request.token >> request.pid >> request.birth >> request.deadline >> ownership >> binary));
         RequestTiming(1, request.deadline);
         DiagnosticStage("request-parse-contract");
-#ifdef AEHL_REFERENCE_QUEUE
+#ifdef AEHL_MARKER_BRIDGE
+        Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-BRIDGE-QUEUE");
+        queue_control = true;
+#elif defined(AEHL_REFERENCE_QUEUE)
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-REFERENCE-QUEUE");
         queue_control = true;
 #else
