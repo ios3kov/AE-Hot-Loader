@@ -77,6 +77,13 @@ public:
         : path_(Path(control, module)), held_(io::Directory(path_)), identity_(io::Stat(held_.get())) {
         Verify();
     }
+    // Installation changes the directory size and link count, never its identity.
+    void VerifyDirectory() const {
+        const auto current = io::Directory(path_);
+        const auto info = io::Stat(current.get());
+        Need(info.st_dev == identity_.st_dev && info.st_ino == identity_.st_ino &&
+             info.st_uid == geteuid() && (info.st_mode & 07777) == 0700, "destination-replaced");
+    }
     struct stat Verify() const {
         Need(S_ISDIR(identity_.st_mode) && identity_.st_uid == geteuid() &&
              (identity_.st_mode & 07777) == 0700 && io::Same(identity_, io::Stat(held_.get())), "absence-owner");

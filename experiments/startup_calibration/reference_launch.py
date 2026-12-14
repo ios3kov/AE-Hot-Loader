@@ -56,6 +56,9 @@ def final_status(report):
     else:
         success = (report.get('application') == 'PASS' and isinstance(report.get('frames'), dict)
                    and report['frames'].get('pixel_status') == 'PASS')
+    if 'hot' in report:
+        success = (success and report.get('hot_refusals') == dict(replaced='REFUSED', incompatible='REFUSED')
+                   and report.get('registration_scope') == 'BRIDGE_ONLY' and report.get('hot_restored') is True)
     if (success and report.get('registration') == 'PASS'
             and type(report.get('exit_code')) is int and report['exit_code'] == 0
             and report.get('absence') is True and report.get('cleanup') == 'RESTORED'
@@ -71,7 +74,7 @@ def manifest():
     record = json.loads(ops.read(path), object_pairs_hook=ops.unique)
     version = 557057 if record.get('skeleton') == 'native' else 0x8001
     if 'simplest' in record:
-        need(record['simplest'] in ('native', 'bridge', 'absence') and 'skeleton' not in record and 'bridge_marker' not in record,
+        need(record['simplest'] in ('native', 'bridge', 'absence', 'hot') and 'skeleton' not in record and 'bridge_marker' not in record,
              'Неверный режим Simplest')
         version = live.SIMPLEST_VERSION if record['simplest'] == 'native' else 0x8001
     need(record.get('reference_queue') is True and re.fullmatch('[0-9a-f]{32}', record['run_id'])
@@ -82,7 +85,7 @@ def manifest():
     return record
 
 
-def verify_pair(folder):
+def verify_pair(folder, installed=False):
     record = manifest()
     if 'bridge_marker' in record:
         live.verify_guest(record, ops.OUT)
@@ -91,7 +94,7 @@ def verify_pair(folder):
     ops.private_directory(folder)
     need(set(folder.iterdir()) == {folder / b['bundle'] for b in record['bundles']}, 'Изменился состав пары')
     if 'simplest' in record:
-        live.verify_simplest(record, ops.OUT)
+        live.verify_simplest(record, ops.OUT, installed=installed)
         kit = live.simplest_package()
         if record['simplest'] == 'native':
             kit.verify_bundle(folder / kit.BUNDLE)
@@ -121,10 +124,18 @@ def configure(out, digest):
         pins = original()
         record, _, install = live.prepare(out / 'manifest.json', digest)
         need(record == manifest() and install == ops.MEDIA / ops.BUNDLE, 'Другой путь установки')
-        if record.get('simplest') == 'bridge':
+        if record.get('simplest') in ('bridge', 'hot'):
             live.simplest_package().native_frames(record['sdk_files'], reference)
         return pins
     ops.prepare = prepare
+    if manifest().get('simplest') == 'hot':
+        recover_originals = ops.recover
+
+        def recover():
+            recover_originals()
+            ops.check_absent()
+            live.simplest_package().restore_hot(manifest(), out, ops.rename_exclusive)
+        ops.recover = recover
 
 
 def signed32(value):
@@ -133,7 +144,7 @@ def signed32(value):
 
 def render_diagnostic(record, control, key):
     """Optional last callback, never a substitute for successful queue evidence."""
-    if record.get('simplest') != 'bridge':
+    if record.get('simplest') not in ('bridge', 'hot'):
         return ''
     stages = ('NotCalled', 'Busy', 'Disconnected', 'OutData', 'InData', 'Iterate', 'AppId', 'ParamCount',
               'Params', 'Output', 'InputType', 'SliderType', 'Origin', 'Extent', 'Opacity',
@@ -192,7 +203,7 @@ def refusal_message(record, control):
         message = f'REFUSED {state} stage={stage} reason={reason}'
         if set(queue) == base:  # Earlier observers did not emit revision observations.
             return message
-        if (record.get('simplest') == 'bridge' and reason == 'script-exception'
+        if (record.get('simplest') in ('bridge', 'hot') and reason == 'script-exception'
                 and set(queue) == base.union({'script_error', 'script_line'})):
             for field in ('script_error', 'script_line'):
                 need(queue[field] == 'UNAVAILABLE' or signed32(queue[field]), invalid)
@@ -220,7 +231,7 @@ def verify_cleanup(record, control, observed):
                             key=key, cleanup='PASS', cleanup_safe='NO', render='NOT_RUN_OR_UNKNOWN'),
              'Наблюдатель не подтвердил безопасное завершение')
         try:
-            if record.get('simplest') == 'bridge' and os.path.lexists(control / 'simplest-refusal'):
+            if record.get('simplest') in ('bridge', 'hot') and os.path.lexists(control / 'simplest-refusal'):
                 detail = live.fields(ops.read(control / 'simplest-refusal', 512), 'AEHL-SIMPLEST-REFUSAL-1')
                 need(set(detail) == {'build', 'key', 'phase', 'reason', 'code'}
                      and detail['build'] == record['build_id'] and detail['key'] == key
@@ -246,12 +257,12 @@ def verify_cleanup(record, control, observed):
 
 def queue_request(record, observed, deadline):
     if 'simplest' in record:
-        need(record['simplest'] in ('native', 'bridge', 'absence') and 'skeleton' not in record and 'bridge_marker' not in record,
+        need(record['simplest'] in ('native', 'bridge', 'absence', 'hot') and 'skeleton' not in record and 'bridge_marker' not in record,
              'Неверный режим Simplest')
         if record['simplest'] == 'absence':
             return live.request(record, observed, deadline, observation_mode=True).replace(
                 b' OWNED-STARTUP-REGISTRY-OBSERVATION ', b' OWNED-SIMPLEST-ABSENCE ')
-        mode = b' OWNED-SIMPLEST-BRIDGE ' if record['simplest'] == 'bridge' else b' OWNED-SIMPLEST-NATIVE '
+        mode = (' OWNED-SIMPLEST-' + record['simplest'].upper() + ' ').encode('ascii')
     elif 'skeleton' in record:
         mode = {'native': b' OWNED-GAIN-NATIVE ', 'bridge': b' OWNED-GAIN-BRIDGE '}[record['skeleton']]
     else:
@@ -259,9 +270,60 @@ def queue_request(record, observed, deadline):
     return live.request(record, observed, deadline, queue_mode=True).replace(b' OWNED-STARTUP-QUEUE-CONTROL ', mode)
 
 
-def checked_evidence(record, control, observed):
-    checked = evidence(record, control, observed)
-    if record.get('simplest') == 'bridge':
+def hot_request(record, request, action):
+    kit = live.simplest_package()
+    need(action in ('INSTALLED', 'CONNECT') and request.count(b' OWNED-SIMPLEST-HOT ') == 1
+         and request.endswith(b'\n'), 'Неверный запрос Simplest')
+    pin = record['simplest_source'][kit.BINARY]
+    suffix = f" {pin['dev']} {pin['ino']} {kit.FILES[kit.BINARY]}\n".encode('ascii')
+    return request[:-1].replace(b' OWNED-SIMPLEST-HOT ', f' OWNED-SIMPLEST-{action} '.encode('ascii')) + suffix
+
+
+def hot_refusals(record, control, create):
+    kit = live.simplest_package()
+    original = ops.OUT / 'private' / kit.BUNDLE
+    replacement = ops.OUT / 'replacement' / kit.BUNDLE
+    incompatible = ops.OUT / 'incompatible' / kit.BUNDLE
+    if create:
+        replacement.parent.mkdir(mode=0o700)
+        shutil.copytree(original, replacement)
+        # Same outer name, different signed effect. Never stage either control under private.
+        incompatible.parent.mkdir(mode=0o700)
+        shutil.copytree(ops.OUT / 'pair' / record['bundles'][0]['bundle'], incompatible)
+    pins = kit.hot_identity(replacement)
+    need(pins[kit.BINARY] != record['simplest_source'][kit.BINARY], 'Копия должна иметь другой inode')
+    need(live.common.bundle_hashes(incompatible) == record['bundles'][0]['files'], 'Изменился контрольный эффект')
+    ops.signed(incompatible)
+    refusals = {}
+    for label, candidate, reason in (('replaced', replacement, 'guest source replaced'),
+                                     ('incompatible', incompatible, 'incompatible bundle')):
+        try:
+            kit.select_hot(record, candidate)
+        except ValueError as exc:
+            need(str(exc) == 'unexpected Simplest ' + reason, 'Другая причина отказа')
+            refusals[label] = 'REFUSED'
+        else:
+            raise ValueError('Проверка приняла неподходящий эффект')
+    proof = json.dumps(dict(build=record['build_id'], replaced=pins,
+                            incompatible=record['bundles'][0]['binary_sha256'], results=refusals),
+                       sort_keys=True).encode()
+    if create:
+        live.write(control / 'refusals.json', proof)
+    need(ops.read(control / 'refusals.json', 4096) == proof, 'Изменился журнал отказов')
+    return refusals
+
+
+def checked_evidence(record, control, observed, baseline=None, request=None):
+    if record.get('simplest') == 'hot':
+        need(baseline and request and ops.read(control / 'request', 1024) == request
+             and all(ops.read(control / ('hot-' + action.lower()), 1024) == hot_request(record, request, action)
+                     for action in ('INSTALLED', 'CONNECT')), 'Изменился запрос подключения')
+        checked = evidence(record, control, observed, baseline)
+        need('hot' in checked, 'Не подтверждена установка в работающем AE')
+        checked['hot_refusals'] = hot_refusals(record, control, False)
+    else:
+        checked = evidence(record, control, observed)
+    if record.get('simplest') in ('bridge', 'hot'):
         need(not os.path.lexists(control / 'simplest-refusal'), 'Наблюдатель отклонил проверку Simplest')
         kit = live.simplest_package()
         native = kit.native_frames(record['sdk_files'], reference)
@@ -280,7 +342,8 @@ def run_host(report):
     env = {k: v for k, v in os.environ.items() if not k.startswith(('AEHL_', 'AE_HOT_LOADER_'))}
     env['AEHL_STARTUP_CALIBRATION_TOKEN'] = record['token']
     print('Запускаю отдельный AE. Не меняйте проект.', flush=True)
-    if record.get('simplest') == 'absence':
+    hot = record.get('simplest') == 'hot'
+    if hot or record.get('simplest') == 'absence':
         verify_pair(ops.MEDIA / ops.BUNDLE)
     ops.check_absent()
     child = subprocess.Popen([str(ops.preflight.HOST)], env=env, cwd=ops.WORK, start_new_session=True,
@@ -295,6 +358,8 @@ def run_host(report):
 
     def wait_for(name, stop):
         while not (control / name).exists():
+            if name.startswith('hot-') and os.path.lexists(control / 'result'):
+                raise ValueError('Наблюдатель завершил проверку до подтверждения. Не повторяйте запрос.')
             need(child.poll() is None and time.monotonic() < stop, 'Нет ответа AE. Не повторяйте запуск.')
             time.sleep(0.1)
         check_host()
@@ -310,17 +375,45 @@ def run_host(report):
     ops.record('intent.json', dict(build=record['build_id'], process=observed, deadline=deadline))
     check_host()
     live.publish(control, request)
+    baseline = None
+    if hot:
+        def guard():
+            check_host()
+            need(time.monotonic() < stop and time.time() < deadline and ops.read(control / 'request', 1024) == request
+                 and not os.path.lexists(control / 'result'), 'Сеанс истёк или запрос изменился')
+
+        wait_for('hot-ready', stop)
+        baseline = reference.hot_ready(record, control, observed)
+        kit = live.simplest_package()
+        ops.installed()
+        verify_pair(ops.MEDIA / ops.BUNDLE)
+        guard()
+        kit.install_hot(record, ops.OUT, ops.rename_exclusive)
+        hot_refusals(record, control, True)
+        for action in ('INSTALLED', 'CONNECT'):
+            if action == 'CONNECT':
+                wait_for('hot-selected', stop)
+            ops.installed()
+            verify_pair(ops.MEDIA / ops.BUNDLE, installed=True)
+            if action == 'CONNECT':
+                need(ops.read(control / 'hot-installed', 1024) == hot_request(record, request, 'INSTALLED'),
+                     'Изменился запрос установки')
+                reference.hot_phase(record, control, baseline, 'SELECTED')
+            else:
+                need(reference.hot_ready(record, control, observed) == baseline, 'Изменился стартовый отчёт')
+            guard()
+            live.publish(control, hot_request(record, request, action), 'hot-' + action.lower())
     wait_for('result', stop)
     need(time.monotonic() < stop and time.time() < deadline and ops.read(control / 'request') == request,
          'Истёк срок или изменилась заявка')
     verify_cleanup(record, control, observed)
-    checked = checked_evidence(record, control, observed)
+    checked = checked_evidence(record, control, observed, baseline, request)
     if bridge:
         live.verify_guest(record, ops.OUT)
     if 'skeleton' in record:
         live.verify_skeleton(record, ops.OUT)
     if 'simplest' in record:
-        verify_pair(ops.MEDIA / ops.BUNDLE)
+        verify_pair(ops.MEDIA / ops.BUNDLE, installed=hot)
     ops.installed()
     check_host()
     report.update(checked)
@@ -333,7 +426,7 @@ def run_host(report):
     if record.get('skeleton') == 'bridge':
         print('Проверены Gain=60 после повторного открытия и последний кадр с выключенным эффектом.')
         print('Если открыт только тестовый проект Gain.aep, при выходе не сохраняйте последнее отключение эффекта.')
-    if record.get('simplest') == 'bridge':
+    if record.get('simplest') in ('bridge', 'hot'):
         print('После открытия Simplest.aep слой сохранил сдвиг на 16 пикселей и Opacity 60.')
         print('Все четыре кадра совпали с эталоном RGBA.')
         print('Если открыт только тестовый проект Simplest.aep, при выходе не сохраняйте последнее отключение эффекта.')
@@ -346,10 +439,14 @@ def run_host(report):
     if 'skeleton' in record:
         live.verify_skeleton(record, ops.OUT)
     if 'simplest' in record:
-        verify_pair(ops.MEDIA / ops.BUNDLE)
+        verify_pair(ops.MEDIA / ops.BUNDLE, installed=hot)
     ops.installed()
-    need(report['exit_code'] == 0 and checked_evidence(record, control, observed) == checked,
+    need(report['exit_code'] == 0 and checked_evidence(record, control, observed, baseline, request) == checked,
          'Нештатный выход или изменились результаты')
+    if hot:
+        ops.check_absent()
+        kit.restore_hot(record, ops.OUT, ops.rename_exclusive)
+        report['hot_restored'] = True
 
 
 if __name__ == '__main__':
@@ -363,13 +460,18 @@ if __name__ == '__main__':
                         'Она проверит отсутствие Simplest в целевой папке, реестре и памяти.\n'
                         'Не открывайте файлы и не меняйте проект. Дождитесь сообщения о проверке.')
         elif 'simplest' in record:
-            bridge = record['simplest'] == 'bridge'
+            bridge = record['simplest'] in ('bridge', 'hot')
             briefing = BRIEFING.replace('маркер', 'мост для Simplest' if bridge else 'Simplest')
             briefing += '\nПрограмма сравнит прозрачность при Opacity 20, Opacity 60 и отключённом эффекте.'
             if bridge:
                 briefing = briefing.replace('три задания', 'четыре задания')
-                briefing += '\nПосле запуска AE мост загрузит отдельную копию Simplest.'
+                if record['simplest'] == 'bridge':
+                    briefing += '\nПосле запуска AE мост загрузит отдельную копию Simplest.'
                 briefing += '\nПрограмма сохранит и повторно откроет только тестовый проект Simplest.aep.'
+            if record['simplest'] == 'hot':
+                briefing += '\nПосле запуска программа перенесёт Simplest в тестовую папку.'
+                briefing += '\nВ окне AE нажмите Reload Plugins. Проверьте Simplest и нажмите Connect.'
+                briefing += '\nПосле выхода программа вернёт Simplest обратно.'
         if mode:
             briefing = BRIEFING.replace('маркер', 'Skeleton' if mode == 'native' else 'мост для Skeleton')
             if mode == 'bridge':

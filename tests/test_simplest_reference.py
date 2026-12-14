@@ -57,7 +57,7 @@ class SimplestReferenceTests(unittest.TestCase):
 
     def make_frames(self, record):
         frames = {}
-        bridge = record['simplest'] == 'bridge'
+        bridge = record['simplest'] in ('bridge', 'hot')
         jobs = [('A', 1, 'ON', 20, 'FULL', 11, 12, 0, 1), ('B', 2, 'ON', 60, 'SHIFT16', 12, 15, 1, 2)]
         if bridge:
             jobs.extend([('REOPEN', 3, 'ON', 60, 'SHIFT16', 44, 45, 2, 3),
@@ -344,6 +344,85 @@ class SimplestReferenceTests(unittest.TestCase):
                 write('result', receipt('AEHL-CAL-RESULT-2', dict(result, **{name: 'PASS'})))
                 with self.subTest(operation=name), self.assertRaisesRegex(ValueError, 'read-only observation'):
                     REFERENCE.evidence(record, control, observed)
+
+            hot = dict(record, simplest='hot')
+            (control / 'result').unlink()
+            (control / 'cleanup-safe').unlink()
+            (control / 'marker-startup').rename(control / 'marker-absent')
+            (control / 'simplest-before').rename(control / 'simplest-absent')
+            phase = dict(build=build, pid=123, birth=456000789, key=KEY, revision=1)
+            for index in range(3):
+                name = f'names-{index}'
+                write(name, (control / name).read_bytes().replace(b'revision=17\n', b'revision=1\n'))
+            write('hot-ready', receipt('AEHL-SIMPLEST-HOT-1', dict(phase, phase='READY')))
+            for name in REFERENCE.job_states(hot):
+                (control / f'queue-{name}').mkdir(mode=0o700)
+            baseline = REFERENCE.hot_ready(hot, control, observed)
+            self.assertEqual(baseline['simplest_absence'], verify())
+            premature = control / 'queue-A/control00001.png'
+            premature.touch()
+            with self.assertRaisesRegex(ValueError, 'empty'):
+                REFERENCE.hot_ready(hot, control, observed)
+            premature.unlink()
+
+            def write_phase(name, value):
+                write(name, receipt('AEHL-SIMPLEST-HOT-1', dict(phase, phase=value)))
+
+            write('hot-selected', receipt('AEHL-SIMPLEST-HOT-1', dict(phase, phase='SELECTED', revision=18)))
+            with self.assertRaisesRegex(ValueError, 'phase SELECTED'):
+                REFERENCE.hot_phase(hot, control, baseline, 'SELECTED')
+            write_phase('hot-selected', 'SELECTED')
+            self.assertEqual(REFERENCE.hot_phase(hot, control, baseline, 'SELECTED')['revision'], '1')
+            write_phase('hot-accepted', 'ACCEPTED')
+            with self.assertRaisesRegex(ValueError, 'premature Simplest activity'):
+                REFERENCE.hot_phase(hot, control, baseline, 'SELECTED')
+            write_phase('hot-repeat', 'REPEAT_REFUSED')
+
+            write('result', receipt('AEHL-CAL-RESULT-2', dict(build=build, key=KEY,
+                status='LISTED_APPLIED_QUEUE_EXPORTED', stage='queue-control', render='QUEUE_PIXEL_CHECK_PENDING',
+                cleanup='PASS', cleanup_safe='YES')))
+            write('cleanup-safe', f'AEHL-CAL-CLEANUP-1\nbuild={build}\npid=123\nbirth=456000789\n'
+                                  'AEHL-CAL-OWNED-1\n46\n'.encode('ascii'))
+            start = (control / 'marker-absent').read_bytes().replace(b'_setup_calls=0', b'_setup_calls=1')
+            write('marker-startup', start)
+            write('begin', (build + '\n').encode('ascii'))
+            write('color-engine', b'AEHL-CAL-COLOR-ENGINE-1\nocio=FALSE\n')
+            write('color-adjusted', b'AEHL-CAL-COLOR-1\n')
+            ready_registry = {name: value for name, value in fields.items()
+                              if name not in ('guest_uuid', 'guest_file', 'guest_module_hex',
+                                              'directory_dev', 'directory_ino')}
+
+            def write_registry(digest='a' * 64):
+                write('simplest-before', receipt('AEHL-SIMPLEST-1', dict(
+                    ready_registry, mode='bridge', registry_sha256=digest)))
+                write('simplest-after', receipt('AEHL-SIMPLEST-1', dict(
+                    ready_registry, mode='bridge', registry_sha256=digest, phase='AFTER',
+                    guest_image='EXACT_OWN_RESIDENT_IMAGE')))
+
+            write_registry()
+            project = b'owned synthetic project bytes'
+            write('Simplest.aep', project)
+            write('simplest-objects', receipt('AEHL-SIMPLEST-OBJECTS-1', dict(
+                before='19/10/3', after='19/10/3', key=KEY, path_hex=str(control / 'Simplest.aep').encode().hex())))
+            write('simplest-reopen', receipt('AEHL-SIMPLEST-REOPEN-1', dict(
+                build=build, key=KEY, pid=123, birth=456000789, project_sha256=hashlib.sha256(project).hexdigest(),
+                blank='YES', revision_before=15, revision_after=44, opacity=60, scene='SHIFT16')))
+            for name, (meta, queue, image) in self.make_frames(hot).items():
+                write(f'metadata-{name}', meta)
+                write(f'response-{name}', queue)
+                write(f'started-{name}', (hot['run_id'] + f'-{name}\n').encode('ascii'))
+                frame = 1 if name == 'A' else 3 if name == 'REOPEN' else 2
+                write(f'queue-{name}/control{frame:05d}.png', image)
+            report = REFERENCE.evidence(hot, control, observed, baseline)
+            self.assertEqual(report['frames']['pixel_status'], 'PASS')
+            self.assertEqual(report['hot']['repeat']['phase'], 'REPEAT_REFUSED')
+            write_phase('hot-repeat', 'ACCEPTED')
+            with self.assertRaisesRegex(ValueError, 'phase REPEAT_REFUSED'):
+                REFERENCE.evidence(hot, control, observed, baseline)
+            write_phase('hot-repeat', 'REPEAT_REFUSED')
+            write_registry('b' * 64)
+            with self.assertRaisesRegex(ValueError, 'Simplest registry'):
+                REFERENCE.evidence(hot, control, observed, baseline)
 
     def test_queue_generator_rejects_mixed_scopes(self):
         source = r'''

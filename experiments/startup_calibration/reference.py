@@ -1,6 +1,7 @@
 """Offline interpretation of normal-startup reference jobs."""
 import hashlib
 import importlib.util
+import os
 from pathlib import Path
 import re
 
@@ -26,7 +27,7 @@ def number(value):
 def job_states(record):
     if record.get('simplest') == 'absence':
         return ()
-    if record.get('skeleton') == 'bridge' or record.get('simplest') == 'bridge':
+    if record.get('skeleton') == 'bridge' or record.get('simplest') in ('bridge', 'hot'):
         return ('A', 'B', 'REOPEN', 'OFF')
     return STATES
 
@@ -45,10 +46,10 @@ def verify_gain_frames(record, key, frames):
 
 def verify_simplest_frames(record, key, frames):
     mode = record.get('simplest')
-    need(mode in ('native', 'bridge') and 'bridge_marker' not in record and 'skeleton' not in record,
+    need(mode in ('native', 'bridge', 'hot') and 'bridge_marker' not in record and 'skeleton' not in record,
          'unexpected Simplest profile')
     checked = _verify_frames(record, key, frames, mode)
-    if mode == 'bridge':
+    if mode in ('bridge', 'hot'):
         kit = live.simplest_package()
         need(record['run_id'] != kit.NATIVE, 'native reference cannot double as a bridge run')
         for state, job in checked['jobs'].items():
@@ -70,7 +71,7 @@ def _verify_frames(record, key, frames, mode):
          'invalid build, effect key or job inventory')
     simplest = 'simplest' in record
     results = {}
-    last_count = 0 if simplest and mode == 'bridge' else None
+    last_count = 0 if simplest and mode in ('bridge', 'hot') else None
     last_revision = None
     for state in job_states(record):
         meta, response, image = frames[state]
@@ -160,8 +161,8 @@ def verify_bridge(record, key, observed, names, before, after):
 
 def verify_reopen(record, key, observed, jobs, raw, aep):
     simplest = 'simplest' in record
-    need('bridge_marker' not in record and simplest != ('skeleton' in record)
-         and record.get('simplest' if simplest else 'skeleton') == 'bridge',
+    bridge = record['simplest'] in ('bridge', 'hot') if simplest else record.get('skeleton') == 'bridge'
+    need('bridge_marker' not in record and simplest != ('skeleton' in record) and bridge,
          'unexpected project reopen profile')
     reopened = live.fields(raw, 'AEHL-SIMPLEST-REOPEN-1' if simplest else 'AEHL-GAIN-REOPEN-1')
     settings = dict(opacity='60', scene='SHIFT16') if simplest else dict(gain='60')
@@ -182,15 +183,15 @@ def verify_gain_registry(record, key, observed, names, before, after):
 def verify_simplest_registry(record, key, observed, names, before, after):
     package = live.simplest_package()
     mode = record.get('simplest')
-    bridge = mode == 'bridge'
-    need(mode in ('native', 'bridge') and 'bridge_marker' not in record and 'skeleton' not in record
+    bridge = mode in ('bridge', 'hot')
+    need(mode in ('native', 'bridge', 'hot') and 'bridge_marker' not in record and 'skeleton' not in record
          and record.get('match_name') == ('AEHL.O.' + record['run_id'][:24] if bridge else live.SIMPLEST_MATCH)
          and type(record.get('marker_version')) is int
          and record['marker_version'] == (0x8001 if bridge else live.SIMPLEST_VERSION)
          and record.get('simplest_guest') == dict(bundle=package.BUNDLE, files=package.FILES)
          and record.get('config', {}).get('calibration_guest_sha256') == live.SIMPLEST_SHA,
          'unexpected Simplest identity')
-    return _verify_registry(record, key, observed, names, before, after, mode, 'AEHL-SIMPLEST-1')
+    return _verify_registry(record, key, observed, names, before, after, 'bridge' if bridge else mode, 'AEHL-SIMPLEST-1')
 
 
 def _verify_registry(record, key, observed, names, before, after, mode, schema):
@@ -240,7 +241,80 @@ def verify_absence(record, key, observed, names, before):
     return dict(status='PASS', before=prior)
 
 
-def evidence(record, control, observed):
+def _startup(record, raw, initial):
+    startup = live.fields(raw, 'AEHL-CAL-MARKER-STARTUP-1')
+    need(dict(build=record['build_id'], binding='EXACT_OWN_RESIDENT_IMAGE', arguments_equal_config='YES',
+              metadata_entry_present='1', context_ready='1', last_callback_result='0',
+              registration_match_hex=record['match_name'].encode().hex(),
+              registration_name_hex=record['config']['calibration_name'].encode().hex()).items() <= startup.items()
+         and number(startup.get('registration_started')) == number(startup.get('registration_completed')) > 0
+         and min(number(startup.get('global_setup_calls')),
+                 number(startup.get('parameter_setup_calls'))) >= (0 if initial else 1),
+         'Dynamic registration or setup not confirmed')
+    return startup
+
+
+_HOT_PHASES = {'READY': 'hot-ready', 'SELECTED': 'hot-selected',
+               'ACCEPTED': 'hot-accepted', 'REPEAT_REFUSED': 'hot-repeat'}
+
+
+def _phase(record, control, baseline, phase):
+    observed = baseline['owned_process']
+    payload = live.fields(live.common.read(control / _HOT_PHASES[phase], 4096), 'AEHL-SIMPLEST-HOT-1')
+    need(payload == dict(build=record['build_id'], pid=str(observed['pid']), birth=str(live.birth(observed)),
+                         key=str(baseline['installed_key']), revision=str(baseline['enumeration']['revision']),
+                         phase=phase), 'unexpected Simplest phase ' + phase)
+    return payload
+
+
+def _baseline(record, control, observed):
+    need(record.get('simplest') == 'hot', 'unexpected hot profile')
+
+    def read(name):
+        return live.common.read(control / name, 4096)
+
+    raw = read('simplest-absent')
+    prior = live.fields(raw, 'AEHL-SIMPLEST-1')
+    key = number(prior.get('key'))
+    names = live.verify_names(record, prior, [read('names-' + str(i)) for i in range(3)])
+    absence = verify_absence(dict(record, simplest='absence'), key, observed, names, raw)
+    baseline = dict(startup=_startup(record, read('marker-absent'), True), enumeration=names,
+                    simplest_absence=absence, installed_key=key, owned_process=dict(observed))
+    baseline['ready'] = _phase(record, control, baseline, 'READY')
+    return baseline
+
+
+def _before_connect(record, control, selected):
+    permitted = {'hot-ready', 'simplest-absent'}
+    if selected:
+        permitted.update(('hot-selected', 'hot-installed'))
+    for path in control.iterdir():
+        name = path.name
+        if name.startswith('queue-') and name[6:] in job_states(record):
+            live.common.private_directory(path, empty=True)
+            continue
+        need(name in permitted or (
+            name not in ('begin', 'consumed', 'Simplest.aep', 'color-engine', 'color-adjusted', 'color-diagnostic',
+                         'frame.argb', 'result', 'cleanup-safe', 'marker-startup')
+            and not name.startswith(('hot-', 'simplest-', 'queue-', 'diagnostic-', 'render-',
+                                     'metadata-', 'started-', 'response-'))),
+            'premature Simplest activity: ' + name)
+
+
+def hot_ready(record, control, observed):
+    baseline = _baseline(record, control, observed)
+    _before_connect(record, control, False)
+    return baseline
+
+
+def hot_phase(record, control, baseline, phase):
+    need(phase == 'SELECTED' and _baseline(record, control, baseline['owned_process']) == baseline,
+         'Simplest startup evidence changed')
+    _before_connect(record, control, True)
+    return _phase(record, control, baseline, phase)
+
+
+def evidence(record, control, observed, baseline=None):
     def read(name):
         return live.common.read(control / name, 4096)
 
@@ -262,15 +336,7 @@ def evidence(record, control, observed):
                             cleanup_safe='YES'), 'incomplete queue operation')
     startup = None
     if mode != 'native':
-        startup = live.fields(read('marker-startup'), 'AEHL-CAL-MARKER-STARTUP-1')
-        need(dict(build=record['build_id'], binding='EXACT_OWN_RESIDENT_IMAGE', arguments_equal_config='YES',
-                  metadata_entry_present='1', context_ready='1', last_callback_result='0',
-                  registration_match_hex=record['match_name'].encode().hex(),
-                  registration_name_hex=record['config']['calibration_name'].encode().hex()).items() <= startup.items()
-             and number(startup.get('registration_started')) == number(startup.get('registration_completed')) > 0
-             and min(number(startup.get('global_setup_calls')),
-                     number(startup.get('parameter_setup_calls'))) >= (0 if absence else 1),
-             'Dynamic registration or setup not confirmed')
+        startup = _startup(record, read('marker-startup'), absence)
     names = live.verify_names(record, result, [read('names-' + str(i)) for i in range(3)])
     if absence:
         need(cleanup.decode('ascii').splitlines()[-1] == str(names['revision'])
@@ -323,9 +389,9 @@ def evidence(record, control, observed):
     if mode:
         profile = 'simplest' if simplest else 'gain'
         verify_registry = verify_simplest_registry if simplest else verify_gain_registry
-        checked['registration_scope'] = 'BRIDGE_ONLY' if mode == 'bridge' else 'NATIVE'
+        checked['registration_scope'] = 'BRIDGE_ONLY' if mode in ('bridge', 'hot') else 'NATIVE'
         checked[profile] = verify_registry(record, key, observed, names, read(profile + '-before'), read(profile + '-after'))
-        if mode == 'bridge':
+        if mode in ('bridge', 'hot'):
             project = control / ('Simplest.aep' if simplest else 'Gain.aep')
             objects = live.fields(read(profile + '-objects'), 'AEHL-' + profile.upper() + '-OBJECTS-1')
             initial = objects.get('before', '')
@@ -340,6 +406,16 @@ def evidence(record, control, observed):
             checked['objects'] = objects
             checked['reopen'] = verify_reopen(record, key, observed, comparison['jobs'], read(profile + '-reopen'),
                                               live.common.read(project, 8 * 1024 * 1024))
+    if simplest and mode == 'hot':
+        need(_baseline(record, control, observed) == baseline and baseline['enumeration'] == names
+             and not os.path.lexists(control / 'simplest-refusal'), 'Simplest startup evidence changed')
+        prior = baseline['simplest_absence']['before']
+        need(prior['registry_sha256'] == checked['simplest']['before']['registry_sha256']
+             and baseline['startup']['registration_completed'] == startup['registration_completed'],
+             'Simplest registry or bridge registration changed')
+        checked['hot'] = dict(baseline=baseline, selected=_phase(record, control, baseline, 'SELECTED'),
+                              accepted=_phase(record, control, baseline, 'ACCEPTED'),
+                              repeat=_phase(record, control, baseline, 'REPEAT_REFUSED'))
     if 'terminal' in names:
         checked['enumeration'] = names
     return checked

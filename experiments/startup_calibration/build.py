@@ -82,8 +82,8 @@ def main():
                         help="one normal-startup Dynamic marker, two frames and a disabled control")
     parser.add_argument("--skeleton", choices=("native", "bridge"), help="isolated SDK Gain comparison")
     parser.add_argument("--skeleton-kit", type=Path, help="private Skeleton build matching the pinned receipt")
-    parser.add_argument("--simplest", choices=("native", "bridge", "absence"),
-                        help="isolated Simplest comparison or read-only startup observation")
+    parser.add_argument("--simplest", choices=("native", "bridge", "absence", "hot"),
+                        help="Simplest reference, startup observation or post-launch install")
     parser.add_argument("--simplest-kit", type=Path, help="reviewed Simplest directory containing files.sha256")
     parser.add_argument("--bridge-marker", type=Path, metavar="KIT",
                         help="reference queue through a separate shell and the preserved 7666 guest")
@@ -102,7 +102,7 @@ def main():
     args = parser.parse_args()
     if bool(args.simplest) != bool(args.simplest_kit) or (
             args.simplest and (not args.reference_queue or args.skeleton or args.skeleton_kit or args.bridge_marker)):
-        parser.error("use --reference-queue --simplest native|bridge|absence --simplest-kit PATH without another guest")
+        parser.error("use --reference-queue --simplest native|bridge|absence|hot --simplest-kit PATH without another guest")
     if args.simplest:
         simplest = load("simplest_kit", ROOT / "experiments/marker_bridge/simplest.py")
         if args.simplest_kit.absolute() != simplest.KIT:
@@ -184,9 +184,16 @@ def main():
             parser.error("prospective paths must be absolute")
         config["calibration_executable"] = str(args.prospective_host.resolve(strict=True))
         config["calibration_module"] = str(args.prospective_module.resolve())
+    if args.simplest == "hot":
+        panel = ROOT / "ui/Simplest.jsx"
+        if sha(panel) != source["tracked_sha256"]["ui/Simplest.jsx"]:
+            raise ValueError("panel changed")
+        with (output / "SimplestPanel.hpp").open("x") as stream:
+            stream.write("#pragma once\nstatic constexpr const char* simplest_panel = " +
+                         cpp(panel.read_text(encoding="utf-8")) + ";\n")
     if args.skeleton or args.simplest:
         sample = simplest if args.simplest else load("gain_kit", ROOT / "experiments/marker_bridge/skeleton.py")
-        stage_mode = "bridge" if args.simplest == "absence" else args.simplest or args.skeleton
+        stage_mode = "bridge" if args.simplest in ("absence", "hot") else args.simplest or args.skeleton
         sample_bundle = sample.stage(args.simplest_kit or args.skeleton_kit, output, stage_mode)
         sample_binary = sample_bundle / sample.BINARY
         native = (args.simplest or args.skeleton) == "native"
@@ -198,7 +205,7 @@ def main():
         match = resource_match = sample_match if native else prefix + run_id[:24]
         config.update(calibration_match=match, calibration_name=marker if native else label + run_id[:12],
                       calibration_guest_match=sample_match, calibration_guest_sha256=sample.FILES[sample.BINARY])
-        if args.simplest in ("bridge", "absence"):
+        if args.simplest in ("bridge", "absence", "hot"):
             reference = load("opacity_reference", Path(__file__).with_name("reference.py"))
             native_frames = simplest.native_frames(pins, reference)
     config["calibration_marker_module"] = str(Path(config["calibration_module"]).parents[2].parent /
@@ -255,7 +262,7 @@ def main():
             continue
         if stem == marker and args.skeleton == "bridge":
             exports += ["_AEHL_BridgeConnect", "_AEHL_BridgeCounter"]
-        if stem == marker and args.simplest in ("bridge", "absence"):
+        if stem == marker and args.simplest in ("bridge", "absence", "hot"):
             exports = list(simplest.EXPORTS)
         if stem == marker and args.bridge_marker:
             exports += ["_AEHL_BridgeConnect", "_AEHL_BridgeState"]
@@ -295,7 +302,7 @@ def main():
             source_path = ROOT / "experiments/marker_bridge/BridgeEffect.cpp"
         if stem == marker and args.skeleton == "bridge":
             source_path = ROOT / "experiments/marker_bridge/GainBridge.cpp"
-        if stem == marker and args.simplest in ("bridge", "absence"):
+        if stem == marker and args.simplest in ("bridge", "absence", "hot"):
             source_path = ROOT / "experiments/marker_bridge/SimplestBridge.cpp"
         command = common + ["-bundle", "-fvisibility=hidden", "-Wl," + ",".join("-exported_symbol," + name for name in exports),
                   "-DAEHL_BUILD_ID=" + cpp(build), "-DAEHL_MARKER_SEED=" + str(seed) + "u",
@@ -309,8 +316,8 @@ def main():
             command.append("-DAEHL_SIMPLEST=1")
             if not native:
                 command.append("-DAEHL_SIMPLEST_BRIDGE=1")
-            if args.simplest == "absence":
-                command.append("-DAEHL_SIMPLEST_ABSENCE=1")
+            if args.simplest in ("absence", "hot"):
+                command.append("-DAEHL_SIMPLEST_" + args.simplest.upper() + "=1")
         if args.bridge_marker:
             command += ["-DAEHL_MARKER_BRIDGE=1", "-I" + str(ROOT / "agent/native")]
         if args.skeleton:
@@ -344,10 +351,12 @@ def main():
     if args.simplest == "native":
         # This stage verifies the guest statically. Never dlopen it in the marker adapter.
         tests = tests[1:]
-    if args.simplest in ("bridge", "absence"):
+    if args.simplest in ("bridge", "absence", "hot"):
         tests[0] = ("simplest_bridge", ROOT / "tests/simplest_bridge.cpp")
-    if args.simplest == "absence":
+    if args.simplest in ("absence", "hot"):
         tests.append(("simplest_absence", ROOT / "tests/simplest_absence.cpp"))
+    if args.simplest == "hot":
+        tests.append(("simplest_hot", ROOT / "tests/simplest_hot.cpp"))
     if args.terminal_reader:
         tests.append(("terminal_reader_gate", ROOT / "tests/terminal_reader_gate.cpp"))
         tests.append(("independent_release", ROOT / "tests/independent_release.cpp"))
@@ -402,6 +411,8 @@ def main():
         elif label == "simplest_bridge":
             simplest.verify_bundle(sample_bundle)
             test_args = [str(marker_binary), str(sample_binary)]
+        elif label == "simplest_hot":
+            test_args = [str(sample_bundle)]
         elif label == "bridge":
             test_args = [str(marker_binary), config["calibration_guest_module"], build]
         elif label in ("simplest_absence", "frame", "recorded_match", "terminal_reader_gate", "independent_release", "idle_completion"):
@@ -473,12 +484,14 @@ def main():
         record.update(simplest=args.simplest, simplest_receipt_sha256=simplest.RECEIPT,
                       simplest_guest=dict(bundle=simplest.BUNDLE, files=simplest.FILES),
                       marker_version=simplest.VERSION if native else 0x8001)
-        if args.simplest == "absence":
+        if args.simplest in ("absence", "hot"):
             # Keep the offline test copy outside the target. Pin a fresh, empty directory.
             simplest.verify_bundle(sample_bundle)
             sample_bundle.parent.rename(output / "offline-only")
             sample_bundle.parent.mkdir(mode=0o700)
             record["simplest_directory"] = simplest.empty_directory(sample_bundle.parent)
+        if args.simplest == "hot":
+            record["simplest_source"] = simplest.hot_identity(output / "offline-only" / simplest.BUNDLE)
         simplest.verify_simplest(record, output)
     manifest = output / "manifest.json"; manifest.write_text(json.dumps(record, indent=2) + "\n"); manifest.chmod(0o600)
     if args.reference_queue:

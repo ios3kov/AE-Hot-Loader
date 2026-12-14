@@ -59,7 +59,8 @@ def write(path, data):
         stream.write(data); stream.flush(); os.fsync(stream.fileno())
 
 
-def publish(control, data):
+def publish(control, data, leaf='request'):
+    need(leaf in ('request', 'hot-installed', 'hot-connect'), 'invalid request name')
     common.private_directory(control)
     temporary = control / ('request-pending-' + uuid.uuid4().hex)
     write(temporary, data)
@@ -67,7 +68,7 @@ def publish(control, data):
     library.renamex_np.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
     library.renamex_np.restype = ctypes.c_int
     # Same reviewed RENAME_EXCL protocol, now with the calibration's leaf name.
-    need(library.renamex_np(os.fsencode(temporary), os.fsencode(control / 'request'), 4) == 0,
+    need(library.renamex_np(os.fsencode(temporary), os.fsencode(control / leaf), 4) == 0,
          'exclusive publication failed; outcome unknown; do not retry')
     fd = os.open(control, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
@@ -398,12 +399,12 @@ def simplest_package():
     return load('simplest_kit', ROOT / 'experiments/marker_bridge/simplest.py')
 
 
-def verify_simplest(record, base):
+def verify_simplest(record, base, installed=False):
     config = record['config']
     run = record['run_id']
-    bridge = record.get('simplest') in ('bridge', 'absence')
+    bridge = record.get('simplest') in ('bridge', 'absence', 'hot')
     match = 'AEHL.O.' + run[:24] if bridge else SIMPLEST_MATCH
-    need(record.get('simplest') in ('native', 'bridge', 'absence') and 'bridge_marker' not in record and 'skeleton' not in record and
+    need(record.get('simplest') in ('native', 'bridge', 'absence', 'hot') and 'bridge_marker' not in record and 'skeleton' not in record and
          record.get('explicit_terminal') is True and record.get('reference_queue') is True and
          record.get('marker_version') == (0x8001 if bridge else SIMPLEST_VERSION) and
          type(record['seed']) is int and record['seed'] == int(run[:6], 16) and
@@ -412,7 +413,7 @@ def verify_simplest(record, base):
          config['calibration_guest_match'] == SIMPLEST_MATCH and config['calibration_build'] == record['build_id'] and
          config['calibration_token'] == record['token'] and config['calibration_guest_sha256'] == SIMPLEST_SHA,
          'invalid Simplest profile')
-    simplest_package().verify_simplest(record, base)
+    simplest_package().verify_simplest(record, base, installed=installed)
 
 
 def verify_skeleton(record, base):

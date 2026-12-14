@@ -158,16 +158,60 @@ def stage(kit, out, mode):
     return bundle
 
 
-def empty_directory(path):
+def directory_identity(path, expected):
     private(path)
     info = path.lstat()
-    need(not any(path.iterdir()) and os.path.samestat(info, path.lstat()), 'empty guest directory')
+    need(set(path.iterdir()) == expected and os.path.samestat(info, path.lstat()), 'guest directory')
     return dict(dev=info.st_dev, ino=info.st_ino)
 
 
-def verify_simplest(record, base):
+def empty_directory(path):
+    return directory_identity(path, set())
+
+
+def hot_identity(bundle):
+    def entries():
+        result = {}
+        for rel in sorted(DIRS | set(map(Path, FILES))):
+            info = (bundle / rel).lstat()
+            result[str(rel)] = dict(dev=info.st_dev, ino=info.st_ino)
+        return result
+
+    before = entries()
+    verify_bundle(bundle)
+    need(before == entries(), 'guest changed during verification')
+    return before
+
+
+def select_hot(record, bundle):
+    need(record.get('simplest') == 'hot', 'selection profile')
+    need(bundle.name == BUNDLE, 'incompatible bundle')
+    executables = bundle / 'Contents/MacOS'
+    need(executables.resolve(strict=True) == executables and set(executables.iterdir()) == {bundle / BINARY},
+         'incompatible bundle')
+    need(record['simplest_source'] == hot_identity(bundle), 'guest source replaced')
+    return record['simplest_source'][BINARY]
+
+
+def install_hot(record, base, rename_exclusive):
+    need(record.get('simplest') == 'hot', 'install profile')
+    verify_simplest(record, base)
+    rename_exclusive(base / 'offline-only' / BUNDLE, base / 'private' / BUNDLE)
+    verify_simplest(record, base, installed=True)
+
+
+def restore_hot(record, base, rename_exclusive):
+    need(record.get('simplest') == 'hot', 'restore profile')
+    if os.path.lexists(base / 'private' / BUNDLE):
+        verify_simplest(record, base, installed=True)
+        rename_exclusive(base / 'private' / BUNDLE, base / 'offline-only' / BUNDLE)
+    verify_simplest(record, base)
+
+
+def verify_simplest(record, base, installed=False):
     mode = record.get('simplest')
-    need(mode in ('native', 'bridge', 'absence') and record.get('reference_queue') is True
+    need(type(installed) is bool and (not installed or mode == 'hot'), 'install state')
+    need(mode in ('native', 'bridge', 'absence', 'hot') and record.get('reference_queue') is True
          and record.get('explicit_terminal') is True and record.get('recorded_match') is True
          and not {'bridge_marker', 'skeleton', 'skeleton_guest', 'skeleton_receipt_sha256'}.intersection(record)
          and all(record.get(key) is False for key in (
@@ -208,12 +252,18 @@ def verify_simplest(record, base):
         private(base)
         private(bundle.parent)
         need(not os.path.lexists(base / BUNDLE), 'private guest')
-        if mode == 'absence':
-            profile.append('-DAEHL_SIMPLEST_ABSENCE=1')
+        if mode in ('absence', 'hot'):
+            profile.append('-DAEHL_SIMPLEST_' + mode.upper() + '=1')
             tests.add('simplest_absence')
             directory = record.get('simplest_directory')
-            need(directory == empty_directory(bundle.parent) and all(type(v) is int for v in directory.values())
+            need(directory == directory_identity(bundle.parent, {bundle} if installed else set()) and all(type(v) is int for v in directory.values())
                  and record['offline_tests'].get('simplest_absence') == 'ABSENCE=PASS\n', 'absence baseline')
+            if mode == 'hot':
+                source = base / 'offline-only' / BUNDLE
+                directory_identity(source.parent, set() if installed else {source})
+                tests.add('simplest_hot')
+                need(record['offline_tests'].get('simplest_hot') == 'HOT=PASS\n', 'hot controls')
+                select_hot(record, bundle if installed else source)
         else:
             need(set(bundle.parent.iterdir()) == {bundle}, 'private guest')
         marker_flags = ['-DAEHL_MARKER_NAME=' + json.dumps(name), '-DAEHL_MARKER_MATCH=' + json.dumps(match)]
@@ -230,5 +280,5 @@ def verify_simplest(record, base):
     need(observer['build_id'] == record['build_id'] and
          [flag for flag in observer['command'] if flag.startswith('-DAEHL_')] == flags + profile, 'observer')
     need(set(record['offline_tests']) == tests, 'tests')
-    if mode != 'absence':
+    if mode in ('native', 'bridge'):
         verify_bundle(bundle)

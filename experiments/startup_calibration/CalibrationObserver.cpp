@@ -11,11 +11,19 @@
 #if defined(AEHL_SIMPLEST_BRIDGE) && !defined(AEHL_SIMPLEST)
 #error Simplest bridge requires the Simplest profile
 #endif
-#ifdef AEHL_SIMPLEST_ABSENCE
+#if defined(AEHL_SIMPLEST_ABSENCE) || defined(AEHL_SIMPLEST_HOT)
 #ifndef AEHL_SIMPLEST_BRIDGE
-#error The read-only Simplest check requires the Simplest bridge
+#error The Simplest startup check requires the Simplest bridge
 #endif
+#define AEHL_CHECK_EMPTY_DESTINATION 1
 #include "SimplestAbsence.hpp"
+#endif
+#ifdef AEHL_SIMPLEST_HOT
+#ifdef AEHL_SIMPLEST_ABSENCE
+#error Installation cannot be enabled in the read-only observer
+#endif
+#include "SimplestHot.hpp"
+#include "SimplestPanel.hpp"
 #endif
 #if defined(AEHL_SKELETON_BRIDGE) || defined(AEHL_SIMPLEST_BRIDGE)
 #define AEHL_PARAMETER_BRIDGE 1
@@ -416,8 +424,8 @@ void CheckGuestImage(bool connected) {
     const auto stem = std::filesystem::path(calibration_guest_module).filename();
     unsigned matches = 0;
     for (const auto& image : before) {
-#ifdef AEHL_SIMPLEST_ABSENCE
-        simplest_absence::CheckUUID(image.header);
+#ifdef AEHL_CHECK_EMPTY_DESTINATION
+        if (!connected || image.path != calibration_guest_module) simplest_absence::CheckUUID(image.header);
 #endif
         if (std::filesystem::path(image.path).filename() != stem) continue;
         Require(image.path == calibration_guest_module);
@@ -558,8 +566,13 @@ class Backend {
     }
     const std::uint64_t deadline_;
     const std::chrono::steady_clock::time_point monotonic_stop_;
-#ifdef AEHL_SIMPLEST_ABSENCE
+#ifdef AEHL_CHECK_EMPTY_DESTINATION
     const simplest_absence::Target destination_{calibration_control, calibration_guest_module};
+#ifdef AEHL_SIMPLEST_HOT
+    std::unique_ptr<simplest_hot::Selection> selection_;
+    std::int64_t hot_revision_ = 0;
+    std::string hot_request_, hot_installed_;
+#endif
 #endif
 #ifdef AEHL_LEASED_MATCH
     ProviderScope provider_scope_; // Destroyed after all acquired suites below.
@@ -836,7 +849,7 @@ public:
         }
         Require(match_error == 0);
         const auto length = strnlen(text, sizeof(text)); Require(length > 0 && length < sizeof(text));
-#ifdef AEHL_SIMPLEST_ABSENCE
+#ifdef AEHL_CHECK_EMPTY_DESTINATION
         if (!std::strcmp(text, calibration_guest_match)) {
             DiagnosticStage("simplest-unexpected-registration");
             throw std::runtime_error("Simplest already registered");
@@ -892,7 +905,7 @@ public:
         const auto length = strnlen(text, sizeof(text)); Require(length > 0 && length < sizeof(text));
         return std::string(text, length); }
     bool ObservationAllowed() { return MainThread() && OperationAllowed(); }
-#ifdef AEHL_SIMPLEST_ABSENCE
+#ifdef AEHL_CHECK_EMPTY_DESTINATION
     void CheckAbsent() const {
         Require(!queue_control && !std::strcmp(calibration_guest_match, "ADBE Simplest"));
         DiagnosticStage("simplest-destination");
@@ -949,6 +962,74 @@ public:
         bridge_key_ = key;
         bridge_count_ = count;
     }
+#ifdef AEHL_SIMPLEST_HOT
+    void HotReceipt(const char* leaf, const char* phase) {
+        Save(leaf, std::string("AEHL-SIMPLEST-HOT-1\nbuild=") + calibration_build +
+             "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
+             "\nkey=" + std::to_string(bridge_key_) + "\nrevision=" + std::to_string(hot_revision_) +
+             "\nphase=" + phase + "\n");
+    }
+    void CheckHotProject() {
+        Require(ObservationAllowed());
+        const auto revision = BlankProjectRevision();
+        DiagnosticStage("simplest-project-changed");
+        Require(revision == hot_revision_ && cleanup_ok && ObservationAllowed());
+    }
+    void CheckHotFiles() {
+        DiagnosticStage("simplest-selection-changed");
+        Require(Read("request") == hot_request_ && Read("hot-installed") == hot_installed_);
+        destination_.VerifyDirectory();
+        selection_->Verify();
+    }
+    void BeginHot(const std::string& request, std::int64_t revision) {
+        hot_request_ = request;
+        hot_revision_ = revision;
+        CheckHotProject();
+        Require(!Exists("hot-installed") && !Exists("hot-connect") && Read("request") == hot_request_);
+        CheckAbsent();
+        selection_ = std::make_unique<simplest_hot::Selection>(
+            request, calibration_guest_module, calibration_guest_sha256);
+        HotReceipt("hot-ready", "READY");
+    }
+    // Each idle turn consumes at most one message. No sleeps or polling
+    // inside the modal panel. An exception retires the whole request in Idle.
+    bool PollHot() {
+        Require(ObservationAllowed() && selection_);
+        if (hot_installed_.empty()) {
+            DiagnosticStage("simplest-installation");
+            Require(!Exists("hot-connect"));
+            if (!Exists("hot-installed")) return false;
+            hot_installed_ = Read("hot-installed");
+            destination_.VerifyDirectory();
+            selection_->Install(hot_installed_);
+            CheckHotFiles();
+            CheckGuestImage(false);
+            SampleCounter(false);
+            CheckHotProject();
+            const auto response = Script(std::string("(\n") + simplest_panel + "\n)(" +
+                startup_queue::Quote(selection_->Bundle()) + "," + startup_queue::Quote(calibration_guest_sha256) + ")");
+            DiagnosticStage("simplest-panel-selection");
+            Require(response == "CONNECT" && !Exists("hot-connect"));
+            CheckHotProject();
+            CheckHotFiles();
+            CheckGuestImage(false);
+            SampleCounter(false);
+            Require(!Exists("hot-connect") && ObservationAllowed());
+            HotReceipt("hot-selected", "SELECTED");
+            return false;
+        }
+        if (!Exists("hot-connect")) return false;
+        DiagnosticStage("simplest-confirmation");
+        selection_->Confirm(Read("hot-connect"));
+        CheckHotProject();
+        CheckHotFiles();
+        HotReceipt("hot-accepted", "ACCEPTED");
+        // Resolve the bridge and refuse duplicates while the project is
+        // still blank. Only a successful connection can create the fixture.
+        ObserveBridge(bridge_key_, false);
+        return true;
+    }
+#endif
     void ObserveBridge(std::int32_t key, bool connected) {
         Require(ObservationAllowed() && key == bridge_key_ && key > 0 && Count() == bridge_count_ &&
                 bridge_count_ > 0 && bridge_count_ <= 8192);
@@ -975,7 +1056,7 @@ public:
         const auto hash = resident_binding::Hash({registry.begin(), registry.end()});
         const auto digest = Hex(std::string(hash.begin(), hash.end()));
         DiagnosticStage("registry-identity");
-        if (connected) Require(digest == bridge_registry_);
+        if (connected || !bridge_registry_.empty()) Require(digest == bridge_registry_);
         else bridge_registry_ = digest;
 
         std::ostringstream inventory;
@@ -1000,7 +1081,11 @@ public:
         CheckGuestImage(connected);
         DiagnosticStage("registry-bridge-counter");
         SampleCounter(connected);
-#ifdef AEHL_SIMPLEST_ABSENCE
+#ifdef AEHL_CHECK_EMPTY_DESTINATION
+#ifdef AEHL_SIMPLEST_HOT
+        if (!selection_) {
+            receipt = "simplest-absent";
+#endif
         DiagnosticStage("simplest-destination-final");
         Require(!connected && ObservationAllowed());
         const auto directory = destination_.Verify();
@@ -1009,9 +1094,13 @@ public:
             << "\nguest_uuid=" << Hex(std::string(uuid.begin(), uuid.end()))
             << "\nguest_module_hex=" << Hex(calibration_guest_module)
             << "\ndirectory_dev=" << directory.st_dev << "\ndirectory_ino=" << directory.st_ino;
-#else
-        log << "\nmode=bridge\nguest_image=" << (connected ? "EXACT_OWN_RESIDENT_IMAGE" : "ABSENT");
+        Save(receipt, log.str() + "\n");
+        return;
+#ifdef AEHL_SIMPLEST_HOT
+        }
 #endif
+#endif
+        log << "\nmode=bridge\nguest_image=" << (connected ? "EXACT_OWN_RESIDENT_IMAGE" : "ABSENT");
 #else
         if (connected) CheckGuestImage(true);
         log << "\nmode=native\nguest_image=" << (connected ? "EXACT_OWN_RESIDENT_IMAGE" : "NOT_REQUIRED");
@@ -1024,9 +1113,14 @@ public:
             const auto bridge = resident_binding::Resolve(
                 {calibration_marker_module, Digest(calibration_marker_sha256)}, {"_AEHL_SimplestConnect"});
             using Connect = bool (*)(SPBasicSuite*) noexcept;
+            const auto connect = reinterpret_cast<Connect>(const_cast<void*>(
+                bridge.functions.at("_AEHL_SimplestConnect")));
+#ifdef AEHL_SIMPLEST_HOT
+            CheckHotProject();
+            CheckHotFiles();
+#endif
             DiagnosticStage("simplest-bridge-connect");
-            Require(ObservationAllowed() && basic && reinterpret_cast<Connect>(const_cast<void*>(
-                bridge.functions.at("_AEHL_SimplestConnect")))(basic));
+            Require(ObservationAllowed() && basic && connect(basic));
             DiagnosticStage("simplest-guest-image");
 #else
             const auto bridge = resident_binding::Resolve(
@@ -1038,6 +1132,14 @@ public:
             CheckGuestImage(true);
             DiagnosticStage("bridge-initial-counter");
             Require(SampleCounter(true) == 0);
+#ifdef AEHL_SIMPLEST_HOT
+            CheckHotFiles();
+            DiagnosticStage("simplest-repeat");
+            Require(ObservationAllowed() && !connect(basic) && SampleCounter(true) == 0);
+            CheckGuestImage(true);
+            CheckHotProject();
+            HotReceipt("hot-repeat", "REPEAT_REFUSED");
+#endif
         }
 #endif
 #else
@@ -1065,7 +1167,10 @@ public:
     }
 #endif
     bool Apply(std::int32_t key) {
-#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
+#ifdef AEHL_SIMPLEST_HOT
+        Require(key == bridge_key_ && SampleCounter(true) == 0);
+        CheckHotFiles();
+#elif defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
         ObserveBridge(key, false);
 #endif
 #ifdef AEHL_SIMPLEST_BRIDGE
@@ -1505,7 +1610,7 @@ startup_marker::StartupState ReadMarkerStartup() {
 // Optional diagnostic of our exact already-resident marker only. Never loads
 // a module or calls its registration/EffectMain. Failure does not change the
 // original refusal or resource cleanup outcome.
-void ObserveMarkerStartup() noexcept {
+void ObserveMarkerStartup(const char* leaf = "marker-startup") noexcept {
     try {
     std::string text = std::string("AEHL-CAL-MARKER-STARTUP-1\nbuild=") + calibration_build +
         "\nsampling=INDEPENDENT_COUNTERS_NOT_LIFETIME_PROOF\n";
@@ -1529,9 +1634,10 @@ void ObserveMarkerStartup() noexcept {
             "\nregistration_match_hex=" + Hex(state.registration_match) +
             "\narguments_equal_config=" + (std::string(state.registration_name)==calibration_name &&
                 std::string(state.registration_match)==calibration_match ? "YES" : "NO") + "\n";
-        DescribeProvider("provider-registration", static_cast<std::uintptr_t>(state.callback_address));
+        if (!std::strcmp(leaf, "marker-startup"))
+            DescribeProvider("provider-registration", static_cast<std::uintptr_t>(state.callback_address));
     } catch (...) { text += "binding=UNKNOWN\n"; }
-    Save("marker-startup", text);
+    Save(leaf, text);
     } catch (...) {}
 }
 // Existing main-thread operations only; missing facts do not alter acceptance.
@@ -1655,6 +1761,9 @@ bool PollFrame() {
 
 struct PendingNames {
     std::unique_ptr<Backend> backend;
+#ifdef AEHL_SIMPLEST_HOT
+    std::string original_request;
+#endif
     startup_calibration::Authorization request, bound;
     startup_names::Schedule schedule;
     std::uint64_t start;
@@ -1715,10 +1824,19 @@ bool PollNames() {
     if (!names) return false;
     diagnostic_stage="name-observation-deadline";
     Require(names->request.deadline > Now());
+#ifdef AEHL_SIMPLEST_HOT
+    if (names->schedule.Done()) {
+        if (!names->backend->PollHot()) return true;
+        auto ready = std::move(names);
+        queue_control = true;
+        FinishCalibration(std::move(ready->backend), ready->request, ready->bound);
+        return true;
+    }
+#endif
     const auto now=MonotonicMillis();
     if (!names->schedule.Due(now)) return true;
     const auto index=names->schedule.Index();
-#ifdef AEHL_SIMPLEST_ABSENCE
+#ifdef AEHL_CHECK_EMPTY_DESTINATION
     names->backend->CheckAbsent();
 #endif
     const auto snapshot=startup_names::Observe(*names->backend,calibration_name,calibration_match
@@ -1775,6 +1893,13 @@ bool PollNames() {
     }
     names->schedule.Advance();
     if (names->schedule.Done()) {
+#ifdef AEHL_SIMPLEST_HOT
+        names->backend->ExpectBridge(names->key, names->count);
+        names->backend->ObserveBridge(names->key, false);
+        ObserveMarkerStartup("marker-absent");
+        names->backend->BeginHot(names->original_request, names->revision);
+        return true;
+#endif
         auto ready=std::move(names); // consumed before any fallible host operation
         if (registry_observation) {
 #ifdef AEHL_SIMPLEST_ABSENCE
@@ -1829,6 +1954,8 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         DiagnosticStage("request-parse-contract");
 #ifdef AEHL_SIMPLEST_ABSENCE
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-SIMPLEST-ABSENCE");
+#elif defined(AEHL_SIMPLEST_HOT)
+        Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-SIMPLEST-HOT");
 #elif defined(AEHL_SAMPLE_REFERENCE)
 #ifdef AEHL_SIMPLEST_BRIDGE
         constexpr auto mode = "OWNED-SIMPLEST-BRIDGE";
@@ -1886,7 +2013,10 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         DiagnosticStage("request-names-allocation");
         names=std::make_unique<PendingNames>();
         names->request=request; names->bound=bound;
-#ifdef AEHL_SIMPLEST_ABSENCE
+#ifdef AEHL_SIMPLEST_HOT
+        names->original_request = input.str();
+#endif
+#ifdef AEHL_CHECK_EMPTY_DESTINATION
         DiagnosticStage("simplest-destination-open");
 #else
         DiagnosticStage("backend-prepare");
