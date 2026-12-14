@@ -197,6 +197,8 @@ def main():
     parser.add_argument("--reuse-native-baselines", action="store_true",
                         help="reproduce the pinned native references offline before using this universal slot")
     parser.add_argument("--native-motion", type=Path, help="installed .plugin bundle for a native motion reference")
+    parser.add_argument("--isolate-glow", action="store_true",
+                        help="require guest absence before publishing the private glow candidate")
     parser.add_argument("--native-pair", nargs=2, type=Path, metavar=("RETIME", "GLOW"))
     parser.add_argument("--scene-pair", action="store_true", help="exercise two prebuilt slots in one process")
     parser.add_argument("--scene", choices=("retime", "glow"), help="native reference scene")
@@ -243,6 +245,8 @@ def main():
         args.native_motion = args.native_pair[0]
     if args.scene_pair and not (slotset and args.generic_auto):
         parser.error("--scene-pair requires --runtime-slot slotset --generic-auto")
+    if args.isolate_glow and not args.scene_pair:
+        parser.error("--isolate-glow requires --scene-pair --runtime-slot slotset --generic-auto")
     paired = args.scene_pair or bool(args.native_pair)
     if paired:
         pair_kit = load("scene_pair_kit", ROOT / "experiments/marker_bridge/scene_pair.py")
@@ -562,6 +566,8 @@ def main():
                 command.append("-DAEHL_SKELETON_BRIDGE=1")
         if paired:
             command.append("-DAEHL_SCENE_PAIR=1")
+        if args.isolate_glow and stem == observer:
+            command.append("-DAEHL_REQUIRE_ABSENCE=1")
         compile_log = run(*command)
         run("codesign", "--force", "--sign", "-", str(bundle)); run("codesign", "--verify", "--strict", str(bundle))
         actual_exports = run("nm", "-arch", "arm64", "-gU", str(binary))
@@ -795,6 +801,8 @@ def main():
         simplest.verify_simplest(record, output)
     if args.generic:
         record.update(slot)
+        if args.isolate_glow:
+            record["isolated_glow"] = True
         if paired:
             pair_kit.verify_pair(record, output)
         elif slotset:

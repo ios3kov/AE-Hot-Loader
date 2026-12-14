@@ -917,6 +917,8 @@ def verify_generic_registry(record, names, observed, read, panel_index=None):
     prior = records['before']
     digest = prior.get('registry_sha256', '')
     matches = prior.get('guest_matches')
+    if record.get('isolated_glow') and record.get('scene_profile') == 'glow':
+        need(matches == '0', 'isolated guest already listed')
     need(re.fullmatch('[0-9a-f]{64}', digest) and matches in ('0', '1') and (record['generic'] in ('motion', 'universal') or matches == '0')
          and names['terminal'] == 'EXPLICIT_NONE' and 0 < names['installed_key'] < 2**31
          and names['count'] > int(matches)
@@ -1256,6 +1258,59 @@ def pair_reference(record):
     return native, report
 
 
+def _absence_identity(record):
+    need(record.get('isolated_glow') is True and record.get('scene_pair') is True
+         and record.get('generic') == 'universal', 'unexpected absence scope')
+    scene = record['scene_records']['glow']
+    guest, source = scene['generic_guest'], scene['generic_source']
+    basename = Path(guest['module']).name
+    need(Path(source).is_absolute() and source.endswith('.plugin')
+         and re.fullmatch('[ -~]{1,255}', basename) and not basename.startswith('.')
+         and '%' not in basename and chr(92) not in basename
+         and re.fullmatch('[ -~]{1,127}', guest['match'])
+         and re.fullmatch('[a-f0-9]{32}', guest['uuid']) and guest['uuid'] != '0' * 32,
+         'invalid isolated guest identity')
+    return dict(match_hex=guest['match'].encode().hex(), basename_hex=basename.encode().hex(),
+                uuid=guest['uuid'], source_sha256=hashlib.sha256(source.encode()).hexdigest())
+
+
+def absence_request(record, observed, deadline):
+    prefix = live.request(record, observed, deadline, queue_mode=True)
+    payload = ' '.join(_absence_identity(record).values()).encode('ascii')
+    return prefix.replace(b' OWNED-STARTUP-QUEUE-CONTROL ', b' OWNED-GENERIC-ABSENCE ')[:-1] + b' ' + payload + b'\n'
+
+
+def absence_proof(record, control, observed, deadline):
+    """Validate the host's complete registry and image check before staging guest files."""
+    need(live.common.read(control / 'absence-request', 2048) == absence_request(record, observed, deadline),
+         'isolated guest probe request differs')
+    raw = live.common.read(control / 'absence-proof', 2048)
+    need(raw.endswith(b'\n') and b'\r' not in raw, 'invalid absence record framing')
+    proof = live.fields(raw, 'AEHL-ABSENCE-1')
+    count = number(proof.get('count'))
+    digest = proof.get('registry_sha256', '')
+    need(0 < count <= 8192 and re.fullmatch('[a-f0-9]{64}', digest) and digest != '0' * 64
+         and proof == dict(build=record['build_id'], pid=str(observed['pid']), birth=str(live.birth(observed)),
+                           registry_sha256=digest, count=str(count), traversed=str(count),
+                           terminal='EXPLICIT_NONE', guest_matches='0', image='ABSENT', **_absence_identity(record)),
+         'guest absence before staging not established')
+    return proof
+
+
+def _pair_absence(record, control, observed, checked, deadline):
+    proof = absence_proof(record, control, observed, deadline)
+    for profile in _PROFILES:
+        registry = checked[profile]['generic']
+        for stage in ('before', 'connected', 'after'):
+            snapshot = registry[stage]
+            need(all(proof[key] == snapshot[key] for key in
+                     ('registry_sha256', 'count', 'traversed', 'terminal', 'build', 'pid', 'birth'))
+                 and (profile != 'glow' or all(proof[key] == snapshot[key] for key in
+                                               ('match_hex', 'uuid', 'guest_matches'))),
+                 'registry or isolated guest changed after absence probe')
+    checked['glow']['absence_proof'] = proof
+
+
 def _pair_request(record, control, observed, bridge):
     raw = live.common.read(control / 'request', 1024)
     fields = raw.split(b' ')
@@ -1337,4 +1392,10 @@ def pair_evidence(record, control, observed):
             summary.update(compatibility='native-motion', motion_guest=child['motion_guest'])
         checked[profile] = summary
     _pair_transition(record, control, observed, checked, bridge)
+    if 'isolated_glow' in record:
+        need(bridge and record['isolated_glow'] is True, 'invalid isolated bridge')
+        _pair_absence(record, control, observed, checked, selections['glow']['deadline'])
+    else:
+        need(not any(os.path.lexists(control / leaf) for leaf in ('absence-request', 'absence-proof')),
+             'unexpected absence probe')
     return checked

@@ -31,6 +31,7 @@ def _manifest(out, pin):
 def _records(stages):
     native, bridge = [_manifest(out, pin) for out, pin in stages]
     need(native.get('compatibility') == 'native-motion' and 'generic' not in native
+         and 'isolated_glow' not in native and ('isolated_glow' not in bridge or bridge['isolated_glow'] is True)
          and bridge.get('generic') == 'universal' and bridge.get('generic_auto') is True
          and 'slotset' in bridge and 'scene_records' not in bridge
          and native['source']['commit'] == bridge['source']['commit']
@@ -92,6 +93,11 @@ def _approve(stages, records):
     print('Первый запуск проверит штатные эффекты. Второй подключит их отдельные копии через мост.')
     for guest in (records[0]['motion_guest'], records[0]['second_guest']):
         print(guest['bundle'], guest['version'], guest['sha256'])
+    if records[1].get('isolated_glow'):
+        print('Во втором запуске sandbox-exec запретит AE и дочерним процессам чтение исходного пакета S_Glow.')
+        print('Путь ограничения', records[0]['second_guest']['bundle'])
+        print('Программа проверит отсутствие S_Glow в реестре и памяти AE перед копированием.')
+        print('Если проверка не пройдёт, программа остановится. Исходный пакет останется на месте.')
     print('В каждом запуске программа по очереди создаст два тестовых проекта и выведет кадры.')
     print('Она сохранит первый проект перед переходом ко второму. Всего программа сохранит четыре проекта.')
     print('Не открывайте другие проекты. Дождитесь инструкции и штатно закройте только тестовый AE.')
@@ -120,8 +126,32 @@ def _completed(stage, record, initial, code):
          and set(report['scene_pair']) == {'retime', 'glow'}
          and report['registration_scope'] == ('BRIDGE_ONLY' if 'generic' in record else 'NATIVE'),
          'Проверка двух сцен не подтверждена')
+    details = {}
+    if record.get('isolated_glow'):
+        need(report.get('isolated_glow') is True, 'Отчёт не подтверждает изоляцию')
+        scenes = report['scene_pair']
+        glow = scenes['glow']
+        runtime = glow['generic']['runtime']
+        child = dict(generic_source=runtime['source'], generic_guest=glow['generic_guest'])
+        bound = dict(record, scene_records={'glow': child})
+        evidence = glow.get('absence_proof')
+        owner, deadline = report['owned_process'], runtime['deadline']
+        policy = launch.isolation_prefix(Path(runtime['source']))[-1]
+        digest = hashlib.sha256(policy.encode()).hexdigest()
+        request = launch.reference.absence_request(bound, owner, deadline)
+        intent = json.loads(ops.read(ops.WORK / 'absence-intent.json', 4096), object_pairs_hook=ops.unique)
+        need(digest == report['isolation_policy_sha256'] and
+             intent == dict(build=record['build_id'], process=owner, deadline=deadline, policy_sha256=digest,
+                            request_sha256=hashlib.sha256(request).hexdigest()), 'Изменился план изоляции')
+        launch.reference._pair_absence(bound, stage[0] / 'control', owner, scenes, deadline)
+        need(evidence == glow['absence_proof'], 'Изменилось подтверждение отсутствия S_Glow')
+        details.update(absence_proof=evidence, source=runtime['source'], isolation_policy_sha256=digest,
+                       guest_sha256=glow['generic_guest']['sha256'])
+    else:
+        need('isolated_glow' not in report and 'absence_proof' not in report['scene_pair']['glow'],
+             'Неожиданное подтверждение изоляции')
     return dict(status=status, build=record['build_id'], manifest_sha256=stage[1], report=str(reports[0]),
-                report_sha256=hashlib.sha256(raw).hexdigest(), restored=True, process=report['owned_process'])
+                report_sha256=hashlib.sha256(raw).hexdigest(), restored=True, process=report['owned_process'], **details)
 
 
 def run(stages):
@@ -157,6 +187,13 @@ def run(stages):
                  and all(ops.sha(Path(s['report'])) == s['report_sha256'] for s in summary['sessions']),
                  'Не подтверждены два разных процесса и оба отчёта')
             need(first['status'] == second['status'], 'Разные статусы проверки двух сцен')
+            if records[1].get('isolated_glow'):
+                guest = native['second_guest']
+                need(second['source'] == guest['bundle'] and second['guest_sha256'] == guest['sha256']
+                     and second['absence_proof']['uuid'] == guest['uuid']
+                     and second['absence_proof']['match_hex'] == guest['match'].encode().hex(),
+                     'Второй запуск проверил другой пакет')
+                summary['isolated_glow'] = True
             summary['status'] = second['status']
         except (Exception, KeyboardInterrupt) as exc:
             summary['error'] = str(exc) or type(exc).__name__

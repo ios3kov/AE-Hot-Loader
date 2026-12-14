@@ -11,6 +11,12 @@
 #include "../marker_bridge/GenericSource.hpp"
 #ifdef AEHL_GENERIC_RUNTIME
 #include "GenericCandidate.hpp"
+#ifdef AEHL_REQUIRE_ABSENCE
+#if !defined(AEHL_SCENE_PAIR) || !defined(AEHL_GENERIC_SLOTSET)
+#error Absence probe requires the paired slot set
+#endif
+#include "../marker_bridge/GenericAbsence.hpp"
+#endif
 #ifdef AEHL_GENERIC_UNIVERSAL
 #include "SimplestProjectBridge.hpp"
 #include "GenericMotion.hpp"
@@ -175,6 +181,10 @@ SPBasicSuite* basic = nullptr;
 AEGP_PluginID plugin_id = 0;
 startup_calibration::Once once;
 bool consumed = false;
+#ifdef AEHL_REQUIRE_ABSENCE
+std::unique_ptr<generic_effect::Absence> exclusion;
+std::unique_ptr<io::Fd> excluded_destination;
+#endif
 bool idle_active = false;
 bool cleanup_ok = true;
 bool queue_control = false; // Explicit separate request; never an async fallback.
@@ -262,6 +272,9 @@ io::Fd Directory() {
 }
 #ifdef AEHL_SCENE_PAIR
 io::Fd SceneDirectory(const char* name = "") {
+#ifdef AEHL_REQUIRE_ABSENCE
+    if (!std::strcmp(name, "absence-request") || !std::strcmp(name, "absence-proof")) return Directory();
+#endif
     if (pair_scene && std::strcmp(name, "request") && std::strcmp(name, "consumed") &&
         std::strcmp(name, "pair-transition") && std::strncmp(name, "request-", 8)) {
         auto root = Directory();
@@ -378,6 +391,25 @@ std::string Read(const char* name, off_t limit = 512) {
     Require(read(fd.get(), &extra, 1) == 0 && io::Same(before, io::Stat(fd.get())));
     return text;
 }
+#ifdef AEHL_REQUIRE_ABSENCE
+void ExclusionDirectory(bool empty) {
+    const auto path = std::filesystem::path(calibration_control).parent_path() / "glow" / "private";
+    if (!excluded_destination)
+        excluded_destination = std::make_unique<io::Fd>(io::Directory(path.string()));
+    const auto held = io::Stat(excluded_destination->get());
+    const auto current = io::Directory(path.string());
+    const auto named = io::Stat(current.get());
+    Require(held.st_dev == named.st_dev && held.st_ino == named.st_ino &&
+            held.st_uid == geteuid() && (held.st_mode & 07777) == 0700);
+    if (empty) Require(std::filesystem::is_empty(path) && io::Same(held, io::Stat(excluded_destination->get())));
+}
+void CheckExclusion() {
+    Require(exclusion && !exclusion->proof.empty() && Now() < exclusion->deadline &&
+            generic_effect::Absence::Clock::now() < exclusion->stop &&
+            Read("absence-request", 2048) == exclusion->request && Read("absence-proof", 2048) == exclusion->proof);
+    ExclusionDirectory(false);
+}
+#endif
 template<class T> class Suite {
     const char* name_; A_long version_;
 public:
@@ -1676,6 +1708,16 @@ public:
         CheckCatalog();
         Require(Read("generic-candidate", generic_effect::Candidate::limit) == descriptor_);
         const auto& source = candidate_->Original();
+#ifdef AEHL_REQUIRE_ABSENCE
+        CheckExclusion();
+        if (pair_scene == 2) {
+            // The host deliberately cannot read the excluded original. Bind
+            // its approved source path to the launcher's external pin. The
+            // independently signed private inventory is checked as usual.
+            Require(exclusion->source_sha256 == generic_effect::Absence::Hash(source) &&
+                    exclusion->match == generic_selection.match && exclusion->uuid == generic_selection.uuid);
+        } else
+#endif
         Require(std::filesystem::canonical(source) == source && std::filesystem::is_directory(source));
 #ifdef AEHL_GENERIC_PROJECT
         CheckPanelCatalog();
@@ -1796,6 +1838,14 @@ public:
         Require(slots == 1 && guests <= 1 && ExplicitEnd(cursor, &terminal) && Count() == generic_count_);
         const auto hash = resident_binding::Hash({registry.begin(), registry.end()});
         const auto digest = Hex(std::string(hash.begin(), hash.end()));
+#ifdef AEHL_REQUIRE_ABSENCE
+        DiagnosticStage("excluded-registry");
+        CheckExclusion();
+        Require(digest == exclusion->registry && generic_count_ == exclusion->count);
+        if (pair_scene == 2)
+            Require(!guests && generic_source_.binary.filename() == exclusion->basename);
+        if (pair_scene == 1 || !connected) exclusion->Image();
+#endif
         if (generic_registry_.empty()) generic_registry_ = digest;
         Require(generic_registry_ == digest);
         DiagnosticStage("generic-image");
@@ -1926,6 +1976,14 @@ public:
         DiagnosticStage("generic-recheck");
         Require(generic_source_.Check() && generic_source_.Image(false) && Read("request") == request &&
                 BlankProjectRevision() == revision && cleanup_ok && ObservationAllowed());
+#ifdef AEHL_REQUIRE_ABSENCE
+        DiagnosticStage("excluded-connect-check");
+        CheckExclusion();
+        exclusion->Registry(*this);
+        exclusion->Image();
+        Require(BlankProjectRevision() == revision && Read("request") == request && cleanup_ok);
+        CheckExclusion();
+#endif
         DiagnosticStage("generic-connect");
         Save("generic-started", std::string(calibration_build) + "\n");
         Require(ObservationAllowed() && connect(&s));
@@ -2948,6 +3006,51 @@ std::unique_ptr<PendingChoice> choosing;
     return true;
 }
 #endif
+#ifdef AEHL_REQUIRE_ABSENCE
+bool AwaitAbsence() {
+    if (exclusion) {
+        Require(Now() < exclusion->deadline && generic_effect::Absence::Clock::now() < exclusion->stop);
+        return false;
+    }
+    DiagnosticStage("absence-order");
+    Require(!pair_scene && !Exists("request") && !Exists("absence-proof") && !Exists("consumed"));
+    if (!Exists("absence-request")) return true;
+    DiagnosticStage("absence-request");
+    auto probe = std::make_unique<generic_effect::Absence>(Read("absence-request", 2048),
+        calibration_token, getpid(), Birth(), Now());
+    Require(generic_auto && Module() == calibration_module && Executable() == calibration_executable);
+    const auto self = resident_binding::Resolve({calibration_module, Digest(probe->observer)},
+                                                {"_AEHL_CalibrationBuildIdentity"});
+    Require(self.functions.at("_AEHL_CalibrationBuildIdentity") == reinterpret_cast<void*>(&AEHL_CalibrationBuildIdentity));
+    DiagnosticStage("absence-destination");
+    ExclusionDirectory(true);
+    {
+        Backend scan(probe->deadline);
+        probe->revision = scan.BlankProjectRevision();
+        DiagnosticStage("absence-dyld");
+        probe->Image();
+        DiagnosticStage("absence-registry");
+        probe->Registry(scan);
+        DiagnosticStage("absence-dyld-after");
+        probe->Image();
+        Require(scan.BlankProjectRevision() == probe->revision && probe->revision > 0 && scan.ObservationAllowed());
+    }
+    DiagnosticStage("absence-publication");
+    ExclusionDirectory(true);
+    Require(!Exists("request") && cleanup_ok && Read("absence-request", 2048) == probe->request &&
+            Now() < probe->deadline && generic_effect::Absence::Clock::now() < probe->stop);
+    probe->proof = std::string("AEHL-ABSENCE-1\nbuild=") + calibration_build +
+        "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
+        "\nregistry_sha256=" + probe->registry + "\ncount=" + std::to_string(probe->count) +
+        "\ntraversed=" + std::to_string(probe->count) +
+        "\nterminal=EXPLICIT_NONE\nguest_matches=0\nimage=ABSENT\nmatch_hex=" + Hex(probe->match) +
+        "\nbasename_hex=" + Hex(probe->basename) + "\nuuid=" + probe->uuid +
+        "\nsource_sha256=" + probe->source_sha256 + "\n";
+    Save("absence-proof", probe->proof);
+    exclusion = std::move(probe);
+    return true;
+}
+#endif
 struct PendingNames {
     std::unique_ptr<Backend> backend;
 #if defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_PROJECT) || defined(AEHL_RSMB_MOTION) || defined(AEHL_GENERIC_BRIDGE)
@@ -3089,6 +3192,9 @@ bool PollNames() {
     diagnostic_stage=snapshot.stage;
     Require(snapshot.complete);
 #ifdef AEHL_SCENE_PAIR
+#ifdef AEHL_REQUIRE_ABSENCE
+    if (pair_scene == 1) Require(exclusion && snapshot.revision == exclusion->revision);
+#endif
     if (!index && pair_scene == 2) Require(names->revision == snapshot.revision);
 #endif
     if (index==0) names->revision=snapshot.revision;
@@ -3218,6 +3324,9 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
     struct IdleReset { ~IdleReset() { idle_active=false; } } reset;
     try {
         if (PollFrame() || PollNames() || consumed) return 0;
+#ifdef AEHL_REQUIRE_ABSENCE
+        if (AwaitAbsence()) return 0;
+#endif
 #if defined(AEHL_GENERIC_RUNTIME) && !defined(AEHL_GENERIC_PROJECT)
         if (AwaitChoice()) return 0;
 #endif
@@ -3368,6 +3477,12 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         DiagnosticStage("request-resident-symbol");
         Require(self.functions.at("_AEHL_CalibrationBuildIdentity") == reinterpret_cast<void*>(&AEHL_CalibrationBuildIdentity));
 #ifdef AEHL_SCENE_PAIR
+#ifdef AEHL_REQUIRE_ABSENCE
+        DiagnosticStage("absence-bound-request");
+        CheckExclusion();
+        Require(request.deadline == exclusion->deadline && binary == exclusion->observer);
+        exclusion->Image();
+#endif
         DiagnosticStage("pair-preflight");
         Require(!pair_scene && !second_backend && !Exists("consumed") && !Exists("pair-transition"));
         pair_scene = 2;

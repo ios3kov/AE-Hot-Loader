@@ -300,6 +300,10 @@ def generic_package():
 
 
 def compatibility_mode(record):
+    if 'isolated_glow' in record:
+        need(record['isolated_glow'] is True and record.get('scene_pair') is True
+             and record.get('generic_auto') is True and 'slotset' in record and record.get('generic') == 'universal',
+             'Неверный профиль изоляции')
     if 'generic_project' in record:
         need(record['generic_project'] is True and record.get('generic') == 'universal'
              and record.get('generic_auto') is False and 'native_baselines' not in record
@@ -871,18 +875,81 @@ def run_project(report):
     report.update(exit_code=0, absence=True)
 
 
-def launch_host(record, control):
+def isolation_prefix(bundle):
+    need(isinstance(bundle, Path) and bundle.is_absolute() and bundle.suffix == '.plugin'
+         and bundle.is_dir() and bundle.resolve(strict=True) == bundle and str(bundle).isprintable()
+         and bundle.parent != Path('/') and not any(p.startswith('.') for p in bundle.parts),
+         'Некорректный путь изоляции')
+    policy = '(version 1)\n(allow default)\n(deny file-read* (subpath ' + json.dumps(str(bundle), ensure_ascii=False) + '))\n'
+    return ['/usr/bin/sandbox-exec', '-p', policy]
+
+
+def isolation_check(record, sources):
+    """Exercise the exact profile without loading or copying either module."""
+    allowed, denied = [], []
+    for profile in PROFILES:
+        source = sources[profile]
+        guest = generic_package().selection(source, source.parent)
+        reference.scene_oracle().verify_source(profile, guest)
+        (denied if profile == 'glow' else allowed).append(guest['module'])
+    folder = sources['glow']
+    prefix = isolation_prefix(folder)
+    allowed.extend((str(ops.preflight.HOST), record['config']['calibration_module']))
+    denied.append(str(folder / 'Contents/Info.plist'))
+    probe = """
+import os, sys
+for path in sys.argv[1:4]:
+    with open(path, 'rb') as stream:
+        if len(stream.read(4)) != 4:
+            sys.exit(1)
+for path in sys.argv[4:6]:
+    try:
+        with open(path, 'rb') as stream:
+            stream.read(1)
+    except PermissionError:
+        continue
+    sys.exit(1)
+try:
+    with os.scandir(sys.argv[6]):
+        sys.exit(1)
+except PermissionError:
+    print('ISOLATED')
+"""
+    result = subprocess.run([*prefix, sys.executable, '-IBS', '-c', probe, *allowed, *denied,
+                             str(folder / 'Contents/Resources')], capture_output=True, stdin=subprocess.DEVNULL,
+                            timeout=15)
+    need(result.returncode == 0 and result.stdout == b'ISOLATED\n' and not result.stderr,
+         'Не подтверждена изоляция оригинала. AE не запущен.')
+    return hashlib.sha256(prefix[-1].encode()).hexdigest()
+
+
+def host_after_exec(child, prefix):
+    end = time.monotonic() + 15
+    observed = ops.process_identity(child.pid)
+    start = observed['start']
+    while True:
+        need(child.poll() is None and observed['pid'] == child.pid and observed['start'] == start,
+             'Процесс запуска изменился')
+        if observed['executable'] == str(ops.preflight.HOST):
+            return observed
+        need(prefix and observed['executable'] == prefix[0] and time.monotonic() < end,
+             'Не подтверждён переход к проверенному AE')
+        time.sleep(0.02)
+        observed = ops.process_identity(child.pid)
+
+
+def launch_host(record, control, isolated_bundle=None):
+    need(record.get('isolated_glow', False) is (isolated_bundle is not None), 'Неверный профиль изоляции')
+    prefix = isolation_prefix(isolated_bundle) if isolated_bundle is not None else []
     env = {k: v for k, v in os.environ.items() if not k.startswith(('AEHL_', 'AE_HOT_LOADER_'))}
     env['AEHL_STARTUP_CALIBRATION_TOKEN'] = record['token']
     print('Запускаю отдельный AE. Не меняйте проект вне тестового окна.', flush=True)
     if record.get('simplest') in ('hot', 'absence', 'project'):
         verify_pair(ops.MEDIA / ops.BUNDLE)
     ops.check_absent()
-    child = subprocess.Popen([str(ops.preflight.HOST)], env=env, cwd=ops.WORK, start_new_session=True,
+    child = subprocess.Popen([*prefix, str(ops.preflight.HOST)], env=env, cwd=ops.WORK, start_new_session=True,
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    observed = ops.process_identity(child.pid)
-    need(observed['pid'] == child.pid and observed['executable'] == str(ops.preflight.HOST),
-         'Другой процесс AE')
+    observed = host_after_exec(child, prefix)
 
     def check_host():
         if record.get('simplest') == 'project':
@@ -893,7 +960,7 @@ def launch_host(record, control):
 
     def wait_for(name, stop):
         while not (control / name).exists():
-            if name.startswith(('hot-', 'project-', 'generic-', 'panel-')) and os.path.lexists(control / 'result'):
+            if name.startswith(('hot-', 'project-', 'generic-', 'panel-', 'absence-')) and os.path.lexists(control / 'result'):
                 failure = live.fields(ops.read(control / 'result', 4096), 'AEHL-CAL-RESULT-2')
                 stage = failure.get('stage', '')
                 need(failure.get('build') == record['build_id'] and re.fullmatch('[a-zA-Z0-9_-]{1,96}', stage),
@@ -1205,6 +1272,17 @@ def pair_status(report, *, diagnostic=False):
         if (scope not in ('NATIVE', 'BRIDGE_ONLY') or set(scenes) != set(PROFILES)
                 or report['registration'] != 'PASS' or report.get('reference', expected) != expected):
             return False
+        if 'isolated_glow' in report:
+            proof = scenes['glow']['absence_proof']
+            if (report['isolated_glow'] is not True or scope != 'BRIDGE_ONLY'
+                    or not re.fullmatch('[a-f0-9]{64}', report['isolation_policy_sha256'])
+                    or proof['image'] != 'ABSENT' or proof['guest_matches'] != '0'
+                    or proof['pid'] != str(report['owned_process']['pid'])
+                    or proof['birth'] != str(live.birth(report['owned_process']))
+                    or proof['uuid'] != scenes['glow']['generic_guest']['uuid']):
+                return False
+        elif 'absence_proof' in scenes['glow'] or 'isolation_policy_sha256' in report:
+            return False
         guests, references = [], set()
         for index, profile in enumerate(PROFILES, 1):
             scene = scenes[profile]
@@ -1286,7 +1364,13 @@ def run_pair(report, sources=None, native_reference=None):
         folder.mkdir(mode=0o700)
         for job in job_states(dict(scene_profile=profile, compatibility='native-motion')):
             (folder / ('queue-' + job)).mkdir(mode=0o700)
-    child, observed, check_host, _ = launch_host(record, control)
+    isolated = record.get('isolated_glow') is True
+    if isolated:
+        need(generic and record['generic_auto'] is True, 'Изоляция доступна только при проверке моста')
+        report.update(isolated_glow=True, isolation_policy_sha256=isolation_check(record, sources))
+        child, observed, check_host, wait_for = launch_host(record, control, isolated_bundle=sources['glow'])
+    else:
+        child, observed, check_host, wait_for = launch_host(record, control)
     deadline = int(time.time()) + 590
     stop = time.monotonic() + 590
 
@@ -1296,9 +1380,28 @@ def run_pair(report, sources=None, native_reference=None):
         need(not any(os.path.lexists(control / name) for name in ('result', 'request')), 'Сеанс уже завершён или занят')
 
     candidates = {}
+    proof = None
+
+    def verify_absence():
+        if isolated:
+            need(reference.absence_proof(record, control, observed, deadline) == proof, 'Изменился исходный реестр')
+
     if generic:
         record = kit.bind_pair(raw, ops.OUT, sources)
         record['native_reference'], record['native_reference_sha256'] = native_reference
+        if isolated:
+            request = reference.absence_request(record, observed, deadline)
+            ops.record('absence-intent.json', dict(build=record['build_id'], process=observed, deadline=deadline,
+                       policy_sha256=report['isolation_policy_sha256'], request_sha256=hashlib.sha256(request).hexdigest()))
+            need(not os.path.lexists(control / 'absence-proof'), 'Преждевременная квитанция отсутствия')
+            ops.installed()
+            guard()
+            live.publish(control, request, 'absence-request')
+            wait_for('absence-proof', stop)
+            guard()
+            proof = reference.absence_proof(record, control, observed, deadline)
+            for profile in PROFILES:
+                ops.private_directory(ops.OUT / profile / 'private', empty=True)
         for profile in PROFILES:
             scene = record['scene_records'][profile]
             inspect_runtime(scene, generic_package())
@@ -1307,6 +1410,7 @@ def run_pair(report, sources=None, native_reference=None):
         need(new_process(prior['owned_process'], observed), 'Требуется новый процесс')
         ops.installed()
         guard()
+        verify_absence()
         installed = kit.install_pair(record, ops.OUT, ops.rename_exclusive)
         verify_pair(ops.MEDIA / ops.BUNDLE, installed=True, bound=record)
         for profile in PROFILES:
@@ -1317,6 +1421,7 @@ def run_pair(report, sources=None, native_reference=None):
 
     def verify():
         need(manifest() == raw, 'Изменился манифест')
+        verify_absence()
         inventory = kit.verify_pair(record, ops.OUT, installed=generic)
         if generic:
             need(inventory == installed, 'Изменились установленные копии')
@@ -1397,6 +1502,8 @@ def prepare_scene_pair(record, args):
              'Не совпал исходный пакет')
         briefing += f"\n{profile} — {source} · {guest['sha256']}"
     ops.run_host = lambda report: run_pair(report, sources, (args[4], args[6]))
+    if record.get('isolated_glow'):
+        briefing += '\nТестовый AE получит запрет чтения исходного пакета S_Glow. Остальные процессы сохранят доступ.'
     return briefing + '\nМост автоматически подключит проверенные копии обоих эффектов.'
 
 

@@ -172,9 +172,14 @@ def verify_slotset(record, base, installed=False):
     need(command[-2:] == ['-o', engine] and macros(command) == mode[:2][::-1] + mode[2:],
          'slot engine configuration differs')
     extra = ['-DAEHL_SCENE_PAIR=1'] if record.get('scene_pair') is True else []
+    absence = []
+    if 'isolated_glow' in record:
+        need(record['isolated_glow'] is True and record.get('scene_pair') is True
+             and record.get('generic_auto') is True, 'invalid absence profile')
+        absence = ['-DAEHL_REQUIRE_ABSENCE=1']
     observer = record['bundles'][1]
     need(observer['build_id'] == record['build_id'] and macros(observer['command']) ==
-         shared + mode + ['-DAEHL_RSMB_MOTION=1', '-DAEHL_GENERIC_RUNTIME=1'] + extra, 'observer mode differs')
+         shared + mode + ['-DAEHL_RSMB_MOTION=1', '-DAEHL_GENERIC_RUNTIME=1'] + extra + absence, 'observer mode differs')
     for slot in record['slotset']:
         item = slot['bundle']
         identity = ['-DAEHL_MARKER_NAME=' + json.dumps(slot['name']), '-DAEHL_MARKER_MATCH=' + json.dumps(slot['match'])]

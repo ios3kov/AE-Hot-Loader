@@ -1,5 +1,6 @@
 """Exercise the two-build confirmation and recovery gate with no AE or installation."""
 from contextlib import redirect_stdout
+import hashlib
 import io
 import os
 from types import SimpleNamespace
@@ -72,12 +73,65 @@ class PairedLaunch(unittest.TestCase):
             sample['reference'] = paired.launch.DIAGNOSTIC
         self.launched.append(folder)
         (paired.ops.WORK / 'backup').mkdir(parents=True)
+        if sample['registration_scope'] == 'BRIDGE_ONLY' and self.records[1].get('isolated_glow'):
+            self.isolation_receipts(folder, sample)
         if self.fail:
             sample['cleanup'] = 'PENDING'
         if self.damage:
             self.snapshot['files']['4'] = [2, 20, 'different']
         (paired.ops.WORK / 'report-1.json').write_text(json.dumps(sample))
         return 2 if diagnostic and not self.false_pass else 0
+
+    def isolate(self):
+        folder = self.stages[1][0] / 'source' / 'S_Glow.plugin'
+        folder.mkdir(parents=True)
+        self.records[0]['second_guest'].update(bundle=str(folder), match='S_Glow', uuid='a'*32)
+        self.records[1].update(isolated_glow=True, scene_pair=True, token='e'*32,
+                               bundles=[dict(bundle=name, binary_sha256='b'*64) for name in ('marker', 'observer')])
+        self.change_policy = False
+
+    def isolation_receipts(self, folder, sample):
+        record, source = self.records[1], self.records[0]['second_guest']
+        owner = sample['owned_process']
+        glow = sample['scene_pair']['glow']
+        guest = glow['generic_guest']
+        guest.update(match=source['match'], uuid=source['uuid'], module='/private/MacOS/S_Glow', sha256=source['sha256'])
+        bound = dict(record, scene_records={'glow': dict(generic_source=source['bundle'], generic_guest=guest)})
+        deadline = 123456
+        control = folder / 'control'
+        control.mkdir()
+        request = paired.launch.reference.absence_request(bound, owner, deadline)
+        (control/'absence-request').write_bytes(request)
+        identity = paired.launch.reference._absence_identity(bound)
+        proof = dict(build=record['build_id'], pid=str(owner['pid']), birth=str(paired.live.birth(owner)),
+                     count='101', traversed='101', registry_sha256='9'*64, terminal='EXPLICIT_NONE',
+                     guest_matches='0', image='ABSENT', **identity)
+        (control/'absence-proof').write_text('AEHL-ABSENCE-1\n' + ''.join(f'{k}={v}\n' for k, v in proof.items()))
+        glow['absence_proof'] = proof
+        for scene in sample['scene_pair'].values():
+            scene['generic'] = dict.fromkeys(('before', 'connected', 'after'), dict(proof))
+        glow['generic']['runtime'] = dict(source=source['bundle'], deadline=deadline)
+        policy = paired.launch.isolation_prefix(Path(source['bundle']))[-1]
+        digest = hashlib.sha256(policy.encode()).hexdigest()
+        sample.update(isolated_glow=True, isolation_policy_sha256='7'*64 if self.change_policy else digest)
+        intent = dict(build=record['build_id'], process=owner, deadline=deadline, policy_sha256=digest,
+                      request_sha256=hashlib.sha256(request).hexdigest())
+        (paired.ops.WORK/'absence-intent.json').write_text(json.dumps(intent))
+
+    def test_isolated_bridge_replays_absence_and_policy(self):
+        self.isolate()
+        self.assertEqual(paired.run(self.stages), 'PASS')
+        self.prompt.assert_called_once()
+        summary = json.loads(self.summary.read_text())
+        self.assertTrue(summary['isolated_glow'])
+        self.assertEqual(summary['sessions'][1]['absence_proof']['guest_matches'], '0')
+
+    def test_changed_policy_blocks_summary(self):
+        self.isolate()
+        self.change_policy = True
+        with self.assertRaises(ValueError):
+            paired.run(self.stages)
+        self.assertEqual(json.loads(self.summary.read_text())['status'], 'NOT_VERIFIED')
 
     def test_cross_stays_diagnostic_after_both_sessions(self):
         self.diagnostic = {0, 1}

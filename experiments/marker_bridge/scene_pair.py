@@ -52,6 +52,8 @@ def _scope(record, out):
          and not {'simplest', 'skeleton', 'generic_project', 'bridge_marker', 'rsmb_guest',
                   'generic_guest', 'generic_source', 'generic_slot_index'}.intersection(record)
          and not os.path.lexists(out / 'private'), 'paired manifest scope differs')
+    if 'isolated_glow' in record:
+        need(record['isolated_glow'] is True and 'generic' in record, 'invalid isolated bridge profile')
     if 'generic' in record:
         need(record['generic'] == 'universal' and record.get('generic_auto') is True and 'slotset' in record
              and not {'compatibility', 'motion_guest', 'second_guest', 'generic_directory'}.intersection(record)
@@ -149,7 +151,8 @@ def verify_pair(record, out, installed=False):
         if is_bridge and installed:
             keys = ('build_id', 'run_id', 'token', 'slotset', 'bundles', 'generic_directories',
                     'generic_engine_sha256', 'generic_capture_sha256', 'source', 'sdk_files')
-            need(all(initial[k] == item[k] for k in keys) and item['pair_profile'] == profile,
+            need(initial.get('isolated_glow') is item.get('isolated_glow')
+                 and all(initial[k] == item[k] for k in keys) and item['pair_profile'] == profile,
                  'foreign paired guest')
         else:
             need(item == initial, 'modified scene view')

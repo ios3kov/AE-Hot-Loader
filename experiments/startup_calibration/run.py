@@ -66,7 +66,7 @@ def write(path, data):
 
 
 def publish(control, data, leaf='request'):
-    limits = {'generic-pick': 1024, 'generic-candidate': 600 * 1024, 'generic-catalog': 32 * 2049}
+    limits = {'absence-request': 2048, 'generic-pick': 1024, 'generic-candidate': 600 * 1024, 'generic-catalog': 32 * 2049}
     if re.fullmatch(r'panel-(?:ack|catalog)-(?:[1-9]|[12][0-9]|3[0-2])', leaf):
         limits[leaf] = 1024 if leaf.startswith('panel-ack-') else 96 * 1024
     need(leaf in ('request', 'hot-installed', 'hot-connect', 'project-connect') or leaf in limits,
