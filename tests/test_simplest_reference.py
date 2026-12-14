@@ -253,6 +253,98 @@ class SimplestReferenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(manifest=dict(record, match_name='ADBE Simplest'))
 
+    def test_startup_absence_binds_file_memory_and_registry_to_the_same_process(self):
+        package = REFERENCE.live.simplest_package()
+        sha = package.FILES[package.BINARY]
+        module = '/owned test/private/Simplest.plugin/Contents/MacOS/Simplest'
+        record = dict(self.record, simplest='absence', marker_version=0x8001,
+                      match_name='AEHL.O.' + self.record['run_id'][:24],
+                      reference_queue=True, explicit_terminal=True,
+                      simplest_guest=dict(bundle=package.BUNDLE, files=package.FILES),
+                      simplest_directory=dict(dev=16777231, ino=241514630),
+                      config=dict(calibration_guest_sha256=sha, calibration_guest_module=module,
+                                  calibration_name='Test Bridge'))
+        observed = {'pid': 123, 'start': '456.000789'}
+        names = {'installed_key': KEY, 'count': 801, 'terminal': 'EXPLICIT_NONE'}
+        fields = dict(build=record['build_id'], mode='absence', key=KEY, pid=123, birth=456000789,
+                      count=801, traversed=801, terminal='EXPLICIT_NONE', registry_sha256='a' * 64,
+                      target_matches=1, guest_matches=0, guest_sha256=sha, phase='BEFORE',
+                      guest_image='ABSENT', guest_file='ABSENT', guest_module_hex=module.encode().hex(),
+                      guest_uuid='46ab184e7186320db225129c79dcdc5e',
+                      directory_dev=16777231, directory_ino=241514630)
+
+        def verify(raw=None, manifest=record, process=observed, registry=names):
+            if raw is None:
+                raw = receipt('AEHL-SIMPLEST-1', fields)
+            return REFERENCE.verify_absence(manifest, KEY, process, registry, raw)
+
+        self.assertEqual(verify(), dict(status='PASS', before={key: str(value) for key, value in fields.items()}))
+        mutations = dict(build='foreign', mode='bridge', key=KEY + 1, pid=124, birth=456000790,
+                         count=802, traversed=800, terminal='UNKNOWN', registry_sha256='unknown',
+                         target_matches=2, guest_matches=1, guest_sha256='b' * 64, phase='AFTER',
+                         guest_image='EXACT_OWN_RESIDENT_IMAGE', guest_file='PRESENT',
+                         guest_uuid='46ab184e7186320db225129c79dcdc5f',
+                         guest_module_hex=(module + '.next').encode().hex(),
+                         directory_dev=16777232, directory_ino=241514631, counter_after=1)
+        for name, value in mutations.items():
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                verify(receipt('AEHL-SIMPLEST-1', dict(fields, **{name: value})))
+        for name in ('guest_file', 'guest_image', 'guest_uuid', 'directory_ino'):
+            missing = {field: value for field, value in fields.items() if field != name}
+            with self.subTest(missing=name), self.assertRaises(ValueError):
+                verify(receipt('AEHL-SIMPLEST-1', missing))
+        with self.assertRaises(ValueError):
+            verify(receipt('AEHL-SIMPLEST-1', fields) + b'guest_file=ABSENT\n')
+        with self.assertRaises(ValueError):
+            verify(process=dict(observed, start='456.000790'))
+        with self.assertRaises(ValueError):
+            verify(registry=dict(names, installed_key=KEY + 1))
+        with self.assertRaises(ValueError):
+            verify(manifest=dict(record, simplest='bridge'))
+
+        with tempfile.TemporaryDirectory(prefix='aehl-absence-receipts-') as directory:
+            control = Path(directory).resolve()
+
+            def write(name, raw):
+                path = control / name
+                path.write_bytes(raw)
+                path.chmod(0o600)
+
+            build = record['build_id']
+            result = dict(build=build, key=KEY, status='LISTED_OBSERVED', stage='registry-observation',
+                          apply='NOT_RUN', render='NOT_RUN', cleanup='PASS', cleanup_safe='YES')
+            write('result', receipt('AEHL-CAL-RESULT-2', result))
+            write('cleanup-safe', f'AEHL-CAL-CLEANUP-1\nbuild={build}\npid=123\nbirth=456000789\n'
+                                  f'AEHL-CAL-OWNED-1\n17\n'.encode('ascii'))
+            bridge_name = record['config']['calibration_name'].encode().hex()
+            bridge_match = record['match_name'].encode().hex()
+            write('marker-startup', receipt('AEHL-CAL-MARKER-STARTUP-1', dict(
+                build=build, binding='EXACT_OWN_RESIDENT_IMAGE', arguments_equal_config='YES',
+                metadata_entry_present=1, context_ready=1, last_callback_result=0, registration_started=1,
+                registration_completed=1, global_setup_calls=0, parameter_setup_calls=0,
+                registration_name_hex=bridge_name, registration_match_hex=bridge_match)))
+            for index in range(3):
+                write(f'names-{index}', receipt('AEHL-CAL-NAMES-1', dict(
+                    build=build, sample=index, count=801, traversed=801, terminal='EXPLICIT_NONE', exact=1,
+                    revision=17, complete='YES', stage='name-observation-complete', own_observations=1,
+                    own_0_key=KEY, own_0_name_hex=bridge_name, own_0_match_hex=bridge_match)))
+            write('simplest-before', receipt('AEHL-SIMPLEST-1', fields))
+            report = REFERENCE.evidence(record, control, observed)
+            self.assertEqual(report['registration_scope'], 'BRIDGE_ONLY')
+            self.assertEqual((report['application'], report['render']), ('NOT_RUN', 'NOT_RUN'))
+            self.assertEqual(report['enumeration']['revision'], 17)
+            self.assertEqual(REFERENCE.job_states(record), ())
+            for name in ('begin', 'consumed', 'Simplest.aep', 'queue-A', 'simplest-after'):
+                path = control / name
+                path.touch()
+                with self.subTest(path=name), self.assertRaisesRegex(ValueError, 'project or queue activity'):
+                    REFERENCE.evidence(record, control, observed)
+                path.unlink()
+            for name in ('apply', 'render'):
+                write('result', receipt('AEHL-CAL-RESULT-2', dict(result, **{name: 'PASS'})))
+                with self.subTest(operation=name), self.assertRaisesRegex(ValueError, 'read-only observation'):
+                    REFERENCE.evidence(record, control, observed)
+
     def test_queue_generator_rejects_mixed_scopes(self):
         source = r'''
 #include "QueueControl.hpp"

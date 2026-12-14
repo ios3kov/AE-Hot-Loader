@@ -11,6 +11,12 @@
 #if defined(AEHL_SIMPLEST_BRIDGE) && !defined(AEHL_SIMPLEST)
 #error Simplest bridge requires the Simplest profile
 #endif
+#ifdef AEHL_SIMPLEST_ABSENCE
+#ifndef AEHL_SIMPLEST_BRIDGE
+#error The read-only Simplest check requires the Simplest bridge
+#endif
+#include "SimplestAbsence.hpp"
+#endif
 #if defined(AEHL_SKELETON_BRIDGE) || defined(AEHL_SIMPLEST_BRIDGE)
 #define AEHL_PARAMETER_BRIDGE 1
 #endif
@@ -89,7 +95,11 @@ bool consumed = false;
 bool idle_active = false;
 bool cleanup_ok = true;
 bool queue_control = false; // Explicit separate request; never an async fallback.
+#ifdef AEHL_SIMPLEST_ABSENCE
+constexpr bool registry_observation = true; // No request can select Apply or queue work in this binary.
+#else
 bool registry_observation = false; // Read-only; cannot fall through to Apply/frame.
+#endif
 bool match_call_active = false;
 bool match_call_reentry = false;
 #ifdef AEHL_GUARDED_IDLE
@@ -406,6 +416,9 @@ void CheckGuestImage(bool connected) {
     const auto stem = std::filesystem::path(calibration_guest_module).filename();
     unsigned matches = 0;
     for (const auto& image : before) {
+#ifdef AEHL_SIMPLEST_ABSENCE
+        simplest_absence::CheckUUID(image.header);
+#endif
         if (std::filesystem::path(image.path).filename() != stem) continue;
         Require(image.path == calibration_guest_module);
         ++matches;
@@ -545,6 +558,9 @@ class Backend {
     }
     const std::uint64_t deadline_;
     const std::chrono::steady_clock::time_point monotonic_stop_;
+#ifdef AEHL_SIMPLEST_ABSENCE
+    const simplest_absence::Target destination_{calibration_control, calibration_guest_module};
+#endif
 #ifdef AEHL_LEASED_MATCH
     ProviderScope provider_scope_; // Destroyed after all acquired suites below.
 #endif
@@ -820,6 +836,12 @@ public:
         }
         Require(match_error == 0);
         const auto length = strnlen(text, sizeof(text)); Require(length > 0 && length < sizeof(text));
+#ifdef AEHL_SIMPLEST_ABSENCE
+        if (!std::strcmp(text, calibration_guest_match)) {
+            DiagnosticStage("simplest-unexpected-registration");
+            throw std::runtime_error("Simplest already registered");
+        }
+#endif
 #ifdef AEHL_TRACE_IDENTITY
         if (registry_observation && std::string(text, length) == calibration_match) {
             Require(MainThread() && OperationAllowed());
@@ -870,6 +892,15 @@ public:
         const auto length = strnlen(text, sizeof(text)); Require(length > 0 && length < sizeof(text));
         return std::string(text, length); }
     bool ObservationAllowed() { return MainThread() && OperationAllowed(); }
+#ifdef AEHL_SIMPLEST_ABSENCE
+    void CheckAbsent() const {
+        Require(!queue_control && !std::strcmp(calibration_guest_match, "ADBE Simplest"));
+        DiagnosticStage("simplest-destination");
+        destination_.Verify();
+        DiagnosticStage("simplest-guest-image");
+        CheckGuestImage(false);
+    }
+#endif
     bool BeforeMutation() { if (!cleanup_ok) return false;
         GuardProject();
         Require(project_suite_.value->AEGP_GetProjectRootFolder(project_, &root_) == 0 && root_);
@@ -969,13 +1000,24 @@ public:
         CheckGuestImage(connected);
         DiagnosticStage("registry-bridge-counter");
         SampleCounter(connected);
+#ifdef AEHL_SIMPLEST_ABSENCE
+        DiagnosticStage("simplest-destination-final");
+        Require(!connected && ObservationAllowed());
+        const auto directory = destination_.Verify();
+        const auto& uuid = simplest_absence::guest_uuid;
+        log << "\nmode=absence\nguest_image=ABSENT\nguest_file=ABSENT"
+            << "\nguest_uuid=" << Hex(std::string(uuid.begin(), uuid.end()))
+            << "\nguest_module_hex=" << Hex(calibration_guest_module)
+            << "\ndirectory_dev=" << directory.st_dev << "\ndirectory_ino=" << directory.st_ino;
+#else
         log << "\nmode=bridge\nguest_image=" << (connected ? "EXACT_OWN_RESIDENT_IMAGE" : "ABSENT");
+#endif
 #else
         if (connected) CheckGuestImage(true);
         log << "\nmode=native\nguest_image=" << (connected ? "EXACT_OWN_RESIDENT_IMAGE" : "NOT_REQUIRED");
 #endif
         Save(receipt, log.str() + "\n");
-#ifdef AEHL_PARAMETER_BRIDGE
+#if defined(AEHL_PARAMETER_BRIDGE) && !defined(AEHL_SIMPLEST_ABSENCE)
         if (!connected) {
 #ifdef AEHL_SIMPLEST_BRIDGE
             DiagnosticStage("simplest-bridge-symbol");
@@ -1676,6 +1718,9 @@ bool PollNames() {
     const auto now=MonotonicMillis();
     if (!names->schedule.Due(now)) return true;
     const auto index=names->schedule.Index();
+#ifdef AEHL_SIMPLEST_ABSENCE
+    names->backend->CheckAbsent();
+#endif
     const auto snapshot=startup_names::Observe(*names->backend,calibration_name,calibration_match
 #ifdef AEHL_SNAPSHOT_MATCH
         ,[&]() {if(registry_observation) names->backend->BeginDiscovery();}
@@ -1732,6 +1777,10 @@ bool PollNames() {
     if (names->schedule.Done()) {
         auto ready=std::move(names); // consumed before any fallible host operation
         if (registry_observation) {
+#ifdef AEHL_SIMPLEST_ABSENCE
+            ready->backend->ExpectBridge(ready->key, ready->count);
+            ready->backend->ObserveBridge(ready->key, false);
+#endif
             ObserveMarkerStartup();
             const bool safe = ready->backend->ObservationSafe(ready->revision);
             ready->backend.reset(); // Suite releases precede resource-cleanup assertion.
@@ -1778,7 +1827,9 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         Require(static_cast<bool>(input >> schema >> request.token >> request.pid >> request.birth >> request.deadline >> ownership >> binary));
         RequestTiming(1, request.deadline);
         DiagnosticStage("request-parse-contract");
-#ifdef AEHL_SAMPLE_REFERENCE
+#ifdef AEHL_SIMPLEST_ABSENCE
+        Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-SIMPLEST-ABSENCE");
+#elif defined(AEHL_SAMPLE_REFERENCE)
 #ifdef AEHL_SIMPLEST_BRIDGE
         constexpr auto mode = "OWNED-SIMPLEST-BRIDGE";
 #elif defined(AEHL_SIMPLEST)
@@ -1835,7 +1886,11 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         DiagnosticStage("request-names-allocation");
         names=std::make_unique<PendingNames>();
         names->request=request; names->bound=bound;
+#ifdef AEHL_SIMPLEST_ABSENCE
+        DiagnosticStage("simplest-destination-open");
+#else
         DiagnosticStage("backend-prepare");
+#endif
         names->backend=std::make_unique<Backend>(request.deadline);
         PollNames();
 #ifdef AEHL_TERMINAL_READER

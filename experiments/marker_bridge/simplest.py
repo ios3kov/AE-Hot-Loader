@@ -12,6 +12,7 @@ RECEIPT = '4494cc348e72572ba9454e569ee348de603b80bf8b22e66586278215334710fd'
 PIPL = 'f81d59910c699eb5ac2f8969e9e7693547c2eb02746b2c41f40114d4b134c6a9'
 BUNDLE = 'Simplest.plugin'
 BINARY = 'Contents/MacOS/Simplest'
+UUID = '46ab184e7186320db225129c79dcdc5e'
 MATCH = 'ADBE Simplest'
 VERSION = 524288
 FILES = {
@@ -157,9 +158,16 @@ def stage(kit, out, mode):
     return bundle
 
 
+def empty_directory(path):
+    private(path)
+    info = path.lstat()
+    need(not any(path.iterdir()) and os.path.samestat(info, path.lstat()), 'empty guest directory')
+    return dict(dev=info.st_dev, ino=info.st_ino)
+
+
 def verify_simplest(record, base):
     mode = record.get('simplest')
-    need(mode in ('native', 'bridge') and record.get('reference_queue') is True
+    need(mode in ('native', 'bridge', 'absence') and record.get('reference_queue') is True
          and record.get('explicit_terminal') is True and record.get('recorded_match') is True
          and not {'bridge_marker', 'skeleton', 'skeleton_guest', 'skeleton_receipt_sha256'}.intersection(record)
          and all(record.get(key) is False for key in (
@@ -199,7 +207,15 @@ def verify_simplest(record, base):
         tests.update(('simplest_bridge', 'simplest_release'))
         private(base)
         private(bundle.parent)
-        need(set(bundle.parent.iterdir()) == {bundle} and not os.path.lexists(base / BUNDLE), 'private guest')
+        need(not os.path.lexists(base / BUNDLE), 'private guest')
+        if mode == 'absence':
+            profile.append('-DAEHL_SIMPLEST_ABSENCE=1')
+            tests.add('simplest_absence')
+            directory = record.get('simplest_directory')
+            need(directory == empty_directory(bundle.parent) and all(type(v) is int for v in directory.values())
+                 and record['offline_tests'].get('simplest_absence') == 'ABSENCE=PASS\n', 'absence baseline')
+        else:
+            need(set(bundle.parent.iterdir()) == {bundle}, 'private guest')
         marker_flags = ['-DAEHL_MARKER_NAME=' + json.dumps(name), '-DAEHL_MARKER_MATCH=' + json.dumps(match)]
         proof = record['resource_pipl_identity']
         need(marker['build_id'] == record['build_id'] and exports == set(EXPORTS)
@@ -214,4 +230,5 @@ def verify_simplest(record, base):
     need(observer['build_id'] == record['build_id'] and
          [flag for flag in observer['command'] if flag.startswith('-DAEHL_')] == flags + profile, 'observer')
     need(set(record['offline_tests']) == tests, 'tests')
-    verify_bundle(bundle)
+    if mode != 'absence':
+        verify_bundle(bundle)

@@ -24,6 +24,8 @@ def number(value):
 
 
 def job_states(record):
+    if record.get('simplest') == 'absence':
+        return ()
     if record.get('skeleton') == 'bridge' or record.get('simplest') == 'bridge':
         return ('A', 'B', 'REOPEN', 'OFF')
     return STATES
@@ -210,6 +212,34 @@ def _verify_registry(record, key, observed, names, before, after, mode, schema):
     return dict(before=prior, after=final, status='PASS')
 
 
+def verify_absence(record, key, observed, names, before):
+    kit = live.simplest_package()
+    config = record['config']
+    module = Path(config['calibration_guest_module'])
+    directory = record['simplest_directory']
+    prior = live.fields(before, 'AEHL-SIMPLEST-1')
+    digest = prior.get('registry_sha256', '')
+    need(record.get('simplest') == 'absence' and 'skeleton' not in record and 'bridge_marker' not in record
+         and record['match_name'] == 'AEHL.O.' + record['run_id'][:24]
+         and record['marker_version'] == 0x8001 and record['simplest_guest'] == dict(bundle=kit.BUNDLE, files=kit.FILES)
+         and config['calibration_guest_sha256'] == live.SIMPLEST_SHA
+         and module.is_absolute() and module.parts[-5:] == ('private', kit.BUNDLE, *Path(kit.BINARY).parts)
+         and set(directory) == {'dev', 'ino'} and all(type(v) is int and v > 0 for v in directory.values()),
+         'unexpected absence profile')
+    need(type(key) is int and 0 < key < 2**31 and type(names.get('installed_key')) is int
+         and names['installed_key'] == key and names.get('terminal') == 'EXPLICIT_NONE'
+         and type(names.get('count')) is int and 1 <= names['count'] <= 8192
+         and re.fullmatch('[0-9a-f]{64}', digest), 'invalid absence registry')
+    need(prior == dict(build=record['build_id'], mode='absence', phase='BEFORE', key=str(key),
+                       pid=str(observed['pid']), birth=str(live.birth(observed)), count=str(names['count']),
+                       traversed=str(names['count']), terminal='EXPLICIT_NONE', registry_sha256=digest,
+                       target_matches='1', guest_matches='0', guest_sha256=live.SIMPLEST_SHA, guest_uuid=kit.UUID,
+                       guest_image='ABSENT', guest_file='ABSENT', guest_module_hex=str(module).encode().hex(),
+                       directory_dev=str(directory['dev']), directory_ino=str(directory['ino'])),
+         'Simplest startup observation differs')
+    return dict(status='PASS', before=prior)
+
+
 def evidence(record, control, observed):
     def read(name):
         return live.common.read(control / name, 4096)
@@ -219,11 +249,17 @@ def evidence(record, control, observed):
     live.cleanup_identity(cleanup, record, observed, raw)
     result = live.fields(raw, 'AEHL-CAL-RESULT-2')
     key = number(result.get('key'))
-    need(result == dict(build=record['build_id'], key=str(key), status='LISTED_APPLIED_QUEUE_EXPORTED',
-                        stage='queue-control', render='QUEUE_PIXEL_CHECK_PENDING', cleanup='PASS',
-                        cleanup_safe='YES'), 'incomplete queue operation')
     simplest = 'simplest' in record
     mode = record['simplest'] if simplest else record.get('skeleton')
+    absence = simplest and mode == 'absence'
+    if absence:
+        live.observation_complete(record, raw)
+        need(set(result) == {'build', 'key', 'status', 'stage', 'render', 'apply', 'cleanup', 'cleanup_safe'},
+             'unexpected observation fields')
+    else:
+        need(result == dict(build=record['build_id'], key=str(key), status='LISTED_APPLIED_QUEUE_EXPORTED',
+                            stage='queue-control', render='QUEUE_PIXEL_CHECK_PENDING', cleanup='PASS',
+                            cleanup_safe='YES'), 'incomplete queue operation')
     startup = None
     if mode != 'native':
         startup = live.fields(read('marker-startup'), 'AEHL-CAL-MARKER-STARTUP-1')
@@ -232,9 +268,20 @@ def evidence(record, control, observed):
                   registration_match_hex=record['match_name'].encode().hex(),
                   registration_name_hex=record['config']['calibration_name'].encode().hex()).items() <= startup.items()
              and number(startup.get('registration_started')) == number(startup.get('registration_completed')) > 0
-             and number(startup.get('global_setup_calls')) > 0 and number(startup.get('parameter_setup_calls')) > 0,
+             and min(number(startup.get('global_setup_calls')),
+                     number(startup.get('parameter_setup_calls'))) >= (0 if absence else 1),
              'Dynamic registration or setup not confirmed')
     names = live.verify_names(record, result, [read('names-' + str(i)) for i in range(3)])
+    if absence:
+        need(cleanup.decode('ascii').splitlines()[-1] == str(names['revision'])
+             and not any(p.name in ('begin', 'consumed', 'Simplest.aep', 'color-engine', 'frame.argb')
+                         or p.name.startswith(('queue-', 'diagnostic-', 'render-'))
+                         or (p.name.startswith('simplest-') and p.name != 'simplest-before')
+                         for p in control.iterdir()), 'unexpected project or queue activity')
+        baseline = verify_absence(record, key, observed, names, read('simplest-before'))
+        return dict(registration='PASS', registration_scope='BRIDGE_ONLY', application='NOT_RUN',
+                    render='NOT_RUN', installed_key=key, owned_process=observed, enumeration=names,
+                    startup=startup, simplest_absence=baseline)
     bridge = 'bridge_marker' in record
     identity = None
     if not mode:

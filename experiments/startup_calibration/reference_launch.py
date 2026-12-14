@@ -48,8 +48,15 @@ def package(out, record, digest):
 
 
 def final_status(report):
-    if (report.get('registration') == report.get('application') == 'PASS'
-            and isinstance(report.get('frames'), dict) and report['frames'].get('pixel_status') == 'PASS'
+    if 'simplest_absence' in report:
+        success = (report.get('application') == report.get('render') == 'NOT_RUN' and 'frames' not in report
+                   and report.get('registration_scope') == 'BRIDGE_ONLY'
+                   and isinstance(report['simplest_absence'], dict)
+                   and report['simplest_absence'].get('status') == 'PASS')
+    else:
+        success = (report.get('application') == 'PASS' and isinstance(report.get('frames'), dict)
+                   and report['frames'].get('pixel_status') == 'PASS')
+    if (success and report.get('registration') == 'PASS'
             and type(report.get('exit_code')) is int and report['exit_code'] == 0
             and report.get('absence') is True and report.get('cleanup') == 'RESTORED'
             and report.get('recovery_only') is False and 'error' not in report and 'cleanup_error' not in report):
@@ -64,7 +71,7 @@ def manifest():
     record = json.loads(ops.read(path), object_pairs_hook=ops.unique)
     version = 557057 if record.get('skeleton') == 'native' else 0x8001
     if 'simplest' in record:
-        need(record['simplest'] in ('native', 'bridge') and 'skeleton' not in record and 'bridge_marker' not in record,
+        need(record['simplest'] in ('native', 'bridge', 'absence') and 'skeleton' not in record and 'bridge_marker' not in record,
              'Неверный режим Simplest')
         version = live.SIMPLEST_VERSION if record['simplest'] == 'native' else 0x8001
     need(record.get('reference_queue') is True and re.fullmatch('[0-9a-f]{32}', record['run_id'])
@@ -239,8 +246,11 @@ def verify_cleanup(record, control, observed):
 
 def queue_request(record, observed, deadline):
     if 'simplest' in record:
-        need(record['simplest'] in ('native', 'bridge') and 'skeleton' not in record and 'bridge_marker' not in record,
+        need(record['simplest'] in ('native', 'bridge', 'absence') and 'skeleton' not in record and 'bridge_marker' not in record,
              'Неверный режим Simplest')
+        if record['simplest'] == 'absence':
+            return live.request(record, observed, deadline, observation_mode=True).replace(
+                b' OWNED-STARTUP-REGISTRY-OBSERVATION ', b' OWNED-SIMPLEST-ABSENCE ')
         mode = b' OWNED-SIMPLEST-BRIDGE ' if record['simplest'] == 'bridge' else b' OWNED-SIMPLEST-NATIVE '
     elif 'skeleton' in record:
         mode = {'native': b' OWNED-GAIN-NATIVE ', 'bridge': b' OWNED-GAIN-BRIDGE '}[record['skeleton']]
@@ -270,6 +280,8 @@ def run_host(report):
     env = {k: v for k, v in os.environ.items() if not k.startswith(('AEHL_', 'AE_HOT_LOADER_'))}
     env['AEHL_STARTUP_CALIBRATION_TOKEN'] = record['token']
     print('Запускаю отдельный AE. Не меняйте проект.', flush=True)
+    if record.get('simplest') == 'absence':
+        verify_pair(ops.MEDIA / ops.BUNDLE)
     ops.check_absent()
     child = subprocess.Popen([str(ops.preflight.HOST)], env=env, cwd=ops.WORK, start_new_session=True,
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -313,8 +325,11 @@ def run_host(report):
     check_host()
     report.update(checked)
     live.write(control / 'checked.json', json.dumps(checked, indent=2).encode())
-    print('Проверены A, B и выключенный эффект. PID', child.pid, flush=True)
-    print('Проверьте, что открыта только тестовая композиция', record['config']['calibration_fixture'])
+    if record.get('simplest') == 'absence':
+        print('AE зарегистрировал мост. Simplest отсутствует в папке, реестре и памяти. PID', child.pid, flush=True)
+    else:
+        print('Проверены A, B и выключенный эффект. PID', child.pid, flush=True)
+        print('Проверьте, что открыта только тестовая композиция', record['config']['calibration_fixture'])
     if record.get('skeleton') == 'bridge':
         print('Проверены Gain=60 после повторного открытия и последний кадр с выключенным эффектом.')
         print('Если открыт только тестовый проект Gain.aep, при выходе не сохраняйте последнее отключение эффекта.')
@@ -343,7 +358,11 @@ if __name__ == '__main__':
         briefing = BRIEFING
         record = manifest()
         mode = record.get('skeleton')
-        if 'simplest' in record:
+        if record.get('simplest') == 'absence':
+            briefing = ('Программа временно установит мост и наблюдатель, затем запустит After Effects 2025.\n'
+                        'Она проверит отсутствие Simplest в целевой папке, реестре и памяти.\n'
+                        'Не открывайте файлы и не меняйте проект. Дождитесь сообщения о проверке.')
+        elif 'simplest' in record:
             bridge = record['simplest'] == 'bridge'
             briefing = BRIEFING.replace('маркер', 'мост для Simplest' if bridge else 'Simplest')
             briefing += '\nПрограмма сравнит прозрачность при Opacity 20, Opacity 60 и отключённом эффекте.'

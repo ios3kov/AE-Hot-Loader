@@ -401,9 +401,9 @@ def simplest_package():
 def verify_simplest(record, base):
     config = record['config']
     run = record['run_id']
-    bridge = record.get('simplest') == 'bridge'
+    bridge = record.get('simplest') in ('bridge', 'absence')
     match = 'AEHL.O.' + run[:24] if bridge else SIMPLEST_MATCH
-    need(record.get('simplest') in ('native', 'bridge') and 'bridge_marker' not in record and 'skeleton' not in record and
+    need(record.get('simplest') in ('native', 'bridge', 'absence') and 'bridge_marker' not in record and 'skeleton' not in record and
          record.get('explicit_terminal') is True and record.get('reference_queue') is True and
          record.get('marker_version') == (0x8001 if bridge else SIMPLEST_VERSION) and
          type(record['seed']) is int and record['seed'] == int(run[:6], 16) and
