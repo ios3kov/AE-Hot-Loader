@@ -4,6 +4,7 @@
 #include "AE_EffectCB.h"
 #include "AE_EffectCBSuites.h"
 #include "SPBasic.h"
+#include "../experiments/marker_bridge/SimplestRenderDiagnostic.hpp"
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -27,6 +28,7 @@ constexpr A_long Width = 64, Height = 48, RowPixels = Width + 4, ScratchRowPixel
 constexpr auto Disconnected = std::numeric_limits<std::uint64_t>::max();
 constexpr PF_Pixel Padding{19, 29, 39, 49};
 constexpr PF_Rect Extent{0, 0, Width, Height};
+static_assert(PF_Err_BAD_CALLBACK_PARAM == 516);
 using Pixels = std::array<PF_Pixel, RowPixels * Height>;
 
 struct Host {
@@ -40,8 +42,13 @@ struct Host {
     bool refuse_setup_release = false;
     unsigned refused_releases = 0;
     PF_PixelFormat pixel_format = PF_PixelFormat_ARGB32;
+    bool reserved_worlds = false, source_format_checked = false, scratch_format_checked = false;
     PF_Handle handle = nullptr;
     const SPBasicSuite* basic = nullptr;
+    const PF_InData* input_context = nullptr;
+    const PF_EffectWorld* source_world = nullptr;
+    const PF_EffectWorld* output_world = nullptr;
+    const PF_EffectWorld* original_scratch = nullptr;
 };
 Host host;
 
@@ -65,16 +72,23 @@ PF_Err AddParam(PF_ProgPtr, PF_ParamIndex index, PF_ParamDefPtr def) {
 
 PF_Err Iterate(PF_InData* in, A_long base, A_long final, PF_EffectWorld* src, const PF_Rect* area,
                void* context, PF_IteratePixel8Func pixel, PF_EffectWorld* dst) {
-    if (!in || !host.handle || in->global_data != host.handle || in->pica_basicP == host.basic ||
-        !src || !src->data || !dst || !pixel || !area || !host.scratch_owned ||
+    if (!in || in != host.input_context || !host.handle || in->global_data || in->pica_basicP != host.basic ||
+        !src || src != host.source_world || !src->data || !dst || dst != host.original_scratch ||
+        !pixel || !area || !host.scratch_owned ||
         dst->data != host.scratch.data() || base != 0 || final != Height ||
         area->left != 0 || area->top != 0 || area->right != Width || area->bottom != Height ||
-        in->extent_hint.left != 0 || in->extent_hint.top != 0 || in->extent_hint.right != Width ||
+        in->extent_hint.left != 0 || in->extent_hint.top != 0 ||
+        (in->extent_hint.right != Width && in->extent_hint.right != 48) ||
         in->extent_hint.bottom != Height || dst->extent_hint.left != 0 || dst->extent_hint.top != 0 ||
         dst->extent_hint.right != Width || dst->extent_hint.bottom != Height ||
         src->width != Width || dst->width != Width || src->height != Height || dst->height != Height ||
         src->rowbytes != RowPixels * sizeof(PF_Pixel) || dst->rowbytes != ScratchRowPixels * sizeof(PF_Pixel))
         return PF_Err_BAD_CALLBACK_PARAM;
+    if (host.reserved_worlds && (!host.source_format_checked || !host.scratch_format_checked ||
+        src->world_flags != PF_WorldFlag_RESERVED1 ||
+        dst->world_flags != (PF_WorldFlag_WRITEABLE | PF_WorldFlag_RESERVED1)))
+        return PF_Err_BAD_CALLBACK_PARAM;
+    host.source_format_checked = host.scratch_format_checked = false;
     ++host.iterations;
     unsigned calls = 0;
     for (A_long y = 0; y < Height; ++y) {
@@ -104,20 +118,22 @@ PF_Err NewWorld(PF_ProgPtr, A_long width, A_long height, PF_Boolean clear, PF_Pi
     world->height = Height;
     world->rowbytes = ScratchRowPixels * sizeof(PF_Pixel);
     world->data = host.scratch.data();
-    world->world_flags = PF_WorldFlag_WRITEABLE;
+    world->world_flags = PF_WorldFlag_WRITEABLE | (host.reserved_worlds ? PF_WorldFlag_RESERVED1 : 0);
     world->extent_hint = Extent;
     host.scratch_owned = true;
+    host.original_scratch = world;
     ++host.worlds;
     return PF_Err_NONE;
 }
 
 PF_Err DisposeWorld(PF_ProgPtr, PF_EffectWorld* world) {
-    if (!world || !host.scratch_owned || world->data != host.scratch.data() ||
+    if (!world || world != host.original_scratch || !host.scratch_owned || world->data != host.scratch.data() ||
         !PaddingIntact(host.scratch.data(), ScratchRowPixels)) {
         ++host.invalid_callbacks;
         return PF_Err_BAD_CALLBACK_PARAM;
     }
     host.scratch_owned = false;
+    host.original_scratch = nullptr;
     ++host.disposed_worlds;
     return PF_Err_NONE;
 }
@@ -125,6 +141,17 @@ PF_Err DisposeWorld(PF_ProgPtr, PF_EffectWorld* world) {
 PF_Err PixelFormat(const PF_EffectWorld* world, PF_PixelFormat* format) {
     if (!world || !world->data || !format || (world->world_flags & PF_WorldFlag_DEEP))
         return PF_Err_BAD_CALLBACK_PARAM;
+    if (world != host.source_world && world != host.output_world && world != host.original_scratch)
+        return PF_Err_BAD_CALLBACK_PARAM;
+    if (host.reserved_worlds && world == host.source_world) {
+        if (world->world_flags != PF_WorldFlag_RESERVED1) return PF_Err_BAD_CALLBACK_PARAM;
+        host.source_format_checked = true;
+    }
+    if (host.reserved_worlds && world == host.original_scratch) {
+        if (world->world_flags != (PF_WorldFlag_WRITEABLE | PF_WorldFlag_RESERVED1))
+            return PF_Err_BAD_CALLBACK_PARAM;
+        host.scratch_format_checked = true;
+    }
     *format = host.pixel_format;
     return PF_Err_NONE;
 }
@@ -257,6 +284,14 @@ int main(int argc, char** argv) {
         const auto identity = Symbol<const char* (*)() noexcept>(bridge, "AEHL_MarkerBuildIdentity");
         const auto* build = identity();
         CHECK(build && std::string_view(build) == AEHL_BUILD_ID);
+        const auto diagnose = Symbol<bool (*)(SimplestRenderDiagnostic*) noexcept>(bridge,
+                                                                                  "AEHL_SimplestRenderDiagnostic");
+        const auto snapshot = [&] {
+            SimplestRenderDiagnostic result;
+            CHECK(diagnose(&result));
+            return result;
+        };
+        CHECK(snapshot().stage == SimplestStage::NotCalled && snapshot().calls == 0);
 
         PF_InData in{};
         PF_OutData out{};
@@ -267,6 +302,7 @@ int main(int argc, char** argv) {
         utils.iterate = Iterate;
         in.pica_basicP = &basic;
         host.basic = &basic;
+        host.input_context = &in;
         in.utils = &utils;
         in.inter.add_param = AddParam;
         in.appl_id = 0x46585443; // FXTC, After Effects.
@@ -312,9 +348,11 @@ int main(int argc, char** argv) {
         source.u.ld.rowbytes = RowPixels * sizeof(PF_Pixel);
         source.u.ld.extent_hint = Extent;
         source.u.ld.data = input.data();
+        host.source_world = &source.u.ld;
         auto destination = source.u.ld;
         destination.world_flags = PF_WorldFlag_WRITEABLE;
         destination.data = output.data();
+        host.output_world = &destination;
         const auto render = [&] { return entry(PF_Cmd_RENDER, &in, &out, params, &destination, nullptr); };
 
         slider.u.fs_d.value = 20;
@@ -327,32 +365,57 @@ int main(int argc, char** argv) {
         CHECK(host.handle && host.created_handles == 1 && host.disposed_handles == 0);
         CHECK(call(PF_Cmd_SEQUENCE_SETUP) == PF_Err_NONE && !out.sequence_data);
         CHECK(render() == PF_Err_NONE && counter() == 1 && host.iterations == 1 && Quiescent());
+        CHECK(snapshot().stage == SimplestStage::Published && snapshot().completed == 1);
         const auto frame_a = output;
 
         in.current_time = 2;
         slider.u.fs_d.value = 60;
         CHECK(!connect(&basic) && counter() == 1 && host.created_handles == 1);
-        const auto reject_b = [&] {
-            CHECK(render() != PF_Err_NONE && counter() == 1 && host.iterations == 1 && host.worlds == 1 && Quiescent());
+        const auto reject_b = [&](SimplestStage stage) {
+            const auto before = snapshot();
+            CHECK(render() == PF_Err_BAD_CALLBACK_PARAM && counter() == 1 && host.iterations == 1 &&
+                  host.worlds == 1 && Quiescent());
+            const auto after = snapshot();
+            CHECK(after.stage == stage && after.error == 516 && after.calls == before.calls + 1 && after.completed == 1);
             CHECK(std::memcmp(output.data(), frame_a.data(), sizeof(output)) == 0);
+            return after;
         };
+        in.num_params = 1;
+        CHECK(reject_b(SimplestStage::ParamCount).params == 1);
+        in.num_params = 2;
+        source.param_type = PF_Param_FLOAT_SLIDER;
+        CHECK(reject_b(SimplestStage::InputType).input_type == PF_Param_FLOAT_SLIDER);
+        source.param_type = PF_Param_LAYER;
+        destination.data = input.data();
+        reject_b(SimplestStage::Overlap);
+        CHECK(std::memcmp(input.data(), input_before.data(), sizeof(input)) == 0);
+        destination.data = output.data();
         in.extent_hint.right = 65;
-        reject_b();
+        CHECK(reject_b(SimplestStage::Extent).right == 65);
         in.extent_hint.right = 0;
-        reject_b();
+        CHECK(reject_b(SimplestStage::Extent).right == 0);
         in.extent_hint.right = 48; // The 16-pixel translation can clip the visible extent in AE.
         in.output_origin_x = 1;
-        reject_b();
+        reject_b(SimplestStage::Origin);
         in.output_origin_x = 0;
         host.pixel_format = PF_PixelFormat_ARGB64;
-        reject_b();
+        CHECK(reject_b(SimplestStage::InputFormat).detail == PF_PixelFormat_ARGB64);
         host.pixel_format = PF_PixelFormat_ARGB32;
+        host.reserved_worlds = true;
+        source.u.ld.world_flags = PF_WorldFlag_RESERVED1;
         host.fail_after = 8;
         CHECK(render() == PF_Err_BAD_CALLBACK_PARAM && counter() == 1 && host.iterations == 2 && Quiescent());
+        const auto partial = snapshot();
+        CHECK(partial.stage == SimplestStage::Iterate && partial.error == 516 && partial.detail == 516 &&
+              partial.completed == 1 && partial.right == 48);
         CHECK(host.failed_writes == 8 && std::memcmp(output.data(), frame_a.data(), sizeof(output)) == 0);
         CHECK(std::memcmp(input.data(), input_before.data(), sizeof(input)) == 0);
         host.fail_after = 0;
         CHECK(render() == PF_Err_NONE && counter() == 2 && host.iterations == 3 && Quiescent());
+        const auto retry = snapshot();
+        CHECK(retry.stage == SimplestStage::Published && retry.error == 0 && retry.completed == 2 &&
+              retry.calls == partial.calls + 1 && retry.right == 48 && retry.input_flags == PF_WorldFlag_RESERVED1 &&
+              retry.scratch_flags == (PF_WorldFlag_WRITEABLE | PF_WorldFlag_RESERVED1));
         const auto frame_b = output;
         CHECK(in.extent_hint.right == 48 && !in.global_data && !out.global_data);
         CHECK(PaddingIntact(frame_a.data(), RowPixels) && PaddingIntact(frame_b.data(), RowPixels));

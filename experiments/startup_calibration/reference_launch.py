@@ -120,8 +120,46 @@ def configure(out, digest):
     ops.prepare = prepare
 
 
+def signed32(value):
+    return bool(re.fullmatch(r'0|-?[1-9][0-9]{0,9}', value)) and -(2**31) <= int(value) < 2**31
+
+
+def render_diagnostic(record, control, key):
+    """Optional last callback, never a substitute for successful queue evidence."""
+    if record.get('simplest') != 'bridge':
+        return ''
+    stages = ('NotCalled', 'Busy', 'Disconnected', 'OutData', 'InData', 'Iterate', 'AppId', 'ParamCount',
+              'Params', 'Output', 'InputType', 'SliderType', 'Origin', 'Extent', 'Opacity',
+              'InputWorld', 'OutputWorld', 'Overlap', 'Services', 'InputFormat', 'OutputFormat',
+              'NewWorld', 'ScratchWorld', 'ScratchOverlap', 'ScratchFormat', 'Guest', 'Dispose',
+              'Release', 'Exception', 'Published')
+    numbers = ('error', 'detail', 'calls', 'completed', 'params', 'input_type', 'slider_type', 'input_flags',
+               'output_flags', 'scratch_flags', 'left', 'top', 'right', 'bottom')
+    try:
+        state = None
+        for job in job_states(record):
+            path = control / ('started-' + job)
+            if not os.path.lexists(path):
+                break
+            if ops.read(path, 64) != (record['run_id'] + '-' + job + '\n').encode():
+                return ''
+            state = job
+        if not state:
+            return ''
+        detail = live.fields(ops.read(control / ('diagnostic-' + state), 1024), 'AEHL-SIMPLEST-RENDER-1')
+        if (set(detail) != {'build', 'key', 'state', 'stage', *numbers}
+                or detail['build'] != record['build_id'] or detail['key'] != key or detail['state'] != state
+                or detail['stage'] not in stages or not all(signed32(detail[name]) for name in numbers)
+                or not 0 <= int(detail['completed']) <= int(detail['calls'])):
+            return ''
+        return (' last_render={state} render_stage={stage} error={error} detail={detail}'
+                ' calls={calls} completed={completed}').format(**detail)
+    except (OSError, ValueError, RuntimeError):
+        return ''
+
+
 def refusal_message(record, control):
-    """Only expose fixed queue tokens and bounded revision observations."""
+    """Only expose fixed queue tokens and bounded numeric observations."""
     stages = ('scope', 'gain', 'disable', 'queue-add', 'settings', 'templates', 'before-render',
               'render', 'after-render', 'remove', 'after-remove')
     reasons = ('deadline', 'gain', 'project', 'revision', 'queue', 'items', 'fixture', 'effect', 'solid',
@@ -146,6 +184,12 @@ def refusal_message(record, control):
              queue.get('inventory_complete') in ('YES', 'NO'), invalid)
         message = f'REFUSED {state} stage={stage} reason={reason}'
         if set(queue) == base:  # Earlier observers did not emit revision observations.
+            return message
+        if (record.get('simplest') == 'bridge' and reason == 'script-exception'
+                and set(queue) == base.union({'script_error', 'script_line'})):
+            for field in ('script_error', 'script_line'):
+                need(queue[field] == 'UNAVAILABLE' or signed32(queue[field]), invalid)
+                message += f' {field}={queue[field]}'
             return message
         need(reason == 'revision' and set(queue) == base.union(trace), invalid)
         for key in trace:
@@ -174,15 +218,21 @@ def verify_cleanup(record, control, observed):
                 need(set(detail) == {'build', 'key', 'phase', 'reason', 'code'}
                      and detail['build'] == record['build_id'] and detail['key'] == key
                      and detail['phase'] in ('BEFORE_SAVE', 'SAVE', 'AFTER_SAVE', 'BLANK',
-                                             'OPEN', 'AFTER_OPEN', 'REOPEN_RENDER')
+                                             'OPEN', 'AFTER_OPEN', 'REOPEN_RENDER', 'QUEUE',
+                                             'CALIBRATION', 'APPLY', 'A', 'B', 'REOPEN', 'OFF')
                      and re.fullmatch('[a-z][a-z-]{0,31}', detail['reason'])
-                     and re.fullmatch('-?[0-9]{1,10}', detail['code']), 'Неверный ответ наблюдателя')
+                     and signed32(detail['code']), 'Неверный ответ наблюдателя')
                 message = 'REFUSED Simplest phase={phase} reason={reason} code={code}'.format(**detail)
+                if detail['phase'] == 'QUEUE':
+                    try:
+                        message += ' ' + refusal_message(record, control)
+                    except (OSError, ValueError, RuntimeError):
+                        pass  # A failed script may not have produced a receipt.
             else:
                 message = refusal_message(record, control)
         except (OSError, ValueError, RuntimeError):
             raise ValueError('Очередь не подтвердила завершение') from None
-        raise ValueError(message)
+        raise ValueError(message + render_diagnostic(record, control, key))
     cleanup = control / 'cleanup-safe'
     live.cleanup_proof(ops.read(cleanup, 1024), record, observed, time.time() - cleanup.stat().st_mtime, raw)
 

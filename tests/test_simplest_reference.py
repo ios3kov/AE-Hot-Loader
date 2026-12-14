@@ -367,6 +367,53 @@ int main(int argc, char** argv) {
                 with self.subTest(fields=fields), self.assertRaises(ValueError):
                     load(dict(valid, **fields))
 
+    def test_simplest_render_refusal_keeps_only_owned_bounded_diagnostics(self):
+        spec = importlib.util.spec_from_file_location('simplest_failure_launcher',
+                                                      REFERENCE_PATH.with_name('reference_launch.py'))
+        launcher = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(launcher)
+        record = dict(self.record, simplest='bridge')
+        refusal = dict(status='REFUSED', stage='render', reason='script-exception', inventory_complete='YES',
+                       templates=INVENTORY, selected_template=TEMPLATE)
+        base_message = 'REFUSED A stage=render reason=script-exception'
+        diagnostic = dict(build=record['build_id'], key=KEY, state='A', stage='InputType', error=516, detail=0,
+                          calls=1, completed=0, params=2, input_type=1, slider_type=10, input_flags=0,
+                          output_flags=2, scratch_flags=0, left=0, top=0, right=64, bottom=48)
+        with tempfile.TemporaryDirectory(prefix='aehl-simplest-refusal-') as directory:
+            folder = Path(directory).resolve()
+
+            def write(name, data):
+                path = folder / name
+                path.write_bytes(data)
+                path.chmod(0o600)
+
+            write('started-A', (record['run_id'] + '-A\n').encode('ascii'))
+
+            def message(fields, manifest=record):
+                write('response-A', receipt('AEHL-CAL-QUEUE-1', fields))
+                return launcher.refusal_message(manifest, folder)
+
+            self.assertEqual(message(refusal), base_message)
+            valid = dict(refusal, script_error=516, script_line='UNAVAILABLE')
+            self.assertEqual(message(valid), base_message + ' script_error=516 script_line=UNAVAILABLE')
+            for fields in (dict(refusal, script_error=516), dict(valid, script_error=2147483648),
+                           dict(valid, script_line='path'), dict(valid, reason='not-done')):
+                with self.subTest(fields=fields), self.assertRaises(ValueError):
+                    message(fields)
+            with self.assertRaises(ValueError):
+                message(valid, self.record)
+
+            def read_diagnostic(fields):
+                write('diagnostic-A', receipt('AEHL-SIMPLEST-RENDER-1', fields))
+                return launcher.render_diagnostic(record, folder, str(KEY))
+
+            self.assertEqual(launcher.render_diagnostic(record, folder, str(KEY)), '')
+            self.assertIn(' last_render=A render_stage=InputType error=516', read_diagnostic(diagnostic))
+            for field, value in (('build', 'foreign'), ('key', KEY + 1), ('state', 'B'),
+                                 ('stage', 'Unchecked'), ('error', 2147483648)):
+                with self.subTest(field=field):
+                    self.assertEqual(read_diagnostic(dict(diagnostic, **{field: value})), '')
+
     def test_build_selector_refuses_unreviewed_modes_before_build(self):
         builder = REFERENCE_PATH.with_name('build.py')
         kit = str(REFERENCE.live.simplest_package().KIT)

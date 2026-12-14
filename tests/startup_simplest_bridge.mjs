@@ -76,6 +76,8 @@ function evaluate(program, initial, mutation) {
         'separated-position': () => { position.dimensionsSeparated = true; },
         'wrong-solid': () => { footage.mainSource.color = [1, 0, 0]; },
         'premul-only': () => { module.templates.pop(); },
+        'render-error': () => { queue.render = () => { throw {number: 516, line: 112}; }; },
+        'render-error-nonnumeric': () => { queue.render = () => { throw {number: 'private', line: -2147483649}; }; },
     };
     if (mutation) changes[mutation]();
     const response = vm.runInNewContext(program, {
@@ -113,3 +115,9 @@ for (const mutation of ['foreign-project', 'opacity-rename', 'opacity-changed', 
 const wrongTemplate = evaluate(programs[2], initial[2], 'premul-only');
 assert.match(wrongTemplate.response, /reason=png-template-unavailable\n/);
 assert.deepEqual(wrongTemplate.seen, []);
+const renderError = evaluate(programs[0], initial[0], 'render-error');
+assert.match(renderError.response, /status=REFUSED\nstage=render\nreason=script-exception\n/);
+assert.match(renderError.response, /script_error=516\nscript_line=112\n/);
+const nonnumeric = evaluate(programs[0], initial[0], 'render-error-nonnumeric');
+assert.match(nonnumeric.response, /script_error=UNAVAILABLE\nscript_line=UNAVAILABLE\n/);
+assert.doesNotMatch(nonnumeric.response, /private/);

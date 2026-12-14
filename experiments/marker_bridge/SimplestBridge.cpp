@@ -3,10 +3,13 @@
 #include "../startup_calibration/MarkerRegistration.hpp"
 #include "../../agent/native/MarkerImage.hpp"
 #include "SimplestConfig.hpp"
+#include "SimplestRenderDiagnostic.hpp"
 #include "AE_EffectCB.h"
 #include "AE_EffectCBSuites.h"
 #include "SPBasic.h"
+#include <algorithm>
 #include <cmath>
+#include <mutex>
 #include <sys/xattr.h>
 
 namespace {
@@ -14,6 +17,16 @@ using Path = scoped::fs::path;
 using Clock = selected::Publication::Clock;
 using Entry = PF_Err (*)(PF_Cmd, PF_InData*, PF_OutData*, PF_ParamDef*[], PF_LayerDef*, void*);
 constexpr int width = 64, height = 48, stride = width * sizeof(PF_Pixel8);
+using Stage = SimplestStage;
+using Diagnostic = SimplestRenderDiagnostic;
+std::mutex diagnostic_lock;
+Diagnostic last_render{};
+
+PF_Err Fail(Diagnostic& record, Stage stage, PF_Err error = PF_Err_BAD_CALLBACK_PARAM, A_long detail = 0) {
+    record.stage = stage;
+    record.detail = detail;
+    return error;
+}
 
 struct Source {
     Path root{simplest_root}, bundle = root / "Simplest.plugin", binary = bundle / "Contents/MacOS/Simplest";
@@ -74,7 +87,12 @@ struct Services {
     SPBasicSuite view{};
     const PF_HandleSuite1* handles = nullptr;
     const PF_WorldSuite2* worlds = nullptr;
+    PF_WorldSuite2 world_view{};
     bool have_handles = false, have_worlds = false;
+    PF_InData *original = nullptr, *local = nullptr;
+    PF_EffectWorld *source = nullptr, *input = nullptr, *scratch = nullptr, *target = nullptr;
+    bool iterated = false;
+    PF_Err iteration_error = PF_Err_NONE;
 
     explicit Services(SPBasicSuite* basic) : host(basic) {}
     Services(const Services&) = delete;
@@ -86,13 +104,42 @@ struct Services {
         if (version == kPFHandleSuiteVersion1 && !std::strcmp(name, kPFHandleSuite))
             *ptr = active->handles;
         else if (version == kPFWorldSuiteVersion2 && !std::strcmp(name, kPFWorldSuite))
-            *ptr = active->worlds;
+            *ptr = active->worlds ? &active->world_view : nullptr;
         else return kSPBadParameterError;
         return *ptr ? kSPNoError : kSPBadParameterError;
     }
     static SPErr Release(const char* name, int32 version) {
         const void* borrowed = nullptr;
         return Acquire(name, version, &borrowed);
+    }
+    // Only expose the format already verified by AE on these two original
+    // worlds for this callback. Never submit a copied descriptor to the SDK.
+    static PF_Err PixelFormat(const PF_EffectWorld* world, PF_PixelFormat* format) {
+        auto* self = active;
+        if (!self || !self->original || !world || !format ||
+            (world != self->input && world != self->target)) return PF_Err_BAD_CALLBACK_PARAM;
+        *format = PF_PixelFormat_ARGB32;
+        return PF_Err_NONE;
+    }
+    // The guest needs its own global_data and suites. The host's iterate
+    // callback needs the original PF_InData and input world (AE_EffectCB.h).
+    // Only this synchronous entry uses TLS. The host may dispatch pixel
+    // callbacks on other threads, without consulting this view.
+    static PF_Err Iterate(PF_InData* in, A_long base, A_long final, PF_EffectWorld* src,
+                          const PF_Rect* area, void* context, PF_IteratePixel8Func pixel,
+                          PF_EffectWorld* dst) {
+        auto* self = active;
+        if (!self) return PF_Err_BAD_CALLBACK_PARAM;
+        if (!self->original || self->iterated || in != self->local || src != self->input ||
+            dst != self->target || !pixel || !area || area->left || area->top ||
+            area->right != width || area->bottom != height || base != 0 || final != height) {
+            self->iteration_error = PF_Err_BAD_CALLBACK_PARAM;
+            return self->iteration_error;
+        }
+        self->iterated = true;
+        self->iteration_error = self->original->utils->iterate(
+            self->original, base, final, self->source, area, context, pixel, self->scratch);
+        return self->iteration_error;
     }
     bool Open(bool rendering) {
         if (active || !host || !host->AcquireSuite || !host->ReleaseSuite) return false;
@@ -108,6 +155,8 @@ struct Services {
             worlds = static_cast<const PF_WorldSuite2*>(ptr);
             if (!worlds || !worlds->PF_NewWorld || !worlds->PF_DisposeWorld || !worlds->PF_GetPixelFormat)
                 return false;
+            world_view = *worlds;
+            world_view.PF_GetPixelFormat = PixelFormat;
         }
         view.AcquireSuite = Acquire;
         view.ReleaseSuite = Release;
@@ -236,37 +285,64 @@ bool Separate(const PF_EffectWorld& a, const PF_EffectWorld& b) {
     return x + height * a.rowbytes <= y || y + height * b.rowbytes <= x;
 }
 
-bool Argb8(const PF_WorldSuite2* suite, const PF_EffectWorld& world) {
+PF_Err Format(const PF_WorldSuite2* suite, const PF_EffectWorld& world, Diagnostic& record, Stage stage) {
     PF_PixelFormat format{};
-    return !suite->PF_GetPixelFormat(&world, &format) && format == PF_PixelFormat_ARGB32;
+    const auto error = suite->PF_GetPixelFormat(&world, &format);
+    if (error || format != PF_PixelFormat_ARGB32)
+        return Fail(record, stage, PF_Err_BAD_CALLBACK_PARAM, error ? error : format);
+    return PF_Err_NONE;
 }
 
-PF_Err Render(PF_InData* in, PF_ParamDef* params[], PF_LayerDef* output) {
-    if (!in || !in->utils || !in->utils->iterate || in->appl_id != kAppID_AfterEffects ||
-        in->num_params != 2 || !params || !params[0] || !params[1] || !output ||
-        params[0]->param_type != PF_Param_LAYER || params[1]->param_type != PF_Param_FLOAT_SLIDER ||
-        in->output_origin_x || in->output_origin_y) return PF_Err_BAD_CALLBACK_PARAM;
+PF_Err Render(PF_InData* in, PF_ParamDef* params[], PF_LayerDef* output, Diagnostic& record) {
+    if (!in) return Fail(record, Stage::InData);
+    record.params = in->num_params;
     const auto& hint = in->extent_hint;
+    record.left = hint.left;
+    record.top = hint.top;
+    record.right = hint.right;
+    record.bottom = hint.bottom;
+    if (!in->utils || !in->utils->iterate) return Fail(record, Stage::Iterate);
+    if (in->appl_id != kAppID_AfterEffects)
+        return Fail(record, Stage::AppId, PF_Err_BAD_CALLBACK_PARAM, in->appl_id);
+    if (in->num_params != 2) return Fail(record, Stage::ParamCount);
+    if (!params || !params[0] || !params[1]) return Fail(record, Stage::Params);
+    if (!output) return Fail(record, Stage::Output);
+    record.input_type = params[0]->param_type;
+    record.slider_type = params[1]->param_type;
+    record.output_flags = output->world_flags;
+    if (record.input_type != PF_Param_LAYER) return Fail(record, Stage::InputType);
+    if (record.slider_type != PF_Param_FLOAT_SLIDER) return Fail(record, Stage::SliderType);
+    auto& src = params[0]->u.ld;
+    record.input_flags = src.world_flags;
+    if (in->output_origin_x || in->output_origin_y)
+        return Fail(record, Stage::Origin, PF_Err_BAD_CALLBACK_PARAM,
+                    in->output_origin_x ? in->output_origin_x : in->output_origin_y);
     if (hint.left < 0 || hint.top < 0 || hint.left >= hint.right || hint.top >= hint.bottom ||
-        hint.right > width || hint.bottom > height) return PF_Err_BAD_CALLBACK_PARAM;
+        hint.right > width || hint.bottom > height) return Fail(record, Stage::Extent);
     const auto value = params[1]->u.fs_d.value;
-    const auto& src = params[0]->u.ld;
-    if (!std::isfinite(value) || value < 0 || value > 100 || !World(src) || !World(*output) ||
-        !Separate(src, *output)) return PF_Err_BAD_CALLBACK_PARAM;
+    if (!std::isfinite(value) || value < 0 || value > 100) return Fail(record, Stage::Opacity);
+    if (!World(src)) return Fail(record, Stage::InputWorld, PF_Err_BAD_CALLBACK_PARAM, src.rowbytes);
+    if (!World(*output)) return Fail(record, Stage::OutputWorld, PF_Err_BAD_CALLBACK_PARAM, output->rowbytes);
+    if (!Separate(src, *output)) return Fail(record, Stage::Overlap);
 
     Services services(in->pica_basicP);
-    if (!services.Open(true)) return PF_Err_INVALID_CALLBACK;
+    if (!services.Open(true)) return Fail(record, Stage::Services, PF_Err_INVALID_CALLBACK);
     const auto* suite = services.worlds;
-    if (!Argb8(suite, src) || !Argb8(suite, *output)) return PF_Err_BAD_CALLBACK_PARAM;
+    if (const auto error = Format(suite, src, record, Stage::InputFormat)) return error;
+    if (const auto error = Format(suite, *output, record, Stage::OutputFormat)) return error;
     PF_EffectWorld scratch{};
     if (const auto error = suite->PF_NewWorld(in->effect_ref, width, height, TRUE, PF_PixelFormat_ARGB32, &scratch))
-        return error;
+        return Fail(record, Stage::NewWorld, error, error);
 
     // The host keeps its own state and output even if the guest aborts halfway.
     std::array<unsigned char, height * stride> pixels;
-    PF_Err error = PF_Err_BAD_CALLBACK_PARAM;
+    record.scratch_flags = scratch.world_flags;
+    PF_Err error = PF_Err_NONE;
     try {
-        if (World(scratch) && Separate(src, scratch) && Separate(*output, scratch) && Argb8(suite, scratch)) {
+        if (!World(scratch)) error = Fail(record, Stage::ScratchWorld, PF_Err_BAD_CALLBACK_PARAM, scratch.rowbytes);
+        else if (!Separate(src, scratch) || !Separate(*output, scratch)) error = Fail(record, Stage::ScratchOverlap);
+        else error = Format(suite, scratch, record, Stage::ScratchFormat);
+        if (!error) {
             // The shell does not advertise USE_OUTPUT_EXTENT. A translated
             // layer can have a smaller visible area, but we always render the
             // complete validated layer locally. AE applies the translation.
@@ -276,28 +352,82 @@ PF_Err Render(PF_InData* in, PF_ParamDef* params[], PF_LayerDef* output) {
             local.global_data = guest.global;
             local.sequence_data = local.frame_data = nullptr;
             local.pica_basicP = &services.view;
+            PF_UtilCallbacks utils{};
+            utils.iterate = Services::Iterate;
+            local.utils = &utils;
             PF_OutData result{};
-            PF_ParamDef input = *params[0], opacity = guest.opacity;
+            // AE_Effect.h permits variable-size PF_ParamDef objects. Read only
+            // the active layer member, never the entire parameter union.
+            PF_ParamDef input{}, opacity = guest.opacity;
+            input.param_type = PF_Param_LAYER;
+            input.u.ld = src;
+            // The pinned Rust Layer::bit_depth treats RESERVED1 as float
+            // before asking the SDK. Strip AE-private flags from guest copies
+            // only after all three SDK format checks have confirmed ARGB32.
+            PF_EffectWorld target = scratch;
+            input.u.ld.world_flags &= PF_WorldFlag_WRITEABLE;
+            target.world_flags &= PF_WorldFlag_WRITEABLE;
             opacity.u.fs_d.value = value;
-            PF_ParamDef* args[]{&input, &opacity};
-            error = guest.entry(PF_Cmd_RENDER, &local, &result, args, &scratch, nullptr);
-            if (!error) {
+            PF_ParamDef* args[]{&input, &opacity, nullptr};
+            services.original = in;
+            services.local = &local;
+            services.source = &src;
+            services.input = &input.u.ld;
+            services.scratch = &scratch;
+            services.target = &target;
+            error = guest.entry(PF_Cmd_RENDER, &local, &result, args, &target, nullptr);
+            if (services.iteration_error)
+                error = Fail(record, Stage::Iterate, error ? error : services.iteration_error, services.iteration_error);
+            else if (error) error = Fail(record, Stage::Guest, error, error);
+            else if (!services.iterated) error = Fail(record, Stage::Iterate, PF_Err_INVALID_CALLBACK);
+            else {
                 const auto* data = reinterpret_cast<const unsigned char*>(scratch.data);
                 for (int y = 0; y < height; ++y)
                     std::memcpy(pixels.data() + y * stride, data + y * scratch.rowbytes, stride);
             }
         }
-    } catch (...) { error = PF_Err_INTERNAL_STRUCT_DAMAGED; }
+    } catch (...) { error = Fail(record, Stage::Exception, PF_Err_INTERNAL_STRUCT_DAMAGED); }
     const auto cleanup = suite->PF_DisposeWorld(in->effect_ref, &scratch);
-    if (!services.Close() && !error) error = PF_Err_INVALID_CALLBACK;
-    if (error || cleanup) return error ? error : cleanup;
+    const bool released = services.Close();
+    if (error) return error;
+    if (cleanup) return Fail(record, Stage::Dispose, cleanup, cleanup);
+    if (!released) return Fail(record, Stage::Release, PF_Err_INVALID_CALLBACK);
     auto* data = reinterpret_cast<unsigned char*>(output->data);
     for (int y = 0; y < height; ++y)
         std::memcpy(data + y * output->rowbytes, pixels.data() + y * stride, stride);
     ++renders;
+    record.stage = Stage::Published;
     return PF_Err_NONE;
 }
+
+PF_Err ObserveRender(PF_InData* in, PF_OutData* out, PF_ParamDef* params[], PF_LayerDef* output) {
+    Diagnostic record{};
+    Admission guard;
+    try {
+        if (!guard.accepted) record.error = Fail(record, Stage::Busy, PF_Err_INVALID_CALLBACK);
+        else if (phase.load() != Phase::Ready) record.error = Fail(record, Stage::Disconnected, PF_Err_INVALID_CALLBACK);
+        else if (!out) record.error = Fail(record, Stage::OutData);
+        else record.error = Render(in, params, output, record);
+    } catch (...) { record.error = Fail(record, Stage::Exception, PF_Err_INTERNAL_STRUCT_DAMAGED); }
+    // Never hold this lock across rendering, suite operations or host calls.
+    std::lock_guard<std::mutex> lock(diagnostic_lock);
+    record.calls = last_render.calls < INT32_MAX ? last_render.calls + 1 : INT32_MAX;
+    record.completed = static_cast<std::int32_t>(std::min<std::uint64_t>(renders.load(), INT32_MAX));
+    last_render = record;
+    return record.error;
+}
 } // namespace
+
+extern "C" __attribute__((visibility("default")))
+bool AEHL_SimplestRenderDiagnostic(SimplestRenderDiagnostic* record) noexcept {
+    if (!record || record->magic != 0x53494d50 || record->version != 1 || record->size != sizeof(*record))
+        return false;
+    try {
+        std::lock_guard<std::mutex> lock(diagnostic_lock);
+        *record = last_render;
+        return true;
+    } catch (...) { return false; }
+}
 
 extern "C" __attribute__((visibility("default")))
 bool AEHL_SimplestConnect(SPBasicSuite* host) noexcept {
@@ -358,12 +488,8 @@ PF_Err EffectMain(PF_Cmd cmd, PF_InData* in, PF_OutData* out,
             if (!services.Close() && !error) return PF_Err_INVALID_CALLBACK;
             return error;
         }
-        case PF_Cmd_RENDER: {
-            Admission guard;
-            if (!guard.accepted || phase.load() != Phase::Ready) return PF_Err_INVALID_CALLBACK;
-            if (!out) return PF_Err_BAD_CALLBACK_PARAM;
-            return Render(in, params, output);
-        }
+        case PF_Cmd_RENDER:
+            return ObserveRender(in, out, params, output);
         case PF_Cmd_SMART_RENDER:
         case PF_Cmd_SMART_PRE_RENDER:
         case PF_Cmd_COMPLETELY_GENERAL:

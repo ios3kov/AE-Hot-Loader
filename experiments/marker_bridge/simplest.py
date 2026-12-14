@@ -34,7 +34,8 @@ RGBA = {
     'OFF': '132ec25af41902e217557d812915632de023968f61dd1e566f8435b448d328c5',
 }
 EXPORTS = ('_EffectMain', '_AEHL_MarkerBuildIdentity', '_AEHL_MarkerStartupState',
-           '_PluginDataEntryFunction2', '_AEHL_SimplestConnect', '_AEHL_BridgeCounter')
+           '_PluginDataEntryFunction2', '_AEHL_SimplestConnect', '_AEHL_BridgeCounter',
+           '_AEHL_SimplestRenderDiagnostic')
 
 
 def need(condition, subject):

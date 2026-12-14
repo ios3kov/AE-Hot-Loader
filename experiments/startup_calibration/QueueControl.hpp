@@ -242,7 +242,25 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         if(simplest) receipt+='opacity='+expectedOpacity+'\nscene='+(positionX===32?'FULL':'SHIFT16')+'\n';
         return 'AEHL-CAL-QUEUE-1\nstatus=DONE\nstage=after-render\nformat=PNG Sequence\nchannels='+
             settings.Channels+'\nwidth=64\nheight=48\ntime='+frame+'/24\nduration=1/24\nrevision='+observed+'\n'+receipt+evidence();
-    } catch (_) {return fail('script-exception');}
-})())JS";
+)JS"
+#ifdef AEHL_SIMPLEST_BRIDGE
+    R"JS(    } catch (error) {
+        // Never persist an exception message, object or path from the host.
+        var refused=fail('script-exception');
+        var code=function(value) {
+            if(typeof value==='number' && value>=-2147483648 && value<=2147483647 &&
+               Math.floor(value)===value) return String(value);
+            return 'UNAVAILABLE';
+        };
+        try {
+            return refused+'script_error='+code(error.number)+'\nscript_line='+code(error.line)+'\n';
+        } catch (_) {return refused;}
+    }
+)JS"
+#else
+    R"JS(    } catch (_) {return fail('script-exception');}
+)JS"
+#endif
+    R"JS(})())JS";
 }
 } // namespace startup_queue

@@ -23,6 +23,9 @@
 #ifdef AEHL_PARAMETER_BRIDGE
 #include "GainSnapshot.hpp"
 #endif
+#ifdef AEHL_SIMPLEST_BRIDGE
+#include "../marker_bridge/SimplestRenderDiagnostic.hpp"
+#endif
 #include "ImageProvenance.hpp"
 #include "RecordedMatch.hpp"
 #ifdef AEHL_TERMINAL_READER
@@ -458,6 +461,47 @@ std::uint64_t SampleCounter(bool connected) {
     Require((count != UINT64_MAX) == connected);
     return count;
 }
+
+#ifdef AEHL_SIMPLEST_BRIDGE
+// Only the observer writes files, never the render thread. This captures the
+// most recently finished callback, which may belong to an earlier job if AE
+// did not call the bridge. The independent counter remains authoritative.
+struct RenderObservation {
+    const std::string& state;
+    std::int32_t key;
+    ~RenderObservation() noexcept {
+        try {
+            const auto bridge = resident_binding::Resolve(
+                {calibration_marker_module, Digest(calibration_marker_sha256)}, {"_AEHL_SimplestRenderDiagnostic"});
+            using Read = bool (*)(SimplestRenderDiagnostic*) noexcept;
+            const auto read = reinterpret_cast<Read>(const_cast<void*>(
+                bridge.functions.at("_AEHL_SimplestRenderDiagnostic")));
+            constexpr const char* stages[] = {
+                "NotCalled", "Busy", "Disconnected", "OutData", "InData", "Iterate", "AppId", "ParamCount",
+                "Params", "Output", "InputType", "SliderType", "Origin", "Extent", "Opacity",
+                "InputWorld", "OutputWorld", "Overlap", "Services", "InputFormat", "OutputFormat",
+                "NewWorld", "ScratchWorld", "ScratchOverlap", "ScratchFormat", "Guest", "Dispose",
+                "Release", "Exception", "Published"
+            };
+            static_assert(std::size(stages) == static_cast<unsigned>(SimplestStage::Published) + 1);
+            constexpr SimplestRenderDiagnostic expected{};
+            SimplestRenderDiagnostic d{};
+            if (!read(&d) || d.magic != expected.magic || d.version != expected.version || d.size != sizeof(d) ||
+                static_cast<unsigned>(d.stage) >= std::size(stages)) return;
+            std::ostringstream log;
+            log << "AEHL-SIMPLEST-RENDER-1\nbuild=" << calibration_build << "\nkey=" << key
+                << "\nstate=" << state << "\nstage=" << stages[static_cast<unsigned>(d.stage)]
+                << "\nerror=" << d.error << "\ndetail=" << d.detail
+                << "\ncalls=" << d.calls << "\ncompleted=" << d.completed
+                << "\nparams=" << d.params << "\ninput_type=" << d.input_type << "\nslider_type=" << d.slider_type
+                << "\ninput_flags=" << d.input_flags << "\noutput_flags=" << d.output_flags
+                << "\nscratch_flags=" << d.scratch_flags << "\nleft=" << d.left << "\ntop=" << d.top
+                << "\nright=" << d.right << "\nbottom=" << d.bottom << '\n';
+            Save(("diagnostic-" + state).c_str(), log.str());
+        } catch (...) {} // Optional. Never mask a queue failure or relax the cleanup proof.
+    }
+};
+#endif
 
 // Both profiles use the same save/open protocol and independent receipts.
 struct ProjectProfile {
@@ -1327,6 +1371,10 @@ public:
             const auto request = run + "-" + state;
             Save(("started-" + state).c_str(), request + "\n");
             Require(OperationAllowed());
+#ifdef AEHL_SIMPLEST_BRIDGE
+            // Run the observation even when ExecuteScript throws or the queue refuses.
+            RenderObservation observation{state, key};
+#endif
             const auto response = Script(program);
             DiagnosticStage("queue-response");
             Save(("response-" + state).c_str(), response);
