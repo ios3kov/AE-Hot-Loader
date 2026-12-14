@@ -38,6 +38,71 @@ inline std::string Quote(const std::string& value) {
     }
     return text+'\"';
 }
+// Shared queue operation. Callers provide their own scene guard and receipt.
+// The reference-mode block remains open so the caller can append its evidence.
+inline const char* RenderJob() {
+    return R"JS(        phase='queue-add';q=p.renderQueue.items.add(c);
+        reason=guard(true);if(reason) return fail(reason);
+        phase='settings';q.timeSpanStart=frame/24;q.timeSpanDuration=span/24;
+        q.setSettings({'Quality':'Best','Resolution':'Full','Effects':policy});
+        reason=guard(true);if(reason) return fail(reason);
+        phase='templates';om=q.outputModule(1);
+        var names=om.templates.slice(0),seen={},settings=null;
+        if(names.length>64) return fail('template-count');
+        // Only the owned queue item changes; never save or alter global templates.
+        for(var j=0;j<names.length;j++) {
+            var name=names[j];
+            if(typeof name!=='string' || name.length<1 || name.length>128 || seen['$'+name])
+                return fail('template-name');
+            seen['$'+name]=true;
+            reason=guard(true);if(reason) return fail(reason);
+            om=q.outputModule(1);om.applyTemplate(name);
+            om=q.outputModule(1);om.postRenderAction=PostRenderAction.NONE;
+            reason=guard(true);if(reason) return fail(reason);
+            settings=om.getSettings(GetSettingsFormat.STRING);
+            var channels=typeof settings.Channels==='string' && settings.Channels.length ? settings.Channels:'UNAVAILABLE';
+            if(typeof settings.Format!=='string' || !settings.Format.length ||
+                settings.Format.length>128 || channels.length>128) return fail('template-settings');
+            var entry=encodeURIComponent(name)+':'+encodeURIComponent(settings.Format)+':'+
+                encodeURIComponent(channels)+';';
+            var candidate=!selected && settings.Format==='PNG Sequence' &&
+                (simplest ? (name==='_HIDDEN X-Factor 8' && channels==='RGB + Alpha') :
+                    (channels==='RGB' || (!step && channels==='RGB + Alpha')));
+            if(inventory.length+entry.length>2600 || inventory.length+entry.length+
+                encodeURIComponent(candidate?name:selected).length>3300) return fail('template-budget');
+            inventory+=entry;
+            if(candidate) {selected=name;selectedChannels=channels;}
+        }
+        inventoryComplete=true;
+        if(!selected) return fail('png-template-unavailable');
+        reason=guard(true);if(reason) return fail(reason);
+        phase='settings';om=q.outputModule(1);om.applyTemplate(selected);
+        // Reacquire after every application; host may invalidate the old OM.
+        om=q.outputModule(1);om.postRenderAction=PostRenderAction.NONE;
+        om.file=new File(out+'/control[#####].png');
+        var settings=om.getSettings(GetSettingsFormat.STRING),rs=q.getSettings(GetSettingsFormat.STRING);
+        if(settings.Channels!==selectedChannels || settings.Format!=='PNG Sequence' || (settings.Channels!=='RGB' && settings.Channels!=='RGB + Alpha') ||
+            rs.Quality!=='Best' || rs.Resolution!=='Full' || rs.Effects!==policy ||
+            q.timeSpanStart!==frame/24 || q.timeSpanDuration!==span/24 || q.render!==true ||
+            om.postRenderAction!==PostRenderAction.NONE || om.file.fsName!==new File(out+'/control[#####].png').fsName)
+            return fail('settings-readback');
+        if(step) phase='before-render';
+        reason=guard(true);if(reason) return fail(reason);
+        if(folder.getFiles().length!==0) return fail('output-changed');
+        phase='render';p.renderQueue.render();
+        phase='after-render';reason=guard(true);if(reason) return fail(reason);
+        if(q.status!==RQItemStatus.DONE) return fail('not-done');
+        // Reference mode uses a new item for every single-frame job.
+        var receipt='';
+        if(step) {
+            if(q.timeSpanStart!==frame/24 || q.timeSpanDuration!==span/24 ||
+               q.outputModule(1).file.fsName!==new File(out+'/control[#####].png').fsName)
+                return fail('queue-changed');
+            phase='remove';q.remove();
+            phase='after-remove';
+            reason=guard(false);if(reason) return fail(reason);
+)JS";
+}
 inline std::string Script(const std::string& fixture, const std::string& match,
                           const std::string& output, std::uint64_t deadline,
                           std::int64_t revision, int step=0, bool sequence=false,
@@ -175,67 +240,7 @@ inline std::string Script(const std::string& fixture, const std::string& match,
             enabled=false;
             reason=guard(false);if(reason) return fail(reason);
         }
-        phase='queue-add';q=p.renderQueue.items.add(c);
-        reason=guard(true);if(reason) return fail(reason);
-        phase='settings';q.timeSpanStart=frame/24;q.timeSpanDuration=span/24;
-        q.setSettings({'Quality':'Best','Resolution':'Full','Effects':policy});
-        reason=guard(true);if(reason) return fail(reason);
-        phase='templates';om=q.outputModule(1);
-        var names=om.templates.slice(0),seen={},settings=null;
-        if(names.length>64) return fail('template-count');
-        // Only the owned queue item changes; never save or alter global templates.
-        for(var j=0;j<names.length;j++) {
-            var name=names[j];
-            if(typeof name!=='string' || name.length<1 || name.length>128 || seen['$'+name])
-                return fail('template-name');
-            seen['$'+name]=true;
-            reason=guard(true);if(reason) return fail(reason);
-            om=q.outputModule(1);om.applyTemplate(name);
-            om=q.outputModule(1);om.postRenderAction=PostRenderAction.NONE;
-            reason=guard(true);if(reason) return fail(reason);
-            settings=om.getSettings(GetSettingsFormat.STRING);
-            var channels=typeof settings.Channels==='string' && settings.Channels.length ? settings.Channels:'UNAVAILABLE';
-            if(typeof settings.Format!=='string' || !settings.Format.length ||
-                settings.Format.length>128 || channels.length>128) return fail('template-settings');
-            var entry=encodeURIComponent(name)+':'+encodeURIComponent(settings.Format)+':'+
-                encodeURIComponent(channels)+';';
-            var candidate=!selected && settings.Format==='PNG Sequence' &&
-                (simplest ? (name==='_HIDDEN X-Factor 8' && channels==='RGB + Alpha') :
-                    (channels==='RGB' || (!step && channels==='RGB + Alpha')));
-            if(inventory.length+entry.length>2600 || inventory.length+entry.length+
-                encodeURIComponent(candidate?name:selected).length>3300) return fail('template-budget');
-            inventory+=entry;
-            if(candidate) {selected=name;selectedChannels=channels;}
-        }
-        inventoryComplete=true;
-        if(!selected) return fail('png-template-unavailable');
-        reason=guard(true);if(reason) return fail(reason);
-        phase='settings';om=q.outputModule(1);om.applyTemplate(selected);
-        // Reacquire after every application; host may invalidate the old OM.
-        om=q.outputModule(1);om.postRenderAction=PostRenderAction.NONE;
-        om.file=new File(out+'/control[#####].png');
-        var settings=om.getSettings(GetSettingsFormat.STRING),rs=q.getSettings(GetSettingsFormat.STRING);
-        if(settings.Channels!==selectedChannels || settings.Format!=='PNG Sequence' || (settings.Channels!=='RGB' && settings.Channels!=='RGB + Alpha') ||
-            rs.Quality!=='Best' || rs.Resolution!=='Full' || rs.Effects!==policy ||
-            q.timeSpanStart!==frame/24 || q.timeSpanDuration!==span/24 || q.render!==true ||
-            om.postRenderAction!==PostRenderAction.NONE || om.file.fsName!==new File(out+'/control[#####].png').fsName)
-            return fail('settings-readback');
-        if(step) phase='before-render';
-        reason=guard(true);if(reason) return fail(reason);
-        if(folder.getFiles().length!==0) return fail('output-changed');
-        phase='render';p.renderQueue.render();
-        phase='after-render';reason=guard(true);if(reason) return fail(reason);
-        if(q.status!==RQItemStatus.DONE) return fail('not-done');
-        // Reference mode uses a new item for every single-frame job.
-        var receipt='';
-        if(step) {
-            if(q.timeSpanStart!==frame/24 || q.timeSpanDuration!==span/24 ||
-               q.outputModule(1).file.fsName!==new File(out+'/control[#####].png').fsName)
-                return fail('queue-changed');
-            phase='remove';q.remove();
-            phase='after-remove';
-            reason=guard(false);if(reason) return fail(reason);
-            if(span===23) return 'AEHL-MFR-DONE|'+observed;
+)JS" + RenderJob() + R"JS(            if(span===23) return 'AEHL-MFR-DONE|'+observed;
             receipt='state='+['','A','B','OFF','REOPEN'][step]+'\neffect='+(enabled?'ON':'OFF')+'\n';
         }
         if(gainTest) receipt+='gain='+gain+'\n';

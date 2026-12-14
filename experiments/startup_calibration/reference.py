@@ -183,8 +183,8 @@ def verify_gain_registry(record, key, observed, names, before, after):
 def verify_simplest_registry(record, key, observed, names, before, after):
     package = live.simplest_package()
     mode = record.get('simplest')
-    bridge = mode in ('bridge', 'hot')
-    need(mode in ('native', 'bridge', 'hot') and 'bridge_marker' not in record and 'skeleton' not in record
+    bridge = mode in ('bridge', 'hot', 'project')
+    need(mode in ('native', 'bridge', 'hot', 'project') and 'bridge_marker' not in record and 'skeleton' not in record
          and record.get('match_name') == ('AEHL.O.' + record['run_id'][:24] if bridge else live.SIMPLEST_MATCH)
          and type(record.get('marker_version')) is int
          and record['marker_version'] == (0x8001 if bridge else live.SIMPLEST_VERSION)
@@ -419,3 +419,204 @@ def evidence(record, control, observed, baseline=None):
     if 'terminal' in names:
         checked['enumeration'] = names
     return checked
+
+
+# Each frame has a distinct queue time, even when the expected pixels coincide.
+# Frame number, effect state, opacity and red channel under the black foreground.
+_PROJECT = {
+    'BEFORE': (1, 'NONE', 'NA', 0),
+    'AFTER': (2, 'NONE', 'NA', 0),
+    'A': (3, 'ON', '20', 204),
+    'OFF': (4, 'OFF', '20', 0),
+    'B': (5, 'ON', '60', 102),
+    'RESTART': (6, 'ON', '60', 102),
+}
+_OBJECTS = ('comp_id', 'target_id', 'background_id')
+
+
+def project_states(prior):
+    return tuple(_PROJECT)[:-1] if prior is None else ('RESTART',)
+
+
+def _project_frames(record, key, frames, states):
+    run = record.get('run_id')
+    need(record.get('simplest') == 'project' and not {'bridge_marker', 'skeleton'}.intersection(record)
+         and isinstance(run, str) and re.fullmatch('[0-9a-f]{32}', run)
+         and re.fullmatch('[0-9a-f]{40}:' + run, record.get('build_id', ''))
+         and type(record.get('seed')) is int and record['seed'] == int(run[:6], 16)
+         and type(key) is int and 0 < key < 2**31 and set(frames) == set(states),
+         'invalid project profile or job inventory')
+    previous, counter, objects = None, 0, None
+    jobs = {}
+    for state in states:
+        frame, effect, opacity, red = _PROJECT[state]
+        meta, response, image = frames[state]
+        metadata = live.fields(meta, 'AEHL-REFERENCE-1')
+        queue = live.fields(response, 'AEHL-CAL-QUEUE-1')
+        settings = dict(state=state, opacity=opacity, scene='SHIFT16_RED')
+        fixed = dict(build=record['build_id'], key=str(key), request=run + '-' + state,
+                     working_space='NONE', **settings)
+        need(set(metadata) == set(fixed) | {'counter_before', 'counter_after', 'revision_before', 'revision'}
+             and fixed.items() <= metadata.items(), 'project job provenance differs: ' + state)
+        start, end = number(metadata['revision_before']), number(metadata['revision'])
+        # Opening Input.aep or Project.aep can reset AE's revision.
+        need(0 < start < 2**53 and 0 < end < 2**53 and (previous is None or previous == start <= end),
+             'project history differs: ' + state)
+        previous = end
+        if state == 'BEFORE':
+            need(metadata['counter_before'] == metadata['counter_after'] == 'NA', 'premature bridge connection')
+        else:
+            after = number(metadata['counter_after'])
+            need(number(metadata['counter_before']) == counter and after < 2**64 - 1
+                 and (after > counter if effect == 'ON' else after == counter),
+                 'project render counter differs: ' + state)
+            counter = after
+        current = {name: queue.get(name) for name in _OBJECTS}
+        need(all(0 < number(value) < 2**31 for value in current.values())
+             and current['target_id'] != current['background_id'] and (objects is None or current == objects),
+             'project objects differ: ' + state)
+        objects = current
+        expected = dict(status='DONE', stage='after-render', format='PNG Sequence', channels='RGB + Alpha',
+                        width='64', height='48', time=f'{frame}/24', duration='1/24', revision=str(end),
+                        effect=effect, **settings, **objects)
+        need(set(queue) == set(expected) | {'templates', 'inventory_complete', 'selected_template'}
+             and expected.items() <= queue.items(), 'project queue differs: ' + state)
+        live.queue_templates(queue, rgba_only=True)
+        rgba, decoded = live.png.decode(image)
+        row = bytes((255, 0, 0, 255)) * 16 + bytes((red, 0, 0, 255)) * 48
+        need(decoded['source_channels'] == 4 and rgba == row * 48, 'unexpected project pixels: ' + state)
+        jobs[state] = dict(metadata=metadata, queue=queue, differing_channels=0, source_channels=4,
+                           png_sha256=hashlib.sha256(image).hexdigest(), rgba_sha256=hashlib.sha256(rgba).hexdigest())
+    return dict(pixel_status='PASS', jobs=jobs, objects=objects)
+
+
+def verify_project_frames(record, key, frames, prior=None):
+    checked = _project_frames(record, key, frames, project_states(prior))
+    if prior is not None:
+        need(checked['objects'] == prior['objects']
+             and checked['jobs']['RESTART']['rgba_sha256'] == prior['frames']['jobs']['B']['rgba_sha256'],
+             'restarted scene or frame differs')
+    return checked
+
+
+def _project_jobs(record, control, states):
+    jobs = {}
+    for state in states:
+        folder = control / ('queue-' + state)
+        live.common.private_directory(folder)
+        image = folder / f'control{_PROJECT[state][0]:05}.png'
+        need(set(folder.iterdir()) == {image} and live.common.read(control / ('started-' + state), 128)
+             == (record['run_id'] + '-' + state + '\n').encode(), 'missing project job or unexpected output')
+        jobs[state] = (live.common.read(control / ('metadata-' + state), 4096),
+                       live.common.read(control / ('response-' + state), 4096),
+                       live.common.read(image, live.png.MAX_FILE))
+    return jobs
+
+
+def _project_sha(control, filename='Project.aep'):
+    data = live.common.read(control / filename, 8 * 1024 * 1024)
+    need(data, 'empty saved project')
+    return hashlib.sha256(data).hexdigest()
+
+
+def _project_baseline(record, control, observed, prior):
+    def read(name):
+        return live.common.read(control / name, 4096)
+
+    need(record.get('simplest') == 'project', 'unexpected project profile')
+    live.common.private_directory(control)
+    request = read('request')
+    mode = 'PROJECT' if prior is None else 'RESTART'
+    guest = record['simplest_source']['Contents/MacOS/Simplest']
+    digest = '0' * 64
+    if prior is not None:
+        digest = _project_sha(control)
+        first = prior['owned_process']
+        need(prior['build'] == record['build_id'] and prior['project_sha256'] == digest
+             and prior['application'] == 'PASS' and prior['registration_scope'] == 'BRIDGE_ONLY'
+             and prior['frames']['pixel_status'] == 'PASS' and set(prior['frames']['jobs']) == set(project_states(None))
+             and first['pid'] != observed['pid'] and first['executable'] == observed['executable']
+             and 0 < live.birth(first) < live.birth(observed),
+             'project restart requires a new session and the original project')
+    fields = request.decode('ascii').split()
+    need(len(fields) == 11 and number(fields[4]) > 0 and request == read('project-ready') == (
+        f"AEHL-CAL-REQUEST-2 {record['token']} {observed['pid']} {live.birth(observed)} {fields[4]} "
+        f"OWNED-SIMPLEST-{mode} {record['bundles'][1]['binary_sha256']} {guest['dev']} {guest['ino']} "
+        f"{live.SIMPLEST_SHA} {digest}\n").encode('ascii'), 'project request or readiness differs')
+    samples = [read('names-' + str(i)) for i in range(3)]
+    key = number(live.fields(samples[0], 'AEHL-CAL-NAMES-1').get('own_0_key'))
+    names = live.verify_names(record, dict(key=str(key)), samples)
+    need(0 < key < 2**31 and read('consumed') == read('begin') == (record['build_id'] + '\n').encode()
+         and read('color-engine') == b'AEHL-CAL-COLOR-ENGINE-1\nocio=FALSE\n', 'invalid project operation')
+    baseline = dict(installed_key=key, enumeration=names, owned_process=dict(observed),
+                    request_sha256=hashlib.sha256(request).hexdigest())
+    if prior is None:
+        need(read('color-adjusted') == b'AEHL-CAL-COLOR-1\n'
+             and read('project-negatives') == b'CANCEL|CLOSE|TIMEOUT', 'missing project controls')
+        before = _project_frames(record, key, _project_jobs(record, control, ('BEFORE',)), ('BEFORE',))
+        need(number(before['jobs']['BEFORE']['metadata']['revision_before']) >= names['revision'],
+             'invalid initial project revision')
+        baseline.update(before=before, negatives='CANCEL|CLOSE|TIMEOUT', input_sha256=_project_sha(control, 'Input.aep'))
+    else:
+        need(not any(os.path.lexists(control / leaf) for leaf in ('Input.aep', 'project-negatives', 'color-adjusted')),
+             'unexpected first-session evidence in restart')
+    return baseline
+
+
+def project_ready(record, control, observed, prior):
+    baseline = _project_baseline(record, control, observed, prior)
+    allowed = {'queue-BEFORE', 'metadata-BEFORE', 'response-BEFORE', 'started-BEFORE'} if prior is None else set()
+    for state in project_states(prior):
+        if state != 'BEFORE':
+            folder = control / ('queue-' + state)
+            live.common.private_directory(folder, empty=True)
+            allowed.add(folder.name)
+    need(not any((p.name not in allowed and p.name.startswith(('queue-', 'metadata-', 'response-', 'started-',
+                                                              'diagnostic-', 'simplest-', 'render-')))
+                 or p.name in ('project-connect', 'project-final', 'result', 'cleanup-safe')
+                 or (prior is None and p.name == 'Project.aep') for p in control.iterdir()),
+         'project operation already started')
+    return baseline
+
+
+def project_evidence(record, control, observed, prior, baseline):
+    def read(name):
+        return live.common.read(control / name, 4096)
+
+    need(_project_baseline(record, control, observed, prior) == baseline, 'project baseline changed')
+    states = project_states(prior)
+    mode = b'PROJECT' if prior is None else b'RESTART'
+    need(read('project-connect') == read('request').replace(b'OWNED-SIMPLEST-' + mode, b'OWNED-SIMPLEST-CONNECT')
+         and not os.path.lexists(control / 'simplest-refusal'), 'project connection differs')
+    for prefix in ('queue-', 'started-', 'metadata-', 'response-'):
+        need({p.name for p in control.iterdir() if p.name.startswith(prefix)}
+             == {prefix + state for state in states}, 'unexpected project jobs')
+    raw, cleanup = read('result'), read('cleanup-safe')
+    live.cleanup_identity(cleanup, record, observed, raw)
+    key = baseline['installed_key']
+    need(live.fields(raw, 'AEHL-CAL-RESULT-2') == dict(
+        build=record['build_id'], key=str(key), status='LISTED_APPLIED_QUEUE_EXPORTED',
+        stage='project', render='QUEUE_PIXEL_CHECK_PENDING', cleanup='PASS', cleanup_safe='YES'),
+        'incomplete project operation')
+    startup = _startup(record, read('marker-startup'), False)
+    registry = verify_simplest_registry(record, key, observed, baseline['enumeration'],
+                                        read('simplest-before'), read('simplest-after'))
+    frames = verify_project_frames(record, key, _project_jobs(record, control, states), prior)
+    digest = _project_sha(control)
+    final = live.fields(read('project-final'), 'AEHL-PROJECT-1')
+    revision = frames['jobs'][states[-1]]['metadata']['revision']
+    need(final == dict(build=record['build_id'], pid=str(observed['pid']), birth=str(live.birth(observed)),
+                       key=str(key), project_sha256=digest, revision=revision)
+         and cleanup.decode('ascii').splitlines()[-1] == revision, 'saved project or final revision differs')
+    if prior is None:
+        need(frames['jobs']['BEFORE'] == baseline['before']['jobs']['BEFORE'], 'control frame changed')
+        need(digest != baseline['input_sha256'], 'saved copy still contains the input project')
+    else:
+        need(digest == prior['project_sha256'] and
+             number(frames['jobs']['RESTART']['metadata']['revision_before']) == baseline['enumeration']['revision'],
+             'reopened project changed')
+    return dict(build=record['build_id'], registration='PASS', registration_scope='BRIDGE_ONLY',
+                application='PASS' if prior is None else 'RESTORED', installed_key=key, frames=frames,
+                owned_process=dict(observed), enumeration=baseline['enumeration'], startup=startup,
+                simplest=registry, project_sha256=digest, objects=frames['objects'], final=final,
+                negatives=baseline.get('negatives'), input_sha256=baseline.get('input_sha256'))

@@ -1,11 +1,12 @@
 // Embedded only in the diagnostic bridge. Native code owns the pinned
 // file checks on both sides of this modal selection. No project or IPC writes.
-(function selectSimplest(bundlePath, binarySHA) {
+(function selectSimplest(bundlePath, binarySHA, project) {
     try {
         if (binarySHA !== "20daeb8140a793e9c116b572cfbf43466d5a695badf364ba6736f84770381c8b" ||
             typeof bundlePath !== "string" || !/^\/.*\/private\/Simplest\.plugin$/.test(bundlePath) ||
             /[\x00-\x1f%]|\/\.\.?\/|\/\//.test(bundlePath)) return "CANCEL";
 
+        var seconds = project === true ? 180 : 60;
         var dialog = new Window("dialog", "AE Hot Loader");
         dialog.orientation = "column";
         dialog.alignChildren = ["fill", "top"];
@@ -13,7 +14,7 @@
         var result = dialog.add("statictext", undefined,
             "Check the private folder for Simplest.", {multiline: true});
         result.preferredSize = [520, 70];
-        dialog.add("statictext", undefined, "Confirm within 60 seconds. Cancel closes this window.");
+        dialog.add("statictext", undefined, "Confirm within " + seconds + " seconds. Cancel closes this window.");
         var actions = dialog.add("group");
         actions.alignment = "right";
         var cancel = actions.add("button", undefined, "Cancel", {name: "cancel"});
@@ -27,7 +28,7 @@
 
         function available() {
             var elapsed = new Date().getTime() - start;
-            if (!(elapsed >= 0 && elapsed < 60000)) return false;
+            if (!(elapsed >= 0 && elapsed < seconds * 1000)) return false;
             var paths = [bundlePath.substring(0, bundlePath.lastIndexOf("/")),
                          bundlePath, bundlePath + "/Contents", bundlePath + "/Contents/MacOS"];
             for (var i = 0; i < paths.length; i++) {
@@ -70,7 +71,12 @@
             phase = "cancelled";
             dialog.close(2);
         };
-        if (dialog.show() === 1 && phase === "confirmed") return "CONNECT";
+        if (project === true) {
+            reload.onClick();
+            dialog.defaultElement = cancel;
+        }
+        if (dialog.show() === 1 && phase === "confirmed" &&
+            (project !== true || available())) return "CONNECT";
     } catch (error) {
         // Host or ScriptUI failure cannot authorize a connection.
     }

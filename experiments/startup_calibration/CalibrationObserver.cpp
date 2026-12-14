@@ -8,6 +8,14 @@
 #include "ColorPreparation.hpp"
 #include "AsyncFrameCapture.hpp"
 #include "QueueControl.hpp"
+#ifdef AEHL_SIMPLEST_PROJECT
+#if !defined(AEHL_SIMPLEST_BRIDGE) || defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_ABSENCE)
+#error Project requires an exclusive Simplest bridge
+#endif
+#include "SimplestProject.hpp"
+#include "SimplestProjectSelection.hpp"
+#include "SimplestPanel.hpp"
+#endif
 #if defined(AEHL_SIMPLEST_BRIDGE) && !defined(AEHL_SIMPLEST)
 #error Simplest bridge requires the Simplest profile
 #endif
@@ -424,7 +432,7 @@ void CheckGuestImage(bool connected) {
     const auto stem = std::filesystem::path(calibration_guest_module).filename();
     unsigned matches = 0;
     for (const auto& image : before) {
-#ifdef AEHL_CHECK_EMPTY_DESTINATION
+#if defined(AEHL_CHECK_EMPTY_DESTINATION) || defined(AEHL_SIMPLEST_PROJECT)
         if (!connected || image.path != calibration_guest_module) simplest_absence::CheckUUID(image.header);
 #endif
         if (std::filesystem::path(image.path).filename() != stem) continue;
@@ -541,15 +549,20 @@ constexpr ProjectProfile profile{
 // Bound the saved project to a private, ordinary single-link file. Keep the
 // original descriptor through reopen, and verify identity and bytes on both sides.
 struct SavedProject {
+#ifdef AEHL_SIMPLEST_PROJECT
+    static constexpr auto name = "Project.aep";
+#else
+    static constexpr auto name = profile.file;
+#endif
     io::Fd directory = Directory();
-    io::Fd file{openat(directory.get(), profile.file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)};
+    io::Fd file{openat(directory.get(), name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)};
     struct stat identity = io::Stat(file.get());
     std::string Hash() const {
         Require(S_ISREG(identity.st_mode) && identity.st_uid == geteuid() && identity.st_nlink == 1 &&
                 identity.st_size > 0 && identity.st_size <= 8 * 1024 * 1024);
         struct stat named{};
         auto dir = Directory();
-        Require(fstatat(dir.get(), profile.file, &named, AT_SYMLINK_NOFOLLOW) == 0 && io::Same(identity, named));
+        Require(fstatat(dir.get(), name, &named, AT_SYMLINK_NOFOLLOW) == 0 && io::Same(identity, named));
         resident_binding::Bytes bytes(static_cast<std::size_t>(identity.st_size));
         Require(pread(file.get(), bytes.data(), bytes.size(), 0) == identity.st_size &&
                 io::Same(identity, io::Stat(file.get())));
@@ -559,10 +572,15 @@ struct SavedProject {
 };
 #endif
 
+#ifdef AEHL_SIMPLEST_PROJECT
+constexpr std::uint64_t request_limit = 600;
+#else
+constexpr std::uint64_t request_limit = 120;
+#endif
 class Backend {
     static std::chrono::seconds Budget(std::uint64_t deadline) {
         const auto now=::Now(); return std::chrono::seconds(deadline>now ?
-            std::min<std::uint64_t>(deadline-now,120) : 0);
+            std::min<std::uint64_t>(deadline-now,request_limit) : 0);
     }
     const std::uint64_t deadline_;
     const std::chrono::steady_clock::time_point monotonic_stop_;
@@ -918,7 +936,7 @@ public:
         GuardProject();
         Require(project_suite_.value->AEGP_GetProjectRootFolder(project_, &root_) == 0 && root_);
         Save("begin", std::string(calibration_build) + "\n"); return true; }
-    bool CreateFixture() {
+    bool PrepareColor() {
         if (!OperationAllowed()) return false;
         diagnostic_stage="color-engine";
         if (!NonOCIO()) return false;
@@ -945,6 +963,10 @@ public:
         }
         if (!OperationAllowed()) return false;
         Save("color-adjusted",color_route);
+        return true;
+    }
+    bool CreateFixture() {
+        if (!PrepareColor()) return false;
         const A_Ratio aspect{1, 1}, fps{24, 1}; const A_Time duration{1, 1};
         std::vector<A_UTF16Char> name;
         for (const char* p = calibration_fixture; *p; ++p) name.push_back(static_cast<A_UTF16Char>(*p));
@@ -1027,6 +1049,153 @@ public:
         // Resolve the bridge and refuse duplicates while the project is
         // still blank. Only a successful connection can create the fixture.
         ObserveBridge(bridge_key_, false);
+        return true;
+    }
+#endif
+#ifdef AEHL_SIMPLEST_PROJECT
+    std::unique_ptr<simplest_project::Selection> project_selection_;
+    std::unique_ptr<SavedProject> copy_;
+    std::string original_, confirmation_, object_ids_;
+    std::int64_t revision_ = 0;
+    std::uint64_t previous_ = 0;
+
+    void ProjectGuard() {
+        Require(cleanup_ok && ObservationAllowed() && Read("request") == original_);
+        project_selection_->Verify();
+        if (copy_) Require(copy_->Hash() == project_selection_->Hash());
+        if (!confirmation_.empty())
+            Require(Read("project-ready") == original_ && Read("project-connect") == confirmation_);
+        Require(ObservationAllowed());
+    }
+    std::string ProjectScript(const std::string& state) {
+        const auto program = simplest_project::Script(calibration_fixture, calibration_match,
+            calibration_control, deadline_, revision_, state, object_ids_);
+        ProjectGuard();
+        return Script(program);
+    }
+    void CheckPrepared() {
+        ProjectGuard();
+        if (project_selection_->Restart()) Require(BlankProjectRevision() == revision_);
+        else Require(ProjectScript("CHECK") == "OK");
+        ProjectGuard();
+    }
+    void ProjectFrame(const std::string& state) {
+        const bool connected = state != "BEFORE";
+        const bool opening = !connected || state == "RESTART";
+        const bool applied = connected && state != "AFTER";
+        const bool enabled = applied && state != "OFF";
+        ProjectGuard();
+        CheckGuestImage(connected);
+        const auto before = SampleCounter(connected);
+        Require(!connected || before == previous_);
+        const auto id = std::string(calibration_build).substr(41) + "-" + state;
+        Save(("started-" + state).c_str(), id + "\n");
+        const auto response = [&] {
+            if (!connected) return ProjectScript(state);
+            RenderObservation observation{state, bridge_key_};
+            return ProjectScript(state);
+        }();
+        DiagnosticStage("project-response");
+        Save(("response-" + state).c_str(), response);
+        Require(response.rfind("AEHL-CAL-QUEUE-1\nstatus=DONE\n", 0) == 0);
+        const auto line = startup_queue::ReferenceRevisionLine(response, opening ? 1 : revision_);
+        std::string ids;
+        for (const std::string label : {"comp_id=", "target_id=", "background_id="}) {
+            const auto pos = response.find("\n" + label);
+            Require(pos != response.npos && response.find("\n" + label, pos + 1) == response.npos);
+            const auto start = pos + 1 + label.size(), end = response.find('\n', start);
+            Require(end != response.npos && end > start && end - start <= 16 &&
+                    response[start] != '0' && response.find_first_not_of("0123456789", start) == end);
+            ids += label + response.substr(start, end - start) + "|";
+        }
+        if (opening) object_ids_ = ids;
+        Require(object_ids_ == ids);
+        // Only a successful owned open may invalidate the former blank handle.
+        if (opening) {
+            project_ = nullptr;
+            A_long count = 0;
+            Require(project_suite_.value->AEGP_GetNumProjects(&count) == 0 && count == 1 &&
+                    project_suite_.value->AEGP_GetProjectByIndex(0, &project_) == 0 && project_);
+        }
+        ProjectGuard();
+        Require(NonOCIO());
+        CheckGuestImage(connected);
+        const auto after = SampleCounter(connected);
+        Require(enabled ? after > before : after == before);
+        if (connected) previous_ = after;
+        if (applied) {
+            SampleCheck check{state.c_str()};
+            try { CheckSampleKey(check, ReopenedLayer(check), bridge_key_); }
+            catch (...) { check.Refusal(bridge_key_); throw; }
+        }
+        ProjectGuard();
+        Save(("metadata-" + state).c_str(), std::string("AEHL-REFERENCE-1\nbuild=") + calibration_build +
+            "\nkey=" + std::to_string(bridge_key_) + "\nstate=" + state + "\nrequest=" + id +
+            "\nopacity=" + (!applied ? "NA" : state == "A" || state == "OFF" ? "20" : "60") +
+            "\nscene=SHIFT16_RED\ncounter_before=" + (connected ? std::to_string(before) : "NA") +
+            "\ncounter_after=" + (connected ? std::to_string(after) : "NA") +
+            "\nworking_space=NONE\nrevision_before=" + std::to_string(revision_) + "\nrevision=" + line);
+        revision_ = std::stoll(line);
+    }
+    void BeginProject(const std::string& request, std::int64_t revision) {
+        DiagnosticStage("project-version");
+        original_ = request;
+        revision_ = revision;
+        project_selection_ = std::make_unique<simplest_project::Selection>(
+            request, calibration_guest_module, calibration_guest_sha256);
+        Require(!Exists("project-connect") && !Exists("project-ready"));
+        if (project_selection_->Restart()) copy_ = std::make_unique<SavedProject>();
+        else Require(!Exists("Project.aep"));
+        ProjectGuard();
+        CheckGuestImage(false);
+        SampleCounter(false);
+        Require(Consume() && BlankProjectRevision() == revision_ && BeforeMutation());
+        if (!copy_) {
+            Require(PrepareColor() && ObservationAllowed());
+            const auto value = Script("String(app.project.revision)");
+            revision_ = std::stoll(value);
+            Require(value == std::to_string(revision_) && revision_ >= revision);
+            ProjectFrame("BEFORE");
+            Require(ProjectScript("NEGATIVES") == "CANCEL|CLOSE|TIMEOUT");
+            Save("project-negatives", "CANCEL|CLOSE|TIMEOUT");
+        } else {
+            Require(NonOCIO());
+            Save("color-engine","AEHL-CAL-COLOR-ENGINE-1\nocio=FALSE\n");
+        }
+        CheckPrepared();
+        Require(!Exists("project-connect"));
+        const auto response = Script(std::string("(\n") + simplest_panel + "\n)(" +
+            startup_queue::Quote(project_selection_->Bundle()) + "," + startup_queue::Quote(calibration_guest_sha256) + ",true)");
+        DiagnosticStage("project-panel");
+        Require(response == "CONNECT");
+        CheckPrepared();
+        CheckGuestImage(false);
+        SampleCounter(false);
+        Require(!Exists("project-connect") && ObservationAllowed());
+        Save("project-ready", request);
+    }
+    bool PollProject() {
+        DiagnosticStage("project-confirmation");
+        Require(ObservationAllowed());
+        if (!Exists("project-connect")) return false;
+        confirmation_ = Read("project-connect");
+        project_selection_->Confirm(confirmation_);
+        CheckPrepared();
+        ObserveBridge(bridge_key_, false);
+        CheckPrepared();
+        if (copy_) ProjectFrame("RESTART");
+        else for (const auto state : {"AFTER", "A", "OFF", "B"}) ProjectFrame(state);
+        ObserveBridge(bridge_key_, true);
+        Require(ProjectScript("FINAL") == "OK");
+        ProjectGuard();
+        const auto digest = copy_ ? copy_->Hash() : SavedProject{}.Hash();
+        Require(previous_ == SampleCounter(true) && ObservationAllowed());
+        const auto owner = std::string("build=") + calibration_build +
+            "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) + "\n";
+        Save("project-final", "AEHL-PROJECT-1\n" + owner + "key=" + std::to_string(bridge_key_) +
+            "\nproject_sha256=" + digest + "\nrevision=" + std::to_string(revision_) + "\n");
+        Save("cleanup-safe", "AEHL-CAL-CLEANUP-1\n" + owner + "AEHL-CAL-OWNED-1\n" +
+            std::to_string(revision_) + "\n");
         return true;
     }
 #endif
@@ -1118,6 +1287,10 @@ public:
 #ifdef AEHL_SIMPLEST_HOT
             CheckHotProject();
             CheckHotFiles();
+#endif
+#ifdef AEHL_SIMPLEST_PROJECT
+            Require(!confirmation_.empty());
+            CheckPrepared();
 #endif
             DiagnosticStage("simplest-bridge-connect");
             Require(ObservationAllowed() && basic && connect(basic));
@@ -1352,7 +1525,14 @@ public:
                    l->AEGP_GetCompLayerByIndex && comp_.value->AEGP_GetCompFromItem, "required-api");
         AEGP_ItemH item = nullptr;
         check.SDK(i->AEGP_GetFirstProjItem(project_, &item), "first-item");
-        for (unsigned n = 0; item && n < 4; ++n) {
+        // Root, optional Solids folder, up to two solids and one composition.
+        constexpr unsigned item_limit =
+#ifdef AEHL_SIMPLEST_PROJECT
+            5;
+#else
+            4;
+#endif
+        for (unsigned n = 0; item && n < item_limit; ++n) {
             AEGP_ItemType type{};
             check.SDK(i->AEGP_GetItemType(item, &type), "item-type");
             if (type == AEGP_ItemType_COMP) {
@@ -1761,7 +1941,7 @@ bool PollFrame() {
 
 struct PendingNames {
     std::unique_ptr<Backend> backend;
-#ifdef AEHL_SIMPLEST_HOT
+#if defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_PROJECT)
     std::string original_request;
 #endif
     startup_calibration::Authorization request, bound;
@@ -1824,7 +2004,20 @@ bool PollNames() {
     if (!names) return false;
     diagnostic_stage="name-observation-deadline";
     Require(names->request.deadline > Now());
-#ifdef AEHL_SIMPLEST_HOT
+#ifdef AEHL_SIMPLEST_PROJECT
+    if (names->schedule.Done()) {
+        if (!names->backend->PollProject()) return true;
+        auto ready = std::move(names);
+        ObserveMarkerStartup();
+        ready->backend.reset();
+        Save("result",std::string("AEHL-CAL-RESULT-2\nbuild=")+calibration_build+
+            "\nstatus="+(cleanup_ok ? "LISTED_APPLIED_QUEUE_EXPORTED" : "PARTIAL_UNKNOWN")+
+            "\nstage=project\nkey="+std::to_string(ready->key)+
+            "\ncleanup="+(cleanup_ok?"PASS":"FAIL")+"\ncleanup_safe="+(cleanup_ok?"YES":"NO")+
+            "\nrender=QUEUE_PIXEL_CHECK_PENDING\n");
+        return true;
+    }
+#elif defined(AEHL_SIMPLEST_HOT)
     if (names->schedule.Done()) {
         if (!names->backend->PollHot()) return true;
         auto ready = std::move(names);
@@ -1893,7 +2086,11 @@ bool PollNames() {
     }
     names->schedule.Advance();
     if (names->schedule.Done()) {
-#ifdef AEHL_SIMPLEST_HOT
+#ifdef AEHL_SIMPLEST_PROJECT
+        names->backend->ExpectBridge(names->key, names->count);
+        names->backend->BeginProject(names->original_request, names->revision);
+        return true;
+#elif defined(AEHL_SIMPLEST_HOT)
         names->backend->ExpectBridge(names->key, names->count);
         names->backend->ObserveBridge(names->key, false);
         ObserveMarkerStartup("marker-absent");
@@ -1952,7 +2149,11 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         Require(static_cast<bool>(input >> schema >> request.token >> request.pid >> request.birth >> request.deadline >> ownership >> binary));
         RequestTiming(1, request.deadline);
         DiagnosticStage("request-parse-contract");
-#ifdef AEHL_SIMPLEST_ABSENCE
+#ifdef AEHL_SIMPLEST_PROJECT
+        // Selection validates the complete request including the pinned file suffix.
+        Require(schema == "AEHL-CAL-REQUEST-2" &&
+                (ownership == "OWNED-SIMPLEST-PROJECT" || ownership == "OWNED-SIMPLEST-RESTART"));
+#elif defined(AEHL_SIMPLEST_ABSENCE)
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-SIMPLEST-ABSENCE");
 #elif defined(AEHL_SIMPLEST_HOT)
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-SIMPLEST-HOT");
@@ -1993,7 +2194,7 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         DiagnosticStage("request-token"); Require(request.token == bound.token);
         DiagnosticStage("request-process"); Require(request.pid == bound.pid && request.birth == bound.birth);
         DiagnosticStage("request-deadline"); RequestTiming(2, request.deadline);
-        Require(request.deadline > Now() && request.deadline - Now() <= 120);
+        Require(request.deadline > Now() && request.deadline - Now() <= request_limit);
         DiagnosticStage("request-module-path"); Require(Module() == calibration_module);
         DiagnosticStage("request-executable-path"); Require(Executable() == calibration_executable);
         DiagnosticStage("request-resident-binding");
@@ -2013,7 +2214,7 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         DiagnosticStage("request-names-allocation");
         names=std::make_unique<PendingNames>();
         names->request=request; names->bound=bound;
-#ifdef AEHL_SIMPLEST_HOT
+#if defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_PROJECT)
         names->original_request = input.str();
 #endif
 #ifdef AEHL_CHECK_EMPTY_DESTINATION

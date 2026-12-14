@@ -1,4 +1,5 @@
-"""Supervise a single reference. No AE operation at import or packaging time."""
+"""Supervise isolated references. No AE operation at import or packaging time."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -47,8 +48,38 @@ def package(out, record, digest):
     print('command_sha256=' + ops.sha(command))
 
 
+def completed_project(session, application):
+    return (isinstance(session, dict) and session.get('registration') == 'PASS'
+            and session.get('application') == application and session.get('registration_scope') == 'BRIDGE_ONLY'
+            and type(session.get('exit_code')) is int and session['exit_code'] == 0
+            and session.get('absence') is True and 'error' not in session
+            and isinstance(session.get('frames'), dict) and session['frames'].get('pixel_status') == 'PASS'
+            and isinstance(session.get('project_sha256'), str)
+            and re.fullmatch('[0-9a-f]{64}', session['project_sha256']) is not None
+            and session['project_sha256'] != '0' * 64)
+
+
+def new_process(first, second):
+    return (first['executable'] == second['executable'] and first['pid'] != second['pid']
+            and live.birth(second) > live.birth(first) > 0)
+
+
+def project_status(report):
+    try:
+        first, second = report['project_sessions']
+        return (completed_project(first, 'PASS') and completed_project(second, 'RESTORED')
+                and first['build'] == second['build']
+                and first['project_sha256'] == second['project_sha256']
+                and new_process(first['owned_process'], second['owned_process'])
+                and report.get('missing_guest') == 'REFUSED')
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return False
+
+
 def final_status(report):
-    if 'simplest_absence' in report:
+    if 'project_sessions' in report:
+        success = project_status(report)
+    elif 'simplest_absence' in report:
         success = (report.get('application') == report.get('render') == 'NOT_RUN' and 'frames' not in report
                    and report.get('registration_scope') == 'BRIDGE_ONLY'
                    and isinstance(report['simplest_absence'], dict)
@@ -59,7 +90,7 @@ def final_status(report):
     if 'hot' in report:
         success = (success and report.get('hot_refusals') == dict(replaced='REFUSED', incompatible='REFUSED')
                    and report.get('registration_scope') == 'BRIDGE_ONLY' and report.get('hot_restored') is True)
-    if (success and report.get('registration') == 'PASS'
+    if (success and ('project_sessions' in report or report.get('registration') == 'PASS')
             and type(report.get('exit_code')) is int and report['exit_code'] == 0
             and report.get('absence') is True and report.get('cleanup') == 'RESTORED'
             and report.get('recovery_only') is False and 'error' not in report and 'cleanup_error' not in report):
@@ -74,7 +105,7 @@ def manifest():
     record = json.loads(ops.read(path), object_pairs_hook=ops.unique)
     version = 557057 if record.get('skeleton') == 'native' else 0x8001
     if 'simplest' in record:
-        need(record['simplest'] in ('native', 'bridge', 'absence', 'hot') and 'skeleton' not in record and 'bridge_marker' not in record,
+        need(record['simplest'] in ('native', 'bridge', 'absence', 'hot', 'project') and 'skeleton' not in record and 'bridge_marker' not in record,
              'Неверный режим Simplest')
         version = live.SIMPLEST_VERSION if record['simplest'] == 'native' else 0x8001
     need(record.get('reference_queue') is True and re.fullmatch('[0-9a-f]{32}', record['run_id'])
@@ -113,7 +144,7 @@ def bind(out, digest):
     ops.BUNDLE = 'AEHLStartupCalibration-' + ops.BUILD[:12]
     ops.copies = lambda: {ops.MEDIA / ops.BUNDLE: out / 'pair'}
     ops.artifact = lambda: verify_pair(out / 'pair')
-    ops.run_host = run_host
+    ops.run_host = run_project if manifest().get('simplest') == 'project' else run_host
 
 
 def configure(out, digest):
@@ -333,17 +364,182 @@ def checked_evidence(record, control, observed, baseline=None, request=None):
     return checked
 
 
-def run_host(report):
-    record = manifest()
+class MultipleHosts(ValueError):
+    pass
+
+
+def project_owner(pid):
+    owners = live.processes()
+    if len(owners) > 1:
+        raise MultipleHosts('Запущено несколько процессов AE. Запрос отклонён.')
+    need(owners == [pid], 'Не подтверждён процесс AE')
+    ops.only_host(pid)
+
+
+def check_two_hosts(record, args):
+    """Exercise the actual refusal without staging, sending, opening or terminating anything."""
+    need(record.get('simplest') == 'project' and len(args) == 4
+         and all(re.fullmatch('[1-9][0-9]{0,19}', item) for item in args),
+         'Укажите PID и время запуска каждого тестового процесса в микросекундах')
+    first, birth1, second, birth2 = map(int, args)
+    need(first != second and birth1 != birth2, 'Нужны два разных процесса')
+    alternate = '/Applications/Adobe After Effects 2026/Adobe After Effects 2026.app/Contents/MacOS/After Effects'
+    hashes = {str(live.HOST): live.HOST_SHA,
+              alternate: '17ebb322b2163e7515358934e4c26c8ad16e3a594081a7402650ccafe4f6c52a'}
+
+    def inventory():
+        need(live.processes() == sorted((first, second))
+             and ops.preflight.process_state('aerender') == 'ABSENT', 'Список процессов отличается')
+        pair = [ops.process_identity(pid) for pid in (first, second)]
+        need([p['pid'] for p in pair] == [first, second] and [live.birth(p) for p in pair] == [birth1, birth2]
+             and pair[0]['executable'] == str(live.HOST), 'Изменился тестовый процесс')
+        for path in {p['executable'] for p in pair}:
+            need(path in hashes and live.common.sha_trusted_binary(Path(path)) == hashes[path],
+                 'Неизвестная версия AE')
+        return pair
+
+    pair = inventory()
+    try:
+        project_owner(first)
+    except MultipleHosts:
+        need(inventory() == pair, 'Процессы изменились при проверке')
+        proof = dict(build=record['build_id'], processes=pair, admission='REFUSED', published=False)
+        live.write(ops.OUT / 'two-hosts.json', json.dumps(proof, indent=2).encode())
+        print(json.dumps(proof, ensure_ascii=False))
+        return
+    raise ValueError('Проверка пропустила второй процесс')
+
+
+def project_request(record, observed, deadline, prior):
+    need(record.get('simplest') == 'project' and 'bridge_marker' not in record and 'skeleton' not in record
+         and record['config']['calibration_guest_sha256'] == live.SIMPLEST_SHA, 'Неверная версия Simplest')
+    pin = record['simplest_source'][live.simplest_package().BINARY]
+    need(all(type(pin[k]) is int and pin[k] > 0 for k in ('dev', 'ino')), 'Неверный идентификатор файла')
+    mode, digest = 'PROJECT', '0' * 64
+    if prior is not None:
+        mode, digest = 'RESTART', prior['project_sha256']
+        need(new_process(prior['owned_process'], observed) and re.fullmatch('[0-9a-f]{64}', digest)
+             and digest != '0' * 64, 'Не подтверждён новый процесс или проект')
+    raw = live.request(record, observed, deadline, queue_mode=True)
+    prefix = raw[:-1].replace(b' OWNED-STARTUP-QUEUE-CONTROL ', f' OWNED-SIMPLEST-{mode} '.encode('ascii'))
+    return prefix + f" {pin['dev']} {pin['ino']} {live.SIMPLEST_SHA} {digest}\n".encode('ascii')
+
+
+def project_copy(control, prior):
+    path = control / 'Project.aep'
+    data = ops.read(path, 8 * 1024 * 1024)
+    need(data and hashlib.sha256(data).hexdigest() == prior['project_sha256'], 'Изменилась копия проекта')
+    return data
+
+
+def archive_project(prior):
+    ops.check_absent()
+    control, archive = ops.OUT / 'control', ops.OUT / 'first-control'
+    ops.private_directory(control)
+    data = project_copy(control, prior)
+    pin = ops.fingerprint(control)
+    ops.rename_exclusive(control, archive)
+    need(ops.fingerprint(archive) == pin, 'Изменился первый журнал')
+    control.mkdir(mode=0o700)
+    live.write(control / 'Project.aep', data)
+    need(project_copy(control, prior) == project_copy(archive, prior), 'Проекты различаются')
+    return pin
+
+
+def check_missing_version(record):
+    # A separate empty target must fail the same guest admission used before publication.
+    kit = live.simplest_package()
+    missing = ops.OUT / 'missing-version'
+    missing.mkdir(mode=0o700)
+    try:
+        kit.project_source(record, missing)
+    except ValueError as exc:
+        need(str(exc) == 'unexpected Simplest project guest inventory', 'Другая причина отказа')
+        ops.record('missing-version.json', dict(build=record['build_id'], path=str(missing),
+                                                expected=live.SIMPLEST_SHA, admission='REFUSED', published=False))
+    else:
+        raise ValueError('Не отклонена отсутствующая версия')
+
+
+def project_session(record, prior):
     control = ops.OUT / 'control'
-    ops.private_directory(control, empty=True)
-    for state in job_states(record):
+    ops.private_directory(control)
+    need(set(control.iterdir()) == ({control / 'Project.aep'} if prior else set()), 'Журнал занят')
+    if prior:
+        project_copy(control, prior)
+    else:
+        check_missing_version(record)
+    for state in reference.project_states(prior):
         (control / ('queue-' + state)).mkdir(mode=0o700)
+    ops.installed()
+    ops.environment(staged=True)
+    live.verify_sources(record)
+    print('Второй сеанс. Нажмите Connect.' if prior else 'Первый сеанс. Нажмите Connect, затем Apply.', flush=True)
+    child, observed, check_host, wait_for = launch_host(record, control)
+    deadline = int(time.time()) + 590
+    stop = time.monotonic() + 590
+    request = project_request(record, observed, deadline, prior)
+    mode = b'RESTART' if prior else b'PROJECT'
+    connect = request.replace(b' OWNED-SIMPLEST-' + mode + b' ', b' OWNED-SIMPLEST-CONNECT ')
+    ops.record('restart-intent.json' if prior else 'intent.json',
+               dict(build=record['build_id'], process=observed, deadline=deadline,
+                    request_sha256=hashlib.sha256(request).hexdigest()))
+    check_host()
+    live.publish(control, request)
+    wait_for('project-ready', stop)
+    baseline = reference.project_ready(record, control, observed, prior)
+    ops.installed()
+    verify_pair(ops.MEDIA / ops.BUNDLE)
+    if prior:
+        project_copy(control, prior)
+    check_host()
+    need(ops.read(control / 'request', 512) == ops.read(control / 'project-ready', 512) == request
+         and time.time() < deadline and time.monotonic() < stop and not os.path.lexists(control / 'result'),
+         'Истёк срок или изменился запрос подключения')
+    live.publish(control, connect, 'project-connect')
+    wait_for('result', stop)
+    need(time.time() < deadline and time.monotonic() < stop, 'Истёк срок. Не повторяйте запрос.')
+    verify_cleanup(record, control, observed)
+
+    def checked_session():
+        need(ops.read(control / 'request', 512) == ops.read(control / 'project-ready', 512) == request
+             and ops.read(control / 'project-connect', 512) == connect, 'Изменились запросы проекта')
+        ops.installed()
+        verify_pair(ops.MEDIA / ops.BUNDLE)
+        return reference.project_evidence(record, control, observed, prior, baseline)
+
+    checked = checked_session()
+    check_host()
+    proof = json.dumps(checked, indent=2).encode()
+    live.write(control / 'checked.json', proof)
+    print('Кадры проверены. Штатно закройте только тестовый AE с Project.aep. PID', child.pid, flush=True)
+    code = child.wait()
+    ops.check_absent()
+    need(code == 0 and checked_session() == checked and ops.read(control / 'checked.json') == proof,
+         'Нештатный выход или изменился результат')
+    return dict(checked, exit_code=code, absence=True)
+
+
+def run_project(report):
+    record = manifest()
+    need(record.get('simplest') == 'project', 'Неверный профиль')
+    sessions = report['project_sessions'] = []
+    first = project_session(record, None)
+    sessions.append(first)
+    report['missing_guest'] = 'REFUSED'
+    need(completed_project(first, 'PASS') and first['build'] == record['build_id'], 'Первый сеанс не подтверждён')
+    pin = archive_project(first)
+    second = project_session(record, first)
+    sessions.append(second)
+    need(project_status(report) and ops.fingerprint(ops.OUT / 'first-control') == pin, 'Проверка перезапуска не пройдена')
+    report.update(exit_code=0, absence=True)
+
+
+def launch_host(record, control):
     env = {k: v for k, v in os.environ.items() if not k.startswith(('AEHL_', 'AE_HOT_LOADER_'))}
     env['AEHL_STARTUP_CALIBRATION_TOKEN'] = record['token']
-    print('Запускаю отдельный AE. Не меняйте проект.', flush=True)
-    hot = record.get('simplest') == 'hot'
-    if hot or record.get('simplest') == 'absence':
+    print('Запускаю отдельный AE. Не меняйте проект вне тестового окна.', flush=True)
+    if record.get('simplest') in ('hot', 'absence', 'project'):
         verify_pair(ops.MEDIA / ops.BUNDLE)
     ops.check_absent()
     child = subprocess.Popen([str(ops.preflight.HOST)], env=env, cwd=ops.WORK, start_new_session=True,
@@ -353,12 +549,15 @@ def run_host(report):
          'Другой процесс AE')
 
     def check_host():
-        ops.only_host(child.pid)
+        if record.get('simplest') == 'project':
+            project_owner(child.pid)
+        else:
+            ops.only_host(child.pid)
         need(child.poll() is None and ops.process_identity(child.pid) == observed, 'Процесс изменился')
 
     def wait_for(name, stop):
         while not (control / name).exists():
-            if name.startswith('hot-') and os.path.lexists(control / 'result'):
+            if name.startswith(('hot-', 'project-')) and os.path.lexists(control / 'result'):
                 raise ValueError('Наблюдатель завершил проверку до подтверждения. Не повторяйте запрос.')
             need(child.poll() is None and time.monotonic() < stop, 'Нет ответа AE. Не повторяйте запуск.')
             time.sleep(0.1)
@@ -368,6 +567,17 @@ def run_host(report):
     live.ready_identity(ops.read(control / 'ready', 512), record, observed)
     ops.installed()
     verify_pair(ops.MEDIA / ops.BUNDLE)
+    return child, observed, check_host, wait_for
+
+
+def run_host(report):
+    record = manifest()
+    control = ops.OUT / 'control'
+    ops.private_directory(control, empty=True)
+    for state in job_states(record):
+        (control / ('queue-' + state)).mkdir(mode=0o700)
+    hot = record.get('simplest') == 'hot'
+    child, observed, check_host, wait_for = launch_host(record, control)
     deadline = int(time.time()) + 110
     stop = time.monotonic() + 120
     bridge = 'bridge_marker' in record
@@ -455,7 +665,15 @@ if __name__ == '__main__':
         briefing = BRIEFING
         record = manifest()
         mode = record.get('skeleton')
-        if record.get('simplest') == 'absence':
+        if sys.argv[1:2] == ['--check-two-hosts']:
+            check_two_hosts(record, sys.argv[2:])
+            raise SystemExit(0)
+        if record.get('simplest') == 'project':
+            briefing = ('Программа временно установит мост и наблюдатель. Она запустит два тестовых сеанса AE по очереди.\n'
+                        'В первом сеансе программа откроет проект с двумя слоями. Нажмите Connect, затем Apply.\n'
+                        'После проверки штатно закройте тестовый AE. Во втором сеансе нажмите Connect для проверки копии Project.aep.\n'
+                        'На каждое действие есть 180 секунд. Не открывайте другие проекты. Перед закрытием каждого сеанса дождитесь инструкции.')
+        elif record.get('simplest') == 'absence':
             briefing = ('Программа временно установит мост и наблюдатель, затем запустит After Effects 2025.\n'
                         'Она проверит отсутствие Simplest в целевой папке, реестре и памяти.\n'
                         'Не открывайте файлы и не меняйте проект. Дождитесь сообщения о проверке.')

@@ -60,7 +60,7 @@ def write(path, data):
 
 
 def publish(control, data, leaf='request'):
-    need(leaf in ('request', 'hot-installed', 'hot-connect'), 'invalid request name')
+    need(leaf in ('request', 'hot-installed', 'hot-connect', 'project-connect'), 'invalid request name')
     common.private_directory(control)
     temporary = control / ('request-pending-' + uuid.uuid4().hex)
     write(temporary, data)
@@ -80,7 +80,7 @@ def publish(control, data, leaf='request'):
 def processes():
     result = []
     for name in ('After Effects', 'aerender'):
-        command = subprocess.run(['pgrep', '-x', name], capture_output=True, text=True, timeout=10)
+        command = subprocess.run(['/usr/bin/pgrep', '-x', name], capture_output=True, text=True, timeout=10)
         need(command.returncode in (0, 1) and not command.stderr, 'process inventory unavailable')
         result.extend(int(value) for value in command.stdout.split())
     return sorted(set(result))
@@ -402,9 +402,9 @@ def simplest_package():
 def verify_simplest(record, base, installed=False):
     config = record['config']
     run = record['run_id']
-    bridge = record.get('simplest') in ('bridge', 'absence', 'hot')
+    bridge = record.get('simplest') in ('bridge', 'absence', 'hot', 'project')
     match = 'AEHL.O.' + run[:24] if bridge else SIMPLEST_MATCH
-    need(record.get('simplest') in ('native', 'bridge', 'absence', 'hot') and 'bridge_marker' not in record and 'skeleton' not in record and
+    need(record.get('simplest') in ('native', 'bridge', 'absence', 'hot', 'project') and 'bridge_marker' not in record and 'skeleton' not in record and
          record.get('explicit_terminal') is True and record.get('reference_queue') is True and
          record.get('marker_version') == (0x8001 if bridge else SIMPLEST_VERSION) and
          type(record['seed']) is int and record['seed'] == int(run[:6], 16) and

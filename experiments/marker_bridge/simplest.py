@@ -179,7 +179,7 @@ def empty_directory(path):
     return directory_identity(path, set())
 
 
-def hot_identity(bundle):
+def bundle_identity(bundle, *, hot=False):
     def entries():
         result = {}
         for rel in sorted(DIRS | set(map(Path, FILES))):
@@ -188,9 +188,21 @@ def hot_identity(bundle):
         return result
 
     before = entries()
-    verify_bundle(bundle, hot=True)
+    verify_bundle(bundle, hot=hot)
     need(before == entries(), 'guest changed during verification')
     return before
+
+
+def hot_identity(bundle):
+    return bundle_identity(bundle, hot=True)
+
+
+def project_source(record, folder):
+    need(record.get('simplest') == 'project', 'project profile')
+    private(folder)
+    bundle = folder / BUNDLE
+    need(set(folder.iterdir()) == {bundle}, 'project guest inventory')
+    need(bundle_identity(bundle) == record['simplest_source'], 'project guest replaced')
 
 
 def select_hot(record, bundle):
@@ -221,7 +233,7 @@ def restore_hot(record, base, rename_exclusive):
 def verify_simplest(record, base, installed=False):
     mode = record.get('simplest')
     need(type(installed) is bool and (not installed or mode == 'hot'), 'install state')
-    need(mode in ('native', 'bridge', 'absence', 'hot') and record.get('reference_queue') is True
+    need(mode in ('native', 'bridge', 'absence', 'hot', 'project') and record.get('reference_queue') is True
          and record.get('explicit_terminal') is True and record.get('recorded_match') is True
          and not {'bridge_marker', 'skeleton', 'skeleton_guest', 'skeleton_receipt_sha256'}.intersection(record)
          and all(record.get(key) is False for key in (
@@ -262,7 +274,12 @@ def verify_simplest(record, base, installed=False):
         private(base)
         private(bundle.parent)
         need(not os.path.lexists(base / BUNDLE), 'private guest')
-        if mode in ('absence', 'hot'):
+        if mode == 'project':
+            profile.append('-DAEHL_SIMPLEST_PROJECT=1')
+            tests.add('project_selection')
+            need(record['offline_tests'].get('project_selection') == 'PROJECT_SELECTION=PASS\n', 'project controls')
+            project_source(record, bundle.parent)
+        elif mode in ('absence', 'hot'):
             profile.append('-DAEHL_SIMPLEST_' + mode.upper() + '=1')
             tests.add('simplest_absence')
             directory = record.get('simplest_directory')

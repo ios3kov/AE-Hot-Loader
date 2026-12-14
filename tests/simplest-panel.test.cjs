@@ -104,8 +104,8 @@ function runPanel(interact, options = {}) {
         get(_target, key) { return deny('app.' + String(key)); },
         set(_target, key) { return deny('write app.' + String(key)); },
     });
-    const result = vm.runInNewContext('(' + source.trim().replace(/;$/, '') + ')(bundle, digest)', {
-        bundle: options.bundle ?? bundle, digest: options.digest ?? digest, Folder, File, Window, Date: Clock, app,
+    const result = vm.runInNewContext('(' + source.trim().replace(/;$/, '') + ')(bundle, digest, project)', {
+        project: options.project, bundle: options.bundle ?? bundle, digest: options.digest ?? digest, Folder, File, Window, Date: Clock, app,
     }, {timeout: 1000});
     if (assertion) throw assertion;
     assert.deepEqual(forbidden, []);
@@ -220,3 +220,16 @@ for (const [name, options] of [
         assert.deepEqual(accessed, []);
     });
 }
+
+test('Project preloads the verified listing and requires Connect within 180 seconds', () => {
+    function choose(elapsed, connect) {
+        return runPanel(h => {
+            assert.ok(listing(h).includes(digest));
+            h.advance(elapsed);
+            if (connect) h.click('Connect');
+        }, {project: true}).result;
+    }
+    assert.equal(choose(1, false), 'CANCEL');
+    assert.equal(choose(179999, true), 'CONNECT');
+    assert.equal(choose(180000, true), 'CANCEL');
+});
