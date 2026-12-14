@@ -8,6 +8,9 @@
 #include "ColorPreparation.hpp"
 #include "AsyncFrameCapture.hpp"
 #include "QueueControl.hpp"
+#ifdef AEHL_SKELETON_BRIDGE
+#include "GainSnapshot.hpp"
+#endif
 #include "ImageProvenance.hpp"
 #include "RecordedMatch.hpp"
 #ifdef AEHL_TERMINAL_READER
@@ -1049,87 +1052,168 @@ public:
         if (!okay) cleanup_ok = false;
         return okay; }
 #ifdef AEHL_SKELETON_BRIDGE
-    // Reacquire from the current project, including the effect reference.
-    // Only persistent identifiers, never project-scoped handles, cross the open.
-    std::string GainObjects(std::int32_t key) {
-        Require(ObservationAllowed() && !reference_);
+    struct GainCheck {
+        const char* phase = "BEFORE_SAVE";
+        const char* reason = "project-changed";
+        A_Err code = 0;
+        void Test(bool condition, const char* label) {
+            reason = label;
+            Require(condition);
+        }
+        void SDK(A_Err error, const char* label) {
+            code = error;
+            Test(!error, label);
+        }
+        void Refusal(std::int32_t key) const noexcept {
+            try {
+                Save("gain-refusal", std::string("AEHL-GAIN-REFUSAL-1\nbuild=") + calibration_build +
+                     "\nkey=" + std::to_string(key) + "\nphase=" + phase + "\nreason=" + reason +
+                     "\ncode=" + std::to_string(code) + "\n");
+            } catch (...) {} // Diagnostics cannot replace the refusal or change recovery.
+        }
+    };
+
+    gain_snapshot::Snapshot GainSnapshot(GainCheck& check, const std::string& ids = {}) {
+        check.Test(OperationAllowed() && NonOCIO(), "project-changed");
+        check.reason = "script";
+        const auto text = Script(gain_snapshot::Script(calibration_fixture, calibration_match, saved_project_));
+        check.Test(OperationAllowed() && cleanup_ok, "project-changed");
+        for (auto label : {"gain", "queue", "objects", "project-changed", "snapshot"})
+            if (text == std::string("REFUSED:") + label) check.Test(false, label);
+        check.reason = "snapshot";
+        try { return gain_snapshot::Parse(text, ids); }
+        catch (const std::invalid_argument& error) {
+            if (!std::strcmp(error.what(), "objects")) check.reason = "objects";
+            if (!std::strcmp(error.what(), "revision")) check.reason = "revision";
+            throw;
+        }
+    }
+
+    // The script has required exactly one owned composition. Like SceneLayer,
+    // stop at that composition. Never ask for a successor to the last item
+    // just to prove uniqueness again. Only needed after all old handles expire.
+    AEGP_LayerH ReopenedLayer(GainCheck& check) {
+        check.reason = "item-suite";
         Suite<AEGP_ItemSuite9> items{kAEGPItemSuite, kAEGPItemSuiteVersion9};
+        check.reason = "layer-suite";
         Suite<AEGP_LayerSuite9> layers{kAEGPLayerSuite, kAEGPLayerSuiteVersion9};
         const auto* i = items.value;
         const auto* l = layers.value;
-        Require(i->AEGP_GetFirstProjItem && i->AEGP_GetNextProjItem && i->AEGP_GetItemType &&
-                i->AEGP_GetItemID && l->AEGP_GetCompNumLayers && l->AEGP_GetCompLayerByIndex &&
-                l->AEGP_GetLayerID && l->AEGP_GetLayerSourceItemID && comp_.value->AEGP_GetCompFromItem);
-        AEGP_ItemH item = nullptr, composition = nullptr;
-        Require(!i->AEGP_GetFirstProjItem(project_, &item));
-        for (unsigned n = 0; item; ++n) {
+        check.Test(i->AEGP_GetFirstProjItem && i->AEGP_GetNextProjItem && i->AEGP_GetItemType &&
+                   l->AEGP_GetCompLayerByIndex && comp_.value->AEGP_GetCompFromItem, "required-api");
+        AEGP_ItemH item = nullptr;
+        check.SDK(i->AEGP_GetFirstProjItem(project_, &item), "first-item");
+        for (unsigned n = 0; item && n < 4; ++n) {
             AEGP_ItemType type{};
-            Require(n < 4 && !i->AEGP_GetItemType(item, &type));
-            if (type == AEGP_ItemType_COMP) { Require(!composition); composition = item; }
+            check.SDK(i->AEGP_GetItemType(item, &type), "item-type");
+            if (type == AEGP_ItemType_COMP) {
+                AEGP_CompH comp = nullptr;
+                AEGP_LayerH layer = nullptr;
+                check.SDK(comp_.value->AEGP_GetCompFromItem(item, &comp), "composition");
+                check.Test(comp, "composition");
+                check.SDK(l->AEGP_GetCompLayerByIndex(comp, 0, &layer), "layer");
+                check.Test(layer, "layer");
+                return layer;
+            }
             AEGP_ItemH next = nullptr;
-            Require(!i->AEGP_GetNextProjItem(project_, item, &next));
+            check.SDK(i->AEGP_GetNextProjItem(project_, item, &next), "next-item");
             item = next;
         }
-        AEGP_CompH comp = nullptr;
-        AEGP_LayerH layer = nullptr;
-        A_long comp_id = 0, source_id = 0, count = 0;
-        AEGP_LayerIDVal layer_id = 0;
-        Require(composition && !i->AEGP_GetItemID(composition, &comp_id) && comp_id &&
-                !comp_.value->AEGP_GetCompFromItem(composition, &comp) && comp &&
-                !l->AEGP_GetCompNumLayers(comp, &count) && count == 1 &&
-                !l->AEGP_GetCompLayerByIndex(comp, 0, &layer) && layer &&
-                !l->AEGP_GetLayerID(layer, &layer_id) && layer_id &&
-                !l->AEGP_GetLayerSourceItemID(layer, &source_id) && source_id &&
-                !effect_.value->AEGP_GetLayerNumEffects(layer, &count) && count == 1 &&
-                !effect_.value->AEGP_GetLayerEffectByIndex(plugin_id, layer, 0, &reference_) && reference_);
-        Require(Reverse() == key && Dispose() && ObservationAllowed());
-        return std::to_string(comp_id) + "/" + std::to_string(source_id) + "/" + std::to_string(layer_id);
+        check.reason = "composition";
+        throw std::runtime_error("missing composition");
     }
+
+    void CheckGainKey(GainCheck& check, AEGP_LayerH layer, std::int32_t key) {
+        check.Test(cleanup_ok && ObservationAllowed(), "project-changed");
+        check.Test(layer && !reference_, "layer-reference");
+        A_long count = 0;
+        check.SDK(effect_.value->AEGP_GetLayerNumEffects(layer, &count), "effect-count");
+        check.Test(count == 1, "effect-count");
+        check.SDK(effect_.value->AEGP_GetLayerEffectByIndex(plugin_id, layer, 0, &reference_), "layer-reference");
+        check.Test(reference_, "layer-reference");
+        AEGP_InstalledEffectKey actual = 0;
+        check.SDK(effect_.value->AEGP_GetInstalledKeyFromLayerEffect(reference_, &actual), "layer-key");
+        check.Test(actual == key, "layer-key");
+        check.Test(Dispose(), "dispose");
+    }
+
     void SaveAndReopen(std::int32_t key) {
+        GainCheck check;
+        try { SaveAndReopen(key, check); }
+        catch (...) { check.Refusal(key); throw; }
+    }
+    void SaveAndReopen(std::int32_t key, GainCheck& check) {
         const auto* p = project_suite_.value;
-        Require(!reference_ && cleanup_ok && OperationAllowed() && p->AEGP_SaveProjectAs &&
-                p->AEGP_NewProject && p->AEGP_OpenProjectFromPath);
+        check.Test(!reference_, "layer-reference");
+        check.Test(cleanup_ok && OperationAllowed(), "project-changed");
+        check.Test(p->AEGP_SaveProjectAs && p->AEGP_NewProject && p->AEGP_OpenProjectFromPath, "required-api");
+        check.reason = "path";
         const auto path = std::string(calibration_control) + "/Gain.aep";
-        startup_queue::Quote(path); // Require ASCII for this owned path before the first write.
+        startup_queue::Quote(path);
         std::vector<A_UTF16Char> wide(path.begin(), path.end());
         wide.push_back(0);
-        const auto prefix = std::strlen("AEHL-CAL-OWNED-1\n");
-        const auto before = queue_snapshot_.substr(prefix);
-        const auto objects = GainObjects(key);
-        Require(cleanup_ok && OwnedSnapshot(true, false, true) == queue_snapshot_ && OperationAllowed() && !Exists("Gain.aep"));
-        DiagnosticStage("gain-save");
-        Require(!p->AEGP_SaveProjectAs(project_, wide.data()) && OperationAllowed());
+        // Before saving, the original layer is still valid. Read all persistent
+        // IDs from the very same project snapshot that verifies the solid and Gain.
+        CheckGainKey(check, layer_, key);
+        const auto before = GainSnapshot(check);
+        check.Test("AEHL-CAL-OWNED-1\n" + before.revision + "\n" == queue_snapshot_, "revision");
+        check.reason = "path";
+        check.Test(!Exists("Gain.aep"), "path");
+        check.Test(cleanup_ok && OperationAllowed(), "project-changed");
+        check.phase = "SAVE";
+        check.SDK(p->AEGP_SaveProjectAs(project_, wide.data()), "save-project");
+        check.phase = "AFTER_SAVE";
+        check.Test(OperationAllowed(), "project-changed");
         saved_project_ = path;
+        check.reason = "saved-file";
         SavedProject saved;
         const auto hash = saved.Hash();
-        const auto saved_snapshot = OwnedSnapshot(true, false, true);
+        const auto snapshot = GainSnapshot(check, before.ids);
+        check.reason = "project-clean";
         GuardProject(); // Same sole project, now clean. Never close unsaved work.
-        Require(saved.Hash() == hash && OperationAllowed() && OwnedSnapshot(true, false, true) == saved_snapshot);
+        check.reason = "saved-file";
+        check.Test(saved.Hash() == hash, "saved-file");
+        check.Test(GainSnapshot(check, before.ids).revision == snapshot.revision, "revision");
+        check.reason = "project-clean";
         GuardProject();
 
-        // Release all borrowed project objects before the SDK closes the saved fixture.
         fixture_ = nullptr; root_ = nullptr; layer_ = nullptr;
         AEGP_ProjectH fresh = nullptr;
-        DiagnosticStage("gain-new-project");
-        Require(cleanup_ok && OperationAllowed() && !p->AEGP_NewProject(&fresh) && fresh);
+        check.phase = "BLANK";
+        check.Test(cleanup_ok && OperationAllowed(), "project-changed");
+        check.SDK(p->AEGP_NewProject(&fresh), "new-project");
+        check.Test(fresh, "new-project");
         project_ = fresh;
+        check.reason = "blank-project";
         const auto revision = BlankProjectRevision();
-        Require(revision > 0 && saved.Hash() == hash && OperationAllowed() && BlankProjectRevision() == revision);
-        DiagnosticStage("gain-open-project");
+        check.reason = "saved-file";
+        check.Test(saved.Hash() == hash, "saved-file");
+        check.reason = "blank-project";
+        check.Test(revision > 0 && OperationAllowed() && BlankProjectRevision() == revision, "blank-project");
+        check.phase = "OPEN";
         AEGP_ProjectH opened = nullptr;
-        Require(cleanup_ok && OperationAllowed() && !p->AEGP_OpenProjectFromPath(wide.data(), &opened) && opened);
+        check.Test(cleanup_ok && OperationAllowed(), "project-changed");
+        check.SDK(p->AEGP_OpenProjectFromPath(wide.data(), &opened), "open-project");
+        check.Test(opened, "open-project");
         project_ = opened;
+        check.phase = "AFTER_OPEN";
+        check.reason = "project-clean";
         GuardProject();
-        Require(saved.Hash() == hash && OperationAllowed());
-        queue_snapshot_ = OwnedSnapshot(true, false, true);
-        const auto reopened = GainObjects(key);
-        Require(cleanup_ok && reopened == objects && GainCounter(true) != UINT64_MAX);
-        Save("gain-objects", "AEHL-GAIN-OBJECTS-1\nbefore=" + objects + "\nafter=" + reopened +
+        check.reason = "saved-file";
+        check.Test(saved.Hash() == hash, "saved-file");
+        const auto reopened = GainSnapshot(check, before.ids);
+        CheckGainKey(check, ReopenedLayer(check), key);
+        check.Test(GainSnapshot(check, before.ids).revision == reopened.revision, "revision");
+        queue_snapshot_ = "AEHL-CAL-OWNED-1\n" + reopened.revision + "\n";
+        check.reason = "counter";
+        GainCounter(true);
+        check.reason = "journal";
+        Save("gain-objects", "AEHL-GAIN-OBJECTS-1\nbefore=" + before.ids + "\nafter=" + reopened.ids +
              "\nkey=" + std::to_string(key) + "\npath_hex=" + Hex(path) + "\n");
         Save("gain-reopen", std::string("AEHL-GAIN-REOPEN-1\nbuild=") + calibration_build +
              "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
              "\nkey=" + std::to_string(key) + "\nproject_sha256=" + hash + "\nblank=YES\ngain=60\nrevision_before=" +
-             before + "revision_after=" + queue_snapshot_.substr(prefix));
+             before.revision + "\nrevision_after=" + reopened.revision + "\n");
     }
 #endif
     bool QueueControl(std::int32_t key, std::uint64_t deadline) {

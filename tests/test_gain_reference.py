@@ -3,10 +3,13 @@ import copy
 import hashlib
 import importlib.util
 import struct
+import subprocess
+import tempfile
 import unittest
 import zlib
 
 from test_queue_control import ROOT, chunk
+from pathlib import Path
 
 
 SPEC = importlib.util.spec_from_file_location(
@@ -126,3 +129,31 @@ class GainReferenceTests(unittest.TestCase):
                 damaged['frames']['jobs']['REOPEN'][field] = value
             with self.subTest(field=field), self.assertRaises(ValueError):
                 pair.compare(native, damaged)
+
+    def test_same_gain_snapshot_script_refuses_unknown_project_and_ids(self):
+        with tempfile.TemporaryDirectory(prefix='aehl-gain-snapshot-') as tmp:
+            folder = Path(tmp)
+            emitter = folder / 'emit'
+            subprocess.run(['clang++', '-std=c++17', '-Wall', '-Wextra', '-Werror',
+                            str(ROOT / 'tests/gain_snapshot_source.cpp'), '-o', str(emitter)],
+                           check=True, capture_output=True, timeout=30)
+            scripts = []
+            for stage in ('unsaved', 'saved'):
+                script = folder / (stage + '.js')
+                script.write_bytes(subprocess.check_output([emitter, stage], timeout=5))
+                scripts.append(str(script))
+            result = subprocess.run(['node', str(ROOT / 'tests/startup_gain_snapshot.mjs'), *scripts],
+                                    check=True, capture_output=True, timeout=10)
+            self.assertEqual(result.stdout, b'GAIN_SNAPSHOT_CASES=20 PASS; model-only; Adobe_calls=0\n')
+
+            command = [emitter, 'parse', '123/456/789']
+            prefix = b'AEHL-CAL-OWNED-1\n'
+            parsed = subprocess.run(command, input=prefix + b'36\n123/456/789\n',
+                                    check=True, capture_output=True, timeout=5)
+            self.assertEqual(parsed.stdout, b'36\n123/456/789\n')
+            for invalid in (b'36\n123/456/999\n', b'36\n123/0/789\n',
+                            b'36\n123/456/789\nextra\n', b'9007199254740992\n123/456/789\n'):
+                with self.subTest(invalid=invalid):
+                    parsed = subprocess.run(command, input=prefix + invalid,
+                                            capture_output=True, timeout=5)
+                    self.assertEqual((parsed.returncode, parsed.stdout), (2, b''))
