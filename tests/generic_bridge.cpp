@@ -81,7 +81,7 @@ int main(int argc, char** argv) {
             CHECK(bridgeState().phase == 0);
             auto incompatible = selection;
 #ifdef AEHL_GENERIC_UNIVERSAL
-            incompatible.flags2 &= ~PF_OutFlag2_SUPPORTS_SMART_RENDER;
+            incompatible.flags2 |= 1u << 31;
 #else
             incompatible.flags ^= 1u;
 #endif

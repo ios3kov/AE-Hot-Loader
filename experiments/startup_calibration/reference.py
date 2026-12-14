@@ -908,6 +908,11 @@ _MOTION_DIGESTS = {
 }
 
 
+def _legacy_render(record):
+    return ('class_catalog' in record and record.get('pick_render') is True
+            and not record['generic_guest']['flags2'] & (1 << 10))
+
+
 def verify_generic_registry(record, names, observed, read, panel_index=None):
     panel = panel_index is not None
     need(panel == (record.get('generic_project') is True) and
@@ -950,6 +955,10 @@ def verify_generic_registry(record, names, observed, read, panel_index=None):
                     flags=str(spec['flags']), flags2=str(spec['flags2']), effect_version=str(spec['eVER']))
     minimum = 0 if panel else (1 if pick else 2)
     smart = 1 if pick else {'glow': 2, 'retime': 7}.get(record.get('scene_profile'), 3)
+    if _legacy_render(record):
+        need(counts['renders'] > 0 and counts['smart_renders'] == counts['pre_renders'] == 0,
+             'legacy render callbacks differ')
+        smart = 0
     need(set(final) == set(expected) | set(counters) and expected.items() <= final.items()
          and min(counts[k] for k in ('global', 'parameters', 'sequences')) >= 1
          and minimum <= counts['renders'] + counts['smart_renders'] < 2**64
@@ -1033,13 +1042,18 @@ def verify_runtime_selection(record, control, observed):
     return dict(descriptor_sha256=digest, source=record['generic_source'], deadline=deadline, **details)
 
 
-def verify_dispatch(build, final, raw, *, glow=False, pick=False):
+def verify_dispatch(build, final, raw, *, glow=False, pick=False, legacy=False):
     """Each completed pre-render must correspond to a successful guest callback."""
     receipt = live.fields(raw, 'AEHL-GENERIC-DISPATCH-1')
     query, pre = number(receipt.get('query_enter')), number(receipt.get('pre_enter'))
     stage = receipt.get('stage')
-    need(stage in ('QUERY_EXIT', 'PRE_EXIT') and (stage != 'QUERY_EXIT' or query > 0)
-         and pre == number(final.get('pre_renders')) >= (1 if pick else 2 if glow else 3)
+    if legacy:
+        need(pick and not glow and pre == 0 and stage == ('QUERY_EXIT' if query else 'NONE'),
+             'unexpected legacy dispatch')
+    else:
+        need(stage in ('QUERY_EXIT', 'PRE_EXIT') and (stage != 'QUERY_EXIT' or query > 0)
+             and pre >= (1 if pick else 2 if glow else 3), 'incomplete or failed universal dispatch')
+    need(pre == number(final.get('pre_renders'))
          and receipt == dict(build=build, query_enter=str(query), query_exit=str(query), query_error='0',
                              pre_enter=str(pre), pre_exit=str(pre), pre_error='0', stage=stage, error='0'),
          'incomplete or failed universal dispatch')
@@ -1076,7 +1090,8 @@ def _generic_evidence(record, control, observed, result, cleanup, *, pair=None):
     need(not os.path.lexists(control / 'generic-failure'), 'unexpected failure receipt on successful slot')
     if temporal:
         registry['dispatch'] = verify_dispatch(build, registry['after'], read('generic-dispatch'),
-                                               glow=record.get('scene_profile') == 'glow', pick=pick)
+                                               glow=record.get('scene_profile') == 'glow', pick=pick,
+                                               legacy=_legacy_render(record))
         if 'slotset' in record:
             index = record['generic_slot_index']
             selected = record['slotset'][index]
@@ -1350,7 +1365,7 @@ def _absence_identity(record):
     identity = dict(match_hex=guest['match'].encode().hex(), basename_hex=basename.encode().hex(),
                     uuid=guest['uuid'], source_sha256=hashlib.sha256(source.encode()).hexdigest())
     if pick:
-        index = live.generic_package().slot_index(guest['flags'], guest['flags2'])
+        index = live.generic_package().slot_index(guest['flags'], guest['flags2'], record)
         need(type(record.get('generic_slot_index')) is int and record['generic_slot_index'] == index,
              'absence probe targets a different slot')
         identity.update(flags=str(guest['flags']), flags2=str(guest['flags2']))

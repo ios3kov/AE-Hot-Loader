@@ -94,6 +94,11 @@
                     dialog.close(1);
                 };
             }
+            if (pickRender) {
+                dialog.add("statictext", undefined,
+                    "Only effects with a matching installed slot can be tested. Check Terminal for skipped files and reasons.",
+                    {multiline:true}).preferredSize = [480,42];
+            }
             var stop = dialog.add("button", undefined, "Cancel", {name:"cancel"});
             dialog.cancelElement = dialog.defaultElement = stop;
             stop.onClick = function () { pick(-1); };
@@ -127,7 +132,25 @@
             }
             return chooseBundle();
         }
+        // The observer supplies the chosen slot after checking both PiPL words.
+        function uint(value, limit) {
+            return typeof value === "number" && value >= 0 && value <= limit && Math.floor(value) === value;
+        }
+        function hex(value) {
+            return ("00000000" + value.toString(16)).slice(-8);
+        }
+        function hasClass(item) {
+            return item && (item.slot !== undefined || item.flags !== undefined || item.flags2 !== undefined);
+        }
+        function validClass(item) {
+            return pickRender && uint(item.slot,8191) && uint(item.flags,4294967295) && uint(item.flags2,4294967295);
+        }
+        function classDetails(item) {
+            var method = (item.flags2 & 1024) ? "Smart Render" : "Standard render";
+            return "Slot " + item.slot + "    " + method + "    PiPL " + hex(item.flags) + " / " + hex(item.flags2);
+        }
         function available(item) {
+            if (hasClass(item) && !validClass(item)) return false;
             if (!fresh() || !item || !clean(item.name,128) || !clean(item.match,128) ||
                 !clean(item.version,64) || !clean(item.sha256,64) || !/^[0-9a-f]{64}$/.test(item.sha256) ||
                 !clean(item.bundle,1024) || !clean(item.binary,1100) || !/^\/.+\.plugin$/.test(item.bundle) ||
@@ -156,18 +179,23 @@
         var w = new Window("dialog", "AE Hot Loader");
         w.orientation = "column";
         w.alignChildren = ["fill", "top"];
+        var classified = pickRender && hasClass(records[0]);
+        if (classified && validClass(records[0])) {
+            w.add("statictext", undefined, "A matching slot is available. Test the effect in After Effects.");
+            w.add("statictext", undefined, classDetails(records[0]));
+        }
         var tools = w.add("group");
         var reload = tools.add("button", undefined, "Reload Plugins");
         var browse = tools.add("button", undefined, "Choose File...");
         if (preselect === true) tools.visible = false;
         var list = w.add("listbox", undefined, [], {multiselect:false});
-        list.preferredSize = [530,124];
+        list.preferredSize = [530,preselect === true ? 46 : 124];
         var details = w.add("statictext", undefined, "", {multiline:true});
         details.preferredSize = [530,116];
         var remaining = Math.floor(Math.min(limit, deadline - start / 1000));
-        w.add("statictext", undefined, "Only verified effects can connect. Confirm within " + remaining + " seconds.");
+        w.add("statictext", undefined, "Confirm within " + remaining + " seconds.");
         if (pickRender) {
-            w.add("statictext", undefined, "Apply this effect at its defaults in a new test scene, render three frames and save Motion.aep.",
+            w.add("statictext", undefined, "After Effects will render one frame without the effect and two with its default settings, then save Motion.aep.",
                 {multiline:true}).preferredSize = [530,38];
         }
         var actions = w.add("group");
@@ -194,7 +222,11 @@
                     rows.push(i);
                     list.add("item", item.name + "   " + item.version + "   " + item.match);
                 }
-                if (!rows.length) clear("No verified effects are available.");
+                if (!rows.length) {
+                    if (classified && !validClass(records[0])) clear("The slot details are invalid. Check Terminal for more information.");
+                    else if (pickRender) clear("The verified plug-in copy is unavailable. Check Terminal for more information.");
+                    else clear("No verified effects are available.");
+                }
                 if (!fresh()) clear("Selection expired. Close this window.");
                 phase = "open";
             } catch (_) { clear("Could not verify the list. Close this window."); }

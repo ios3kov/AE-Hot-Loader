@@ -74,6 +74,15 @@ def cpp(value):
     return json.dumps(value, ensure_ascii=True)
 
 
+def write_profiles(output, pairs):
+    # Emit only validated numeric values, never plug-in names or arbitrary source text.
+    with (output / "GenericProfiles.inc").open("x", encoding="ascii") as stream:
+        for index, (flags, flags2) in enumerate(pairs):
+            if any(type(value) is not int or not 0 <= value < 2**32 for value in (flags, flags2)):
+                raise ValueError("invalid class flags")
+            stream.write(f"AEHL_PROFILE({index}, 0x{flags:08x}U, 0x{flags2:08x}U)\n")
+
+
 def write_slotset(output, slots, build):
     with (output / "GenericSlots.hpp").open("x") as stream:
         stream.write("#pragma once\n#include <cstdint>\nnamespace generic_slots {\n"
@@ -197,6 +206,8 @@ def main():
     parser.add_argument("--reuse-native-baselines", action="store_true",
                         help="reproduce the pinned native references offline before using this universal slot")
     parser.add_argument("--native-motion", type=Path, help="installed .plugin bundle for a native motion reference")
+    parser.add_argument("--class-catalog", type=Path,
+                        help="extend the built-in pick-render classes using the inventory from classes.py")
     parser.add_argument("--pick-render", action="store_true",
                         help="choose a compatible absent effect after ready, apply and render it twice")
     parser.add_argument("--isolate-glow", action="store_true",
@@ -247,6 +258,8 @@ def main():
         args.native_motion = args.native_pair[0]
     if args.scene_pair and not (slotset and args.generic_auto):
         parser.error("--scene-pair requires --runtime-slot slotset --generic-auto")
+    if args.class_catalog and not args.pick_render:
+        parser.error("--class-catalog requires --pick-render")
     if args.pick_render and (not slotset or args.generic_auto or args.isolate_glow or args.scene_pair):
         parser.error("--pick-render requires --runtime-slot slotset and manual selection")
     if args.isolate_glow and not (slotset and args.generic_auto):
@@ -355,7 +368,14 @@ def main():
         bridge_dir = ROOT / "experiments/marker_bridge"
         generic = load("generic_kit", bridge_dir / "generic.py")
         if args.runtime_slot:
-            slot = pair_kit.prepare_runtime(output) if paired else generic.prepare_runtime(output, args.generic, args.generic_auto)
+            if paired:
+                slot = pair_kit.prepare_runtime(output)
+            elif args.pick_render:
+                classes = generic.load_catalog(args.class_catalog)
+                slot = generic.prepare_runtime(output, args.generic, args.generic_auto, class_catalog=classes)
+                write_profiles(output, generic.catalog_pairs(slot))
+            else:
+                slot = generic.prepare_runtime(output, args.generic, args.generic_auto)
             flags, flags2 = slot["generic_flags"], slot["generic_flags2"]
         else:
             slot = generic.prepare(args.generic_bundle, output, args.generic, args.generic_auto)
@@ -440,6 +460,7 @@ def main():
         engine_cmd += ["-fvisibility=hidden", "-DAEHL_GENERIC_BRIDGE=1", "-DAEHL_REFERENCE_QUEUE=1",
                        *(["-DAEHL_GENERIC_UNIVERSAL=1"] if args.generic == "universal" else []),
                        *(["-DAEHL_GENERIC_SLOTSET=1"] if slotset else []),
+                       *(["-DAEHL_CLASS_CATALOG=1", "-DAEHL_CATALOG_ENGINE=1"] if args.pick_render else []),
                        "-c", str(bridge_dir / "GenericBridge.cpp"), "-o", str(engine)]
         run(*engine_cmd)
         slot.update(generic_engine_sha256=sha(engine), generic_engine_command=engine_cmd)
@@ -471,14 +492,15 @@ def main():
         (observer, "CalibrationObserver.cpp", ["_EntryPointFunc", "_AEHL_CalibrationBuildIdentity"])]
     if slotset:
         slot["slotset"] = []
-        targets = [targets[0]] * len(generic.SLOTSET) + targets[1:]
+        profiles = generic.catalog_pairs(slot)
+        targets = [targets[0]] * len(profiles) + targets[1:]
     for index, (stem, source_name, exports) in enumerate(targets):
         exports = exports.copy()
         if slotset and stem == marker:
-            flags, flags2 = generic.SLOTSET[index]
+            flags, flags2 = profiles[index]
             suffix = str(index) if index else ""
             slot_name = config["calibration_name"] + suffix
-            slot_match = "AEHL." + "GHI"[index] + "." + run_id[:24]
+            slot_match = generic.slot_match(run_id, index)
             slot_stem = marker + suffix
         if stem == marker and (args.skeleton == "native" or args.simplest == "native"):
             # The exact signed guest is the reference. Never rebuild it or
@@ -546,6 +568,8 @@ def main():
                 command.append("-DAEHL_GENERIC_UNIVERSAL=1")
                 if slotset:
                     command.append("-DAEHL_GENERIC_SLOTSET=1")
+                    if args.pick_render:
+                        command.append("-DAEHL_CLASS_CATALOG=1")
             if stem == marker:
                 command += [str(engine), "-DAEHL_GENERIC_FLAGS=" + str(flags) + "u",
                             "-DAEHL_GENERIC_FLAGS2=" + str(flags2) + "u",
@@ -590,7 +614,7 @@ def main():
             slot["slotset"].append(dict(flags=flags, flags2=flags2, name=slot_name, match=slot_match,
                                         module=str(module), sha256=sha(binary), bundle=bundles[-1],
                                         pipl_sha256=hashlib.sha256(data).hexdigest()))
-            if len(slot["slotset"]) == len(generic.SLOTSET):
+            if len(slot["slotset"]) == len(profiles):
                 write_slotset(output, slot["slotset"], build)
         if stem == marker and not index:
             config["calibration_marker_sha256"] = sha(binary)
@@ -676,6 +700,8 @@ def main():
                 command.append("-DAEHL_GENERIC_UNIVERSAL=1")
                 if slotset:
                     command.append("-DAEHL_GENERIC_SLOTSET=1")
+        if args.pick_render and label in ("generic_capture", "generic_class_matrix"):
+            command.append("-DAEHL_CLASS_CATALOG=1")
         if label == "rsmb_refusal" or (label == "bridge" and args.compatibility == "pipl"):
             command += ["-DAEHL_PIPL_BRIDGE=1", "-I" + str(ROOT / "agent/native"), "-fno-sanitize-recover=all"]
         if label == "simplest_bridge":
@@ -832,7 +858,12 @@ def main():
         record["native_baselines"] = baseline.reproduce(record, reference, sdk)
         if checks.source_identity(ROOT, args.expected_commit) != source or sdk_files(sdk) != pins:
             raise RuntimeError("source/SDK changed during native reproduction")
-    manifest = output / "manifest.json"; manifest.write_text(json.dumps(record, indent=2) + "\n"); manifest.chmod(0o600)
+    manifest = output / "manifest.json"
+    payload = (json.dumps(record, indent=2) + "\n").encode()
+    if len(payload) > 24 * 1024 * 1024:
+        raise ValueError("manifest exceeds the launcher's 24 MiB read limit")
+    manifest.write_bytes(payload)
+    manifest.chmod(0o600)
     if args.reference_queue:
         launcher = load("reference_launcher", Path(__file__).with_name("reference_launch.py"))
         launcher.package(output, record, sha(manifest))

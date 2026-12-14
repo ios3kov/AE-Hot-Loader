@@ -36,7 +36,9 @@ def package(out, record, digest):
     if 'skeleton' in record:
         scripts.append('marker_bridge/skeleton.py')
     if 'generic' in record:
-        scripts += ['marker_bridge/generic.py', 'marker_bridge/discovery.py']
+        scripts += ['marker_bridge/generic.py', 'marker_bridge/discovery.py',
+                    'marker_bridge/classes.py', 'marker_bridge/GenericClassRules.def',
+                    'marker_bridge/GenericClassDefaults.json']
     if 'scene_pair' in record:
         scripts += ['marker_bridge/scene_pair.py', 'startup_calibration/paired_launch.py']
     if 'scene_profile' in record or 'slotset' in record or 'scene_pair' in record:
@@ -134,9 +136,10 @@ def selected_slot(session):
     index, slots = session['generic_slot_index'], session['slot_pins']
     guest = session['generic_guest']
     kit = generic_package()
-    return (type(index) is int and index == kit.slot_index(guest['flags'], guest['flags2'])
-            and len(slots) == len(kit.SLOTSET)
-            and all((row['flags'], row['flags2']) == pair for row, pair in zip(slots, kit.SLOTSET))
+    profiles = kit.catalog_pairs(session)
+    return (type(index) is int and index == kit.slot_index(guest['flags'], guest['flags2'], session)
+            and len(slots) == len(profiles)
+            and all((row['flags'], row['flags2']) == pair for row, pair in zip(slots, profiles))
             and all(len({row[key] for row in slots}) == len(slots) for key in ('match', 'sha256', 'pipl_sha256'))
             and slots[index]['sha256'] == session['slot_sha256']
             and slots[index]['pipl_sha256'] == session['pipl_sha256'])
@@ -304,6 +307,8 @@ def generic_package():
 
 
 def compatibility_mode(record):
+    if 'class_catalog' in record:
+        need(record.get('pick_render') is True, 'Набор классов разрешён только для выбора с рендером')
     if 'pick_render' in record:
         need(record['pick_render'] is True and record.get('generic_auto') is False and 'slotset' in record
              and record.get('generic') == 'universal'
@@ -685,6 +690,8 @@ def checked_evidence(record, control, observed, baseline=None, request=None):
                            else record['bundles'][0]['binary_sha256'],
                            observer_sha256=record['bundles'][1]['binary_sha256'],
                            pipl_sha256=record['resource_pipl_identity']['pipl_sha256'])
+            if 'class_catalog' in record:
+                checked['class_catalog'] = record['class_catalog']
             if record.get('pick_render'):
                 checked.update(pick_render=True, generic_catalog_sha256=record['generic_catalog_sha256'],
                                generic_catalog_root=record['generic_catalog_root'])
@@ -1055,7 +1062,10 @@ def runtime_catalog(record, folder, check_host, allow_empty=False):
                 if 'slotset' in record and not record.get('pick_render') and selection['generic_slot_index'] not in (1, 2):
                     continue
                 guest = selection['generic_guest']
-            except (ValueError, OSError, subprocess.SubprocessError):
+            except (ValueError, OSError, subprocess.SubprocessError) as exc:
+                if record.get('pick_render'):
+                    # Preserve the reason, but don't print untrusted paths as terminal control codes.
+                    print(f'Пропуск {item.name!r}. {str(exc)[:256]!r}', flush=True)
                 continue
             candidates[path] = guest
             need(len(candidates) <= 32, 'Больше 32 подходящих эффектов. Укажите меньшую папку')
@@ -1153,7 +1163,12 @@ def runtime_selection(record, source, control, observed, deadline, stop, guard, 
             verify_pick(dict(pick_record, generic_source=path), control, observed, deadline)
     guard()
     kit = generic_package()
-    bound = kit.bind_runtime(record, ops.OUT, source)
+    try:
+        bound = kit.bind_runtime(record, ops.OUT, source)
+    except (ValueError, OSError, subprocess.SubprocessError) as exc:
+        if record.get('pick_render'):
+            raise ValueError(f'Пакет {source.name!r} не подключён. {str(exc)[:256]!r}') from exc
+        raise
     if candidates is not None:
         if record.get('pick_render'):
             bound['generic_catalog_root'] = str(next(iter(candidates)).parent)
@@ -1165,6 +1180,10 @@ def runtime_selection(record, source, control, observed, deadline, stop, guard, 
     if record.get('isolated_glow') or record.get('pick_render'):
         bound['scene_profile'] = 'pick' if record.get('pick_render') else 'glow'
         request = reference.absence_request(bound, observed, deadline)
+        if 'class_catalog' in record:
+            guest = bound['generic_guest']
+            print(f"Выбран слот {bound['generic_slot_index']}. "
+                  f"PiPL 0x{guest['flags']:08x}/0x{guest['flags2']:08x}.", flush=True)
         if external is not None:
             bound.update(external_folder=True, catalog_identity=external['identity'])
             policy = isolation_prefix(external['originals'])[-1]
@@ -1755,7 +1774,7 @@ def prepare_pick(record, args):
                   'После готовности AE поместите пакеты в ') + str(folder) + '\nНажмите Reload Plugins. '
     isolation_prefix(tuple(sorted(candidates)))
     ops.run_host = lambda report: run_host(report, runtime_folder=folder, catalog=candidates, external=external)
-    return ('Программа временно установит три слота моста и наблюдатель.'
+    return (f"Программа временно установит наблюдатель и слоты моста для {len(record['slotset'])} классов PiPL."
             '\nТестовый процесс AE не сможет читать следующие пакеты\n'
             + '\n'.join(map(str, sorted(candidates))) + '\n' + action +
             'Выберите эффект в панели или укажите другой файл .plugin после запуска.'

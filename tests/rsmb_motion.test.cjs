@@ -11,7 +11,7 @@ function script(state, {ids = '', version = '6.4.1', digest = sha, revision = 1,
     return execFileSync(process.env.RSMB_MOTION_SCRIPT,
         [String(deadline), String(revision), state, version, digest, ids, ...(params===undefined?[]:[String(params)]), ...(picked?["picked"]:universal?["universal"]:[])], {encoding: 'utf8'});
 }
-function host() {
+function host(parameterCount=14) {
     class File {constructor(name) { this.fsName = name; }}
     class Folder {constructor() { this.exists = true; } getFiles() { return []; }}
     class CompItem {}
@@ -41,7 +41,7 @@ function host() {
             addProperty(name) {
                 p.revision++;
                 this.numProperties++;
-                fx.push({matchName: name, enabled: true, numProperties: 14});
+                fx.push({matchName: name, enabled: true, numProperties: parameterCount});
                 return fx[0];
             },
             property(i) { return fx[i-1]; },
@@ -213,4 +213,26 @@ test('picked effect renders the same instant before and after one application',(
         [12,56,+Boolean(i),'/owned/control/queue-'+state+'/control[#####].png']));
     assert.match(run('REPEAT',{ids,picked:true,params:13}),/status=REFUSED/);
     assert.equal(frames.length,3);
+});
+
+
+test('default scene accepts zero to 1024 JSX properties without touching any control',()=>{
+    for(const parameters of [0,1,1024,1025]) {
+        const {run,frames}=host(parameters);
+        const options={picked:true,params:-1,ids:''};
+        const off=run('OFF',options);
+        options.ids=off.match(/^(?:comp|target|source|square|background)_id=\d+$/gm).join('|')+'|';
+        const on=run('ON',options);
+        if(parameters>1024) {
+            assert.match(on,/reason=effect/);
+            assert.equal(frames.length,1);
+            continue;
+        }
+        assert.match(on,/status=DONE/);
+        assert.ok(on.includes('parameters='+parameters+'\n'));
+        options.params=parameters;
+        assert.match(run('REPEAT',options),/status=DONE/);
+        assert.equal(run('CHECK',options),'OK');
+        assert.equal(frames.length,3);
+    }
 });

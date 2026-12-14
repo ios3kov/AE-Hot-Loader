@@ -1,4 +1,5 @@
-"""One runtime selection and one signed slot. No guest code runs in Python."""
+"""Route a runtime selection to a signed slot. No guest code runs in Python."""
+from functools import lru_cache
 import hashlib
 import importlib.util
 import json
@@ -89,13 +90,42 @@ def compatible(flags, flags2):
 SLOTSET = (CLASSES['universal'], (0x06400013, 0x08B01489), (0x02008254, 0x08F0148F))
 
 
-def slot_index(flags, flags2):
-    """Select by contract, never by guest name, filename, vendor or test scene."""
+@lru_cache(maxsize=1)
+def class_policy():
+    spec = importlib.util.spec_from_file_location('class_policy', Path(__file__).with_name('classes.py'))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def load_catalog(path=None):
+    return class_policy().load_catalog(path)
+
+
+def catalog_pairs(record):
+    if record is None or 'class_catalog' not in record:
+        return SLOTSET
+    return class_policy().pairs(record['class_catalog'])
+
+
+def slot_match(run, index):
+    need(type(index) is int and 0 <= index < 8192, 'invalid slot number')
+    return 'AEHL.' + 'GHI'[index] + '.' + run[:24] if index < 3 else f'AEHL.J{index:04d}.' + run[:20]
+
+
+def slot_index(flags, flags2, record=None):
+    """Select by contract, never by file name or brand. Only slot zero permits an alias."""
     need(type(flags) is int and type(flags2) is int, 'invalid PiPL words')
-    matches = [index for index, pair in enumerate(SLOTSET)
-               if (compatible(flags, flags2) if index == 0 else (flags, flags2) == pair)]
-    need(len(matches) == 1, 'missing or ambiguous slot contract')
-    return matches[0]
+    slots = catalog_pairs(record)
+    if compatible(flags, flags2):
+        return 0
+    if (flags, flags2) in slots:
+        return slots.index((flags, flags2))
+    if record is not None and 'class_catalog' in record:
+        policy = class_policy()
+        code = policy.rejection(flags, flags2) or 'CLASS_NOT_INSTALLED'
+        raise ValueError(policy.reason(flags, flags2, code))
+    raise ValueError(f'Generic slot: missing or ambiguous slot contract [0x{flags:08x}/0x{flags2:08x}]')
 
 
 def _resource(slot):
@@ -105,10 +135,14 @@ def _resource(slot):
 def _slotset_record(record):
     """Check all routes and the active view, even when serializing a descriptor."""
     slots, bundles, config = record['slotset'], record['bundles'], record['config']
+    pairs = catalog_pairs(record)
+    if 'class_catalog' in record:
+        need(record.get('pick_render') is True and set(map(tuple, load_catalog())).issubset(pairs),
+             'missing default classes or unexpected catalog scope')
     run = record['run_id']
     need(record['generic'] == 'universal' and record.get('generic_runtime') is True
          and not {'generic_project', 'native_baselines', 'motion_guest'}.intersection(record)
-         and isinstance(slots, list) and len(slots) == len(SLOTSET)
+         and isinstance(slots, list) and len(slots) == len(pairs)
          and isinstance(bundles, list) and len(bundles) == len(slots) + 1,
          'invalid multi-slot scope')
     observer = 'AEHLCalibration' + run[:12]
@@ -124,17 +158,17 @@ def _slotset_record(record):
         need(slot['bundle'] == artifact and artifact['bundle'] == stem + '.plugin'
              and slot['module'] == str(install / artifact['bundle'] / binary)
              and slot['name'] == 'AEHL Slot ' + run[:12] + suffix
-             and slot['match'] == ('AEHL.G.', 'AEHL.H.', 'AEHL.I.')[index] + run[:24]
+             and slot['match'] == slot_match(run, index)
              and slot['sha256'] == artifact['binary_sha256'] == artifact['files'][binary]
              and all(re.fullmatch('[a-f0-9]{64}', slot[k]) for k in ('sha256', 'pipl_sha256'))
              and type(slot['flags']) is int and type(slot['flags2']) is int
-             and (slot['flags'], slot['flags2']) == SLOTSET[index], 'slot manifest differs')
+             and (slot['flags'], slot['flags2']) == pairs[index], 'slot manifest differs')
     need(all(len({s[field] for s in slots}) == len(slots) for field in ('sha256', 'pipl_sha256')),
          'duplicate slot image or resource')
     index = 0
     if 'generic_guest' in record:
         guest = record['generic_guest']
-        index = slot_index(guest['flags'], guest['flags2'])
+        index = slot_index(guest['flags'], guest['flags2'], record)
         need(type(record.get('generic_slot_index')) is int and record['generic_slot_index'] == index
              and all(guest['match'] != s['match'] and guest['sha256'] != s['sha256'] for s in slots),
              'guest collides with slot or selects the wrong contract')
@@ -156,7 +190,7 @@ def _slotset_record(record):
          and config['calibration_marker_module'] == slot['module']
          and config['calibration_marker_sha256'] == slot['sha256']
          and record['resource_pipl_identity'] == _resource(slot), 'active slot identity differs')
-    return SLOTSET[index]
+    return pairs[index]
 
 
 def verify_slotset(record, base, installed=False):
@@ -174,9 +208,19 @@ def verify_slotset(record, base, installed=False):
     shared = ['-DAEHL_BUILD_ID=' + json.dumps(record['build_id']), '-DAEHL_MARKER_SEED=' + str(record['seed']) + 'u']
     mode = ['-DAEHL_REFERENCE_QUEUE=1', '-DAEHL_GENERIC_BRIDGE=1',
             '-DAEHL_GENERIC_UNIVERSAL=1', '-DAEHL_GENERIC_SLOTSET=1']
+    catalog = 'class_catalog' in record
+    if catalog:
+        mode.append('-DAEHL_CLASS_CATALOG=1')
+        profiles = base / 'GenericProfiles.inc'
+        expected = ''.join(f'AEHL_PROFILE({i}, 0x{first:08x}U, 0x{second:08x}U)\n'
+                           for i, (first, second) in enumerate(catalog_pairs(record))).encode('ascii')
+        need(profiles.resolve(strict=True) == profiles and profiles.is_file() and
+             profiles.stat().st_size == len(expected) and profiles.read_bytes() == expected,
+             'compiled class definitions differ')
     engine = str(base / 'GenericBridge.o')
     command = record['generic_engine_command']
-    need(command[-2:] == ['-o', engine] and macros(command) == mode[:2][::-1] + mode[2:],
+    engine_mode = mode[:2][::-1] + mode[2:] + (['-DAEHL_CATALOG_ENGINE=1'] if catalog else [])
+    need(command[-2:] == ['-o', engine] and macros(command) == engine_mode,
          'slot engine configuration differs')
     extra = ['-DAEHL_SCENE_PAIR=1'] if record.get('scene_pair') is True else []
     absence = []
@@ -215,10 +259,15 @@ def verify_slotset(record, base, installed=False):
 GUEST_CONFIG = ('module', 'sha256', 'version', 'match')
 
 
-def prepare_runtime(out, scene, automatic):
+def prepare_runtime(out, scene, automatic, class_catalog=None):
     """Build a single-use slot without accessing or embedding any guest."""
     need(scene in CLASSES and type(automatic) is bool, 'invalid runtime class')
+    profile = {}
     flags, flags2 = CLASSES[scene]
+    if class_catalog is not None:
+        need(scene == 'universal' and not automatic, 'catalog requires manual universal runtime')
+        flags, flags2 = class_policy().pairs(class_catalog)[0]
+        profile['class_catalog'] = class_catalog
     sdk_count, ui_count = {'motion': (14, 14), 'opacity': (2, 1), 'universal': (-1, -1)}[scene]
     root = out / 'private'
     root.mkdir(mode=0o700)
@@ -230,7 +279,7 @@ def prepare_runtime(out, scene, automatic):
                      f'static constexpr int generic_parameter_count = {ui_count};\n'
                      'static constexpr bool generic_auto = ' + json.dumps(automatic) + ';\n')
     return dict(generic=scene, generic_runtime=True, generic_auto=automatic, generic_flags=flags,
-                generic_flags2=flags2, generic_directory=private_identity(root))
+                generic_flags2=flags2, generic_directory=private_identity(root), **profile)
 
 
 def _runtime_class(record):
@@ -329,7 +378,7 @@ def bind_runtime(record, out, source):
     bound = dict(record, generic_guest=spec, generic_source=str(source), config=config,
                  offline_tests=dict(record['offline_tests']))
     if 'slotset' in record:
-        index = slot_index(spec['flags'], spec['flags2'])
+        index = slot_index(spec['flags'], spec['flags2'], record)
         slot = record['slotset'][index]
         config.update(calibration_match=slot['match'], calibration_name=slot['name'],
                       calibration_marker_module=slot['module'], calibration_marker_sha256=slot['sha256'])
@@ -348,7 +397,7 @@ def verify(record, out, installed=False):
     if 'slotset' in record:
         need(record.get('generic_runtime') is True, 'expected runtime slots')
     else:
-        need('pick_render' not in record and 'generic_slot_index' not in record
+        need(not {'pick_render', 'class_catalog', 'generic_slot_index'}.intersection(record)
              and config['calibration_match'] == record['match_name'] == record['resource_match_name'] == 'AEHL.G.' + run[:24]
              and config['calibration_name'] == 'AEHL Slot ' + run[:12], 'profile identity mismatch')
     need((record['generic'] in ('motion', 'opacity') or

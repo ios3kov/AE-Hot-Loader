@@ -14,7 +14,7 @@ function effect(name, byte) {
 const records=[effect('First','a'),effect('Second','b')];
 function run(action, auto, entries=records, picked='/unknown/Other.plugin', preselect,candidates,pickRender) {
     let now=1000, code=0, chosen, problem;
-    const hidden=new Set(), buttons={};
+    const hidden=new Set(), buttons={}, labels=[];
     const list={
         items:[], removeAll(){this.items=[]; this.selection=null;},
         add(type,label){this.items.push({index:this.items.length,label});},
@@ -25,12 +25,17 @@ function run(action, auto, entries=records, picked='/unknown/Other.plugin', pres
             add(type,_,name) {
                 if(type==='button') return buttons[name]={enabled:true};
                 if(type==='listbox') return list;
+                if(type==='statictext') {
+                    const label={text:name};
+                    labels.push(label);
+                    return label;
+                }
                 return {add:dialog.add};
             },
             close(value){code=value;},
             show(){
                 try {
-                    action({buttons,list,hidden,choose:i=>{list.selection=i;list.onChange();},
+                    action({buttons,list,hidden,labels,choose:i=>{list.selection=i;list.onChange();},
                         wait:delta=>{now+=delta;},close:dialog.close});
                 } catch(e){problem=e;}
                 return code;
@@ -145,4 +150,31 @@ test('staging after ready requires a separate explicit reload',()=>{
             h=>{h.wait(590000);reload(h);},h=>{reload(h);h.wait(590000);}]){
         assert.equal(stage(action),'CANCEL');
     }
+});
+
+test('class metadata is secondary to confirmation and describes the selected slot',()=>{
+    const item={...effect('Previously Unknown','c'),slot:8191,flags:0xffffffff,flags2:0x400};
+    const result=run(({labels,buttons})=>{
+        assert.match(labels[0].text,/matching slot.*Test the effect/);
+        assert.equal(labels[1].text,'Slot 8191    Smart Render    PiPL ffffffff / 00000400');
+        assert.ok(labels.some(x=>x.text.includes('one frame without the effect')));
+        buttons['Connect and render'].onClick();
+    },undefined,[item],null,true,undefined,true);
+    assert.equal(result,'CONNECT|0|'+item.sha256);
+    for(const fields of [{slot:-1},{slot:8192},{slot:1.5},{flags:undefined},{flags2:-1},
+                         {flags2:'1024'},{flags:4294967296},{flags2:4294967296}]) {
+        const refused=run(({labels,buttons})=>{
+            assert.ok(labels.some(x=>x.text.includes('slot details are invalid')));
+            assert.equal(buttons['Connect and render'].enabled,false);
+            buttons['Connect and render'].onClick();
+        },undefined,[{...item,...fields}],null,true,undefined,true);
+        assert.equal(refused,'CANCEL');
+    }
+});
+
+test('the catalog window points to the per-file refusal report',()=>{
+    assert.equal(run(({labels,buttons})=>{
+        assert.ok(labels.some(x=>x.text.includes('Terminal')&&x.text.includes('skipped files')));
+        buttons.Cancel.onClick();
+    },undefined,[],null,undefined,[],true),'CANCEL');
 });

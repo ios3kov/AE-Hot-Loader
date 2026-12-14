@@ -124,6 +124,9 @@ PF_Err Forward(PF_Cmd cmd, PF_InData* in, PF_OutData* out, PF_ParamDef* params[]
     case PF_Cmd_SEQUENCE_SETUP: case PF_Cmd_SEQUENCE_RESETUP: ++sequences; break;
     case PF_Cmd_RENDER: ++renders; break;
     case PF_Cmd_SMART_PRE_RENDER: ++pre; break;
+#ifdef AEHL_CLASS_CATALOG
+    case PF_Cmd_SMART_RENDER_GPU:
+#endif
     case PF_Cmd_SMART_RENDER: ++smart; break;
     default: break;
     }

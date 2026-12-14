@@ -116,6 +116,9 @@
 #include "../match_snapshot/Selection.hpp"
 #endif
 #include <memory>
+#ifdef AEHL_CLASS_CATALOG
+#include <map>
+#endif
 #ifdef AEHL_GUARDED_IDLE
 #ifndef AEHL_TERMINAL_READER
 #error Guarded Idle requires the prepared terminal reader profile
@@ -130,7 +133,12 @@ namespace {
 // validation independently checks that the descriptor matches this class.
 unsigned slotset_index = 0;
 const generic_slots::Slot& ActiveSlot() { return generic_slots::slots[slotset_index]; }
-static_assert(sizeof(generic_slots::slots) / sizeof(generic_slots::slots[0]) == 3);
+constexpr auto slot_count = sizeof(generic_slots::slots) / sizeof(generic_slots::slots[0]);
+#ifdef AEHL_CLASS_CATALOG
+static_assert(slot_count == generic_effect::profile_count);
+#else
+static_assert(slot_count == 3);
+#endif
 }
 #define calibration_marker_module (ActiveSlot().module)
 #define calibration_marker_sha256 (ActiveSlot().sha256)
@@ -1893,7 +1901,13 @@ public:
         std::int32_t cursor = 0;
         int slots = 0, guests = 0;
 #ifdef AEHL_GENERIC_SLOTSET
+#ifdef AEHL_CLASS_CATALOG
+        std::map<std::string, const char*> remaining;
+        for (const auto& slot : generic_slots::slots)
+            Require(remaining.emplace(slot.match, slot.name).second);
+#else
         std::set<std::string> matches;
+#endif
 #endif
         std::string registry;
         for (int i = 0; i < generic_count_; ++i) {
@@ -1905,7 +1919,13 @@ public:
                 Require(cursor == generic_key_ && Name(cursor) == calibration_name);
                 ++slots;
             }
-#ifdef AEHL_GENERIC_SLOTSET
+#ifdef AEHL_CLASS_CATALOG
+            const auto found = remaining.find(match);
+            if (found != remaining.end()) {
+                Require(found->second && Name(cursor) == found->second && match != generic_selection.match);
+                found->second = nullptr;
+            }
+#elif defined(AEHL_GENERIC_SLOTSET)
             for (const auto& slot : generic_slots::slots) {
                 if (match == slot.match)
                     Require(matches.insert(match).second && Name(cursor) == slot.name &&
@@ -1916,8 +1936,10 @@ public:
             registry += std::to_string(cursor) + "=" + match + '\0';
         }
         const char* terminal = nullptr;
-#ifdef AEHL_GENERIC_SLOTSET
-        Require(matches.size() == 3);
+#ifdef AEHL_CLASS_CATALOG
+        for (const auto& item : remaining) Require(!item.second);
+#elif defined(AEHL_GENERIC_SLOTSET)
+        Require(matches.size() == slot_count);
 #endif
         Require(slots == 1 && guests <= 1 && ExplicitEnd(cursor, &terminal) && Count() == generic_count_);
         const auto hash = resident_binding::Hash({registry.begin(), registry.end()});
@@ -1993,7 +2015,10 @@ public:
             Require(s.params >= 1 && s.params <= 1024);
 #else
             DiagnosticStage("generic-render-counts");
-#ifdef AEHL_PICK_RENDER
+#ifdef AEHL_CLASS_CATALOG
+            const bool smart = (s.flags2 & PF_OutFlag2_SUPPORTS_SMART_RENDER) != 0;
+            Require(smart ? s.smart_renders > 0 : s.renders && !s.smart_renders && !s.pre_renders);
+#elif defined(AEHL_PICK_RENDER)
             Require(s.smart_renders >= 1);
 #else
             Require(s.renders + s.smart_renders >= 2);
@@ -2016,7 +2041,13 @@ public:
                  "\n" + DispatchFields(s, false));
             Require(s.query_enter == s.query_exit && s.pre_enter == s.pre_exit && s.pre_exit == s.pre_renders &&
                     !s.query_error && !s.pre_error && !s.dispatch_error &&
+#ifdef AEHL_CLASS_CATALOG
+                    ((!s.pre_exit && !s.query_exit && s.stage == generic_effect::State::None) ||
+                     (s.query_exit && s.stage == generic_effect::State::QueryExit) ||
+                     (s.pre_exit && s.stage == generic_effect::State::PreExit)));
+#else
                     (s.stage == generic_effect::State::QueryExit || s.stage == generic_effect::State::PreExit));
+#endif
 #else
             Require(s.params == generic_sdk_param_count);
 #endif
@@ -2049,7 +2080,12 @@ public:
             ",match:" + startup_queue::Quote(s.match) + ",version:" + startup_queue::Quote(s.version) +
             ",sha256:" + startup_queue::Quote(s.sha256) + ",source:" + startup_queue::Quote(generic_original) +
             ",bundle:" + startup_queue::Quote(generic_source_.bundle.string()) +
-            ",binary:" + startup_queue::Quote(generic_source_.binary.string()) + "}]," +
+            ",binary:" + startup_queue::Quote(generic_source_.binary.string()) +
+#ifdef AEHL_CLASS_CATALOG
+            ",slot:" + std::to_string(slotset_index) + ",flags:" + std::to_string(s.flags) +
+            ",flags2:" + std::to_string(s.flags2) +
+#endif
+            "}]," +
 #ifdef AEHL_PICK_RENDER
             std::to_string(deadline_) + ",undefined,true,undefined,true)";
 #elif defined(AEHL_GENERIC_RUNTIME)
@@ -3174,7 +3210,7 @@ bool AwaitAbsence() {
     auto probe = std::make_unique<generic_effect::Absence>(Read("absence-request", 2048),
         calibration_token, getpid(), Birth(), Now(), true);
     Require(probe->observer == choosing->observer && Module() == calibration_module &&
-            Executable() == calibration_executable && probe->slot >= 0 && probe->slot < 3);
+            Executable() == calibration_executable && probe->slot >= 0 && static_cast<unsigned>(probe->slot) < slot_count);
     slotset_index = static_cast<unsigned>(probe->slot);
     Require(generic_effect::SlotFits(ActiveSlot().flags, ActiveSlot().flags2, probe->flags, probe->flags2));
     choosing->backend->CheckChoice(*probe);
@@ -3550,9 +3586,9 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         slotset_index = ownership == "OWNED-GENERIC-GLOW" ? 2 : 1;
 #endif
         std::set<std::string> modules, hashes, labels, matches;
-        for (int n = 0; n < 3; ++n) {
+        for (unsigned n = 0; n < slot_count; ++n) {
             const auto& slot = generic_slots::slots[n];
-            Require(generic_effect::SlotIndex(slot.flags, slot.flags2) == n &&
+            Require(generic_effect::SlotIndex(slot.flags, slot.flags2) == static_cast<int>(n) &&
                     generic_effect::SlotFits(slot.flags, slot.flags2, slot.flags, slot.flags2) &&
                     !std::strcmp(slot.build, calibration_build) && modules.insert(slot.module).second &&
                     hashes.insert(slot.sha256).second && labels.insert(slot.name).second &&

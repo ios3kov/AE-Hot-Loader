@@ -642,7 +642,7 @@ def verify_skeleton(record, base):
 
 
 def prepare(manifest, expected_hash):
-    raw = common.read(manifest, 4 * 1024 * 1024)
+    raw = common.read(manifest, 24 * 1024 * 1024)
     need(hashlib.sha256(raw).hexdigest() == expected_hash, 'manifest hash changed')
     record = json.loads(raw); base = manifest.parent
     need(record.get("terminal_reader", False) is False, "terminal reader requires a separately admitted observer; normal runner refuses")
@@ -681,6 +681,8 @@ def prepare(manifest, expected_hash):
     generic = 'generic' in record
     need('scene_profile' not in record or record.get('compatibility') == 'native-motion',
          'unexpected scene in manifest')
+    if 'class_catalog' in record:
+        need(generic and record.get('pick_render') is True and 'slotset' in record, 'invalid class catalog')
     if generic or 'slotset' in record or 'pick_render' in record or any(k.startswith('generic_') for k in record):
         verify_generic(record, base)
     elif record.get('compatibility') == 'native-motion' or 'motion_guest' in record:
@@ -722,7 +724,7 @@ def prepare(manifest, expected_hash):
         marker = 'Simplest'
     expected = [marker + '.plugin', observer + '.plugin']
     if 'slotset' in record:
-        expected.extend([marker + '1.plugin', marker + '2.plugin'])
+        expected.extend(marker + str(i) + '.plugin' for i in range(1, len(generic_package().catalog_pairs(record))))
     need([b['bundle'] for b in record['bundles']] == expected, 'unexpected bundle inventory')
     need(record['config']['calibration_executable'] == str(HOST) and
          record['config']['calibration_module'] == str(install / (observer + '.plugin') / 'Contents/MacOS' / observer) and
