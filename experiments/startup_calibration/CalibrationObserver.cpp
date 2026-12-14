@@ -35,6 +35,11 @@
 #error RSMB requires an exclusive native reference queue
 #endif
 #include "RsmbMotion.hpp"
+#if defined(AEHL_SCENE_PAIR) || defined(AEHL_SCENE_RETIME) || defined(AEHL_SCENE_GLOW) || defined(AEHL_GENERIC_SLOTSET)
+#define AEHL_EXTENDED_SCENE 1
+#include "SlotMotion.hpp"
+#include "../marker_bridge/GenericCapabilities.hpp"
+#endif
 #include "SimplestAbsence.hpp"
 #include "../../agent/native/MarkerImage.hpp"
 #endif
@@ -104,6 +109,37 @@
 #include "IdleCompletion.hpp"
 #endif
 #include "CalibrationConfig.hpp" // Generated only by the offline builder.
+#ifdef AEHL_GENERIC_SLOTSET
+#include "GenericSlots.hpp"
+namespace {
+// Chosen before each discovery on the main thread. Candidate
+// validation independently checks that the descriptor matches this class.
+unsigned slotset_index = 0;
+const generic_slots::Slot& ActiveSlot() { return generic_slots::slots[slotset_index]; }
+static_assert(sizeof(generic_slots::slots) / sizeof(generic_slots::slots[0]) == 3);
+}
+#define calibration_marker_module (ActiveSlot().module)
+#define calibration_marker_sha256 (ActiveSlot().sha256)
+#define calibration_name (ActiveSlot().name)
+#define calibration_match (ActiveSlot().match)
+#endif
+#ifdef AEHL_SCENE_PAIR
+namespace {
+// The slot is immutable throughout each poll sequence. The AE main thread
+// advances from the first verified, saved project to a fresh one only once.
+unsigned pair_scene = 0;
+const char* PairName() { return pair_scene == 1 ? "retime" : "glow"; }
+std::string SceneControl() { return std::string(calibration_control) + "/" + PairName(); }
+}
+#ifdef AEHL_NATIVE_MOTION
+#define calibration_guest_module (pair_scene == 2 ? calibration_second_module : calibration_guest_module)
+#define calibration_guest_match (pair_scene == 2 ? calibration_second_match : calibration_guest_match)
+#define calibration_guest_version (pair_scene == 2 ? calibration_second_version : calibration_guest_version)
+#define calibration_guest_sha256 (pair_scene == 2 ? calibration_second_sha256 : calibration_guest_sha256)
+#define calibration_guest_entry (pair_scene == 2 ? calibration_second_entry : calibration_guest_entry)
+#define calibration_guest_uuid (pair_scene == 2 ? calibration_second_uuid : calibration_guest_uuid)
+#endif
+#endif
 #if defined(AEHL_RESOURCE_ONLY_MARKER) && !defined(AEHL_REGISTRATION_ROUTE_RESOURCE_MATCH)
 #error Resource-only observer requires an explicit read-only resource discriminator
 #endif
@@ -224,13 +260,34 @@ io::Fd Directory() {
     Require(st.st_uid == geteuid() && (st.st_mode & 07777) == 0700);
     return dir;
 }
+#ifdef AEHL_SCENE_PAIR
+io::Fd SceneDirectory(const char* name = "") {
+    if (pair_scene && std::strcmp(name, "request") && std::strcmp(name, "consumed") &&
+        std::strcmp(name, "pair-transition") && std::strncmp(name, "request-", 8)) {
+        auto root = Directory();
+        io::Fd child(openat(root.get(), PairName(), O_DIRECTORY | O_RDONLY | O_NOFOLLOW | O_CLOEXEC));
+        const auto st = io::Stat(child.get());
+        Require(st.st_uid == geteuid() && (st.st_mode & 07777) == 0700);
+        return child;
+    }
+    return Directory();
+}
+#endif
 bool Exists(const char* name) {
+#ifdef AEHL_SCENE_PAIR
+    auto dir = SceneDirectory(name); struct stat st{};
+#else
     auto dir = Directory(); struct stat st{};
+#endif
     if (fstatat(dir.get(), name, &st, AT_SYMLINK_NOFOLLOW) == 0) return true;
     Require(errno == ENOENT); return false;
 }
 void Save(const char* name, const std::string& text) {
+#ifdef AEHL_SCENE_PAIR
+    auto dir = SceneDirectory(name);
+#else
     auto dir = Directory();
+#endif
     io::Fd fd(openat(dir.get(), name, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW | O_CLOEXEC, 0600));
     Require(fd.get() >= 0 && fchmod(fd.get(), 0600) == 0);
     for (std::size_t offset = 0; offset < text.size();) {
@@ -302,7 +359,11 @@ void StartupStage(unsigned stage) noexcept {
     } catch (...) { /* A missing stage remains unknown, never acceptance. */ }
 }
 std::string Read(const char* name, off_t limit = 512) {
+#ifdef AEHL_SCENE_PAIR
+    auto dir = SceneDirectory(name);
+#else
     auto dir = Directory();
+#endif
     io::Fd fd(openat(dir.get(), name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
     Require(fd.get() >= 0); const auto before = io::Stat(fd.get());
     Require(S_ISREG(before.st_mode) && before.st_uid == geteuid() && before.st_nlink == 1 &&
@@ -597,14 +658,22 @@ struct SavedProject {
 #else
     static constexpr auto name = profile.file;
 #endif
+#ifdef AEHL_SCENE_PAIR
+    io::Fd directory = SceneDirectory();
+#else
     io::Fd directory = Directory();
+#endif
     io::Fd file{openat(directory.get(), name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)};
     struct stat identity = io::Stat(file.get());
     std::string Hash() const {
         Require(S_ISREG(identity.st_mode) && identity.st_uid == geteuid() && identity.st_nlink == 1 &&
                 identity.st_size > 0 && identity.st_size <= 8 * 1024 * 1024);
         struct stat named{};
+#ifdef AEHL_SCENE_PAIR
+        auto dir = SceneDirectory();
+#else
         auto dir = Directory();
+#endif
         Require(fstatat(dir.get(), name, &named, AT_SYMLINK_NOFOLLOW) == 0 && io::Same(identity, named));
         resident_binding::Bytes bytes(static_cast<std::size_t>(identity.st_size));
         Require(pread(file.get(), bytes.data(), bytes.size(), 0) == identity.st_size &&
@@ -615,7 +684,9 @@ struct SavedProject {
 };
 #endif
 
-#ifdef AEHL_GENERIC_RUNTIME
+#ifdef AEHL_SCENE_PAIR
+constexpr std::uint64_t request_limit = 600;
+#elif defined(AEHL_GENERIC_RUNTIME)
 constexpr std::uint64_t request_limit = generic_auto ? 120 : 600;
 #elif defined(AEHL_SIMPLEST_PROJECT)
 constexpr std::uint64_t request_limit = 600;
@@ -750,7 +821,17 @@ public:
         if (effect_.value->AEGP_DisposeEffect(ref)) cleanup_ok = false; } }
     bool MainThread() { return pthread_main_np() == 1; }
     std::uint64_t Now() { return ::Now(); }
+#ifdef AEHL_SCENE_PAIR
+    bool Consume() {
+        const auto identity = std::string(calibration_build) + "\n";
+        if (pair_scene == 2) return Read("consumed") == identity;
+        Require(pair_scene == 1);
+        Save("consumed", identity);
+        return true;
+    }
+#else
     bool Consume() { Save("consumed", std::string(calibration_build) + "\n"); return true; }
+#endif
     std::string Target() { return calibration_match; }
     std::string Script(const std::string& program) {
         diagnostic_stage="scripting-available";
@@ -1608,11 +1689,20 @@ public:
         DiagnosticStage("runtime-descriptor");
         Require(!candidate_ && deadline_ > Now());
         descriptor_ = Read("generic-candidate", generic_effect::Candidate::limit);
-        const auto root = std::filesystem::path(calibration_control).parent_path() / "private";
+        const auto root = std::filesystem::path(calibration_control).parent_path()
+#ifdef AEHL_SCENE_PAIR
+            / PairName()
+#endif
+            / "private";
         candidate_ = std::make_unique<generic_effect::Candidate>(descriptor_, root.string(),
-            calibration_build, calibration_token, getpid(), Birth(), deadline_, generic_flags, generic_flags2
+            calibration_build, calibration_token, getpid(), Birth(), deadline_,
+#ifdef AEHL_GENERIC_SLOTSET
+            ActiveSlot().flags, ActiveSlot().flags2, true, true
+#else
+            generic_flags, generic_flags2
 #ifdef AEHL_GENERIC_UNIVERSAL
             , true
+#endif
 #endif
         );
         DiagnosticStage("runtime-descriptor-binding");
@@ -1676,6 +1766,9 @@ public:
         std::set<std::int32_t> seen;
         std::int32_t cursor = 0;
         int slots = 0, guests = 0;
+#ifdef AEHL_GENERIC_SLOTSET
+        std::set<std::string> matches;
+#endif
         std::string registry;
         for (int i = 0; i < generic_count_; ++i) {
             Require(ObservationAllowed());
@@ -1686,10 +1779,20 @@ public:
                 Require(cursor == generic_key_ && Name(cursor) == calibration_name);
                 ++slots;
             }
+#ifdef AEHL_GENERIC_SLOTSET
+            for (const auto& slot : generic_slots::slots) {
+                if (match == slot.match)
+                    Require(matches.insert(match).second && Name(cursor) == slot.name &&
+                            match != generic_selection.match);
+            }
+#endif
             if (match == generic_selection.match) ++guests;
             registry += std::to_string(cursor) + "=" + match + '\0';
         }
         const char* terminal = nullptr;
+#ifdef AEHL_GENERIC_SLOTSET
+        Require(matches.size() == 3);
+#endif
         Require(slots == 1 && guests <= 1 && ExplicitEnd(cursor, &terminal) && Count() == generic_count_);
         const auto hash = resident_binding::Hash({registry.begin(), registry.end()});
         const auto digest = Hex(std::string(hash.begin(), hash.end()));
@@ -1699,6 +1802,14 @@ public:
         Require(generic_source_.Check() && (connected ? GenericImage() : generic_source_.Image(false)));
 #ifdef AEHL_GENERIC_UNIVERSAL
         if (!slot_) {
+#ifdef AEHL_GENERIC_SLOTSET
+            Save("slotset-selected", std::string("AEHL-SLOTSET-1\nbuild=") + calibration_build +
+                "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
+                "\nslot=" + std::to_string(slotset_index) + "\nkey=" + std::to_string(generic_key_) +
+                "\nmatch_hex=" + Hex(calibration_match) + "\nsha256=" + calibration_marker_sha256 +
+                "\nflags=" + std::to_string(ActiveSlot().flags) +
+                "\nflags2=" + std::to_string(ActiveSlot().flags2) + "\n");
+#endif
             DiagnosticStage("generic-slot-load");
             using Shell = simplest_project::Bridge;
             slot_ = std::make_unique<Shell>(resident_binding::Pin{calibration_marker_module, Digest(calibration_marker_sha256)},
@@ -1750,7 +1861,11 @@ public:
 #ifdef AEHL_GENERIC_UNIVERSAL
             Require(s.params >= 1 && s.params <= 1024);
             DiagnosticStage("generic-smart-render-counts");
+#ifdef AEHL_GENERIC_SLOTSET
+            Require(s.smart_renders >= (slotset_index == 2 ? 2u : 7u) && s.pre_renders >= s.smart_renders);
+#else
             Require(s.smart_renders >= 3 && s.pre_renders >= s.smart_renders);
+#endif
             DiagnosticStage("generic-dispatch");
             Save("generic-dispatch", std::string("AEHL-GENERIC-DISPATCH-1\nbuild=") + calibration_build +
                  "\n" + DispatchFields(s, false));
@@ -1936,6 +2051,14 @@ public:
         }
         throw std::runtime_error("missing motion composition");
     }
+#ifdef AEHL_SCENE_PAIR
+    std::int64_t next_revision = 0;
+    AEGP_ProjectH FreshProject() const { return project_; }
+    void ExpectFresh(AEGP_ProjectH fresh) {
+        Require(fresh && !project_);
+        project_ = fresh;
+    }
+#endif
     void Motion(std::int32_t marker, std::int32_t count, std::int64_t revision, const std::string& request) {
 #ifdef AEHL_GENERIC_BRIDGE
         Require(marker == generic_key_ && count == generic_count_);
@@ -1962,9 +2085,27 @@ public:
 #elif defined(AEHL_GENERIC_BRIDGE)
         constexpr auto scene_params = generic_parameter_count;
 #endif
+#ifdef AEHL_EXTENDED_SCENE
+#ifdef AEHL_SCENE_PAIR
+        const bool glow = pair_scene == 2;
+        const auto scene_control = SceneControl();
+#else
+        const auto scene_control = calibration_control;
+#ifdef AEHL_GENERIC_SLOTSET
+        const bool glow = slotset_index == 2;
+#elif defined(AEHL_SCENE_GLOW)
+        constexpr bool glow = true;
+#else
+        constexpr bool glow = false;
+#endif
+#endif
+        const auto scene = glow ? generic_motion::Glow : generic_motion::Retime;
+#endif
         const auto run = [&](const std::string& state) {
 #ifdef AEHL_GENERIC_BRIDGE
-#ifdef AEHL_GENERIC_UNIVERSAL
+#ifdef AEHL_EXTENDED_SCENE
+            const auto program = scene(calibration_fixture, scene_control, deadline_,
+#elif defined(AEHL_GENERIC_UNIVERSAL)
             const auto program = generic_motion::Script(calibration_fixture, calibration_control, deadline_,
 #else
             const auto program = motion_scene::Script(calibration_fixture, calibration_control, deadline_,
@@ -1975,7 +2116,11 @@ public:
                     generic_source_.Check() && ObservationAllowed());
 #else
 #ifdef AEHL_NATIVE_MOTION
+#ifdef AEHL_EXTENDED_SCENE
+            const auto program = scene(calibration_fixture, scene_control, deadline_,
+#else
             const auto program = motion_scene::Script(calibration_fixture, calibration_control, deadline_,
+#endif
                 revision, state, calibration_guest_version, calibration_guest_sha256, ids,
                 calibration_guest_match, scene_params);
 #else
@@ -1987,18 +2132,32 @@ public:
 #endif
             return Script(program);
         };
+#ifdef AEHL_EXTENDED_SCENE
+        const std::vector<std::string> states = glow
+            ? std::vector<std::string>{"OFF", "CLIPPED", "EXPANDED"}
+            : std::vector<std::string>{"OFF_A", "OFF_B", "OFF_C", "FULL_A", "FULL_B", "FULL_C",
+                                       "A", "B", "C", "CHANGE", "RESTORE"};
+        for (const auto& state : states) {
+            const bool applied = state.rfind("OFF", 0) != 0;
+            const bool first = state == (glow ? "CLIPPED" : "FULL_A");
+#else
         for (const std::string state : {"OFF_A", "OFF_B", "A", "B"
 #if defined(AEHL_GENERIC_UNIVERSAL) || defined(AEHL_NATIVE_MOTION)
                                        , "CHANGE", "RESTORE"
 #endif
                                        }) {
             const bool applied = state != "OFF_A" && state != "OFF_B";
+#endif
             const auto id = std::string(calibration_build).substr(41) + "-" + state;
 #ifdef AEHL_GENERIC_BRIDGE
             Require(MotionImage());
             const auto before = GenericCounter();
 #else
+#ifdef AEHL_EXTENDED_SCENE
+            if (first) MotionImage();
+#else
             if (state == "A") MotionImage();
+#endif
 #endif
             Save(("started-" + state).c_str(), id + "\n");
             const auto response = run(state);
@@ -2007,7 +2166,13 @@ public:
             Require(response.rfind("AEHL-CAL-QUEUE-1\nstatus=DONE\n", 0) == 0 && ObservationAllowed());
             const auto line = startup_queue::ReferenceRevisionLine(response, revision);
             std::string actual;
+#ifdef AEHL_EXTENDED_SCENE
+            std::vector<std::string> labels{"comp_id=", "target_id=", "source_id=", "square_id="};
+            if (!glow) labels.push_back("background_id=");
+            for (const auto& label : labels)
+#else
             for (const std::string label : {"comp_id=", "target_id=", "source_id=", "square_id=", "background_id="})
+#endif
                 actual += label + std::to_string(MotionId(response, label)) + "|";
             if (ids.empty()) ids = actual;
             Require(actual == ids && (!applied || MotionImage()));
@@ -2015,7 +2180,11 @@ public:
             if (applied) {
                 DiagnosticStage("motion-parameters");
                 const auto n = MotionId(response, "parameters=");
+#ifdef AEHL_EXTENDED_SCENE
+                Require(n >= 4 && n <= 1024 && (first ? scene_params == -1 : n == scene_params));
+#else
                 Require(n <= 1024 && (state == "A" || n == scene_params));
+#endif
                 scene_params = n;
             }
 #endif
@@ -2044,9 +2213,16 @@ public:
 #endif
         const auto checked = run("CHECK");
         DiagnosticStage("rsmb-check");
+#ifdef AEHL_EXTENDED_SCENE
+        if (checked != "OK") Save("response-CHECK", checked);
+#endif
         Require(checked == "OK" && cleanup_ok && ObservationAllowed());
         DiagnosticStage("rsmb-save");
+#ifdef AEHL_SCENE_PAIR
+        const auto path = scene_control + "/" + SavedProject::name;
+#else
         const auto path = std::string(calibration_control) + "/" + SavedProject::name;
+#endif
         startup_queue::Quote(path);
         std::vector<A_UTF16Char> wide(path.begin(), path.end());
         wide.push_back(0);
@@ -2061,6 +2237,9 @@ public:
         Require(revision >= before && text == std::to_string(revision));
         const auto final_check = run("FINAL");
         DiagnosticStage("rsmb-final");
+#ifdef AEHL_EXTENDED_SCENE
+        if (final_check != "OK") Save("response-FINAL", final_check);
+#endif
         Require(final_check == "OK");
         GuardProject();
         Require(cleanup_ok && ObservationAllowed() && saved.Hash() == hash);
@@ -2071,6 +2250,36 @@ public:
         Save("cleanup-safe", std::string("AEHL-CAL-CLEANUP-1\nbuild=") + calibration_build +
             "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
             "\nAEHL-CAL-OWNED-1\n" + std::to_string(revision) + "\n");
+#ifdef AEHL_SCENE_PAIR
+        if (pair_scene == 1) {
+            DiagnosticStage("pair-close-check");
+            Require(project_suite_.value->AEGP_NewProject && !reference_ && cleanup_ok &&
+                    ObservationAllowed() && Read("request") == request && saved.Hash() == hash);
+#ifdef AEHL_GENERIC_SLOTSET
+            CheckCandidate();
+            slot_->Verify();
+            Require(generic_source_.Check() && MotionImage());
+#else
+            Require(MotionImage());
+#endif
+            Require(run("FINAL") == "OK" && Script("String(app.project.revision)") == text);
+            GuardProject();
+            DiagnosticStage("pair-new-project");
+            Require(cleanup_ok && saved.Hash() == hash && Read("request") == request && ObservationAllowed());
+            AEGP_ProjectH fresh = nullptr;
+            root_ = nullptr;
+            diagnostic_host_error = project_suite_.value->AEGP_NewProject(&fresh);
+            diagnostic_host_error_known = true;
+            Require(!diagnostic_host_error && fresh);
+            project_ = fresh;
+            next_revision = BlankProjectRevision();
+            Require(next_revision > 0 && saved.Hash() == hash && cleanup_ok && ObservationAllowed());
+            Save("pair-transition", std::string("AEHL-PAIR-TRANSITION-1\nbuild=") + calibration_build +
+                "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
+                "\nproject_sha256=" + hash + "\nrevision_before=" + text +
+                "\nrevision_after=" + std::to_string(next_revision) + "\n");
+        }
+#endif
     }
     static A_long MotionId(const std::string& response, const std::string& label) {
         const auto pos = response.find("\n" + label);
@@ -2753,6 +2962,9 @@ struct PendingNames {
     explicit PendingNames(std::uint64_t time = MonotonicMillis()) : schedule(time), start(time) {}
 };
 std::unique_ptr<PendingNames> names;
+#ifdef AEHL_SCENE_PAIR
+std::unique_ptr<Backend> second_backend;
+#endif
 void FinishCalibration(std::unique_ptr<Backend> backend,
                        const startup_calibration::Authorization& request,
                        const startup_calibration::Authorization& bound) {
@@ -2876,6 +3088,9 @@ bool PollNames() {
     const auto file="names-"+std::to_string(index); Save(file.c_str(),text.str());
     diagnostic_stage=snapshot.stage;
     Require(snapshot.complete);
+#ifdef AEHL_SCENE_PAIR
+    if (!index && pair_scene == 2) Require(names->revision == snapshot.revision);
+#endif
     if (index==0) names->revision=snapshot.revision;
     diagnostic_stage="name-observation-between-samples-project-changed";
     Require(names->revision==snapshot.revision);
@@ -2917,12 +3132,40 @@ bool PollNames() {
         auto motion = std::move(names);
         motion->backend->Motion(motion->key, motion->count, motion->revision, motion->original_request);
         ObserveMarkerStartup();
+#ifdef AEHL_SCENE_PAIR
+        const auto fresh = motion->backend->FreshProject();
+        const auto next_revision = motion->backend->next_revision;
+#endif
         motion->backend.reset();
         Save("result",std::string("AEHL-CAL-RESULT-2\nbuild=")+calibration_build+
             "\nstatus="+(cleanup_ok ? "LISTED_APPLIED_QUEUE_EXPORTED" : "PARTIAL_UNKNOWN")+
             "\nstage=rsmb-motion\nkey="+std::to_string(motion->key)+
             "\ncleanup="+(cleanup_ok?"PASS":"FAIL")+"\ncleanup_safe="+(cleanup_ok?"YES":"NO")+
             "\nrender=QUEUE_PIXEL_CHECK_PENDING\n");
+#ifdef AEHL_SCENE_PAIR
+        Require(cleanup_ok && Read("request") == motion->original_request);
+        if (pair_scene == 1) {
+            DiagnosticStage("pair-advance");
+            Require(second_backend && next_revision > 0 && fresh);
+            pair_scene = 2;
+#ifdef AEHL_GENERIC_SLOTSET
+            slotset_index = 2;
+#endif
+            second_backend->ExpectFresh(fresh);
+            Require(second_backend->BlankProjectRevision() == next_revision);
+            names = std::make_unique<PendingNames>();
+            names->backend = std::move(second_backend);
+            names->request = motion->request;
+            names->bound = motion->bound;
+            names->original_request = motion->original_request;
+            names->revision = next_revision;
+        } else {
+            Require(pair_scene == 2 && !second_backend);
+            const auto complete = Read("result");
+            pair_scene = 0;
+            Save("result", complete);
+        }
+#endif
         return true;
 #elif defined(AEHL_SIMPLEST_PROJECT)
         names->backend->ExpectBridge(names->key, names->count);
@@ -2993,6 +3236,26 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
 #ifdef AEHL_GENERIC_BRIDGE
 #ifdef AEHL_GENERIC_PROJECT
         constexpr auto mode = "OWNED-GENERIC-PROJECT";
+#elif defined(AEHL_GENERIC_SLOTSET)
+#ifdef AEHL_SCENE_PAIR
+        Require(generic_auto && !slotset_index && ownership == "OWNED-GENERIC-PAIR");
+        constexpr auto mode = "OWNED-GENERIC-PAIR";
+        std::string second_digest;
+        slotset_index = 1;
+#else
+        Require(!slotset_index && (ownership == "OWNED-GENERIC-RETIME" || ownership == "OWNED-GENERIC-GLOW"));
+        const auto mode = ownership;
+        slotset_index = ownership == "OWNED-GENERIC-GLOW" ? 2 : 1;
+#endif
+        std::set<std::string> modules, hashes, labels, matches;
+        for (int n = 0; n < 3; ++n) {
+            const auto& slot = generic_slots::slots[n];
+            Require(generic_effect::SlotIndex(slot.flags, slot.flags2) == n &&
+                    generic_effect::SlotFits(slot.flags, slot.flags2, slot.flags, slot.flags2) &&
+                    !std::strcmp(slot.build, calibration_build) && modules.insert(slot.module).second &&
+                    hashes.insert(slot.sha256).second && labels.insert(slot.name).second &&
+                    matches.insert(slot.match).second);
+        }
 #elif defined(AEHL_GENERIC_UNIVERSAL)
         constexpr auto mode = "OWNED-GENERIC-UNIVERSAL";
 #elif defined(AEHL_RSMB_MOTION)
@@ -3005,6 +3268,12 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         std::string descriptor_digest;
         const auto prefix = std::string("AEHL-CAL-REQUEST-2 ") + calibration_token + " " +
             std::to_string(getpid()) + " " + std::to_string(Birth()) + " " + std::to_string(request.deadline) + " ";
+#ifdef AEHL_SCENE_PAIR
+        Require(bool(input >> descriptor_digest >> second_digest) && descriptor_digest.size() == 64 &&
+                second_digest.size() == 64 && descriptor_digest != second_digest &&
+                input.str() == prefix + mode + " " + binary + " " + descriptor_digest + " " + second_digest + "\n" &&
+                !choosing);
+#else
         Require(bool(input >> descriptor_digest) && descriptor_digest.size() == 64 &&
                 input.str() == prefix + mode + " " + binary + " " + descriptor_digest + "\n" &&
 #ifdef AEHL_GENERIC_PROJECT
@@ -3012,9 +3281,23 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
 #else
                 (generic_auto || (choosing && prefix == choosing->request_prefix && binary == choosing->observer)));
 #endif
+#endif
 #else
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == mode);
 #endif
+#elif defined(AEHL_SCENE_PAIR)
+        Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-NATIVE-PAIR" &&
+                input.str() == std::string("AEHL-CAL-REQUEST-2 ") + calibration_token + " " +
+                    std::to_string(getpid()) + " " + std::to_string(Birth()) + " " +
+                    std::to_string(request.deadline) + " OWNED-NATIVE-PAIR " + binary + "\n" &&
+                generic_effect::SlotIndex(calibration_guest_flags, calibration_guest_flags2) == 1 &&
+                generic_effect::SlotIndex(calibration_second_flags, calibration_second_flags2) == 2);
+#elif defined(AEHL_SCENE_RETIME)
+        Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-NATIVE-RETIME" &&
+                generic_effect::SlotIndex(calibration_guest_flags, calibration_guest_flags2) == 1);
+#elif defined(AEHL_SCENE_GLOW)
+        Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-NATIVE-GLOW" &&
+                generic_effect::SlotIndex(calibration_guest_flags, calibration_guest_flags2) == 2);
 #elif defined(AEHL_NATIVE_MOTION)
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-NATIVE-MOTION");
 #elif defined(AEHL_RSMB_MOTION)
@@ -3084,6 +3367,18 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         RequestTiming(4, request.deadline);
         DiagnosticStage("request-resident-symbol");
         Require(self.functions.at("_AEHL_CalibrationBuildIdentity") == reinterpret_cast<void*>(&AEHL_CalibrationBuildIdentity));
+#ifdef AEHL_SCENE_PAIR
+        DiagnosticStage("pair-preflight");
+        Require(!pair_scene && !second_backend && !Exists("consumed") && !Exists("pair-transition"));
+        pair_scene = 2;
+        second_backend = std::make_unique<Backend>(request.deadline);
+#ifdef AEHL_GENERIC_SLOTSET
+        slotset_index = 2;
+        second_backend->Select(second_digest);
+        slotset_index = 1;
+#endif
+        pair_scene = 1;
+#endif
         DiagnosticStage("request-names-allocation");
         names=std::make_unique<PendingNames>();
         names->request=request; names->bound=bound;
@@ -3134,6 +3429,9 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         if (names && names->backend) names->backend->StopPanel();
 #endif
         names.reset();
+#ifdef AEHL_SCENE_PAIR
+        second_backend.reset();
+#endif
         ObserveMarkerStartup();
         try {
           const auto details = DiagnosticDetails();
@@ -3157,6 +3455,10 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
 #endif
                    );
           } catch (...) {}
+#endif
+#ifdef AEHL_SCENE_PAIR
+          started = started || Exists("consumed");
+          pair_scene = 0;
 #endif
           Save("result", std::string("AEHL-CAL-RESULT-2\nbuild=") + calibration_build +
             "\nstatus=" + (started ? "PARTIAL_UNKNOWN" : "REFUSED") +

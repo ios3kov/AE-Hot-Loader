@@ -136,7 +136,7 @@ test('transparent precomp at [64,32] with a six pixel source against its left ed
 test('duplicate, missing, animated and mistaken controls fail closed with actual property diagnostics',()=>{
     for(const mutation of [c=>c[4].name='Expand Borders',c=>c[0].name='Expand',c=>c[0].numKeys=1,
             c=>c[0].matchName=c[1].matchName,c=>c[2].value=0,c=>c[3].value=0,c=>c[0].enabled=false,
-            c=>c[0].value=1,c=>c[0].expressionEnabled=true,c=>c[1].propertyValueType=2]) {
+            c=>c[0].value=2,c=>c[0].expressionEnabled=true,c=>c[1].propertyValueType=2]) {
         const h=host(),opts=sequence(h,['OFF']);
         mutation(h.controls);
         const result=h.run('CLIPPED',opts);
@@ -154,4 +154,25 @@ test('refuses stale controls, identities, expired projects and ineffective expan
     assert.equal(h.frames.length,2);
     assert.throws(()=>script('EXPANDED',{...opts,params:-1}));
     assert.throws(()=>script('UNKNOWN',opts));
+});
+
+test('an enabled Expand Borders default is reset and read back before CLIPPED',()=>{
+    const h=host();
+    h.controls[0].value=1;
+    sequence(h,['OFF','CLIPPED','EXPANDED']);
+    assert.equal(h.frames[1][1],0);
+    const stuck=host(),opts=sequence(stuck,['OFF']);
+    stuck.controls[0].value=1;
+    stuck.controls[0].setValue=()=>{};
+    assert.match(stuck.run('CLIPPED',opts),/reason=expand-readback/);
+    assert.equal(stuck.frames.length,1);
+});
+test('parameter setter errors report only bounded diagnostics',()=>{
+    const h=host(),opts=sequence(h,['OFF','CLIPPED']);
+    h.controls[0].setValue=()=>{throw {number:99,line:12,message:'private filename'};};
+    const result=h.run('EXPANDED',opts);
+    assert.match(result,/reason=script-exception/);
+    assert.match(result,/error_number=99\nerror_line=12/);
+    assert.doesNotMatch(result,/private filename/);
+    assert.equal(h.frames.length,2);
 });

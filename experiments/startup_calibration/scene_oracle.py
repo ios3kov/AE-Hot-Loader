@@ -1,6 +1,7 @@
 """Owned queue jobs only. The caller authenticates both processes and both binaries first."""
 import hashlib
 import math
+from pathlib import Path
 import re
 from urllib.parse import quote, unquote
 
@@ -8,11 +9,29 @@ GLOW = dict(OFF=12, CLIPPED=12, EXPANDED=12)
 RETIME = dict(OFF_A=12, OFF_B=13, OFF_C=20, FULL_A=12, FULL_B=13, FULL_C=20,
               A=12, B=13, C=20, CHANGE=13, RESTORE=13)
 FRAMES = {'glow': GLOW, 'retime': RETIME}
+SIZES = {'glow': (192, 128), 'retime': (128, 96)}
 
 
 def need(value, message):
     if not value:
         raise ValueError(message)
+
+
+# Test fixtures only. Selection and the forwarding engine do not use brand names.
+_FIXTURES = {
+    'retime': ('Twixtor8AE/TwixtorAE64.plugin', 'Twixtor 45 Lite', '8.1.1',
+               '12017c3df2998d74ea7c1673f6f459555fc4fa96d5496787e922485e8a137ccd', 0x06400013, 0x08b01489),
+    'glow': ('BorisFX/Sapphire Plug-ins/Sapphire Lighting/S_Glow.plugin', 'S_Glow', 'Version 2024.53',
+             'fce4baa9948be957579c9dca7b06a9baa679e712355d36832edba524b0649851', 0x02008254, 0x08f0148f),
+}
+
+
+def verify_source(profile, guest):
+    root = Path('/Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore')
+    filename, *identity = _FIXTURES[profile]
+    need(guest['bundle'] == str(root / filename) and
+         [guest[k] for k in ('match', 'version', 'sha256', 'flags', 'flags2')] == identity,
+         'unexpected native scene fixture')
 
 
 def number(value):
@@ -62,11 +81,18 @@ def retime_pixels(state, raw):
     if state == 'CHANGE':
         expected = 54
     mass = moment = vertical = error = 0
+    # Blend can average adjacent source frames without warping. At frame 6.5
+    # their centres are 48 and 52 (60 after editing frame 7).
+    blend = state in ('B', 'CHANGE', 'RESTORE')
+    right_center = 60 if state == 'CHANGE' else 52
     for offset in range(0, len(raw), 4):
         y, x = divmod(offset // 4, 128)
         r, g, b, a = raw[offset:offset + 4]
         need(a == 255 and max(r, g, b) - min(r, g, b) <= 1, 'unexpected alpha or colour in retime')
         white = 32 <= y < 64 and expected - 16 <= x < expected + 16
+        if blend:
+            layers = (int(32 <= x < 64) + int(right_center - 16 <= x < right_center + 16)) if 32 <= y < 64 else 0
+            blend = all(abs(2 * channel - 255 * layers) <= 1 for channel in (r, g, b))
         level = r + g + b
         mass += level
         moment += level * (2 * x + 1)
@@ -76,7 +102,7 @@ def retime_pixels(state, raw):
     cx, cy = moment / (2 * mass), vertical / (2 * mass)
     # At 6.5 frames, optical interpolation need not be an ideal shifted square.
     fractional = state in ('B', 'CHANGE', 'RESTORE')
-    need(error <= (128 * 765 if fractional else 0) and abs(cx - expected) < 1 and abs(cy - 48) < 1,
+    need((blend or error <= (128 * 765 if fractional else 0)) and abs(cx - expected) < 1 and abs(cy - 48) < 1,
          'retime geometry differs: ' + state)
     return dict(center_x=cx, center_y=cy, absolute_rgb_error=error)
 
@@ -104,12 +130,14 @@ def controls(profile, raw, value):
         keys.append(match)
         values.append(parts[2])
     if profile == 'glow':
-        need(names == ['brightness', 'glow width', 'affect alpha', 'expand borders'] and
+        need([name.replace(' ', '').replace(':', '') for name in names] ==
+             ['brightness', 'glowwidth', 'affectalpha', 'expandborders'] and
              all(float(x) > 0 for x in values[:3]) and values[-1] == value, 'glow controls differ')
     else:
         compact = [name.replace(' ', '').replace(':', '') for name in names]
-        need(len(compact) == 3 and compact[0] in ('inputfpsisoutfps', 'infpsisoutfps') and
-             compact[1:] == ['timeremapmode', 'speed%'] and values == ['1', '1', value], 'retime controls differ')
+        need(len(compact) == 4 and compact[0] in ('inputfpsisoutfps', 'infpsisoutfps') and
+             compact[1:] == ['timeremapmode', 'frameinterp', 'speed%'] and
+             values == ['1', '1', '2', value], 'retime controls differ')
     return [[name, value] for name, value in zip(names, values)]
 
 
@@ -117,7 +145,7 @@ def verify(profile, record, key, frames, spec, live, *, bridge):
     """Verify metadata and fresh callbacks. Keep decoded bytes until the two runs have been compared."""
     layout = FRAMES[profile]
     glow = profile == 'glow'
-    width, height = (192, 128) if glow else (128, 96)
+    width, height = SIZES[profile]
     run = record['run_id']
     need(re.fullmatch('[0-9a-f]{32}', run) and re.fullmatch('[0-9a-f]{40}:' + run, record['build_id'])
          and type(record['seed']) is int and record['seed'] == int(run[:6], 16) and
@@ -155,7 +183,7 @@ def verify(profile, record, key, frames, spec, live, *, bridge):
         objects = current
         if enabled and count is None:
             count = number(queue.get('parameters'))
-            need((4 if glow else 3) <= count <= 1024, 'invalid observed parameter count')
+            need(4 <= count <= 1024, 'invalid observed parameter count')
         scene = 'GLOW_EDGE' if glow else ('SQUARE7' if state == 'CHANGE' else 'SQUARE4')
         value = 'NA'
         if enabled:
@@ -191,7 +219,7 @@ def compare(profile, native_run, bridge_run):
     bridge, current = bridge_run
     expected = set(FRAMES[profile])
     for result, pixels in (native_run, bridge_run):
-        need(result['scope'] == profile and result['pixel_status'] == 'PASS'
+        need(result.get('scene_profile', result['scope']) == profile and result['pixel_status'] == 'PASS'
              and set(pixels) == set(result['jobs']) == expected, 'scene inventory differs')
     for state in expected:
         a, b = native['jobs'][state], bridge['jobs'][state]

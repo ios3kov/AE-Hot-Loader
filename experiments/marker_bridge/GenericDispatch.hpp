@@ -17,7 +17,7 @@ static_assert(mask_dependency == PF_OutFlag2_DEPENDS_ON_UNREFERENCED_MASKS);
 template<class Entry>
 PF_Err Dispatch(Entry entry, const Profile& profile, PF_Cmd cmd, PF_InData* in,
                 PF_OutData* out, PF_ParamDef* params[], PF_LayerDef* output, void* extra) {
-    if (!Supports(profile.flags, profile.flags2)) return PF_Err_INVALID_CALLBACK;
+    if (!SupportedGuest(profile.flags, profile.flags2)) return PF_Err_INVALID_CALLBACK;
     if (cmd != PF_Cmd_GLOBAL_SETUP && cmd != PF_Cmd_QUERY_DYNAMIC_FLAGS)
         return entry(cmd, in, out, params, output, extra);
     if (!out) return PF_Err_BAD_CALLBACK_PARAM;
@@ -28,7 +28,7 @@ PF_Err Dispatch(Entry entry, const Profile& profile, PF_Cmd cmd, PF_InData* in,
         // prefilled shell bits as declarations made by the guest.
         out->out_flags = 0;
         out->out_flags2 = 0;
-    } else if (!(profile.flags2 & mask_dependency)) {
+    } else if (Supports(profile.flags, profile.flags2) && !(profile.flags2 & mask_dependency)) {
         // The host can seed QUERY with the fixed PiPL. Remove only the
         // extra mask dependency. Retain actual time, alpha and license state.
         out->out_flags2 &= ~mask_dependency;
@@ -39,8 +39,8 @@ PF_Err Dispatch(Entry entry, const Profile& profile, PF_Cmd cmd, PF_InData* in,
     const bool mismatch = cmd == PF_Cmd_GLOBAL_SETUP
         ? actual != profile.flags || actual2 != profile.flags2 ||
           static_cast<std::uint32_t>(out->my_version) != profile.version
-        : (actual & (PF_OutFlag_I_USE_SHUTTER_ANGLE | PF_OutFlag_NON_PARAM_VARY | PF_OutFlag_PIX_INDEPENDENT)) ||
-          (actual2 & (PF_OutFlag2_I_USE_3D_CAMERA | PF_OutFlag2_I_USE_3D_LIGHTS | PF_OutFlag2_DOESNT_NEED_EMPTY_PIXELS)) ||
+        : (actual & ~profile.flags & (PF_OutFlag_WIDE_TIME_INPUT | PF_OutFlag_I_USE_SHUTTER_ANGLE | PF_OutFlag_NON_PARAM_VARY | PF_OutFlag_PIX_INDEPENDENT)) ||
+          (actual2 & ~profile.flags2 & (PF_OutFlag2_I_USE_3D_CAMERA | PF_OutFlag2_I_USE_3D_LIGHTS | PF_OutFlag2_DOESNT_NEED_EMPTY_PIXELS)) ||
           ((actual2 & mask_dependency) && !(profile.flags2 & mask_dependency));
     if (result || mismatch) {
         out->out_flags = host_flags | (actual & PF_OutFlag_DISPLAY_ERROR_MESSAGE);
@@ -49,7 +49,8 @@ PF_Err Dispatch(Entry entry, const Profile& profile, PF_Cmd cmd, PF_InData* in,
     }
     // Only GLOBAL_SETUP advertises the shell's conservative mask dependency.
     // Forward QUERY answers unchanged, including dynamic watermark changes.
-    if (cmd == PF_Cmd_GLOBAL_SETUP) out->out_flags2 |= mask_dependency;
+    if (cmd == PF_Cmd_GLOBAL_SETUP && Supports(profile.flags, profile.flags2))
+        out->out_flags2 |= mask_dependency;
     return PF_Err_NONE;
 }
 } // namespace generic_effect

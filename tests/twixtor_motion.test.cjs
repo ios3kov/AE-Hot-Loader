@@ -32,7 +32,7 @@ function host() {
             setValue(n){this.value=n;p.revision++;}};
     }
     const controls=[scalar('Time Remap Mode',1,0),scalar('Speed %',100,1),
-        scalar('Input FPS is Out FPS',0,2),scalar('Unrelated',4,3)];
+        scalar('Input FPS is Out FPS',0,2),scalar('Frame Interp',1,3)];
     let id = 1;
     function layer(source) {
         const keys = [];
@@ -116,7 +116,7 @@ function sequence(h,states) {
         const speed=state.startsWith('OFF_')?'NA':state.startsWith('FULL_')?'100':'50';
         assert.equal(d.speed,speed);
         assert.equal(d.controls,speed==='NA'?'NA':
-            'Input%20FPS%20is%20Out%20FPS:test-2:1;Time%20Remap%20Mode:test-0:1;Speed%20%25:test-1:'+speed);
+            'Input%20FPS%20is%20Out%20FPS:test-2:1;Time%20Remap%20Mode:test-0:1;Frame%20Interp:test-3:2;Speed%20%25:test-1:'+speed);
         assert.equal(d.scene,state==='CHANGE'?'SQUARE7':'SQUARE4');
         for(let i=0;i<24;i++) assert.deepEqual(Array.from(pos().keyValue(i+1)),
             [i===7 && state==='CHANGE'?60:24+i*4,48]);
@@ -143,7 +143,8 @@ test('unknown, duplicate or unsafe controls return inventory without guessing',(
         a=>a[0].value=2,a=>a[1].name='Speed',a=>a[1].enabled=false,
         a=>a[1].numKeys=1,a=>a[2].setValue=()=>{},a=>a[1].expressionEnabled=true,
         a=>a[2].name='fps',a=>a[3].name='Speed%',a=>a[0].matchName=a[1].matchName,
-        a=>a[1].value=99,a=>a[1].propertyValueType=0
+        a=>a[1].value=99,a=>a[1].propertyValueType=0,a=>a[3].setValue=()=>{},
+        a=>a[3].enabled=false,a=>a[3].value=4,a=>a[3].name='Other'
     ]) {
         const h=host();change(h.controls);
         const result=h.run('FULL_A',sequence(h,off));

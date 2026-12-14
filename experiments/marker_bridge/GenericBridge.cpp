@@ -47,7 +47,7 @@ bool Attach(const Selection* selection) noexcept {
         using Clock = std::chrono::steady_clock;
         const auto deadline = Clock::now() + std::chrono::seconds(5);
 #ifdef AEHL_GENERIC_UNIVERSAL
-        if (!Supports(selection->flags, selection->flags2)) return false;
+        if (!SupportedGuest(selection->flags, selection->flags2)) return false;
         profile = {selection->flags, selection->flags2, selection->effect_version};
 #endif
         Source source;

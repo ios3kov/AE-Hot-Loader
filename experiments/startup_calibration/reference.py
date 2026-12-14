@@ -25,7 +25,27 @@ def number(value):
     return int(value)
 
 
+def scene_oracle():
+    return live.load('scene_oracle', Path(__file__).with_name('scene_oracle.py'))
+
+
+def scene_layout(record):
+    if 'scene_profile' not in record:
+        return None
+    layouts = scene_oracle().FRAMES
+    profile = record['scene_profile']
+    need(profile in layouts and (record.get('compatibility') == 'native-motion' or
+         ('slotset' in record and record.get('generic') == 'universal')), 'invalid scene profile')
+    return layouts[profile]
+
+
+def native_mode(record):
+    return (' OWNED-NATIVE-' + record.get('scene_profile', 'motion').upper() + ' ').encode('ascii')
+
+
 def job_states(record):
+    if 'scene_profile' in record:
+        return tuple(scene_layout(record))
     if record.get('compatibility') == 'native-motion' or record.get('generic') == 'universal':
         return ('OFF_A', 'OFF_B', 'A', 'B', 'CHANGE', 'RESTORE')
     if record.get('compatibility') == 'rsmb' or record.get('generic') == 'motion':
@@ -804,29 +824,34 @@ def _motion_frames(record, key, frames, guest, params):
     return dict(pixel_status='PASS', jobs=jobs, objects=objects, scope=scope, license='UNKNOWN')
 
 
-def _rsmb_evidence(record, control, observed, result, cleanup):
+def _rsmb_evidence(record, control, observed, result, cleanup, *, paired=False):
     """RSMB was applied by AE. The separately registered marker is a control."""
     def read(name):
         return live.common.read(control / name, 4096)
 
     temporal = record['compatibility'] == 'native-motion'
-    if temporal:
+    if paired:
+        need(temporal and scene_layout(record), 'missing native scene')
+        guest = record['motion_guest']
+        scene_oracle().verify_source(record['scene_profile'], guest)
+    elif temporal:
         live.verify_native_motion(record, control.parent)
         guest = record['motion_guest']
         request = read('request')
         fields = request.split(b' ')
         need(len(fields) == 7 and request == live.request(record, observed, number(fields[4].decode('ascii')),
-             queue_mode=True).replace(b' OWNED-STARTUP-QUEUE-CONTROL ', b' OWNED-NATIVE-MOTION '),
+             queue_mode=True).replace(b' OWNED-STARTUP-QUEUE-CONTROL ', native_mode(record)),
              'unexpected native motion request')
     else:
         live.rsmb_identity(record)
         guest = live.RSMB_GUEST
     live.common.private_directory(control)
+    consumed = live.common.read(control.parent / 'consumed', 4096) if paired else read('consumed')
     marker = number(result.get('key'))
     build = record['build_id']
     need(0 < marker < 2**31 and result == dict(build=build, key=str(marker), status='LISTED_APPLIED_QUEUE_EXPORTED',
          stage='rsmb-motion', render='QUEUE_PIXEL_CHECK_PENDING', cleanup='PASS', cleanup_safe='YES')
-         and read('consumed') == read('begin') == (build + '\n').encode()
+         and consumed == read('begin') == (build + '\n').encode()
          and read('color-engine') == b'AEHL-CAL-COLOR-ENGINE-1\nocio=FALSE\n'
          and read('color-adjusted') == b'AEHL-CAL-COLOR-1\n', 'incomplete RSMB operation')
     names = live.verify_names(record, result, [read('names-' + str(i)) for i in range(3)])
@@ -847,18 +872,24 @@ def _rsmb_evidence(record, control, observed, result, cleanup):
     for prefix in ('queue-', 'started-', 'metadata-', 'response-'):
         need({p.name for p in control.iterdir() if p.name.startswith(prefix)}
              == {prefix + state for state in job_states(record)}, 'unexpected RSMB jobs')
+    layout = scene_layout(record)
     for state in job_states(record):
         folder = control / ('queue-' + state)
         live.common.private_directory(folder)
-        image = folder / ('control00004.png' if state.endswith('A') else 'control00012.png')
+        frame = layout[state] if layout else (4 if state.endswith('A') else 12)
+        image = folder / f'control{frame:05}.png'
         need(set(folder.iterdir()) == {image} and read('started-' + state) ==
              (record['run_id'] + '-' + state + '\n').encode(), 'unexpected RSMB output or request')
         frames[state] = (read('metadata-' + state), read('response-' + state), live.common.read(image, live.png.MAX_FILE))
-    checked = _motion_frames(record, key, frames, guest, None) if temporal else verify_rsmb_frames(record, key, frames)
+    if layout:
+        checked, _ = scene_oracle().verify(record['scene_profile'], record, key, frames, guest, live, bridge=False)
+        checked.update(scope='NATIVE_TEMPORAL', scene_profile=record['scene_profile'])
+    else:
+        checked = _motion_frames(record, key, frames, guest, None) if temporal else verify_rsmb_frames(record, key, frames)
     saved = live.fields(read('rsmb-saved'), 'AEHL-RSMB-SAVED-1')
     revision = cleanup.decode('ascii').splitlines()[-1]
     last = checked['jobs'][job_states(record)[-1]]['metadata']['revision']
-    need(number(checked['jobs']['OFF_A']['metadata']['revision_before']) >= names['revision']
+    need(number(checked['jobs'][job_states(record)[0]]['metadata']['revision_before']) >= names['revision']
          and number(last) <= number(revision) < 2**53 and saved == dict(owner, revision_before=last,
              revision=revision, project_sha256=_project_sha(control, 'Motion.aep')), 'RSMB project history differs')
     return dict(registration='PASS', registration_scope='NATIVE', application='PASS', installed_key=key,
@@ -917,7 +948,8 @@ def verify_generic_registry(record, names, observed, read, panel_index=None):
          and min(counts[k] for k in ('global', 'parameters', 'sequences')) >= 1
          and (0 if panel else 2) <= counts['renders'] + counts['smart_renders'] < 2**64
          and counts['pre_renders'] >= counts['smart_renders']
-         and (panel or record['generic'] != 'universal' or counts['smart_renders'] >= 3), 'guest lifecycle differs')
+         and (panel or record['generic'] != 'universal' or counts['smart_renders'] >=
+             {'glow': 2, 'retime': 7}.get(record.get('scene_profile'), 3)), 'guest lifecycle differs')
     return records
 
 
@@ -960,32 +992,36 @@ def verify_runtime_selection(record, control, observed):
              'runtime picker and verified source differ')
     descriptor = live.common.read(control / 'generic-candidate', 600 * 1024)
     digest = hashlib.sha256(descriptor).hexdigest()
-    final_mode = (' OWNED-GENERIC-' + record['generic'].upper() + ' ').encode('ascii')
+    final_mode = (' OWNED-GENERIC-' + record.get('scene_profile', record['generic']).upper() + ' ').encode('ascii')
     need(descriptor == live.generic_package().descriptor(record, observed, deadline)
          and raw == request.replace(mode, final_mode)[:-1] + b' ' + digest.encode('ascii') + b'\n',
          'runtime descriptor, request or session changed')
     return dict(descriptor_sha256=digest, source=record['generic_source'], deadline=deadline, **details)
 
 
-def verify_dispatch(build, final, raw):
+def verify_dispatch(build, final, raw, *, glow=False):
     """Each completed pre-render must correspond to a successful guest callback."""
     receipt = live.fields(raw, 'AEHL-GENERIC-DISPATCH-1')
     query, pre = number(receipt.get('query_enter')), number(receipt.get('pre_enter'))
     stage = receipt.get('stage')
     need(stage in ('QUERY_EXIT', 'PRE_EXIT') and (stage != 'QUERY_EXIT' or query > 0)
-         and pre == number(final.get('pre_renders')) >= 3
+         and pre == number(final.get('pre_renders')) >= (2 if glow else 3)
          and receipt == dict(build=build, query_enter=str(query), query_exit=str(query), query_error='0',
                              pre_enter=str(pre), pre_exit=str(pre), pre_error='0', stage=stage, error='0'),
          'incomplete or failed universal dispatch')
     return receipt
 
 
-def _generic_evidence(record, control, observed, result, cleanup):
+def _generic_evidence(record, control, observed, result, cleanup, *, pair=None):
     def read(name):
         return live.common.read(control / name, 4096)
 
     live.common.private_directory(control)
-    live.verify_generic(record, control.parent, installed=True)
+    if pair is None:
+        live.verify_generic(record, control.parent, installed=True)
+        consumed = read('consumed')
+    else:
+        consumed = live.common.read(control.parent / 'consumed', 4096)
     spec, build = record['generic_guest'], record['build_id']
     temporal = record['generic'] == 'universal'
     motion = temporal or record['generic'] == 'motion'
@@ -994,14 +1030,23 @@ def _generic_evidence(record, control, observed, result, cleanup):
          and result == dict(build=build, key=str(key), status='LISTED_APPLIED_QUEUE_EXPORTED',
                         stage='rsmb-motion' if motion else 'queue-control', render='QUEUE_PIXEL_CHECK_PENDING',
                         cleanup='PASS', cleanup_safe='YES')
-         and read('consumed') == read('begin') == (build + '\n').encode()
+         and consumed == read('begin') == (build + '\n').encode()
          and read('color-engine') == b'AEHL-CAL-COLOR-ENGINE-1\nocio=FALSE\n'
          and read('color-adjusted') == b'AEHL-CAL-COLOR-1\n', 'incomplete slot operation')
     names = live.verify_names(record, result, [read('names-' + str(i)) for i in range(3)])
     registry = verify_generic_registry(record, names, observed, read)
     need(not os.path.lexists(control / 'generic-failure'), 'unexpected failure receipt on successful slot')
     if temporal:
-        registry['dispatch'] = verify_dispatch(build, registry['after'], read('generic-dispatch'))
+        registry['dispatch'] = verify_dispatch(build, registry['after'], read('generic-dispatch'),
+                                               glow=record.get('scene_profile') == 'glow')
+        if 'slotset' in record:
+            index = record['generic_slot_index']
+            selected = record['slotset'][index]
+            receipt = live.fields(read('slotset-selected'), 'AEHL-SLOTSET-1')
+            need(receipt == dict(build=build, key=str(key), pid=str(observed['pid']), birth=str(live.birth(observed)),
+                                 slot=str(index), match_hex=selected['match'].encode().hex(), sha256=selected['sha256'],
+                                 flags=str(selected['flags']), flags2=str(selected['flags2'])), 'wrong registered slot')
+            registry['selected_slot'] = receipt
         slot = live.fields(read('generic-slot'), 'AEHL-GENERIC-SLOT-1')
         binding = slot.get('binding')
         need(binding in ('RESIDENT', 'LOADED') and slot == dict(build=build, key=str(key), pid=str(observed['pid']),
@@ -1012,12 +1057,15 @@ def _generic_evidence(record, control, observed, result, cleanup):
         registry.update(slot=slot, registration_callback=callback)
     else:
         startup = _startup(record, read('marker-startup'), True)
-    if record.get('generic_runtime'):
+    if pair is not None:
+        registry['runtime'] = pair['selection']
+    elif record.get('generic_runtime'):
         registry['runtime'] = verify_runtime_selection(record, control, observed)
     else:
         need(not any(os.path.lexists(control / leaf) for leaf in
                  ('generic-candidate', 'generic-pick', 'generic-choice', 'generic-catalog')),
              'unexpected runtime selection for a fixed slot')
+    layout = scene_layout(record)
     states, frames = job_states(record), {}
     for prefix in ('queue-', 'started-', 'metadata-', 'response-'):
         need({p.name for p in control.iterdir() if p.name.startswith(prefix)} == {prefix + s for s in states},
@@ -1025,14 +1073,23 @@ def _generic_evidence(record, control, observed, result, cleanup):
     for state in states:
         folder = control / ('queue-' + state)
         live.common.private_directory(folder)
-        frame = (4 if state.endswith('A') else 12) if motion else (1 if state == 'A' else 2)
+        if layout:
+            frame = layout[state]
+        else:
+            frame = (4 if state.endswith('A') else 12) if motion else (1 if state == 'A' else 2)
         image = folder / f'control{frame:05}.png'
         need(set(folder.iterdir()) == {image} and read('started-' + state) ==
              (record['run_id'] + '-' + state + '\n').encode(), 'unexpected slot output or request')
         frames[state] = (read('metadata-' + state), read('response-' + state), live.common.read(image, live.png.MAX_FILE))
     revision = cleanup.decode('ascii').splitlines()[-1]
+    scene_pixels = None
     if motion:
-        checked = _motion_frames(record, key, frames, spec, None if temporal else 14)
+        if layout:
+            checked, scene_pixels = scene_oracle().verify(record['scene_profile'], record, key, frames, spec,
+                                                           live, bridge=True)
+            checked['scene_profile'] = record['scene_profile']
+        else:
+            checked = _motion_frames(record, key, frames, spec, None if temporal else 14)
         checked['scope'] = 'BRIDGE_TEMPORAL' if temporal else 'BRIDGE_MOTION'
         final = registry['after']
         last_job = checked['jobs'][states[-1]]['metadata']
@@ -1057,7 +1114,10 @@ def _generic_evidence(record, control, observed, result, cleanup):
     need(number(checked['jobs'][states[0]]['metadata']['revision_before']) >= names['revision'],
          'slot project revision regressed')
     if temporal:
-        compare_native_motion(record, observed, checked)
+        if pair is None:
+            compare_native_motion(record, observed, checked, scene_pixels)
+        else:
+            _compare_frames(record, observed, checked, scene_pixels, pair['native'], pair['report'], pair['control'])
     elif spec['sha256'] == native_sha:
         need(record['run_id'] != native_run and
              {s: job['rgba_sha256'] for s, job in checked['jobs'].items()} == pixels,
@@ -1070,7 +1130,7 @@ def _generic_evidence(record, control, observed, result, cleanup):
                 generic=registry, selection='DIAGNOSTIC' if record['generic_auto'] else 'MANUAL')
 
 
-def native_reference(record):
+def _native_receipts(record, paired):
     """Replay the separate, restored native run before admitting a comparison."""
     out = Path(record['native_reference'])
     need(out.parent == live.ROOT / 'build-ae-hot-loader' and re.fullmatch('startup-calibration-[a-f0-9]{32}', out.name),
@@ -1085,6 +1145,15 @@ def native_reference(record):
          and native['source']['clean'] is True and record['source']['clean'] is True
          and native['sdk_files'] == record['sdk_files'] and native['config']['calibration_control'] == str(control)
          and native['config']['calibration_executable'] == str(live.HOST), 'native source, SDK or process scope differs')
+    if paired:
+        need(native.get('scene_pair') is True and record.get('scene_pair') is True and
+             native['source'] == record['source'], 'paired native source mismatch')
+    elif 'slotset' in record:
+        need(native.get('scene_profile') in ('retime', 'glow') and
+             ('scene_profile' not in record or record['scene_profile'] == native['scene_profile'])
+             and ('generic_guest' not in record or 'scene_profile' in record), 'native scene mismatch')
+    else:
+        need('scene_profile' not in native, 'unexpected scene-specific baseline')
     baseline = live.load('native_baseline', Path(__file__).with_name('native_baseline.py'))
     need(baseline.verify(record, native, manifest) is True, 'native baseline not verified')
     if 'native_baselines' in record:
@@ -1093,13 +1162,29 @@ def native_reference(record):
     live.common.private_directory(work)
     reports = list(work.glob('report-*.json'))
     need(len(reports) == 1, 'expected one completed native run')
-    raw = live.common.read(reports[0], 1024 * 1024)
+    raw = live.common.read(reports[0], (4 if paired else 1) * 1024 * 1024)
     need(hashlib.sha256(raw).hexdigest() == record['native_reference_sha256'], 'native report digest differs')
     report = json.loads(raw)
     need(report['build'] == run and report['manifest_sha256'] == hashlib.sha256(manifest).hexdigest()
          and report['reference'] == 'PASS' and report['cleanup'] == 'RESTORED' and report['absence'] is True
          and type(report['exit_code']) is int and report['exit_code'] == 0 and report['recovery_only'] is False
          and 'error' not in report and report['registration_scope'] == 'NATIVE', 'incomplete native run')
+    owner = report['owned_process']
+    intent = json.loads(live.common.read(work / 'intent.json', 4096))
+    need(intent['build'] == native['build_id'] and intent['process'] == owner and owner['executable'] == str(live.HOST)
+         and type(owner['pid']) is int and owner['pid'] > 0, 'native process mismatch')
+    live.ready_identity(live.common.read(control / 'ready', 512), native, owner)
+    request = live.request(native, owner, intent['deadline'], queue_mode=True)
+    mode = b' OWNED-NATIVE-PAIR ' if paired else native_mode(native)
+    need(live.common.read(control / 'request', 1024) ==
+         request.replace(b' OWNED-STARTUP-QUEUE-CONTROL ', mode), 'native intent changed')
+    if paired:
+        need(intent.get('request_sha256') == hashlib.sha256(live.common.read(control / 'request', 1024)).hexdigest(),
+             'native pair request digest differs')
+    return native, report, control
+
+
+def _match_native_guest(record, native):
     guest = native['motion_guest']
     if 'generic_guest' in record:
         chosen = record['generic_guest']
@@ -1107,14 +1192,13 @@ def native_reference(record):
         expected = {k: str(Path(chosen['bundle']) / Path(guest[k]).relative_to(guest['bundle'])) for k in paths}
         need(record['generic_source'] == guest['bundle'] and chosen == dict(guest, **expected),
              'native effect and selected bundle differ')
+    return guest
+
+
+def native_reference(record):
+    native, report, control = _native_receipts(record, False)
+    guest = _match_native_guest(record, native)
     owner = report['owned_process']
-    intent = json.loads(live.common.read(work / 'intent.json', 4096))
-    need(intent['build'] == native['build_id'] and intent['process'] == owner and owner['executable'] == str(live.HOST)
-         and type(owner['pid']) is int and owner['pid'] > 0, 'native process mismatch')
-    live.ready_identity(live.common.read(control / 'ready', 512), native, owner)
-    request = live.request(native, owner, intent['deadline'], queue_mode=True)
-    need(live.common.read(control / 'request', 1024) ==
-         request.replace(b' OWNED-STARTUP-QUEUE-CONTROL ', b' OWNED-NATIVE-MOTION '), 'native intent changed')
     checked = evidence(native, control, owner)
     checked.update(compatibility='native-motion', motion_guest=guest)
     need(checked == json.loads(live.common.read(control / 'checked.json', 1024 * 1024))
@@ -1122,14 +1206,27 @@ def native_reference(record):
     return native, report
 
 
-def compare_native_motion(record, observed, checked):
+def compare_native_motion(record, observed, checked, scene_pixels=None):
     native, report = native_reference(record)
+    _compare_frames(record, observed, checked, scene_pixels, native, report, Path(record['native_reference']) / 'control')
+
+
+def _compare_frames(record, observed, checked, scene_pixels, native, report, control):
     prior = report['owned_process']
     need(observed['pid'] != prior['pid'] and observed['executable'] == prior['executable']
          and 0 < live.birth(prior) < live.birth(observed), 'comparison requires an earlier independent process')
     jobs = checked['jobs']
     baseline = report['frames']['jobs']
     need(set(jobs) == set(baseline) == set(job_states(record)), 'temporal job inventory differs')
+    if 'scene_profile' in record:
+        profile = record['scene_profile']
+        original = {}
+        oracle = scene_oracle()
+        for state, frame in scene_layout(record).items():
+            png = live.common.read(control / ('queue-' + state) / f'control{frame:05}.png', live.png.MAX_FILE)
+            need(hashlib.sha256(png).hexdigest() == baseline[state]['png_sha256'], 'native PNG changed: ' + state)
+            original[state], _ = live.png._decode(png, *oracle.SIZES[profile])
+        checked.update(oracle.compare(profile, (report['frames'], original), (checked, scene_pixels)))
     for state, job in jobs.items():
         expected = baseline[state]
         need(job['rgba_sha256'] == expected['rgba_sha256'] and
@@ -1139,3 +1236,102 @@ def compare_native_motion(record, observed, checked):
     checked.update(native_run_id=native['run_id'], native_report_sha256=record['native_reference_sha256'],
                    native_commit=native['source']['commit'], native_manifest_sha256=report['manifest_sha256'],
                    native_comparison='PASS')
+
+
+_PROFILES = ('retime', 'glow')
+
+
+def pair_reference(record):
+    """Re-read and verify the native pair before selection and again before comparing pixels."""
+    native, report, control = _native_receipts(record, True)
+    checked = pair_evidence(native, control, report['owned_process'])
+    need(report['registration'] == 'PASS' and report['scene_pair'] == checked ==
+         json.loads(live.common.read(control / 'checked.json', 1024 * 1024)), 'native pair evidence changed')
+    for profile, child in record.get('scene_records', {}).items():
+        need(profile in checked, 'unexpected paired selection')
+        _match_native_guest(child, native['scene_records'][profile])
+    return native, report
+
+
+def _pair_request(record, control, observed, bridge):
+    raw = live.common.read(control / 'request', 1024)
+    fields = raw.split(b' ')
+    need(len(fields) == (9 if bridge else 7), 'unexpected pair request')
+    deadline = number(fields[4].decode('ascii'))
+    mode = b' OWNED-GENERIC-PAIR ' if bridge else b' OWNED-NATIVE-PAIR '
+    request = live.request(record, observed, deadline, queue_mode=True).replace(b' OWNED-STARTUP-QUEUE-CONTROL ', mode)
+    selections = {}
+    if bridge:
+        for profile in _PROFILES:
+            child = record['scene_records'][profile]
+            folder = control / profile
+            live.common.private_directory(folder)
+            candidate = live.common.read(folder / 'generic-candidate', 600 * 1024)
+            need(candidate == live.generic_package().descriptor(child, observed, deadline) and
+                 not any(os.path.lexists(folder / x) for x in ('generic-pick', 'generic-choice', 'generic-catalog')),
+                 'paired candidate changed')
+            digest = hashlib.sha256(candidate).hexdigest()
+            request = request[:-1] + b' ' + digest.encode('ascii') + b'\n'
+            selections[profile] = dict(source=child['generic_source'], descriptor_sha256=digest, deadline=deadline)
+    need(raw == request, 'paired request differs')
+    return selections
+
+
+def _pair_transition(record, control, observed, checked, bridge):
+    first, second = checked['retime'], checked['glow']
+    mode = 'generic' if bridge else 'motion'
+    saved = first[mode]['saved']
+    transition = live.fields(live.common.read(control / 'pair-transition', 4096), 'AEHL-PAIR-TRANSITION-1')
+    need(transition == dict(build=record['build_id'], pid=str(observed['pid']), birth=str(live.birth(observed)),
+                            project_sha256=saved['project_sha256'], revision_before=saved['revision'],
+                            revision_after=str(second['enumeration']['revision']))
+         and first['installed_key'] != second['installed_key']
+         and first['enumeration']['count'] == second['enumeration']['count']
+         and saved['project_sha256'] != second[mode]['saved']['project_sha256']
+         and live.common.read(control / 'result', 4096) == live.common.read(control / 'glow/result', 4096),
+         'paired project transition differs')
+    if not bridge:
+        need(first['enumeration']['installed_key'] == second['enumeration']['installed_key'],
+             'native marker changed between projects')
+    second['transition'] = transition
+
+
+def pair_evidence(record, control, observed):
+    """Verify both projects in one process, with a distinct key, receipt and pixel test for each effect."""
+    live.common.private_directory(control)
+    need(record.get('scene_pair') is True and set(record['scene_records']) == set(_PROFILES)
+         and record['config']['calibration_control'] == str(control), 'paired manifest differs')
+    live.ready_identity(live.common.read(control / 'ready', 512), record, observed)
+    bridge = 'generic' in record
+    if bridge:
+        live.verify_generic(record, control.parent, installed=True)
+        native, report = pair_reference(record)
+    else:
+        live.verify_native_motion(record, control.parent)
+    selections = _pair_request(record, control, observed, bridge)
+    checked = {}
+    for index, profile in enumerate(_PROFILES, 1):
+        child = record['scene_records'][profile]
+        folder = control / profile
+        live.common.private_directory(folder)
+        need(child['scene_profile'] == profile and child['config']['calibration_control'] == str(folder)
+             and all(child[k] == record[k] for k in ('run_id', 'build_id', 'token', 'seed')),
+             'scene identity or location differs')
+        raw = live.common.read(folder / 'result', 4096)
+        cleanup = live.common.read(folder / 'cleanup-safe', 4096)
+        live.cleanup_identity(cleanup, child, observed, raw)
+        result = live.fields(raw, 'AEHL-CAL-RESULT-2')
+        if bridge:
+            need(child['generic_slot_index'] == index and child['generic'] == 'universal'
+                 and child['generic_runtime'] is True and 'generic_guest' in child, 'incorrect scene slot')
+            pair = dict(native=native, report=dict(report, frames=report['scene_pair'][profile]['frames']),
+                        control=Path(record['native_reference']) / 'control' / profile, selection=selections[profile])
+            scene = dict(child, native_reference_sha256=record['native_reference_sha256'])
+            summary = _generic_evidence(scene, folder, observed, result, cleanup, pair=pair)
+            summary.update(generic_slot_index=index, generic_guest=child['generic_guest'])
+        else:
+            summary = _rsmb_evidence(child, folder, observed, result, cleanup, paired=True)
+            summary.update(compatibility='native-motion', motion_guest=child['motion_guest'])
+        checked[profile] = summary
+    _pair_transition(record, control, observed, checked, bridge)
+    return checked

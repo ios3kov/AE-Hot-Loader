@@ -1,16 +1,10 @@
 #pragma once
 #include "MotionScene.hpp"
 
-// Instrument only the universal slot's public Render Queue call. Keep the
+// Instrument the universal slot and new scene probes. Keep the
 // native reference script unchanged. Never emit filenames, messages or stacks.
 namespace generic_motion {
-inline std::string Script(const std::string& fixture, const std::string& control,
-                          std::uint64_t deadline, std::int64_t revision, const std::string& state,
-                          const std::string& version, const std::string& sha256,
-                          const std::string& expected_ids, const std::string& effect_match,
-                          int parameter_count) {
-    auto script = motion_scene::Script(fixture, control, deadline, revision, state, version,
-                                       sha256, expected_ids, effect_match, parameter_count);
+inline std::string DiagnoseRender(std::string script) {
     const std::string target = "phase='render';p.renderQueue.render();";
     const auto at = script.find(target);
     if (at == std::string::npos || script.find(target, at + target.size()) != std::string::npos)
@@ -52,5 +46,14 @@ inline std::string Script(const std::string& fixture, const std::string& control
                 '\nerror_name='+errName+'\nerror_reason='+errReason+'\nerror_ae_code='+aeCode+'\n';
         })JS");
     return script;
+}
+
+inline std::string Script(const std::string& fixture, const std::string& control,
+                          std::uint64_t deadline, std::int64_t revision, const std::string& state,
+                          const std::string& version, const std::string& sha256,
+                          const std::string& expected_ids, const std::string& effect_match,
+                          int parameter_count) {
+    return DiagnoseRender(motion_scene::Script(fixture, control, deadline, revision, state, version,
+                                               sha256, expected_ids, effect_match, parameter_count));
 }
 } // namespace generic_motion

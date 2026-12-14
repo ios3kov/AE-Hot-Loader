@@ -83,6 +83,119 @@ def compatible(flags, flags2):
     return type(flags) is int and type(flags2) is int and (flags, flags2) in SMART_PROFILES
 
 
+# Stable indices shared by the observer and the launcher's pinned manifest.
+# The second and third slots require exact PiPLs. Only the first has an
+# independently reviewed exception for the dynamic mask dependency.
+SLOTSET = (CLASSES['universal'], (0x06400013, 0x08B01489), (0x02008254, 0x08F0148F))
+
+
+def slot_index(flags, flags2):
+    """Select by contract, never by guest name, filename, vendor or test scene."""
+    need(type(flags) is int and type(flags2) is int, 'invalid PiPL words')
+    matches = [index for index, pair in enumerate(SLOTSET)
+               if (compatible(flags, flags2) if index == 0 else (flags, flags2) == pair)]
+    need(len(matches) == 1, 'missing or ambiguous slot contract')
+    return matches[0]
+
+
+def _resource(slot):
+    return dict(status='PASS', match=slot['match'], pipl_sha256=slot['pipl_sha256'])
+
+
+def _slotset_record(record):
+    """Check all routes and the active view, even when serializing a descriptor."""
+    slots, bundles, config = record['slotset'], record['bundles'], record['config']
+    run = record['run_id']
+    need(record['generic'] == 'universal' and record.get('generic_runtime') is True
+         and not {'generic_project', 'native_baselines', 'motion_guest'}.intersection(record)
+         and isinstance(slots, list) and len(slots) == len(SLOTSET)
+         and isinstance(bundles, list) and len(bundles) == len(slots) + 1,
+         'invalid multi-slot scope')
+    observer = 'AEHLCalibration' + run[:12]
+    install = Path(config['calibration_module']).parents[3]
+    need(bundles[1]['bundle'] == observer + '.plugin'
+         and config['calibration_module'] == str(install / bundles[1]['bundle'] / 'Contents/MacOS' / observer),
+         'observer identity differs')
+    for index, slot in enumerate(slots):
+        suffix = str(index) if index else ''
+        stem = 'AEHLMarker' + run[:12] + suffix
+        artifact = bundles[index + 1 if index else 0]
+        binary = 'Contents/MacOS/' + stem
+        need(slot['bundle'] == artifact and artifact['bundle'] == stem + '.plugin'
+             and slot['module'] == str(install / artifact['bundle'] / binary)
+             and slot['name'] == 'AEHL Slot ' + run[:12] + suffix
+             and slot['match'] == ('AEHL.G.', 'AEHL.H.', 'AEHL.I.')[index] + run[:24]
+             and slot['sha256'] == artifact['binary_sha256'] == artifact['files'][binary]
+             and all(re.fullmatch('[a-f0-9]{64}', slot[k]) for k in ('sha256', 'pipl_sha256'))
+             and type(slot['flags']) is int and type(slot['flags2']) is int
+             and (slot['flags'], slot['flags2']) == SLOTSET[index], 'slot manifest differs')
+    need(all(len({s[field] for s in slots}) == len(slots) for field in ('sha256', 'pipl_sha256')),
+         'duplicate slot image or resource')
+    index = 0
+    if 'generic_guest' in record:
+        guest = record['generic_guest']
+        index = slot_index(guest['flags'], guest['flags2'])
+        need(type(record.get('generic_slot_index')) is int and record['generic_slot_index'] == index
+             and all(guest['match'] != s['match'] and guest['sha256'] != s['sha256'] for s in slots),
+             'guest collides with slot or selects the wrong contract')
+    else:
+        need('generic_slot_index' not in record, 'slot selected before ready')
+    if 'scene_profile' in record:
+        need(index in (1, 2) and record['scene_profile'] == ('retime' if index == 1 else 'glow'),
+             'reference scene does not match selected slot')
+    slot = slots[index]
+    need(record['match_name'] == record['resource_match_name'] == config['calibration_match'] == slot['match']
+         and config['calibration_name'] == slot['name']
+         and config['calibration_marker_module'] == slot['module']
+         and config['calibration_marker_sha256'] == slot['sha256']
+         and record['resource_pipl_identity'] == _resource(slot), 'active slot identity differs')
+    return SLOTSET[index]
+
+
+def verify_slotset(record, base, installed=False):
+    """Verify the same engine, every compiled slot and the selected guest."""
+    need(('generic_guest' in record) == installed, 'unexpected slot binding phase')
+    inventory = verify(record, base, installed)
+    need(type(record['seed']) is int and record['seed'] == int(record['run_id'][:6], 16)
+         and record['offline_tests'].get('generic_class_matrix') == 'GENERIC_CLASS_MATRIX=PASS\n'
+         and record['offline_tests']['generic_capability_matrix'] == 'GENERIC_CAPABILITY_MATRIX=PASS\n',
+         'missing slot capability checks')
+
+    def macros(command):
+        return [v for v in command if v.startswith('-DAEHL_')]
+
+    shared = ['-DAEHL_BUILD_ID=' + json.dumps(record['build_id']), '-DAEHL_MARKER_SEED=' + str(record['seed']) + 'u']
+    mode = ['-DAEHL_REFERENCE_QUEUE=1', '-DAEHL_GENERIC_BRIDGE=1',
+            '-DAEHL_GENERIC_UNIVERSAL=1', '-DAEHL_GENERIC_SLOTSET=1']
+    engine = str(base / 'GenericBridge.o')
+    command = record['generic_engine_command']
+    need(command[-2:] == ['-o', engine] and macros(command) == mode[:2][::-1] + mode[2:],
+         'slot engine configuration differs')
+    extra = ['-DAEHL_SCENE_PAIR=1'] if record.get('scene_pair') is True else []
+    observer = record['bundles'][1]
+    need(observer['build_id'] == record['build_id'] and macros(observer['command']) ==
+         shared + mode + ['-DAEHL_RSMB_MOTION=1', '-DAEHL_GENERIC_RUNTIME=1'] + extra, 'observer mode differs')
+    for slot in record['slotset']:
+        item = slot['bundle']
+        identity = ['-DAEHL_MARKER_NAME=' + json.dumps(slot['name']), '-DAEHL_MARKER_MATCH=' + json.dumps(slot['match'])]
+        flags = ['-DAEHL_GENERIC_FLAGS=' + str(slot['flags']) + 'u',
+                 '-DAEHL_GENERIC_FLAGS2=' + str(slot['flags2']) + 'u', '-DAEHL_GENERIC_VERSION=0x8001']
+        need(item['build_id'] == record['build_id'] and item['command'].count(engine) == 1
+             and macros(item['command']) == shared + identity + mode + flags + extra, 'slot build differs')
+        bundle = base / item['bundle']
+        relative = 'Contents/Resources/' + bundle.stem + '.rsrc'
+        resource = bundle / relative
+        need(resource.resolve(strict=True) == resource and resource.is_file() and resource.stat().st_size <= 16 << 20,
+             'invalid slot resource')
+        raw = resource.read_bytes()
+        meta = _discovery.parse_pipl(_discovery.read_resource(raw))
+        need(hashlib.sha256(raw).hexdigest() == item['files'][relative] and meta['entry'] == 'EffectMain'
+             and meta['eVER'] == record['marker_version']
+             and all(meta[k] == slot[k] for k in ('match', 'name', 'flags', 'flags2', 'pipl_sha256')),
+             'slot PiPL differs')
+    return inventory
+
+
 GUEST_CONFIG = ('module', 'sha256', 'version', 'match')
 
 
@@ -106,10 +219,12 @@ def prepare_runtime(out, scene, automatic):
 
 def _runtime_class(record):
     scene = record.get('generic')
-    need(record.get('generic_runtime') is True and scene in CLASSES and
+    expected = _slotset_record(record) if 'slotset' in record else CLASSES.get(scene)
+    need(('slotset' in record or 'generic_slot_index' not in record)
+         and record.get('generic_runtime') is True and scene in CLASSES and
          type(record.get('generic_flags')) is int and type(record.get('generic_flags2')) is int
-         and (record['generic_flags'], record['generic_flags2']) == CLASSES[scene], 'runtime class differs')
-    return CLASSES[scene]
+         and (record['generic_flags'], record['generic_flags2']) == expected, 'runtime class differs')
+    return expected
 
 
 def _ascii(value, limit):
@@ -118,13 +233,24 @@ def _ascii(value, limit):
     return value.encode('ascii').hex()
 
 
+def private_root(record, out):
+    if 'scene_pair' not in record:
+        need('pair_profile' not in record, 'unexpected pair profile')
+        return out / 'private'
+    profile = record.get('pair_profile')
+    need(record['scene_pair'] is True and profile in ('retime', 'glow') and 'slotset' in record
+         and record.get('generic_auto') is True and record.get('scene_profile', profile) == profile
+         and record['generic_directory'] == record['generic_directories'][profile], 'wrong paired scene')
+    return out / profile / 'private'
+
+
 def _source_path(record, out, source):
     need(isinstance(source, Path) and source.is_absolute() and source.resolve(strict=True) == source
          and source.suffix == '.plugin' and not source.name.startswith('.'), 'invalid source bundle')
     install = Path(record['config']['calibration_module']).parents[3]
     need(out not in source.parents and source not in out.parents and install not in source.parents and
          source != install and source != out, 'source overlaps staging or temporary installation')
-    for path in (source, out / 'private' / source.name):
+    for path in (source, private_root(record, out) / source.name):
         _ascii(str(path), 1024)
         need('%' not in str(path) and '\\' not in str(path) and '/.' not in str(path), 'unsafe selection path')
 
@@ -137,7 +263,7 @@ def _candidate(record):
          and not any(c in str(source) for c in ('%', '\\', '/.')), 'invalid descriptor source')
     flags = (guest['flags'], guest['flags2'])
     need(type(guest['flags']) is int and type(guest['flags2']) is int
-         and (compatible(*flags) if record['generic'] == 'universal' else flags == slot)
+         and (compatible(*flags) if record['generic'] == 'universal' and slot == SLOTSET[0] else flags == slot)
          and guest['match'] != record['match_name'],
          'incompatible slot flags or match')
     need(type(guest['eVER']) is int and 0 <= guest['eVER'] < 2**32
@@ -179,29 +305,40 @@ def descriptor(record, observed, deadline):
 def bind_runtime(record, out, source):
     """Validate a new selection after ready, preserving the original manifest."""
     need('generic_guest' not in record and 'generic_source' not in record, 'slot already selected')
-    _runtime_class(record)
+    need(record.get('generic_runtime') is True, 'expected runtime slot')
     verify(record, out)
     _source_path(record, out, source)
-    spec = selection(source, out / 'private')
+    spec = selection(source, private_root(record, out))
     config = dict(record['config'], **{'calibration_guest_' + k: spec[k] for k in GUEST_CONFIG})
     bound = dict(record, generic_guest=spec, generic_source=str(source), config=config,
                  offline_tests=dict(record['offline_tests']))
+    if 'slotset' in record:
+        index = slot_index(spec['flags'], spec['flags2'])
+        slot = record['slotset'][index]
+        config.update(calibration_match=slot['match'], calibration_name=slot['name'],
+                      calibration_marker_module=slot['module'], calibration_marker_sha256=slot['sha256'])
+        bound.update(generic_slot_index=index, generic_flags=slot['flags'], generic_flags2=slot['flags2'],
+                     match_name=slot['match'], resource_match_name=slot['match'], resource_pipl_identity=_resource(slot))
     _candidate(bound)
     return bound
 
 
 def verify(record, out, installed=False):
-    root = out / 'private'
+    root = private_root(record, out)
     config = record['config']
     run = record['run_id']
+    if 'slotset' in record:
+        need(record.get('generic_runtime') is True, 'expected runtime slots')
+    else:
+        need('generic_slot_index' not in record
+             and config['calibration_match'] == record['match_name'] == record['resource_match_name'] == 'AEHL.G.' + run[:24]
+             and config['calibration_name'] == 'AEHL Slot ' + run[:12], 'profile identity mismatch')
     need((record['generic'] in ('motion', 'opacity') or
           (record['generic'] == 'universal' and record.get('generic_runtime') is True))
          and type(record['generic_auto']) is bool
          and record.get('reference_queue') is True and record.get('explicit_terminal') is True
          and not {'compatibility', 'bridge_marker', 'skeleton', 'simplest', 'rsmb_guest'}.intersection(record)
          and record['marker_version'] == 0x8001
-         and config['calibration_match'] == record['match_name'] == record['resource_match_name'] == 'AEHL.G.' + run[:24]
-         and config['calibration_name'] == 'AEHL Slot ' + run[:12]
          and config['calibration_build'] == record['build_id'] and config['calibration_token'] == record['token'],
          'profile mismatch')
     engine = out / 'GenericBridge.o'
@@ -277,10 +414,10 @@ def install(record, out, rename_exclusive):
     """Publish a reverified guest after AE reports ready."""
     verify(record, out)
     source = Path(record['generic_source'])
-    work = out / 'generic-stage'
+    root = private_root(record, out)
+    work = root.parent / 'generic-stage'
     spec = record['generic_guest']
     target = copy_bundle(source, spec, work)
-    root = out / 'private'
     need(selection(target, root) == spec, 'staged package mismatch')
     pinned = inventory(target)
     verify(record, out)

@@ -221,7 +221,7 @@ inline std::string Script(const std::string& fixture, const std::string& control
             '\nstate='+state+'\neffect='+effect+'\nscene='+scene+'\nversion='+version+
             '\nsha256='+sha+'\nparameters='+count+'\n'+timingFields+ids+
             'inventory_complete=YES\ntemplates='+inventory+'\nselected_template='+encodeURIComponent(selected)+'\n';
-    } catch (_) {return fail('script-exception');}
+    } catch (err) {return retime ? scriptFailure(err) : fail('script-exception');}
 })())JS";
 }
 } // namespace twixtor_scene

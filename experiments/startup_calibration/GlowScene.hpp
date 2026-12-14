@@ -33,7 +33,7 @@ inline std::string Script(const std::string& fixture, const std::string& control
     var out=root+'/queue-'+state,policy='All On';
     var inventory='',inventoryComplete=false,selected='',selectedChannels='';
 )JS"+std::string(glow_controls::Script())+R"JS(    function fail(reason) {
-        return 'AEHL-CAL-QUEUE-1\nstatus=REFUSED\nstage='+phase+'\nreason='+reason+'\ncontrols_diagnostic='+diagnostic+'\n';
+        return 'AEHL-CAL-QUEUE-1\nstatus=REFUSED\nstage='+phase+'\nreason='+reason+'\n'+(diagnostic?'controls_diagnostic='+diagnostic+'\n':'');
     }
     function valid(v) {return typeof v==='number' && v>=1 && v<=9007199254740991 && Math.floor(v)===v;}
     function fileOK() {
@@ -152,6 +152,7 @@ inline std::string Script(const std::string& fixture, const std::string& control
             if(!group.canAddProperty(m) || !scope() || p.revision!==revision) return fail('unavailable');
             var added=group.addProperty(m);
             if(!added || added.matchName!==m) return fail('apply');
+            reason=glow(added,false,true);if(reason) return fail(reason);
             enabled=true;
             reason=guard(false);if(reason) return fail(reason);
         }
@@ -163,7 +164,7 @@ inline std::string Script(const std::string& fixture, const std::string& control
             '\nstate='+state+'\neffect='+effect+'\nscene=GLOW_EDGE\nexpand='+border+'\ncontrols='+controls+'\nversion='+version+
             '\nsha256='+sha+'\nparameters='+count+'\n'+ids+
             'inventory_complete=YES\ntemplates='+inventory+'\nselected_template='+encodeURIComponent(selected)+'\n';
-    } catch (_) {return fail('script-exception');}
+    } catch (err) {return scriptFailure(err);}
 })())JS";
 }
 } // namespace glow_scene

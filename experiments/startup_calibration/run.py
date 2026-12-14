@@ -399,6 +399,9 @@ def _compatibility_flags(record, profile):
                                           if profile == 'pipl' else ['-DAEHL_RSMB_MOTION=1'])
     if profile == 'native-motion':
         mode.append('-DAEHL_NATIVE_MOTION=1')
+        if 'scene_profile' in record:
+            need(record['scene_profile'] in ('retime', 'glow'), 'unknown native scene')
+            mode.append('-DAEHL_SCENE_' + record['scene_profile'].upper() + '=1')
     first, second = record['bundles']
     for item, expected in ((first, flags + marker + mode), (second, flags + mode)):
         need(item['build_id'] == record['build_id']
@@ -431,7 +434,15 @@ def verify_rsmb(record, base):
     need(common.sha(binary) == RSMB_GUEST['sha256'], 'RSMB changed during verification')
 
 
+def pair_kit():
+    return load('scene_pair_kit', ROOT / 'experiments/marker_bridge/scene_pair.py')
+
+
 def verify_native_motion(record, base):
+    if 'pair_profile' in record:
+        return pair_kit().verify_scene(record, base, installed=False)
+    if 'scene_pair' in record:
+        return pair_kit().verify_pair(record, base, installed=False)
     _compatibility_flags(record, 'native-motion')
     run, config, guest = record['run_id'], record['config'], record['motion_guest']
     need(not {'generic', 'rsmb_guest', 'bridge_marker'}.intersection(record)
@@ -444,8 +455,16 @@ def verify_native_motion(record, base):
                  for k in ('module', 'match', 'sha256', 'version', 'uuid', 'entry'))
          and not os.path.lexists(base / 'private'), 'native motion control profile differs')
     source = Path(guest['bundle'])
-    need(PLUGIN_ROOT in source.parents and source.resolve(strict=True) == source and
-         generic_package().selection(source, source.parent) == guest, 'installed motion effect changed')
+    if 'scene_profile' in record:
+        profile = record['scene_profile']
+        scenes = load('native_scene_check', Path(__file__).with_name('scene_oracle.py'))
+        scenes.verify_source(profile, guest)
+        need(all(type(config.get('calibration_guest_' + k)) is int and config['calibration_guest_' + k] == guest[k]
+                 for k in ('flags', 'flags2')), 'scene capability mismatch')
+    else:
+        need(PLUGIN_ROOT in source.parents, 'unexpected motion source location')
+    need(source.resolve(strict=True) == source and generic_package().selection(source, source.parent) == guest,
+         'installed motion effect changed')
 
 
 def verify_guest(record, base):
@@ -508,6 +527,17 @@ def generic_package():
 
 
 def verify_generic(record, base, installed=False):
+    if 'pair_profile' in record:
+        return pair_kit().verify_scene(record, base, installed=installed)
+    if 'scene_pair' in record:
+        return pair_kit().verify_pair(record, base, installed=installed)
+    if 'slotset' in record:
+        if installed:
+            profile = record.get('scene_profile')
+            need(profile in ('glow', 'retime') and record.get('generic_slot_index') ==
+                 (1 if profile == 'retime' else 2), 'selected slot and scene differ')
+        return generic_package().verify_slotset(record, base, installed=installed)
+    need('scene_profile' not in record and 'generic_slot_index' not in record, 'unexpected scene selection')
     run, config = record['run_id'], record['config']
     need(record.get('generic') in ('motion', 'opacity', 'universal') and type(record.get('generic_auto')) is bool
          and not {'motion_guest', 'compatibility', 'rsmb_guest', 'simplest', 'skeleton', 'bridge_marker'}.intersection(record)
@@ -644,7 +674,9 @@ def prepare(manifest, expected_hash):
     skeleton = 'skeleton' in record
     simplest = 'simplest' in record
     generic = 'generic' in record
-    if generic or any(k.startswith('generic_') for k in record):
+    need('scene_profile' not in record or record.get('compatibility') == 'native-motion',
+         'unexpected scene in manifest')
+    if generic or 'slotset' in record or any(k.startswith('generic_') for k in record):
         verify_generic(record, base)
     elif record.get('compatibility') == 'native-motion' or 'motion_guest' in record:
         verify_native_motion(record, base)
@@ -683,8 +715,10 @@ def prepare(manifest, expected_hash):
     marker = 'Skeleton' if record.get('skeleton') == 'native' else 'AEHLMarker' + run[:12]
     if record.get('simplest') == 'native':
         marker = 'Simplest'
-    need(len(record['bundles']) == 2 and [b['bundle'] for b in record['bundles']] ==
-         [marker + '.plugin', observer + '.plugin'], 'unexpected bundle inventory')
+    expected = [marker + '.plugin', observer + '.plugin']
+    if 'slotset' in record:
+        expected.extend([marker + '1.plugin', marker + '2.plugin'])
+    need([b['bundle'] for b in record['bundles']] == expected, 'unexpected bundle inventory')
     need(record['config']['calibration_executable'] == str(HOST) and
          record['config']['calibration_module'] == str(install / (observer + '.plugin') / 'Contents/MacOS' / observer) and
          record['config']['calibration_marker_module'] == str(install / (marker + '.plugin') / 'Contents/MacOS' / marker) and

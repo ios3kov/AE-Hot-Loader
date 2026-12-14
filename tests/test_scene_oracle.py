@@ -66,7 +66,7 @@ def jobs(profile, bridge):
         else:
             pixels = timing(state)
             speed = ('100' if state.startswith('FULL') else '50') if active else 'NA'
-            controls = 'Input%20FPS%20is%20Out%20FPS:p1:1;Time%20Remap%20Mode:p2:1;Speed%20%25:p3:'+speed
+            controls = 'Input%20FPS%20is%20Out%20FPS:p1:1;Time%20Remap%20Mode:p2:1;Frame%20Interp:p4:2;Speed%20%25:p3:'+speed
             queue.update(scene='SQUARE7' if state=='CHANGE' else 'SQUARE4', width=128,height=96,
                          background_id=5,speed=speed)
         queue.update(controls=controls.replace(':p', ':'+prefix) if active else 'NA')
@@ -123,6 +123,7 @@ class Outputs(unittest.TestCase):
             ('glow','EXPANDED',1,b'Glow%20Width:slot2',b'Glow%20Width:slot1'),
             ('glow','EXPANDED',1,b'target_id=4',b'target_id=45'),
             ('glow','EXPANDED',0,b'counter_after=2',b'counter_after=1'),
+            ('retime','FULL_A',1,b'Frame%20Interp:slot4:2',b'Frame%20Interp:slot4:1'),
             ('retime','CHANGE',1,b'speed=50',b'speed=100'),
             ('retime','CHANGE',1,b'SQUARE7',b'SQUARE4'),
             ('retime','A',1,b'slot3:50',b'slot3:100'),
@@ -130,3 +131,75 @@ class Outputs(unittest.TestCase):
             ('retime','FULL_C',1,b'time=20/24',b'time=12/24')]:
             with self.subTest(state=state,old=old),self.assertRaises(ValueError):
                 self.check(profile,True,(state,index,old,new))
+
+
+class PairEvidence(unittest.TestCase):
+    def setUp(self):
+        from experiments.startup_calibration import reference
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        self.ref = reference
+        root = TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        self.control = Path(root.name).resolve()
+        self.owner = dict(pid=10, start='1.000001', executable='host')
+
+    def write(self, path, raw):
+        path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        path.write_bytes(raw)
+        path.chmod(0o600)
+
+    def test_change_exact_blend_is_the_mean_of_frame_six_and_revised_seven(self):
+        pixels = bytearray(timing('A'))
+        for y in range(32, 64):
+            for x in range(32, 76):
+                if x < 44 or x >= 64:
+                    offset = 4 * (y * 128 + x)
+                    pixels[offset:offset+3] = bytes([128]*3)
+        self.assertEqual(scene.retime_pixels('CHANGE', pixels)['center_x'], 54)
+        with self.assertRaises(ValueError):
+            scene.retime_pixels('B', pixels)
+        pixels[offset] -= 2
+        with self.assertRaises(ValueError):
+            scene.retime_pixels('CHANGE', pixels)
+
+    def test_all_fourteen_images_reopened_and_compared(self):
+        for profile in ('retime', 'glow'):
+            native, spec, originals = jobs(profile, False)
+            bridge, _, current = jobs(profile, True)
+            native['source'] = dict(commit='e'*40)
+            bridge.update(generic='universal', slotset=[], scene_profile=profile, native_reference_sha256='f'*64)
+            frames, _ = scene.verify(profile, native, 42, originals, spec, live, bridge=False)
+            checked, rgba = scene.verify(profile, bridge, 42, current, spec, live, bridge=True)
+            report = dict(frames=frames, owned_process=self.owner, manifest_sha256='a'*64)
+            for state, frame in scene.FRAMES[profile].items():
+                image = self.control / ('queue-' + state) / f'control{frame:05}.png'
+                self.write(image, originals[state][2])
+            def compare(pid):
+                self.ref._compare_frames(bridge, dict(self.owner, pid=pid, start='2.000002'), checked, rgba,
+                                         native, report, self.control)
+            compare(11)
+            self.assertEqual(checked['native_comparison'], 'PASS')
+            self.assertEqual(checked['rgba_bytes'], sum(map(len, rgba.values())))
+            with self.assertRaises(ValueError):
+                compare(10)
+            self.write(image, b'changed')
+            with self.assertRaises(ValueError):
+                compare(11)
+
+    def test_transition_requires_first_saved_hash_and_second_fresh_revision(self):
+        record = dict(build_id='run')
+        checked = {}
+        for i, name in enumerate(('retime', 'glow'), 1):
+            checked[name] = dict(installed_key=i, enumeration=dict(installed_key=3, count=9, revision=1),
+                                 motion=dict(saved=dict(revision='31', project_sha256=str(i)*64)))
+        for path in ('result', 'glow/result'):
+            self.write(self.control / path, b'result')
+        proof = dict(build='run', pid=10, birth=1000001, revision_before=31, revision_after=1, project_sha256='1'*64)
+        def prove(**changes):
+            self.write(self.control / 'pair-transition', receipt('AEHL-PAIR-TRANSITION-1', dict(proof, **changes)))
+            self.ref._pair_transition(record, self.control, self.owner, checked, False)
+        prove()
+        for key, value in dict(pid=11, revision_before=30, revision_after=2, project_sha256='2'*64).items():
+            with self.assertRaises(ValueError):
+                prove(**{key: value})

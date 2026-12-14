@@ -285,6 +285,7 @@ def main(briefing=None, assess=None, verify_installed=None):
     require(os.getuid() == os.geteuid() != 0, 'Не используйте sudo')
     require(sys.stdin.isatty(), 'Запускайте вручную в Terminal')
     os.umask(0o077)
+    approved = None
     if args.recover:
         check_absent()
         private_directory(WORK)
@@ -302,6 +303,13 @@ def main(briefing=None, assess=None, verify_installed=None):
         print('После выхода программа проверит файлы, уберёт пробу и восстановит десять компонентов.')
         require(input('Для подтверждения всех действий введите «ПЕРЕНЕСТИ 10» без кавычек: ') == 'ПЕРЕНЕСТИ 10',
                 'Проверка отменена')
+    return _supervise(args.recover, approved, assess, verify_installed)
+
+
+def _supervise(recovery, approved, assess, verify_installed):
+    """One exclusive work directory. The caller confirms the exact plan first."""
+    if not recovery:
+        require(approved is not None, 'Не указан проверенный состав компонентов')
         require(prepare() == approved, 'После подтверждения состав файлов изменился')
         WORK.mkdir(mode=0o700)
     private_directory(WORK)
@@ -309,10 +317,10 @@ def main(briefing=None, assess=None, verify_installed=None):
     try:
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         report = dict(build=BUILD, manifest_sha256=MANIFEST_SHA, visibility='NOT_VERIFIED',
-                      cleanup='PENDING', recovery_only=args.recover)
+                      cleanup='PENDING', recovery_only=recovery)
         print('Каталог отчёта:', WORK, flush=True)
         try:
-            if not args.recover:
+            if not recovery:
                 install(created=True, approved=approved)
                 artifact()
                 installed()
@@ -326,7 +334,7 @@ def main(briefing=None, assess=None, verify_installed=None):
             report['error'] = str(exc) or type(exc).__name__
         finally:
             try:
-                if (WORK / 'journal.json').exists() or args.recover:
+                if (WORK / 'journal.json').exists() or recovery:
                     recover()
                     report['cleanup'] = 'RESTORED'
                 else:
@@ -345,7 +353,7 @@ def main(briefing=None, assess=None, verify_installed=None):
                 report['reference'] = assess(report)
             print(json.dumps(report, ensure_ascii=False, indent=2))
             record('report-' + str(time.time_ns()) + '.json', report)
-        if assess and not args.recover:
+        if assess and not recovery:
             return 0 if report['reference'] == 'PASS' else 2
         return 0 if 'error' not in report and report['cleanup'] == 'RESTORED' else 2
     finally:

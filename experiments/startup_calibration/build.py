@@ -1,4 +1,4 @@
-"""Build and test two isolated calibration bundles offline. Never installs or runs AE.
+"""Build and test isolated calibration bundles offline. Never installs or runs AE.
 
 Requires a clean research checkout and the selected SDK. Artifacts are diagnostic
 preparation, not an installable hot-loader release or host acceptance evidence.
@@ -72,6 +72,26 @@ def sdk_files(root):
 def cpp(value):
     # JSON string literal is a C++ literal here; never used as shell escaping.
     return json.dumps(value, ensure_ascii=True)
+
+
+def write_slotset(output, slots, build):
+    with (output / "GenericSlots.hpp").open("x") as stream:
+        stream.write("#pragma once\n#include <cstdint>\nnamespace generic_slots {\n"
+                     "struct Slot { const char *module,*sha256,*name,*match,*build; std::uint32_t flags,flags2; };\n"
+                     "inline constexpr Slot slots[]{\n")
+        for slot in slots:
+            values = [cpp(slot[k]) for k in ("module", "sha256", "name", "match")]
+            values += [cpp(build), str(slot["flags"]) + "u", str(slot["flags2"]) + "u"]
+            stream.write("{" + ", ".join(values) + "},\n")
+        stream.write("};\n}\n")
+
+
+def config_line(key, value):
+    if key.endswith(("_flags", "_flags2")):
+        if type(value) is not int or not 0 <= value < 2**32:
+            raise ValueError("invalid flag word")
+        return f"static constexpr unsigned {key} = {value}u;\n"
+    return "static constexpr const char* " + key + " = " + cpp(value) + ";\n"
 
 
 def make_bundle(root, output, sdk, stem, data, dump_name):
@@ -177,7 +197,10 @@ def main():
     parser.add_argument("--reuse-native-baselines", action="store_true",
                         help="reproduce the pinned native references offline before using this universal slot")
     parser.add_argument("--native-motion", type=Path, help="installed .plugin bundle for a native motion reference")
-    parser.add_argument("--runtime-slot", choices=("motion", "opacity", "universal", "project"),
+    parser.add_argument("--native-pair", nargs=2, type=Path, metavar=("RETIME", "GLOW"))
+    parser.add_argument("--scene-pair", action="store_true", help="exercise two prebuilt slots in one process")
+    parser.add_argument("--scene", choices=("retime", "glow"), help="native reference scene")
+    parser.add_argument("--runtime-slot", choices=("motion", "opacity", "universal", "project", "slotset"),
                         help="select a class-compatible guest only after the observed process reports ready")
     parser.add_argument("--generic", choices=("motion", "opacity"), help="generic slot and test scene")
     parser.add_argument("--generic-bundle", type=Path, help="canonical absolute path to an effect .plugin")
@@ -213,12 +236,26 @@ def main():
     if bool(args.skeleton) != bool(args.skeleton_kit) or (
             args.skeleton and (args.bridge_marker or not args.reference_queue)):
         parser.error("use --reference-queue --skeleton native|bridge --skeleton-kit PATH without --bridge-marker")
+    slotset = args.runtime_slot == "slotset"
+    if args.native_pair:
+        if args.native_motion or args.scene or args.scene_pair or slotset or not all(p.is_absolute() for p in args.native_pair):
+            parser.error("--native-pair requires two absolute paths and no other profile")
+        args.native_motion = args.native_pair[0]
+    if args.scene_pair and not (slotset and args.generic_auto):
+        parser.error("--scene-pair requires --runtime-slot slotset --generic-auto")
+    paired = args.scene_pair or bool(args.native_pair)
+    if paired:
+        pair_kit = load("scene_pair_kit", ROOT / "experiments/marker_bridge/scene_pair.py")
+    if slotset:
+        args.runtime_slot = "universal"
+    if args.scene and not args.native_motion:
+        parser.error("--scene requires --native-motion")
     project_panel = args.runtime_slot == "project"
     if project_panel:
         if args.generic_auto:
             parser.error("project panel requires explicit user selection")
         args.runtime_slot = "universal"
-    if args.reuse_native_baselines and (project_panel or args.runtime_slot != "universal"):
+    if args.reuse_native_baselines and (slotset or project_panel or args.runtime_slot != "universal"):
         parser.error("--reuse-native-baselines requires --runtime-slot universal")
     if args.native_motion:
         if args.compatibility or not args.native_motion.is_absolute():
@@ -310,7 +347,7 @@ def main():
         bridge_dir = ROOT / "experiments/marker_bridge"
         generic = load("generic_kit", bridge_dir / "generic.py")
         if args.runtime_slot:
-            slot = generic.prepare_runtime(output, args.generic, args.generic_auto)
+            slot = pair_kit.prepare_runtime(output) if paired else generic.prepare_runtime(output, args.generic, args.generic_auto)
             flags, flags2 = slot["generic_flags"], slot["generic_flags2"]
         else:
             slot = generic.prepare(args.generic_bundle, output, args.generic, args.generic_auto)
@@ -341,6 +378,12 @@ def main():
         motion_guest = discovery.inspect_bundle(args.native_motion)
         config.update({"calibration_guest_" + k: motion_guest[k]
                        for k in ("module", "match", "version", "sha256", "uuid", "entry")})
+        if args.scene or paired:
+            config.update({"calibration_guest_" + k: motion_guest[k] for k in ("flags", "flags2")})
+        if paired:
+            second_guest = discovery.inspect_bundle(args.native_pair[1])
+            config.update({"calibration_second_" + k: second_guest[k]
+                           for k in ("module", "match", "version", "sha256", "uuid", "entry", "flags", "flags2")})
     if args.prospective_host:
         if not args.prospective_host.is_absolute() or not args.prospective_module.is_absolute():
             parser.error("prospective paths must be absolute")
@@ -378,7 +421,7 @@ def main():
         if native:
             config["calibration_marker_sha256"] = config["calibration_guest_sha256"]
     (output / "CalibrationConfig.hpp").write_text("#pragma once\n" + "".join(
-        "static constexpr const char* " + key + " = " + cpp(value) + ";\n" for key, value in config.items()) +
+        config_line(key, value) for key, value in config.items()) +
         "static constexpr unsigned calibration_seed = " + str(seed) + "u;\n")
     (output / "CalibrationConfig.hpp").chmod(0o600)
     common = compiler(headers, output)
@@ -388,6 +431,7 @@ def main():
         engine_cmd = [v for v in common if v != "-I" + str(output)]
         engine_cmd += ["-fvisibility=hidden", "-DAEHL_GENERIC_BRIDGE=1", "-DAEHL_REFERENCE_QUEUE=1",
                        *(["-DAEHL_GENERIC_UNIVERSAL=1"] if args.generic == "universal" else []),
+                       *(["-DAEHL_GENERIC_SLOTSET=1"] if slotset else []),
                        "-c", str(bridge_dir / "GenericBridge.cpp"), "-o", str(engine)]
         run(*engine_cmd)
         slot.update(generic_engine_sha256=sha(engine), generic_engine_command=engine_cmd)
@@ -414,9 +458,20 @@ def main():
         common += ["-DAEHL_REGISTRATION_ROUTE_RESOURCE_MATCH=" + cpp(resource_match)]
     if args.resource_only_marker:
         common += ["-DAEHL_RESOURCE_ONLY_MARKER=1"]
-    for stem, source_name, exports in [
+    targets = [
         (marker, "MarkerEffect.cpp", ["_EffectMain", "_AEHL_MarkerBuildIdentity", "_PluginDataEntryFunction2", "_AEHL_MarkerStartupState"]),
-        (observer, "CalibrationObserver.cpp", ["_EntryPointFunc", "_AEHL_CalibrationBuildIdentity"])]:
+        (observer, "CalibrationObserver.cpp", ["_EntryPointFunc", "_AEHL_CalibrationBuildIdentity"])]
+    if slotset:
+        slot["slotset"] = []
+        targets = [targets[0]] * len(generic.SLOTSET) + targets[1:]
+    for index, (stem, source_name, exports) in enumerate(targets):
+        exports = exports.copy()
+        if slotset and stem == marker:
+            flags, flags2 = generic.SLOTSET[index]
+            suffix = str(index) if index else ""
+            slot_name = config["calibration_name"] + suffix
+            slot_match = "AEHL." + "GHI"[index] + "." + run_id[:24]
+            slot_stem = marker + suffix
         if stem == marker and (args.skeleton == "native" or args.simplest == "native"):
             # The exact signed guest is the reference. Never rebuild it or
             # change its resource, identity, exports or signature in this kit.
@@ -444,14 +499,16 @@ def main():
             exports = exports + (["_AEHL_TraceMarkerBoundary"] if stem == marker else ["_AEHL_TraceReaderBoundary"])
         data = marker_pipl(config["calibration_name"], resource_match) if stem == marker else None
         if stem == marker and args.generic:
-            data = pipl.pipl(config["calibration_name"], match,
+            data = pipl.pipl(slot_name if slotset else config["calibration_name"], slot_match if slotset else match,
                              out_flags=flags, out_flags2=flags2)
-        bundle = make_bundle(output, output, sdk, stem, data, "marker-pipl-derez.bin")
+        executable = slot_stem if slotset and stem == marker else stem
+        dump_name = f"marker-{index}-pipl-derez.bin" if executable != stem else "marker-pipl-derez.bin"
+        bundle = make_bundle(output, output, sdk, executable, data, dump_name)
         contents = bundle / "Contents"
-        if stem == marker:
+        if stem == marker and not index:
             resource_proof = {"status": "PASS", "match": resource_match,
                               "pipl_sha256": hashlib.sha256(data).hexdigest()}
-        binary = contents / "MacOS" / stem
+        binary = contents / "MacOS" / executable
         source_path = Path(__file__).with_name(source_name)
         if stem == marker and args.generic:
             source_path = bridge_dir / "GenericSlot.cpp"
@@ -465,8 +522,8 @@ def main():
                   "-DAEHL_BUILD_ID=" + cpp(build), "-DAEHL_MARKER_SEED=" + str(seed) + "u",
                   str(source_path), "-o", str(binary)]
         if stem == marker:
-            command += ["-DAEHL_MARKER_NAME=" + cpp(config["calibration_name"]),
-                        "-DAEHL_MARKER_MATCH=" + cpp(match)]
+            command += ["-DAEHL_MARKER_NAME=" + cpp(slot_name if slotset else config["calibration_name"]),
+                        "-DAEHL_MARKER_MATCH=" + cpp(slot_match if slotset else match)]
         if args.reference_queue:
             command.append("-DAEHL_REFERENCE_QUEUE=1")
         if args.simplest:
@@ -479,6 +536,8 @@ def main():
             command += ["-DAEHL_GENERIC_BRIDGE=1", "-I" + str(bridge_dir)]
             if args.generic == "universal":
                 command.append("-DAEHL_GENERIC_UNIVERSAL=1")
+                if slotset:
+                    command.append("-DAEHL_GENERIC_SLOTSET=1")
             if stem == marker:
                 command += [str(engine), "-DAEHL_GENERIC_FLAGS=" + str(flags) + "u",
                             "-DAEHL_GENERIC_FLAGS2=" + str(flags2) + "u",
@@ -493,12 +552,16 @@ def main():
             command.append("-DAEHL_PIPL_BRIDGE=1" if marker_bridge else "-DAEHL_RSMB_MOTION=1")
             if args.native_motion:
                 command.append("-DAEHL_NATIVE_MOTION=1")
+                if args.scene:
+                    command.append("-DAEHL_SCENE_" + args.scene.upper() + "=1")
         if marker_bridge:
             command += ["-DAEHL_MARKER_BRIDGE=1", "-I" + str(ROOT / "agent/native")]
         if args.skeleton:
             command.append("-DAEHL_SKELETON=1")
             if not native:
                 command.append("-DAEHL_SKELETON_BRIDGE=1")
+        if paired:
+            command.append("-DAEHL_SCENE_PAIR=1")
         compile_log = run(*command)
         run("codesign", "--force", "--sign", "-", str(bundle)); run("codesign", "--verify", "--strict", str(bundle))
         actual_exports = run("nm", "-arch", "arm64", "-gU", str(binary))
@@ -509,11 +572,21 @@ def main():
                         "exports": actual_exports, "dependencies": run("otool", "-L", str(binary)),
                         "load_commands": run("otool", "-l", str(binary)),
                         "files": {p.relative_to(bundle).as_posix(): sha(p) for p in sorted(bundle.rglob("*")) if p.is_file()}})
-        if stem == marker:
+        if slotset and stem == marker:
+            root = Path(config["calibration_marker_module"]).parents[3]
+            module = root / bundle.name / "Contents/MacOS" / executable
+            slot["slotset"].append(dict(flags=flags, flags2=flags2, name=slot_name, match=slot_match,
+                                        module=str(module), sha256=sha(binary), bundle=bundles[-1],
+                                        pipl_sha256=hashlib.sha256(data).hexdigest()))
+            if len(slot["slotset"]) == len(generic.SLOTSET):
+                write_slotset(output, slot["slotset"], build)
+        if stem == marker and not index:
             config["calibration_marker_sha256"] = sha(binary)
             (output / "CalibrationConfig.hpp").write_text("#pragma once\n" + "".join(
-                "static constexpr const char* " + key + " = " + cpp(value) + ";\n" for key, value in config.items()) +
+                config_line(key, value) for key, value in config.items()) +
                 "static constexpr unsigned calibration_seed = " + str(seed) + "u;\n")
+    if slotset:
+        bundles.insert(1, bundles.pop())  # Keep the observer in its original manifest position.
     results = {}
     tests = [("adapter", ROOT / "tests/startup_marker_adapter.cpp"), ("inert", ROOT / "tests/startup_calibration_inert.cpp"),
              ("backend", ROOT / "tests/startup_calibration_backend.cpp"), ("frame", ROOT / "tests/startup_frame_capture.cpp"),
@@ -523,6 +596,8 @@ def main():
         tests[0] = ("generic_capture", ROOT / "tests/generic_bridge.cpp")
         if args.generic == "universal":
             tests.append(("generic_capability_matrix", ROOT / "tests/generic_capability_matrix.cpp"))
+    if slotset:
+        tests.append(("generic_class_matrix", ROOT / "tests/generic_class_matrix.cpp"))
     if project_panel:
         tests.append(("generic_project_host", ROOT / "tests/generic_project_host.cpp"))
     if args.compatibility == "rsmb":
@@ -581,10 +656,14 @@ def main():
                 command.append("-DAEHL_SIMPLEST=1")
                 if not native:
                     command.append("-DAEHL_SIMPLEST_BRIDGE=1")
+        if label == "generic_class_matrix":
+            command += ["-DAEHL_GENERIC_SLOTSET=1", "-DAEHL_GENERIC_UNIVERSAL=1", "-DAEHL_REFERENCE_QUEUE=1", "-DAEHL_GENERIC_BRIDGE=1"]
         if label == "generic_capture":
             command += ["-DAEHL_REFERENCE_QUEUE=1", "-fno-sanitize-recover=all"]
             if args.generic == "universal":
                 command.append("-DAEHL_GENERIC_UNIVERSAL=1")
+                if slotset:
+                    command.append("-DAEHL_GENERIC_SLOTSET=1")
         if label == "rsmb_refusal" or (label == "bridge" and args.compatibility == "pipl"):
             command += ["-DAEHL_PIPL_BRIDGE=1", "-I" + str(ROOT / "agent/native"), "-fno-sanitize-recover=all"]
         if label == "simplest_bridge":
@@ -605,6 +684,9 @@ def main():
         if label in ("backend", "request", "guarded_idle"):
             test_control = output / (label + "-test-control"); test_control.mkdir(mode=0o700)
             test_args = [str(test_control)]
+        elif label == "generic_class_matrix":
+            test_args = [str(output / b["bundle"]["bundle"] / "Contents/MacOS" / Path(b["module"]).name)
+                         for b in slot["slotset"]]
         elif label == "rsmb_refusal":
             test_args = [config["calibration_guest_module"]]
         elif label == "gain":
@@ -682,6 +764,8 @@ def main():
         record["compatibility"] = args.compatibility
         if args.native_motion:
             record["motion_guest"] = motion_guest
+            if args.scene:
+                record["scene_profile"] = args.scene
         if args.compatibility == "rsmb":
             record["rsmb_guest"] = live.RSMB_GUEST
     if marker_bridge:
@@ -711,8 +795,16 @@ def main():
         simplest.verify_simplest(record, output)
     if args.generic:
         record.update(slot)
-        generic.verify(record, output)
+        if paired:
+            pair_kit.verify_pair(record, output)
+        elif slotset:
+            generic.verify_slotset(record, output)
+        else:
+            generic.verify(record, output)
     if args.native_motion:
+        if paired:
+            record.update(scene_pair=True, second_guest=second_guest)
+            record = pair_kit.prepare_pair(record, output)
         live.verify_native_motion(record, output)
     if args.compatibility == "rsmb":
         live.verify_rsmb(record, output)
