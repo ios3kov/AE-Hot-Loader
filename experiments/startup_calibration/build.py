@@ -82,6 +82,8 @@ def main():
                         help="one normal-startup Dynamic marker, two frames and a disabled control")
     parser.add_argument("--skeleton", choices=("native", "bridge"), help="isolated SDK Gain comparison")
     parser.add_argument("--skeleton-kit", type=Path, help="private Skeleton build matching the pinned receipt")
+    parser.add_argument("--simplest", choices=("native",), help="normal-startup Simplest opacity reference")
+    parser.add_argument("--simplest-kit", type=Path, help="reviewed Simplest directory containing files.sha256")
     parser.add_argument("--bridge-marker", type=Path, metavar="KIT",
                         help="reference queue through a separate shell and the preserved 7666 guest")
     parser.add_argument("--trace-identity", action="store_true", help="enable inert register boundary sentinels and bounded own-key repeat; never a private call")
@@ -97,6 +99,13 @@ def main():
     parser.add_argument("--prospective-host", type=Path, help="future authorized host executable; this argument performs no host operation")
     parser.add_argument("--prospective-module", type=Path, help="future exact observer executable location; no installation")
     args = parser.parse_args()
+    if bool(args.simplest) != bool(args.simplest_kit) or (
+            args.simplest and (not args.reference_queue or args.skeleton or args.skeleton_kit or args.bridge_marker)):
+        parser.error("use --reference-queue --simplest native --simplest-kit PATH without another guest")
+    if args.simplest:
+        simplest = load("simplest_kit", ROOT / "experiments/marker_bridge/simplest.py")
+        if args.simplest_kit.absolute() != simplest.KIT:
+            parser.error("expected the reviewed Simplest kit directory")
     if bool(args.skeleton) != bool(args.skeleton_kit) or (
             args.skeleton and (args.bridge_marker or not args.reference_queue)):
         parser.error("use --reference-queue --skeleton native|bridge --skeleton-kit PATH without --bridge-marker")
@@ -174,21 +183,22 @@ def main():
             parser.error("prospective paths must be absolute")
         config["calibration_executable"] = str(args.prospective_host.resolve(strict=True))
         config["calibration_module"] = str(args.prospective_module.resolve())
-    if args.skeleton:
-        skeleton = load("gain_kit", ROOT / "experiments/marker_bridge/skeleton.py")
-        gain_bundle = skeleton.stage(args.skeleton_kit, output, args.skeleton)
-        gain_binary = gain_bundle / skeleton.BINARY
-        native = args.skeleton == "native"
+    if args.skeleton or args.simplest:
+        sample = simplest if args.simplest else load("gain_kit", ROOT / "experiments/marker_bridge/skeleton.py")
+        sample_bundle = sample.stage(args.simplest_kit or args.skeleton_kit, output, args.simplest or args.skeleton)
+        sample_binary = sample_bundle / sample.BINARY
+        native = (args.simplest or args.skeleton) == "native"
+        sample_match = "ADBE " + sample_bundle.stem
         if native:
-            marker = "Skeleton"
-        match = resource_match = "ADBE Skeleton" if native else "AEHL.S." + run_id[:24]
-        config.update(calibration_match=match, calibration_name="Skeleton" if native else "AEHL Gain " + run_id[:12],
-                      calibration_guest_match="ADBE Skeleton", calibration_guest_sha256=skeleton.FILES[skeleton.BINARY])
+            marker = sample_bundle.stem
+        match = resource_match = sample_match if native else "AEHL.S." + run_id[:24]
+        config.update(calibration_match=match, calibration_name=marker if native else "AEHL Gain " + run_id[:12],
+                      calibration_guest_match=sample_match, calibration_guest_sha256=sample.FILES[sample.BINARY])
     config["calibration_marker_module"] = str(Path(config["calibration_module"]).parents[2].parent /
         (marker + ".plugin") / "Contents/MacOS" / marker)
     config["calibration_marker_sha256"] = "0" * 64
-    if args.skeleton:
-        config["calibration_guest_module"] = config["calibration_marker_module"] if native else str(gain_binary)
+    if args.skeleton or args.simplest:
+        config["calibration_guest_module"] = config["calibration_marker_module"] if native else str(sample_binary)
         if native:
             config["calibration_marker_sha256"] = config["calibration_guest_sha256"]
     (output / "CalibrationConfig.hpp").write_text("#pragma once\n" + "".join(
@@ -223,18 +233,18 @@ def main():
     for stem, source_name, exports in [
         (marker, "MarkerEffect.cpp", ["_EffectMain", "_AEHL_MarkerBuildIdentity", "_PluginDataEntryFunction2", "_AEHL_MarkerStartupState"]),
         (observer, "CalibrationObserver.cpp", ["_EntryPointFunc", "_AEHL_CalibrationBuildIdentity"])]:
-        if stem == marker and args.skeleton == "native":
+        if stem == marker and (args.skeleton == "native" or args.simplest):
             # The exact signed guest is the reference. Never rebuild it or
             # change its resource, identity, exports or signature in this kit.
-            dump = run_bytes("DeRez", "-useDF", "-only", "PiPL", str(gain_bundle / "Contents/Resources/Skeleton.rsrc"))
-            if hashlib.sha256(compiled_pipl(dump)).hexdigest() != skeleton.PIPL:
-                raise RuntimeError("compiled Skeleton PiPL differs from the reviewed resource")
-            resource_proof = {"status": "PASS", "match": match, "pipl_sha256": skeleton.PIPL}
-            bundles.append({"bundle": gain_bundle.name, "binary_sha256": sha(gain_binary),
-                            "build_id": "Skeleton:" + skeleton.RECEIPT, "files": skeleton.FILES,
-                            "exports": run("nm", "-arch", "arm64", "-gU", str(gain_binary)),
-                            "dependencies": run("otool", "-L", str(gain_binary)),
-                            "load_commands": run("otool", "-l", str(gain_binary))})
+            dump = run_bytes("DeRez", "-useDF", "-only", "PiPL", str(sample_bundle / "Contents/Resources" / (stem + ".rsrc")))
+            if hashlib.sha256(compiled_pipl(dump)).hexdigest() != sample.PIPL:
+                raise RuntimeError(f"compiled {stem} PiPL differs from the reviewed resource")
+            resource_proof = {"status": "PASS", "match": match, "pipl_sha256": sample.PIPL}
+            bundles.append({"bundle": sample_bundle.name, "binary_sha256": sha(sample_binary),
+                            "build_id": stem + ":" + sample.RECEIPT, "files": sample.FILES,
+                            "exports": run("nm", "-arch", "arm64", "-gU", str(sample_binary)),
+                            "dependencies": run("otool", "-L", str(sample_binary)),
+                            "load_commands": run("otool", "-l", str(sample_binary))})
             continue
         if stem == marker and args.skeleton == "bridge":
             exports += ["_AEHL_BridgeConnect", "_AEHL_BridgeCounter"]
@@ -284,6 +294,8 @@ def main():
                         "-DAEHL_MARKER_MATCH=" + cpp(match)]
         if args.reference_queue:
             command.append("-DAEHL_REFERENCE_QUEUE=1")
+        if args.simplest:
+            command.append("-DAEHL_SIMPLEST=1")
         if args.bridge_marker:
             command += ["-DAEHL_MARKER_BRIDGE=1", "-I" + str(ROOT / "agent/native")]
         if args.skeleton:
@@ -314,6 +326,9 @@ def main():
         tests[0] = ("bridge", ROOT / "tests/marker_bridge.cpp")
     if args.skeleton:
         tests[0] = ("gain", ROOT / "tests/gain_bridge.cpp")
+    if args.simplest:
+        # This stage verifies the guest statically. Never dlopen it in the marker adapter.
+        tests = tests[1:]
     if args.terminal_reader:
         tests.append(("terminal_reader_gate", ROOT / "tests/terminal_reader_gate.cpp"))
         tests.append(("independent_release", ROOT / "tests/independent_release.cpp"))
@@ -348,6 +363,8 @@ def main():
         command = test_common + ["-fsanitize=address,undefined", "-fno-omit-frame-pointer", str(test)]
         if label in ("backend", "bridge") and args.reference_queue:
             command.append("-DAEHL_REFERENCE_QUEUE=1")
+            if args.simplest:
+                command.append("-DAEHL_SIMPLEST=1")
         if label == "adapter":
             if args.reference_queue:
                 command.append("-DAEHL_REFERENCE_QUEUE=1")
@@ -358,7 +375,7 @@ def main():
             test_control = output / (label + "-test-control"); test_control.mkdir(mode=0o700)
             test_args = [str(test_control)]
         elif label == "gain":
-            test_args = [str(marker_binary), args.skeleton, str(gain_binary)]
+            test_args = [str(marker_binary), args.skeleton, str(sample_binary)]
         elif label == "bridge":
             test_args = [str(marker_binary), config["calibration_guest_module"], build]
         elif label in ("frame", "recorded_match", "terminal_reader_gate", "independent_release", "idle_completion"):
@@ -419,9 +436,13 @@ def main():
         record["explicit_terminal"] = True
         record["marker_version"] = 557057 if args.skeleton == "native" else 0x8001
     if args.skeleton:
-        record.update(skeleton=args.skeleton, skeleton_receipt_sha256=skeleton.RECEIPT,
-                      skeleton_guest=dict(bundle=skeleton.BUNDLE, files=skeleton.FILES))
-        skeleton.verify_skeleton(record, output)
+        record.update(skeleton=args.skeleton, skeleton_receipt_sha256=sample.RECEIPT,
+                      skeleton_guest=dict(bundle=sample.BUNDLE, files=sample.FILES))
+        sample.verify_skeleton(record, output)
+    if args.simplest:
+        record.update(simplest=args.simplest, simplest_receipt_sha256=simplest.RECEIPT,
+                      simplest_guest=dict(bundle=simplest.BUNDLE, files=simplest.FILES), marker_version=simplest.VERSION)
+        simplest.verify_simplest(record, output)
     manifest = output / "manifest.json"; manifest.write_text(json.dumps(record, indent=2) + "\n"); manifest.chmod(0o600)
     if args.reference_queue:
         launcher = load("reference_launcher", Path(__file__).with_name("reference_launch.py"))

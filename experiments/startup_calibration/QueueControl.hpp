@@ -41,7 +41,10 @@ inline std::string Quote(const std::string& value) {
 inline std::string Script(const std::string& fixture, const std::string& match,
                           const std::string& output, std::uint64_t deadline,
                           std::int64_t revision, int step=0, bool sequence=false,
-                          bool gain=false, const std::string& saved_project={}) {
+                          bool gain=false, const std::string& saved_project={}, bool simplest=false) {
+    if (simplest != (match == "ADBE Simplest") ||
+        (simplest && (step < 1 || step > 3 || sequence || gain || !saved_project.empty())))
+        throw std::invalid_argument("invalid Simplest reference scope");
     if ((gain && (!step || sequence)) || (!saved_project.empty() && (!gain || step<3)) ||
         (step==4 && saved_project.empty())) throw std::invalid_argument("invalid gain scope");
     if (step<0 || step>4) throw std::invalid_argument("invalid reference step");
@@ -52,9 +55,13 @@ inline std::string Script(const std::string& fixture, const std::string& match,
     var n=)JS")+Quote(fixture)+",m="+Quote(match)+",out="+Quote(output)+
         ",step="+std::to_string(step)+",span="+(sequence?"23":"1")+
         ",gainTest="+(gain?"true":"false")+",saved="+Quote(saved_project)+
+        ",simplest="+(simplest?"true":"false")+
         ",deadline="+std::to_string(deadline)+",revision="+std::to_string(revision)+R"JS(;
     var p=app.project,c=null,f=null,q=null,om=null,phase='scope';
     var gain=step===1?20:60, checkGain=step>=3;
+    var positionX=32, expectedOpacity=null;
+    if(simplest && step===2) expectedOpacity=20;
+    if(simplest && step===3) {positionX=48;expectedOpacity=60;}
     var frame=step===4?3:step>=2?2:1, enabled=true, policy=step===3?'All Off':'All On';
     var inventory='',inventoryComplete=false,selected='',selectedChannels='';
     function evidence() {return 'inventory_complete='+(inventoryComplete?'YES':'NO')+
@@ -105,13 +112,23 @@ inline std::string Script(const std::string& fixture, const std::string& match,
             if(!g || g.propertyValueType!==PropertyValueType.OneD || g.numKeys!==0 ||
                 g.expressionEnabled || (checkGain && g.value!==gain)) return 'gain';
         }
+        if(simplest) {
+            var opacity=e.property(1).property(1);
+            if(!opacity || opacity.name!=='Opacity' || opacity.propertyValueType!==PropertyValueType.OneD ||
+                opacity.numKeys!==0 || opacity.expressionEnabled ||
+                (expectedOpacity!==null && opacity.value!==expectedOpacity)) return 'opacity';
+        }
         if(step) {
             var color=f.mainSource.color;
             if(!color || color.length!==3 || color[0]!==0 || color[1]!==0 || color[2]!==0) return 'solid';
         }
         var t=l.property('ADBE Transform Group');
         function pair(key,a,b) {var v=t.property(key).value;return v[0]===a && v[1]===b;}
-        if(!pair('ADBE Anchor Point',32,24) || !pair('ADBE Position',32,24) ||
+        if(simplest) {
+            var position=t.property('ADBE Position');
+            if(position.numKeys!==0 || position.expressionEnabled || position.dimensionsSeparated) return 'transform';
+        }
+        if(!pair('ADBE Anchor Point',32,24) || !pair('ADBE Position',positionX,24) ||
             !pair('ADBE Scale',100,100) || t.property('ADBE Rotate Z').value!==0 ||
             t.property('ADBE Opacity').value!==100) return 'transform';
         return '';
@@ -121,6 +138,20 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         if(observed!==revision) return fail('revision');
         var folder=new Folder(out);
         if(!folder.exists || folder.getFiles().length!==0) return fail('output-not-empty');
+        if(simplest && step===2) {
+            // Move the same owned solid by 16 whole pixels, keeping its Y coordinate.
+            phase='scene';
+            var pos=c.layer(1).property('ADBE Transform Group').property('ADBE Position');
+            var point=pos.value;
+            positionX=48;point[0]=positionX;pos.setValue(point);
+            reason=guard(false);if(reason) return fail(reason);
+        }
+        if(simplest && step<3) {
+            phase='opacity';
+            expectedOpacity=step===1?20:60;
+            c.layer(1).property('ADBE Effect Parade').property(1).property(1).setValue(expectedOpacity);
+            reason=guard(false);if(reason) return fail(reason);
+        }
         if(gainTest && step<3) {
             phase='gain';
             c.layer(1).property('ADBE Effect Parade').property(1).property(1).setValue(gain);
@@ -158,7 +189,8 @@ inline std::string Script(const std::string& fixture, const std::string& match,
             var entry=encodeURIComponent(name)+':'+encodeURIComponent(settings.Format)+':'+
                 encodeURIComponent(channels)+';';
             var candidate=!selected && settings.Format==='PNG Sequence' &&
-                (channels==='RGB' || (!step && channels==='RGB + Alpha'));
+                (simplest ? (name==='_HIDDEN X-Factor 8' && channels==='RGB + Alpha') :
+                    (channels==='RGB' || (!step && channels==='RGB + Alpha')));
             if(inventory.length+entry.length>2600 || inventory.length+entry.length+
                 encodeURIComponent(candidate?name:selected).length>3300) return fail('template-budget');
             inventory+=entry;
@@ -196,6 +228,7 @@ inline std::string Script(const std::string& fixture, const std::string& match,
             receipt='state='+['','A','B','OFF','REOPEN'][step]+'\neffect='+(enabled?'ON':'OFF')+'\n';
         }
         if(gainTest) receipt+='gain='+gain+'\n';
+        if(simplest) receipt+='opacity='+expectedOpacity+'\nscene='+(positionX===32?'FULL':'SHIFT16')+'\n';
         return 'AEHL-CAL-QUEUE-1\nstatus=DONE\nstage=after-render\nformat=PNG Sequence\nchannels='+
             settings.Channels+'\nwidth=64\nheight=48\ntime='+frame+'/24\nduration=1/24\nrevision='+observed+'\n'+receipt+evidence();
     } catch (_) {return fail('script-exception');}

@@ -8,6 +8,12 @@
 #include "ColorPreparation.hpp"
 #include "AsyncFrameCapture.hpp"
 #include "QueueControl.hpp"
+#if defined(AEHL_SIMPLEST) && (defined(AEHL_SKELETON) || defined(AEHL_SKELETON_BRIDGE) || defined(AEHL_MARKER_BRIDGE))
+#error Simplest requires its own native reference
+#endif
+#if defined(AEHL_SKELETON) || defined(AEHL_SIMPLEST)
+#define AEHL_SAMPLE_REFERENCE 1
+#endif
 #ifdef AEHL_SKELETON_BRIDGE
 #include "GainSnapshot.hpp"
 #endif
@@ -378,7 +384,7 @@ constexpr const char* blank_script = R"JS((function () {
     return 'AEHL-CAL-BLANK-1\n' + p.revision + '\n';
 })())JS";
 
-#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON)
+#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
 #ifndef AEHL_REFERENCE_QUEUE
 #error Bridge requires the isolated reference queue
 #endif
@@ -398,7 +404,7 @@ void CheckGuestImage(bool connected) {
     Require(matches == (connected ? 1u : 0u) && before == resident_binding::Snapshot());
     if (connected) {
         resident_binding::Resolve({calibration_guest_module, Digest(calibration_guest_sha256)},
-#ifdef AEHL_SKELETON
+#ifdef AEHL_SAMPLE_REFERENCE
                                   {"_EffectMain", "_PluginDataEntryFunction2"});
 #else
                                   {"_EffectMain", "_AEHL_MarkerBuildIdentity", "_AEHL_MarkerStartupState"});
@@ -841,7 +847,7 @@ public:
         return comp_.value->AEGP_CreateSolidInComp(name.data(), 64, 48, &color,
                                                  fixture_, &duration, &layer_) == 0 && layer_;
     }
-#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON)
+#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
     std::int32_t bridge_key_ = 0, bridge_count_ = 0;
     std::string bridge_registry_;
     void ExpectBridge(std::int32_t key, std::int32_t count) {
@@ -880,9 +886,16 @@ public:
             << "\nbirth=" << Birth() << "\nkey=" << key << "\ncount=" << bridge_count_
             << "\ntraversed=" << seen.size() << "\nterminal=" << terminal << "\nregistry_sha256=" << digest
             << "\nguest_matches=" << guests;
-#ifdef AEHL_SKELETON
+#ifdef AEHL_SAMPLE_REFERENCE
+#ifdef AEHL_SIMPLEST
+        constexpr auto schema = "AEHL-SIMPLEST-1";
+        const char* receipt = connected ? "simplest-after" : "simplest-before";
+#else
+        constexpr auto schema = "AEHL-GAIN-1";
+        const char* receipt = connected ? "gain-after" : "gain-before";
+#endif
         std::ostringstream log;
-        log << "AEHL-GAIN-1" << inventory.str() << "\ntarget_matches=" << bridges
+        log << schema << inventory.str() << "\ntarget_matches=" << bridges
             << "\nguest_sha256=" << calibration_guest_sha256
             << "\nphase=" << (connected ? "AFTER" : "BEFORE");
 #ifdef AEHL_SKELETON_BRIDGE
@@ -893,7 +906,7 @@ public:
         if (connected) CheckGuestImage(true);
         log << "\nmode=native\nguest_image=" << (connected ? "EXACT_OWN_RESIDENT_IMAGE" : "NOT_REQUIRED");
 #endif
-        Save(connected ? "gain-after" : "gain-before", log.str() + "\n");
+        Save(receipt, log.str() + "\n");
 #ifdef AEHL_SKELETON_BRIDGE
         if (!connected) {
             const auto bridge = resident_binding::Resolve(
@@ -930,14 +943,14 @@ public:
     }
 #endif
     bool Apply(std::int32_t key) {
-#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON)
+#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
         ObserveBridge(key, false);
 #endif
         return OperationAllowed() &&
         effect_.value->AEGP_ApplyEffect(plugin_id, layer_, key, &reference_) == 0 && reference_; }
     bool VerifyBuild() {
         if (!OperationAllowed()) return false;
-#ifdef AEHL_SKELETON
+#ifdef AEHL_SAMPLE_REFERENCE
         CheckGuestImage(true);
         return true;
 #else
@@ -1219,7 +1232,7 @@ public:
     bool QueueControl(std::int32_t key, std::uint64_t deadline) {
 #ifdef AEHL_REFERENCE_QUEUE
         Require(OperationAllowed());
-#if !defined(AEHL_SKELETON) || defined(AEHL_SKELETON_BRIDGE)
+#if !defined(AEHL_SAMPLE_REFERENCE) || defined(AEHL_SKELETON_BRIDGE)
         std::uint64_t previous = 0;
 #endif
         queue_snapshot_ = OwnedSnapshot(true);
@@ -1234,7 +1247,7 @@ public:
             if (step == 4) SaveAndReopen(key);
             const auto before = GainCounter(true);
             Require(step == 1 || before == previous);
-#elif !defined(AEHL_SKELETON)
+#elif !defined(AEHL_SAMPLE_REFERENCE)
             const auto before = MarkerCounter(key);
             Require(step == 1 || before == previous);
 #endif
@@ -1249,6 +1262,8 @@ public:
                 std::string(calibration_control) + "/queue-" + state, deadline, revision, step
 #ifdef AEHL_SKELETON
                 , false, true, saved_project_
+#elif defined(AEHL_SIMPLEST)
+                , false, false, {}, true
 #endif
                 );
 #endif
@@ -1263,10 +1278,10 @@ public:
             const auto after = GainCounter(true);
             if (step == 4 && after <= before)
                 GainCheck{"REOPEN_RENDER", after == before ? "counter-unchanged" : "counter-regressed"}.Refusal(key);
-#elif !defined(AEHL_SKELETON)
+#elif !defined(AEHL_SAMPLE_REFERENCE)
             const auto after = MarkerCounter(key);
 #endif
-#if defined(AEHL_SKELETON) && !defined(AEHL_SKELETON_BRIDGE)
+#if defined(AEHL_SAMPLE_REFERENCE) && !defined(AEHL_SKELETON_BRIDGE)
             const std::string counters = "\ncounter_before=NA\ncounter_after=NA";
 #else
             Require(step == 3 ? after == before : after > before);
@@ -1280,10 +1295,12 @@ public:
                 "\nkey=" + std::to_string(key) + "\nstate=" + state + "\nrequest=" + request +
 #ifdef AEHL_SKELETON
                 (step == 1 ? "\ngain=20" : "\ngain=60") +
+#elif defined(AEHL_SIMPLEST)
+                (step == 1 ? "\nopacity=20\nscene=FULL" : "\nopacity=60\nscene=SHIFT16") +
 #endif
                 counters + "\nworking_space=NONE\nrevision_before=" + std::to_string(revision) + "\nrevision=" + revision_text);
         }
-#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON)
+#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
         ObserveBridge(key, true);
 #endif
         return true;
@@ -1501,7 +1518,7 @@ void FinishCalibration(std::unique_ptr<Backend> backend,
                        const startup_calibration::Authorization& request,
                        const startup_calibration::Authorization& bound) {
         const auto result=once.Run(request,bound,*backend);
-#if !defined(AEHL_SKELETON) || defined(AEHL_SKELETON_BRIDGE)
+#if !defined(AEHL_SAMPLE_REFERENCE) || defined(AEHL_SKELETON_BRIDGE)
         ObserveMarkerStartup();
 #endif
         if(queue_control) {
@@ -1611,7 +1628,7 @@ bool PollNames() {
 #if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON_BRIDGE)
         CheckGuestImage(false);
 #endif
-#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON)
+#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
         ready->backend->ExpectBridge(ready->key, ready->count);
 #endif
         FinishCalibration(std::move(ready->backend),ready->request,ready->bound);
@@ -1643,8 +1660,10 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         Require(static_cast<bool>(input >> schema >> request.token >> request.pid >> request.birth >> request.deadline >> ownership >> binary));
         RequestTiming(1, request.deadline);
         DiagnosticStage("request-parse-contract");
-#ifdef AEHL_SKELETON
-#ifdef AEHL_SKELETON_BRIDGE
+#ifdef AEHL_SAMPLE_REFERENCE
+#ifdef AEHL_SIMPLEST
+        constexpr auto mode = "OWNED-SIMPLEST-NATIVE";
+#elif defined(AEHL_SKELETON_BRIDGE)
         constexpr auto mode = "OWNED-GAIN-BRIDGE";
 #else
         constexpr auto mode = "OWNED-GAIN-NATIVE";

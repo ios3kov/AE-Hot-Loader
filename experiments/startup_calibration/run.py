@@ -20,6 +20,9 @@ ROOT = Path(__file__).resolve().parents[2]
 HOST = Path('/Applications/Adobe After Effects 2025/Adobe After Effects 2025.app/Contents/MacOS/After Effects')
 HOST_SHA = '464ad678ca19ba78478e2989c42f42bea3fd95e51c9180c1556c53c973457df6'
 PLUGIN_ROOT = Path.home() / 'Library/Application Support/Adobe/Common/Plug-ins/7.0/MediaCore'
+SIMPLEST_MATCH = 'ADBE Simplest'
+SIMPLEST_VERSION = 524288
+SIMPLEST_SHA = '20daeb8140a793e9c116b572cfbf43466d5a695badf364ba6736f84770381c8b'
 
 
 def load(name, path):
@@ -186,8 +189,8 @@ def verify_names(record, result, samples):
         count, revision = int(s['count']), int(s['revision'])
         need(1 <= count <= 8192 and int(s['traversed']) == count and revision > 0 and
              1 <= int(s['own_observations']) <= 16, 'observation bounds differ')
-        if 'bridge_marker' in record or 'skeleton' in record:
-            need(explicit and s['own_observations'] == '1', 'bridge must be the sole observed marker')
+        if 'bridge_marker' in record or 'skeleton' in record or 'simplest' in record:
+            need(explicit and s['own_observations'] == '1', 'expected exactly one reference effect')
         matches = []
         resources = []
         for own in range(int(s['own_observations'])):
@@ -275,7 +278,7 @@ def verify_capture(record, raw_result, raw_metadata, pixels):
             'scope': 'verified transport/pixel assertions; real host provenance additionally requires owned launch/process/artifact checks'}
 
 
-def queue_templates(queue, *, rgb_only=False):
+def queue_templates(queue, *, rgb_only=False, rgba_only=False):
     from urllib.parse import unquote_to_bytes
     def decode(value):
         need(len(value) <= 1152, 'template field too large')
@@ -296,7 +299,12 @@ def queue_templates(queue, *, rgb_only=False):
         inventory.append(tuple(decode(v) for v in parts))
     names = [v[0] for v in inventory]; need(len(set(names)) == len(names), 'duplicate template names')
     selected = decode(queue.get('selected_template', ''))
-    eligible = [v for v in inventory if v[1] == 'PNG Sequence' and v[2] in (('RGB',) if rgb_only else ('RGB', 'RGB + Alpha'))]
+    if rgba_only:
+        need(not rgb_only, 'conflicting output channel requirements')
+        eligible = [v for v in inventory if v == ('_HIDDEN X-Factor 8', 'PNG Sequence', 'RGB + Alpha')]
+    else:
+        channels = ('RGB',) if rgb_only else ('RGB', 'RGB + Alpha')
+        eligible = [v for v in inventory if v[1] == 'PNG Sequence' and v[2] in channels]
     need(eligible and eligible[0][0] == selected and eligible[0][2] == queue.get('channels'),
          'selected template differs from observed PNG format')
     return {'selected': selected, 'inventory': inventory}
@@ -386,6 +394,22 @@ def verify_bridge_frames(checks):
     need(checks.get('bridge_oracle', '').splitlines() == digests, 'offline guest oracle differs')
 
 
+def simplest_package():
+    return load('simplest_kit', ROOT / 'experiments/marker_bridge/simplest.py')
+
+
+def verify_simplest(record, base):
+    config = record['config']
+    need(record.get('simplest') == 'native' and 'bridge_marker' not in record and 'skeleton' not in record and
+         record.get('explicit_terminal') is True and record.get('reference_queue') is True and
+         record.get('marker_version') == SIMPLEST_VERSION and record['seed'] == int(record['run_id'][:6], 16) and
+         record['match_name'] == config['calibration_match'] == config['calibration_guest_match'] == SIMPLEST_MATCH and
+         config['calibration_name'] == 'Simplest' and config['calibration_build'] == record['build_id'] and
+         config['calibration_token'] == record['token'] and config['calibration_guest_sha256'] == SIMPLEST_SHA,
+         'invalid Simplest profile')
+    simplest_package().verify_simplest(record, base)
+
+
 def verify_skeleton(record, base):
     need(record.get('skeleton') in ('native', 'bridge') and 'bridge_marker' not in record and
          record.get('explicit_terminal') is True and record.get('reference_queue') is True,
@@ -440,7 +464,10 @@ def prepare(manifest, expected_hash):
     need(record['build_id'] == record['source']['commit'] + ':' + run, 'candidate build differs')
     bridge = 'bridge_marker' in record
     skeleton = 'skeleton' in record
-    if skeleton:
+    simplest = 'simplest' in record
+    if simplest:
+        verify_simplest(record, base)
+    elif skeleton:
         verify_skeleton(record, base)
     elif bridge:
         verify_guest(record, base)
@@ -452,7 +479,7 @@ def prepare(manifest, expected_hash):
     need(type(resource_only) is bool and (not resource_only or route is True),
          'resource-only marker requires explicit route discriminator')
     need(type(route) is bool and record.get('resource_match_name', record['match_name']) ==
-         (record['match_name'] if (bridge or skeleton) and not route else identity.resource_match(run, route)),
+         (record['match_name'] if (bridge or skeleton or simplest) and not route else identity.resource_match(run, route)),
          'resource route identity differs')
     need(not route or record.get('trace_identity') is False, 'route discriminator cannot mix debugger trace')
     if route:
@@ -465,6 +492,8 @@ def prepare(manifest, expected_hash):
     install = PLUGIN_ROOT / ('AEHLStartupCalibration-' + run[:12])
     observer = 'AEHLCalibration' + run[:12]
     marker = 'Skeleton' if record.get('skeleton') == 'native' else 'AEHLMarker' + run[:12]
+    if simplest:
+        marker = 'Simplest'
     need(len(record['bundles']) == 2 and [b['bundle'] for b in record['bundles']] ==
          [marker + '.plugin', observer + '.plugin'], 'unexpected bundle inventory')
     need(record['config']['calibration_executable'] == str(HOST) and
@@ -477,7 +506,7 @@ def prepare(manifest, expected_hash):
     checks = record['offline_tests']
     if bridge:
         verify_bridge_frames(checks)
-    elif not skeleton:
+    elif not (skeleton or simplest):
         for key, result in oracle.check_adapter(checks.get('adapter', ''), record['seed']).items():
             need(checks.get(key) == result, 'marker offline pixel evidence differs')
     need(record['offline_tests']['frame'].startswith('PASS:21 SDK async frame cases') and

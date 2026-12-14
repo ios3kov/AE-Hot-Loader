@@ -1,4 +1,4 @@
-"""Offline interpretation of the three distinct normal-startup jobs."""
+"""Offline interpretation of normal-startup reference jobs."""
 import hashlib
 import importlib.util
 from pathlib import Path
@@ -28,14 +28,21 @@ def job_states(record):
 
 
 def verify_frames(record, key, frames):
-    need('skeleton' not in record, 'use the Gain verifier')
+    need('skeleton' not in record and 'simplest' not in record, 'unexpected marker profile')
     return _verify_frames(record, key, frames, None)
 
 
 def verify_gain_frames(record, key, frames):
     mode = record.get('skeleton')
-    need(mode in ('native', 'bridge') and 'bridge_marker' not in record, 'unexpected Gain profile')
+    need(mode in ('native', 'bridge') and 'bridge_marker' not in record and 'simplest' not in record,
+         'unexpected Gain profile')
     return _verify_frames(record, key, frames, mode)
+
+
+def verify_simplest_frames(record, key, frames):
+    need(record.get('simplest') == 'native' and 'bridge_marker' not in record and 'skeleton' not in record,
+         'unexpected Simplest profile')
+    return _verify_frames(record, key, frames, 'native')
 
 
 def _verify_frames(record, key, frames, mode):
@@ -47,6 +54,7 @@ def _verify_frames(record, key, frames, mode):
          record['seed'] == (live.GUEST_SEED if 'bridge_marker' in record else int(run[:6], 16)) and
          type(key) is int and 0 < key < 2**31 and set(frames) == set(job_states(record)),
          'invalid build, effect key or job inventory')
+    simplest = 'simplest' in record
     results = {}
     last_count = last_revision = None
     for state in job_states(record):
@@ -55,8 +63,12 @@ def _verify_frames(record, key, frames, mode):
         queue = live.fields(response, 'AEHL-CAL-QUEUE-1')
         fixed = dict(build=record['build_id'], key=str(key), state=state, request=run + '-' + state,
                      working_space='NONE')
-        if mode:
-            fixed['gain'] = '20' if state == 'A' else '60'
+        settings = {}
+        if simplest:
+            settings = dict(opacity='20' if state == 'A' else '60', scene='FULL' if state == 'A' else 'SHIFT16')
+        elif mode:
+            settings = dict(gain='20' if state == 'A' else '60')
+        fixed.update(settings)
         need(set(metadata) == set(fixed) | {'counter_before', 'counter_after', 'revision_before', 'revision'}
              and fixed.items() <= metadata.items(), 'job provenance differs')
         start, end = number(metadata['revision_before']), number(metadata['revision'])
@@ -73,17 +85,24 @@ def _verify_frames(record, key, frames, mode):
                  (before == after if state == 'OFF' else before < after), 'unexpected marker counter')
             last_count = after
         frame_time = {'A': '1/24', 'B': '2/24', 'REOPEN': '3/24', 'OFF': '2/24'}[state]
-        expected = dict(status='DONE', stage='after-render', format='PNG Sequence', channels='RGB',
+        expected = dict(status='DONE', stage='after-render', format='PNG Sequence',
+                        channels='RGB + Alpha' if simplest else 'RGB',
                         width='64', height='48', time=frame_time, duration='1/24',
                         revision=str(end), state=state, effect='OFF' if state == 'OFF' else 'ON')
-        if mode:
-            expected['gain'] = fixed['gain']
+        expected.update(settings)
         need(set(queue) == set(expected) | {'templates', 'inventory_complete', 'selected_template'} and
              expected.items() <= queue.items(), 'queue receipt mismatch')
-        live.queue_templates(queue, rgb_only=True)
+        live.queue_templates(queue, rgb_only=not simplest, rgba_only=simplest)
         rgba, decoded = live.png.decode(image)
-        need(decoded['source_channels'] == 3, 'RGB8 output required')
-        if state == 'OFF':
+        need(decoded['source_channels'] == (4 if simplest else 3),
+             'RGBA8 output required' if simplest else 'RGB8 output required')
+        if simplest:
+            # The 64x48 black solid shifts 16 pixels right in B and remains there for OFF.
+            shift = 0 if state == 'A' else 16
+            alpha = {'A': 51, 'B': 153, 'OFF': 255}[state]
+            row = bytes(4 * shift) + bytes((0, 0, 0, alpha)) * (64 - shift)
+            need(rgba == row * 48, 'unexpected Simplest RGBA pixels in ' + state)
+        elif state == 'OFF':
             need(rgba == bytes((0, 0, 0, 255)) * (64 * 48), 'disabled effect is not black')
         elif mode:
             channel = 51 if state == 'A' else 153
@@ -95,6 +114,8 @@ def _verify_frames(record, key, frames, mode):
                               png_sha256=hashlib.sha256(image).hexdigest())
         if mode:
             results[state]['rgba_sha256'] = hashlib.sha256(rgba).hexdigest()
+        if simplest:
+            results[state]['source_channels'] = decoded['source_channels']
     return dict(pixel_status='PASS', jobs=results)
 
 
@@ -132,13 +153,29 @@ def verify_reopen(record, key, observed, jobs, raw, aep):
 
 
 def verify_gain_registry(record, key, observed, names, before, after):
-    mode = record['skeleton']
-    prior = live.fields(before, 'AEHL-GAIN-1')
-    final = live.fields(after, 'AEHL-GAIN-1')
+    need('simplest' not in record, 'unexpected Gain profile')
+    return _verify_registry(record, key, observed, names, before, after, record['skeleton'], 'AEHL-GAIN-1')
+
+
+def verify_simplest_registry(record, key, observed, names, before, after):
+    package = live.simplest_package()
+    need(record.get('simplest') == 'native' and 'bridge_marker' not in record and 'skeleton' not in record
+         and record.get('match_name') == live.SIMPLEST_MATCH
+         and type(record.get('marker_version')) is int and record['marker_version'] == live.SIMPLEST_VERSION
+         and record.get('simplest_guest') == dict(bundle=package.BUNDLE, files=package.FILES)
+         and record.get('config', {}).get('calibration_guest_sha256') == live.SIMPLEST_SHA,
+         'unexpected Simplest identity')
+    return _verify_registry(record, key, observed, names, before, after, 'native', 'AEHL-SIMPLEST-1')
+
+
+def _verify_registry(record, key, observed, names, before, after, mode, schema):
+    prior = live.fields(before, schema)
+    final = live.fields(after, schema)
     digest = prior.get('registry_sha256', '')
-    need(mode in ('native', 'bridge') and names.get('installed_key') == key
-         and names.get('terminal') == 'EXPLICIT_NONE' and 1 <= names['count'] <= 8192
-         and re.fullmatch('[0-9a-f]{64}', digest), 'invalid Gain registry')
+    need(mode in ('native', 'bridge') and type(key) is int and 0 < key < 2**31
+         and type(names.get('installed_key')) is int and names['installed_key'] == key
+         and names.get('terminal') == 'EXPLICIT_NONE' and type(names.get('count')) is int
+         and 1 <= names['count'] <= 8192 and re.fullmatch('[0-9a-f]{64}', digest), 'invalid ' + schema + ' registry')
     common = dict(build=record['build_id'], mode=mode, key=str(key), pid=str(observed['pid']),
                   birth=str(live.birth(observed)), count=str(names['count']), traversed=str(names['count']),
                   terminal='EXPLICIT_NONE', registry_sha256=digest, target_matches='1',
@@ -146,7 +183,7 @@ def verify_gain_registry(record, key, observed, names, before, after):
                   guest_sha256=record['config']['calibration_guest_sha256'])
     need(prior == dict(common, phase='BEFORE', guest_image='ABSENT' if mode == 'bridge' else 'NOT_REQUIRED')
          and final == dict(common, phase='AFTER', guest_image='EXACT_OWN_RESIDENT_IMAGE'),
-         'Gain registry or loaded guest differs')
+         schema + ' registry or loaded guest differs')
     return dict(before=prior, after=final, status='PASS')
 
 
@@ -162,7 +199,8 @@ def evidence(record, control, observed):
     need(result == dict(build=record['build_id'], key=str(key), status='LISTED_APPLIED_QUEUE_EXPORTED',
                         stage='queue-control', render='QUEUE_PIXEL_CHECK_PENDING', cleanup='PASS',
                         cleanup_safe='YES'), 'incomplete queue operation')
-    mode = record.get('skeleton')
+    simplest = 'simplest' in record
+    mode = record['simplest'] if simplest else record.get('skeleton')
     startup = None
     if mode != 'native':
         startup = live.fields(read('marker-startup'), 'AEHL-CAL-MARKER-STARTUP-1')
@@ -195,7 +233,12 @@ def evidence(record, control, observed):
              read('started-' + state) == (record['run_id'] + '-' + state + '\n').encode(),
              'unexpected output or missing request')
         frames[state] = (read('metadata-' + state), read('response-' + state), live.common.read(image, live.png.MAX_FILE))
-    comparison = (verify_gain_frames if mode else verify_frames)(record, key, frames)
+    if simplest:
+        comparison = verify_simplest_frames(record, key, frames)
+    elif mode:
+        comparison = verify_gain_frames(record, key, frames)
+    else:
+        comparison = verify_frames(record, key, frames)
     first = comparison['jobs']['A']['metadata']
     last = comparison['jobs']['OFF']['metadata']
     need((mode or number(identity.get('render_calls')) == number(first['counter_before'])) and
@@ -207,7 +250,11 @@ def evidence(record, control, observed):
     if bridge:
         checked['bridge'] = verify_bridge(record, key, observed, names, read('bridge-before'), read('bridge-after'))
         checked['registration_scope'] = 'BRIDGE_ONLY'
-    if mode:
+    if simplest:
+        checked['registration_scope'] = 'NATIVE'
+        checked['simplest'] = verify_simplest_registry(record, key, observed, names,
+                                                      read('simplest-before'), read('simplest-after'))
+    elif mode:
         checked['registration_scope'] = 'BRIDGE_ONLY' if mode == 'bridge' else 'NATIVE'
         checked['gain'] = verify_gain_registry(record, key, observed, names, read('gain-before'), read('gain-after'))
         if mode == 'bridge':

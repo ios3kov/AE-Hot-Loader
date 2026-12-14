@@ -32,6 +32,8 @@ def package(out, record, digest):
                 'ordinary_discovery/run_no_scan_directory_probe.py']
     if 'skeleton' in record:
         scripts.append('marker_bridge/skeleton.py')
+    if 'simplest' in record:
+        scripts.append('marker_bridge/simplest.py')
     pins = ''.join(f'{record["source"]["tracked_sha256"]["experiments/" + name]}  experiments/{name}\n'
                    for name in scripts)
     command = out / 'RUN_ONCE.command'
@@ -59,8 +61,13 @@ def manifest():
     ops.private_directory(ops.OUT)
     need(ops.sha(path) == ops.MANIFEST_SHA, 'Изменился манифест')
     record = json.loads(ops.read(path), object_pairs_hook=ops.unique)
+    version = 557057 if record.get('skeleton') == 'native' else 0x8001
+    if 'simplest' in record:
+        need(record['simplest'] == 'native' and 'skeleton' not in record and 'bridge_marker' not in record,
+             'Неверный режим Simplest')
+        version = live.SIMPLEST_VERSION
     need(record.get('reference_queue') is True and re.fullmatch('[0-9a-f]{32}', record['run_id'])
-         and record['marker_version'] == (557057 if record.get('skeleton') == 'native' else 0x8001)
+         and record['marker_version'] == version
          and not any(record.get(k) for k in
          ('resource_only_marker', 'registration_route_discriminator', 'leased_match', 'trace_identity',
           'guarded_idle', 'snapshot_match', 'terminal_reader')), 'Неизвестная сборка')
@@ -75,6 +82,10 @@ def verify_pair(folder):
         live.verify_skeleton(record, ops.OUT)
     ops.private_directory(folder)
     need(set(folder.iterdir()) == {folder / b['bundle'] for b in record['bundles']}, 'Изменился состав пары')
+    if 'simplest' in record:
+        live.verify_simplest(record, ops.OUT)
+        kit = live.simplest_package()
+        kit.verify_bundle(folder / kit.BUNDLE)
     for item in record['bundles']:
         bundle = folder / item['bundle']
         need(live.common.bundle_hashes(bundle) == item['files'], 'Изменился модуль')
@@ -111,6 +122,9 @@ def refusal_message(record, control):
                'transform', 'output-not-empty', 'template-count', 'template-name', 'template-settings',
                'template-budget', 'png-template-unavailable', 'settings-readback', 'output-changed',
                'not-done', 'queue-changed', 'script-exception')
+    if record.get('simplest') == 'native':
+        stages += ('scene', 'opacity')
+        reasons += ('opacity',)
     base = {'status', 'stage', 'reason', 'inventory_complete', 'templates', 'selected_template'}
     trace = ('revision_before', 'revision_pre_render', 'revision_post_render', 'revision_post_remove')
     invalid = 'Некорректный ответ очереди'
@@ -158,7 +172,11 @@ def verify_cleanup(record, control, observed):
 
 
 def queue_request(record, observed, deadline):
-    if 'skeleton' in record:
+    if 'simplest' in record:
+        need(record['simplest'] == 'native' and 'skeleton' not in record and 'bridge_marker' not in record,
+             'Неверный режим Simplest')
+        mode = b' OWNED-SIMPLEST-NATIVE '
+    elif 'skeleton' in record:
         mode = {'native': b' OWNED-GAIN-NATIVE ', 'bridge': b' OWNED-GAIN-BRIDGE '}[record['skeleton']]
     else:
         mode = b' OWNED-BRIDGE-QUEUE ' if 'bridge_marker' in record else b' OWNED-REFERENCE-QUEUE '
@@ -211,6 +229,8 @@ def run_host(report):
         live.verify_guest(record, ops.OUT)
     if 'skeleton' in record:
         live.verify_skeleton(record, ops.OUT)
+    if 'simplest' in record:
+        verify_pair(ops.MEDIA / ops.BUNDLE)
     ops.installed()
     check_host()
     report.update(checked)
@@ -228,6 +248,8 @@ def run_host(report):
         live.verify_guest(record, ops.OUT)
     if 'skeleton' in record:
         live.verify_skeleton(record, ops.OUT)
+    if 'simplest' in record:
+        verify_pair(ops.MEDIA / ops.BUNDLE)
     ops.installed()
     need(report['exit_code'] == 0 and evidence(record, control, observed) == checked,
          'Нештатный выход или изменились результаты')
@@ -238,6 +260,9 @@ if __name__ == '__main__':
         configure(Path(sys.argv.pop(1)), sys.argv.pop(1))
         briefing = BRIEFING
         mode = manifest().get('skeleton')
+        if 'simplest' in manifest():
+            briefing = BRIEFING.replace('маркер', 'Simplest')
+            briefing += '\nПрограмма сравнит прозрачность при Opacity 20, Opacity 60 и отключённом эффекте.'
         if mode:
             briefing = BRIEFING.replace('маркер', 'Skeleton' if mode == 'native' else 'мост для Skeleton')
             if mode == 'bridge':
