@@ -54,6 +54,7 @@ def prepare(source, out, scene, automatic):
         stream.write('#pragma once\n#include "GenericState.hpp"\n'
                      'static constexpr generic_effect::File generic_files[]{\n' + files + '};\n'
                      'static constexpr generic_effect::Selection generic_selection{\n' + ',\n'.join(values) + '};\n'
+                     'static constexpr int generic_sdk_param_count = ' + str({'motion': 14, 'opacity': 2}[scene]) + ';\n'
                      'static constexpr int generic_parameter_count = ' + str({'motion': 14, 'opacity': 1}[scene]) + ';\n'
                      'static constexpr const char* generic_original = ' + quote(str(source)) + ';\n'
                      'static constexpr bool generic_auto = ' + json.dumps(automatic) + ';\n')

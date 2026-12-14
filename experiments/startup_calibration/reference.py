@@ -874,7 +874,9 @@ def verify_generic_registry(record, names, observed, read):
          'guest identity, absence or initial counters differ')
     final = records['after']
     counts = {k: number(final.get(k)) for k in counters}
-    params = 15 if record['generic'] == 'motion' else 2
+    # PF_OutData.num_params and JSX numProperties are independent observations.
+    # Do not infer a fixed offset for the input layer from the JSX property count.
+    params = {'motion': 14, 'opacity': 2}[record['generic']]
     expected = dict(fixed, image='EXACT_RESIDENT_IMAGE', phase='2', params=str(params),
                     flags=str(spec['flags']), flags2=str(spec['flags2']), effect_version=str(spec['eVER']))
     need(set(final) == set(expected) | set(counters) and expected.items() <= final.items()

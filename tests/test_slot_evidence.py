@@ -106,3 +106,20 @@ class SlotEvidenceTests(unittest.TestCase):
         frames['B'] = meta.replace(b'counter_after=2', b'counter_after=1'), queue, image
         with self.assertRaisesRegex(ValueError, 'motion counter'):
             check()
+
+    def test_sdk_count_is_pinned_independently_of_jsx_property_count(self):
+        names = dict(count=2, installed_key=base.KEY, terminal='EXPLICIT_NONE')
+        for scene, expected, rejected in [('motion', 14, (13, 15, 2)), ('opacity', 2, (1, 3, 14))]:
+            record = dict(self.record, generic=scene)
+            for count in (expected, *rejected):
+                with self.subTest(scene=scene, count=count):
+                    def read(name):
+                        raw = (self.control / name).read_bytes()
+                        return raw.replace(b'\nparams=2\n', f'\nparams={count}\n'.encode())
+                    def verify():
+                        return base.REFERENCE.verify_generic_registry(record, names, self.owner, read)
+                    if count == expected:
+                        self.assertEqual(verify()['after']['params'], str(expected))
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'guest lifecycle'):
+                            verify()

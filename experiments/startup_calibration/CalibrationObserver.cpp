@@ -1605,9 +1605,18 @@ public:
         DiagnosticStage(connected ? "generic-lifecycle" : "generic-early-command");
         Require(ObservationAllowed() && s.phase == (connected ? 2u : 0u) && !s.failures);
         if (!std::strcmp(leaf, "generic-after")) {
-            Require(s.flags == generic_selection.flags && s.flags2 == generic_selection.flags2 &&
-                    s.global && s.parameters && s.sequences && s.renders + s.smart_renders >= 2 &&
-                    s.params == generic_parameter_count + 1 && s.effect_version == generic_selection.effect_version);
+            DiagnosticStage("generic-effect-flags");
+            Require(s.flags == generic_selection.flags && s.flags2 == generic_selection.flags2);
+            DiagnosticStage("generic-effect-version");
+            Require(s.effect_version == generic_selection.effect_version);
+            DiagnosticStage("generic-setup-counts");
+            Require(s.global && s.parameters && s.sequences);
+            DiagnosticStage("generic-render-counts");
+            Require(s.renders + s.smart_renders >= 2);
+            // PF_OutData::num_params includes the implicit layer. The JSX
+            // property group is a separate view, checked by the scene script.
+            DiagnosticStage("generic-sdk-param-count");
+            Require(s.params == generic_sdk_param_count);
         } else Require(!s.global && !s.parameters && !s.sequences && !s.renders && !s.smart_renders);
     }
 
