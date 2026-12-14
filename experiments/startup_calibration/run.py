@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess
 import time
@@ -23,6 +24,11 @@ PLUGIN_ROOT = Path.home() / 'Library/Application Support/Adobe/Common/Plug-ins/7
 SIMPLEST_MATCH = 'ADBE Simplest'
 SIMPLEST_VERSION = 524288
 SIMPLEST_SHA = '20daeb8140a793e9c116b572cfbf43466d5a695badf364ba6736f84770381c8b'
+
+
+RSMB_GUEST = dict(module=str(PLUGIN_ROOT / 'RSMB6AE/RSMB64.plugin/Contents/MacOS/RSMB64'),
+                  sha256='2d675b53129872a37c8e86a702f807bdd8c87003443f31d1beeb100ba0ca4ed2',
+                  version='6.4.1', match='Smart Motion Blur 3.x')
 
 
 def load(name, path):
@@ -190,7 +196,7 @@ def verify_names(record, result, samples):
         count, revision = int(s['count']), int(s['revision'])
         need(1 <= count <= 8192 and int(s['traversed']) == count and revision > 0 and
              1 <= int(s['own_observations']) <= 16, 'observation bounds differ')
-        if 'bridge_marker' in record or 'skeleton' in record or 'simplest' in record:
+        if 'bridge_marker' in record or 'skeleton' in record or 'simplest' in record or 'compatibility' in record:
             need(explicit and s['own_observations'] == '1', 'expected exactly one reference effect')
         matches = []
         resources = []
@@ -338,8 +344,7 @@ def verify_queue(record, raw_result, raw_metadata, raw_queue, image):
             'scope': 'startup-only queue control; no async receipt or late-registration proof'}
 
 
-# The opt-in bridge is limited to the previously verified, unchanged 7666
-# fixture. Its build, seed and files never come from the new bridge nonce.
+# Default bridge profile: the previously verified, unchanged 7666 fixture.
 GUEST_RUN = '7666fbbb5bc649d4bf87db9f53b8a738'
 GUEST_BUILD = '29a037f123d62e91a382f337b24fe689bfb9a298:' + GUEST_RUN
 GUEST_MATCH = identity.marker_match(GUEST_RUN)
@@ -354,42 +359,119 @@ GUEST_FILES = {
 }
 
 
+def bridge_identity(record):
+    if 'compatibility' not in record:
+        return GUEST_RUN, GUEST_BUILD, GUEST_MATCH, GUEST_SHA
+    config = record.get('config', {})
+    build = config.get('calibration_guest_build', '')
+    sha = config.get('calibration_guest_sha256', '')
+    need(record['compatibility'] == 'pipl' and 'bridge_marker' in record
+         and not {'simplest', 'skeleton', 'rsmb_guest'}.intersection(record)
+         and re.fullmatch('[0-9a-f]{40}:[0-9a-f]{32}', build)
+         and build[:41] == record['build_id'][:41] and build[41:53] != record['run_id'][:12]
+         and re.fullmatch('[0-9a-f]{64}', sha) and sha not in (GUEST_SHA, '0' * 64),
+         'invalid PiPL guest identity')
+    guest = build[41:]
+    match = identity.marker_match(guest)
+    need(config.get('calibration_guest_match') == match, 'invalid PiPL guest match')
+    return guest, build, match, sha
+
+
+def _compatibility_flags(record, profile):
+    need(record.get('compatibility') == profile and record.get('reference_queue') is True
+         and record.get('explicit_terminal') is True and record.get('recorded_match') is True
+         and not {'simplest', 'skeleton'}.intersection(record)
+         and all(record.get(k) is False for k in ('resource_only_marker', 'registration_route_discriminator',
+             'leased_match', 'snapshot_match', 'selected_match', 'terminal_reader', 'trace_identity', 'guarded_idle')),
+         'unexpected compatibility profile')
+    config = record['config']
+    flags = ['-DAEHL_BUILD_ID=' + json.dumps(record['build_id']), '-DAEHL_MARKER_SEED=' + str(record['seed']) + 'u']
+    marker = ['-DAEHL_MARKER_NAME=' + json.dumps(config['calibration_name']),
+              '-DAEHL_MARKER_MATCH=' + json.dumps(record['match_name'])]
+    mode = ['-DAEHL_REFERENCE_QUEUE=1'] + (['-DAEHL_PIPL_BRIDGE=1', '-DAEHL_MARKER_BRIDGE=1']
+                                          if profile == 'pipl' else ['-DAEHL_RSMB_MOTION=1'])
+    first, second = record['bundles']
+    for item, expected in ((first, flags + marker + mode), (second, flags + mode)):
+        need(item['build_id'] == record['build_id']
+             and [v for v in item['command'] if v.startswith('-DAEHL_')] == expected,
+             'compatibility build flags differ')
+
+
+def rsmb_identity(record):
+    need(record.get('compatibility') == 'rsmb' and not {'simplest', 'skeleton', 'bridge_marker'}.intersection(record)
+         and record.get('rsmb_guest') == RSMB_GUEST
+         and all(record.get('config', {}).get('calibration_guest_' + k) == v for k, v in RSMB_GUEST.items()),
+         'unexpected RSMB identity')
+
+
+def verify_rsmb(record, base):
+    rsmb_identity(record)
+    _compatibility_flags(record, 'rsmb')
+    run, config = record['run_id'], record['config']
+    need(type(record['seed']) is int and record['seed'] == int(run[:6], 16)
+         and record['match_name'] == config['calibration_match'] == identity.marker_match(run)
+         and config['calibration_name'] == 'AEHL Marker ' + run[:12] and record['marker_version'] == 0x8001
+         and record['build_id'] == config['calibration_build'] and config['calibration_token'] == record['token']
+         and record['offline_tests'].get('rsmb_refusal') == 'PIPL_RSMB_REFUSAL=PASS\n'
+         and not os.path.lexists(base / 'private'), 'RSMB control profile differs')
+    # This is the existing native installation, never a private bridge input.
+    binary = Path(RSMB_GUEST['module'])
+    need(common.sha(binary) == RSMB_GUEST['sha256'], 'installed RSMB changed')
+    subprocess.run(['/usr/bin/codesign', '--verify', '--strict', str(binary.parents[2])],
+                   check=True, capture_output=True, timeout=30)
+    need(common.sha(binary) == RSMB_GUEST['sha256'], 'RSMB changed during verification')
+
+
 def verify_guest(record, base):
+    guest, build, guest_match, sha = bridge_identity(record)
+    stem = 'AEHLMarker' + guest[:12]
     private = base / 'private'
-    bundle = private / (GUEST_STEM + '.plugin')
-    binary = bundle / 'Contents/MacOS' / GUEST_STEM
+    bundle = private / (stem + '.plugin')
+    binary = bundle / 'Contents/MacOS' / stem
+    files = GUEST_FILES
+    if record.get('compatibility') == 'pipl':
+        _compatibility_flags(record, 'pipl')
+        files = record['bridge_marker']['files']
+        need(set(files) == {path.replace(GUEST_STEM, stem) for path in GUEST_FILES}
+             and files['Contents/MacOS/' + stem] == sha, 'PiPL guest inventory differs')
     run = record['run_id']
     match = 'AEHL.B.' + run[:24]
     config = record['config']
-    need(record['bridge_marker'] == dict(bundle=bundle.name, files=GUEST_FILES)
+    need(record['bridge_marker'] == dict(bundle=bundle.name, files=files)
          and record.get('reference_queue') is True and record.get('explicit_terminal') is True
-         and record.get('marker_version') == 0x8001 and run[:12] != GUEST_RUN[:12]
+         and record.get('marker_version') == 0x8001 and run[:12] != guest[:12]
          and record['build_id'] == config['calibration_build'] and config['calibration_token'] == record['token']
-         and type(record['seed']) is int and record['seed'] == GUEST_SEED
+         and type(record['seed']) is int and record['seed'] == int(guest[:6], 16)
          and record['match_name'] == config['calibration_match'] == match
          and record['resource_match_name'] == record['resource_pipl_identity']['match'] == match
          and record['resource_pipl_identity']['status'] == 'PASS'
          and config['calibration_name'] == 'AEHL Bridge ' + run[:12]
-         and config['calibration_guest_build'] == GUEST_BUILD and config['calibration_guest_match'] == GUEST_MATCH
-         and config['calibration_guest_sha256'] == GUEST_SHA and config['calibration_guest_module'] == str(binary),
+         and config['calibration_guest_build'] == build and config['calibration_guest_match'] == guest_match
+         and config['calibration_guest_sha256'] == sha and config['calibration_guest_module'] == str(binary),
          'bridge or guest identity differs')
     common.private_directory(private)
     need(binary.resolve(strict=True) == binary and PLUGIN_ROOT not in binary.parents and
-         set(private.iterdir()) == {bundle} and common.bundle_hashes(bundle) == GUEST_FILES,
+         set(private.iterdir()) == {bundle} and common.bundle_hashes(bundle) == files,
          'private guest changed')
     subprocess.run(['/usr/bin/codesign', '--verify', '--strict', str(bundle)], check=True, capture_output=True, timeout=30)
+    if record.get('compatibility') == 'pipl':
+        exports = subprocess.run(['/usr/bin/nm', '-arch', 'arm64', '-gU', str(binary)], check=True,
+                                 capture_output=True, text=True, timeout=30).stdout
+        need({line.split()[-1] for line in exports.splitlines()} ==
+             {'_EffectMain', '_AEHL_MarkerBuildIdentity', '_AEHL_MarkerStartupState'},
+             'PiPL guest exports differ')
 
 
-def verify_bridge_frames(checks):
+def verify_bridge_frames(checks, seed=GUEST_SEED):
     lines = checks.get('bridge', '').splitlines()
-    need([line for line in lines if line.startswith('SEED=')] == ['SEED=' + str(GUEST_SEED)],
+    need([line for line in lines if line.startswith('SEED=')] == ['SEED=' + str(seed)],
          'offline bridge seed differs')
     digests = []
     for state in ('A', 'B'):
         prefix = 'FRAME_' + state + '='
         frames = [line[len(prefix):] for line in lines if line.startswith(prefix)]
         need(len(frames) == 1, 'offline bridge frame absent or repeated')
-        frame = oracle.compare(bytes.fromhex(frames[0]), 64, 48, GUEST_SEED, stride=272, state=state)
+        frame = oracle.compare(bytes.fromhex(frames[0]), 64, 48, seed, stride=272, state=state)
         need(frame['pixel_status'] == 'PASS', 'offline guest pixels differ')
         digests.append(f"frame {state}: {frame['packed_sha256']}")
     need(checks.get('bridge_oracle', '').splitlines() == digests, 'offline guest oracle differs')
@@ -471,7 +553,13 @@ def prepare(manifest, expected_hash):
     bridge = 'bridge_marker' in record
     skeleton = 'skeleton' in record
     simplest = 'simplest' in record
-    if simplest:
+    if 'compatibility' in record or 'rsmb_guest' in record:
+        need(record.get('compatibility') == ('pipl' if bridge else 'rsmb'), 'unknown compatibility mode')
+        if bridge:
+            verify_guest(record, base)
+        else:
+            verify_rsmb(record, base)
+    elif simplest:
         verify_simplest(record, base)
     elif skeleton:
         verify_skeleton(record, base)
@@ -511,7 +599,7 @@ def prepare(manifest, expected_hash):
     need(not install.exists() and not install.is_symlink() and not (base / 'live').exists(), 'replay or occupied destination')
     checks = record['offline_tests']
     if bridge:
-        verify_bridge_frames(checks)
+        verify_bridge_frames(checks, record['seed'])
     elif not (skeleton or simplest):
         for key, result in oracle.check_adapter(checks.get('adapter', ''), record['seed']).items():
             need(checks.get(key) == result, 'marker offline pixel evidence differs')

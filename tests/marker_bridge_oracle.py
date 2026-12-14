@@ -8,8 +8,7 @@ sys.path.insert(0, str(ROOT / "experiments/startup_calibration"))
 from oracle import compare
 
 
-def check(output):
-    seed = 0x7666FB
+def check(output, seed=0x7666FB):
     records = output.splitlines()
     if records.count(f"SEED={seed}") != 1:
         raise ValueError("incorrect seed")
@@ -25,4 +24,6 @@ def check(output):
 
 
 if __name__ == "__main__":
-    check(Path(sys.argv[1]).read_text())
+    if len(sys.argv) not in (2, 3):
+        raise SystemExit("usage: marker_bridge_oracle.py output [decimal-seed]")
+    check(Path(sys.argv[1]).read_text(), *[int(value) for value in sys.argv[2:]])

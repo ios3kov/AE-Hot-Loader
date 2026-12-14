@@ -74,12 +74,91 @@ def cpp(value):
     return json.dumps(value, ensure_ascii=True)
 
 
+def make_bundle(root, output, sdk, stem, data, dump_name):
+    """Assemble resources before signing. Only the observer lacks effect metadata."""
+    bundle = root / (stem + ".plugin"); contents = bundle / "Contents"
+    (contents / "MacOS").mkdir(parents=True); (contents / "Resources").mkdir()
+    (contents / "Info.plist").write_bytes(plistlib.dumps({
+        "CFBundleExecutable": stem, "CFBundleName": stem, "CFBundleIdentifier": "com.os3kov.AEHotLoader.Calibration." + stem,
+        "CFBundlePackageType": "eFKT" if data is not None else "AEgx", "CFBundleSignature": "FXTC",
+        "CFBundleVersion": "1", "LSRequiresCarbon": True}))
+    resource = output / (stem + ".r")
+    if data is not None:
+        resource.write_text("data 'PiPL' (16000) {\n" + "\n".join(
+            '$"' + data[i:i+32].hex() + '"' for i in range(0, len(data), 32)) + "\n};\n")
+    else:
+        resource.write_text('#include "AE_General.r"\nresource \'PiPL\' (16000) {{\n'
+            'Kind { AEGP }, Name { "' + stem + '" }, Category { "General Plugin" },\n'
+            'CodeMacARM64 { "EntryPointFunc" }\n}};\n')
+    run("Rez", "-useDF", "-i", str(sdk / "Resources"), str(resource), "-o", str(contents / "Resources" / (stem + ".rsrc")))
+    if data is not None:
+        # Independently read the compiled resource, not the generated .r text.
+        dump = run_bytes("DeRez", "-useDF", "-only", "PiPL", str(contents / "Resources" / (stem + ".rsrc")))
+        dump_path = output / dump_name
+        dump_path.write_bytes(dump); dump_path.chmod(0o600)
+        compiled = compiled_pipl(dump)
+        if compiled != data:
+            raise RuntimeError("compiled marker PiPL differs from the selected resource identity")
+    return bundle
+
+
+def pipl_guest(selected, output, sdk, commit, shell_run):
+    """Build a separate PiPL-only guest. Its private directory never enters MediaCore."""
+    guest_run = uuid.uuid4().hex
+    if guest_run[:12] in (shell_run[:12], "7666fbbb5bc6"):
+        raise ValueError("guest identity collision")
+    stem = "AEHLMarker" + guest_run[:12]
+    name = "AEHL Marker " + guest_run[:12]
+    match = identity.marker_match(guest_run)
+    build = commit + ":" + guest_run
+    seed = int(guest_run[:6], 16)
+    private = output / "private"
+    private.mkdir(mode=0o700)
+    data = marker_pipl(name, match)
+    bundle = make_bundle(private, output, sdk, stem, data, "guest-pipl-derez.bin")
+    binary = bundle / "Contents/MacOS" / stem
+    exports = ["_EffectMain", "_AEHL_MarkerBuildIdentity", "_AEHL_MarkerStartupState"]
+    run(*compiler(sdk / "Headers", output), "-bundle", "-fvisibility=hidden",
+        "-Wl," + ",".join("-exported_symbol," + symbol for symbol in exports),
+        "-DAEHL_RESOURCE_ONLY_MARKER=1", "-DAEHL_REFERENCE_QUEUE=1",
+        "-DAEHL_BUILD_ID=" + cpp(build), "-DAEHL_MARKER_SEED=" + str(seed) + "u",
+        "-DAEHL_MARKER_NAME=" + cpp(name), "-DAEHL_MARKER_MATCH=" + cpp(match),
+        str(Path(__file__).with_name("MarkerEffect.cpp")), "-o", str(binary))
+    run("codesign", "--force", "--sign", "-", str(bundle))
+    run("codesign", "--verify", "--strict", str(bundle))
+    if {line.split()[-1] for line in run("nm", "-arch", "arm64", "-gU", str(binary)).splitlines()} != set(exports):
+        raise ValueError("unexpected PiPL-only guest ABI")
+    files = {}
+    for path in sorted(bundle.rglob("*")):
+        if path.is_file():
+            path.chmod(0o500 if path == binary else 0o400)
+            files[path.relative_to(bundle).as_posix()] = sha(path)
+        else:
+            path.chmod(0o700)
+    bundle.chmod(0o700)
+    selected._bundle(bundle, files, stem, "com.os3kov.AEHotLoader.Calibration." + stem,
+                     data, hashlib.sha256(data).hexdigest(), 0x8001)
+    selection = dict(build_id=guest_run, source_commit=commit, scan_root=str(private),
+                     selected=str(bundle), match=match, files=files)
+    with (output / "SelectedReferenceConfig.hpp").open("x", encoding="utf-8") as stream:
+        stream.write(selected.header(selection, agent=True))
+    return (dict(bundle=bundle.name, files=files), seed,
+            dict(calibration_guest_build=build, calibration_guest_match=match,
+                 calibration_guest_module=str(binary), calibration_guest_sha256=sha(binary)))
+
+
+def compiler(headers, output):
+    return ["clang++", "-std=c++17", "-arch", "arm64", "-mmacosx-version-min=12.0", "-Wall", "-Wextra", "-Werror",
+              "-I" + str(headers), "-I" + str(headers / "SP"), "-I" + str(output)]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sdk", type=Path, required=True, help="SDK 25.6_61 Examples directory")
     parser.add_argument("--expected-commit", required=True)
     parser.add_argument("--reference-queue", action="store_true",
                         help="one normal-startup Dynamic marker, two frames and a disabled control")
+    parser.add_argument("--compatibility", choices=("pipl", "rsmb"), help="PiPL-only bridge or native RSMB motion")
     parser.add_argument("--skeleton", choices=("native", "bridge"), help="isolated SDK Gain comparison")
     parser.add_argument("--skeleton-kit", type=Path, help="private Skeleton build matching the pinned receipt")
     parser.add_argument("--simplest", choices=("native", "bridge", "absence", "hot", "project"),
@@ -110,6 +189,9 @@ def main():
     if bool(args.skeleton) != bool(args.skeleton_kit) or (
             args.skeleton and (args.bridge_marker or not args.reference_queue)):
         parser.error("use --reference-queue --skeleton native|bridge --skeleton-kit PATH without --bridge-marker")
+    if args.compatibility and (not args.reference_queue or args.skeleton or args.simplest or args.bridge_marker):
+        parser.error("use --reference-queue --compatibility pipl|rsmb without another guest")
+    marker_bridge = args.bridge_marker or args.compatibility == "pipl"
     if args.bridge_marker and not args.reference_queue:
         parser.error("--bridge-marker requires --reference-queue")
     if args.reference_queue:
@@ -167,7 +249,7 @@ def main():
               "calibration_module": str(observer_module), "calibration_control": str(control),
               "calibration_match": match, "calibration_name": "AEHL Marker " + run_id[:12],
               "calibration_fixture": "AEHL Calibration " + run_id[:12]}
-    if args.bridge_marker:
+    if marker_bridge:
         if run_id.startswith("7666fbbb5bc6"):
             parser.error("bridge must have a distinct identity")
         discovery = ROOT / "experiments/ordinary_discovery"
@@ -176,9 +258,14 @@ def main():
             selected = load("bridge_selection", discovery / "selected_module.py")
         finally:
             sys.path.pop(0)
-        guest, seed, guest_config = selected.stage_bridge_marker(args.bridge_marker, output)
+        if args.compatibility == "pipl":
+            guest, seed, guest_config = pipl_guest(selected, output, sdk, source["commit"], run_id)
+        else:
+            guest, seed, guest_config = selected.stage_bridge_marker(args.bridge_marker, output)
         match = resource_match = "AEHL.B." + run_id[:24]
         config.update(guest_config, calibration_match=match, calibration_name="AEHL Bridge " + run_id[:12])
+    if args.compatibility == "rsmb":
+        config.update({"calibration_guest_" + k: v for k, v in live.RSMB_GUEST.items()})
     if args.prospective_host:
         if not args.prospective_host.is_absolute() or not args.prospective_module.is_absolute():
             parser.error("prospective paths must be absolute")
@@ -219,8 +306,7 @@ def main():
         "static constexpr const char* " + key + " = " + cpp(value) + ";\n" for key, value in config.items()) +
         "static constexpr unsigned calibration_seed = " + str(seed) + "u;\n")
     (output / "CalibrationConfig.hpp").chmod(0o600)
-    common = ["clang++", "-std=c++17", "-arch", "arm64", "-mmacosx-version-min=12.0", "-Wall", "-Wextra", "-Werror",
-              "-I" + str(headers), "-I" + str(headers / "SP"), "-I" + str(output)]
+    common = compiler(headers, output)
     snapshot_record = None
     if args.snapshot_match:
         prep = load("snapshot_prepare", ROOT / "experiments/match_snapshot/prepare.py")
@@ -264,41 +350,21 @@ def main():
             exports += ["_AEHL_BridgeConnect", "_AEHL_BridgeCounter"]
         if stem == marker and args.simplest in ("bridge", "absence", "hot", "project"):
             exports = list(simplest.EXPORTS)
-        if stem == marker and args.bridge_marker:
+        if stem == marker and marker_bridge:
             exports += ["_AEHL_BridgeConnect", "_AEHL_BridgeState"]
         if stem == marker and args.resource_only_marker:
             exports.remove("_PluginDataEntryFunction2")
         if args.trace_identity:
             exports = exports + (["_AEHL_TraceMarkerBoundary"] if stem == marker else ["_AEHL_TraceReaderBoundary"])
-        bundle = output / (stem + ".plugin"); contents = bundle / "Contents"
-        (contents / "MacOS").mkdir(parents=True); (contents / "Resources").mkdir()
-        (contents / "Info.plist").write_bytes(plistlib.dumps({
-            "CFBundleExecutable": stem, "CFBundleName": stem, "CFBundleIdentifier": "com.os3kov.AEHotLoader.Calibration." + stem,
-            "CFBundlePackageType": "eFKT" if stem == marker else "AEgx", "CFBundleSignature": "FXTC",
-            "CFBundleVersion": "1", "LSRequiresCarbon": True}))
-        resource = output / (stem + ".r")
+        data = marker_pipl(config["calibration_name"], resource_match) if stem == marker else None
+        bundle = make_bundle(output, output, sdk, stem, data, "marker-pipl-derez.bin")
+        contents = bundle / "Contents"
         if stem == marker:
-            data = marker_pipl(config["calibration_name"], resource_match)
-            resource.write_text("data 'PiPL' (16000) {\n" + "\n".join(
-                '$"' + data[i:i+32].hex() + '"' for i in range(0, len(data), 32)) + "\n};\n")
-        else:
-            resource.write_text('#include "AE_General.r"\nresource \'PiPL\' (16000) {{\n'
-                'Kind { AEGP }, Name { "' + stem + '" }, Category { "General Plugin" },\n'
-                'CodeMacARM64 { "EntryPointFunc" }\n}};\n')
-        run("Rez", "-useDF", "-i", str(sdk / "Resources"), str(resource), "-o", str(contents / "Resources" / (stem + ".rsrc")))
-        if stem == marker:
-            # Independently read the compiled resource, not the generated .r text.
-            dump = run_bytes("DeRez", "-useDF", "-only", "PiPL", str(contents / "Resources" / (stem + ".rsrc")))
-            dump_path = output / "marker-pipl-derez.bin"
-            dump_path.write_bytes(dump); dump_path.chmod(0o600)
-            compiled = compiled_pipl(dump)
-            if compiled != data:
-                raise RuntimeError("compiled marker PiPL differs from the selected resource identity")
             resource_proof = {"status": "PASS", "match": resource_match,
-                              "pipl_sha256": hashlib.sha256(compiled).hexdigest()}
+                              "pipl_sha256": hashlib.sha256(data).hexdigest()}
         binary = contents / "MacOS" / stem
         source_path = Path(__file__).with_name(source_name)
-        if stem == marker and args.bridge_marker:
+        if stem == marker and marker_bridge:
             source_path = ROOT / "experiments/marker_bridge/BridgeEffect.cpp"
         if stem == marker and args.skeleton == "bridge":
             source_path = ROOT / "experiments/marker_bridge/GainBridge.cpp"
@@ -318,7 +384,9 @@ def main():
                 command.append("-DAEHL_SIMPLEST_BRIDGE=1")
             if args.simplest in ("absence", "hot", "project"):
                 command.append("-DAEHL_SIMPLEST_" + args.simplest.upper() + "=1")
-        if args.bridge_marker:
+        if args.compatibility:
+            command.append("-DAEHL_PIPL_BRIDGE=1" if marker_bridge else "-DAEHL_RSMB_MOTION=1")
+        if marker_bridge:
             command += ["-DAEHL_MARKER_BRIDGE=1", "-I" + str(ROOT / "agent/native")]
         if args.skeleton:
             command.append("-DAEHL_SKELETON=1")
@@ -344,7 +412,9 @@ def main():
              ("backend", ROOT / "tests/startup_calibration_backend.cpp"), ("frame", ROOT / "tests/startup_frame_capture.cpp"),
              ("request", ROOT / "tests/startup_request_diagnostics.cpp"),
              ("recorded_match", ROOT / "tests/startup_recorded_match.cpp")]
-    if args.bridge_marker:
+    if args.compatibility == "rsmb":
+        tests.append(("rsmb_refusal", ROOT / "tests/pipl_rsmb_refusal.cpp"))
+    if marker_bridge:
         tests[0] = ("bridge", ROOT / "tests/marker_bridge.cpp")
     if args.skeleton:
         tests[0] = ("gain", ROOT / "tests/gain_bridge.cpp")
@@ -398,6 +468,8 @@ def main():
                 command.append("-DAEHL_SIMPLEST=1")
                 if not native:
                     command.append("-DAEHL_SIMPLEST_BRIDGE=1")
+        if label == "rsmb_refusal" or (label == "bridge" and args.compatibility == "pipl"):
+            command += ["-DAEHL_PIPL_BRIDGE=1", "-I" + str(ROOT / "agent/native"), "-fno-sanitize-recover=all"]
         if label == "simplest_bridge":
             command += ["-DAEHL_BUILD_ID=" + cpp(build), "-fno-sanitize-recover=all"]
         if label == "adapter":
@@ -409,6 +481,8 @@ def main():
         if label in ("backend", "request", "guarded_idle"):
             test_control = output / (label + "-test-control"); test_control.mkdir(mode=0o700)
             test_args = [str(test_control)]
+        elif label == "rsmb_refusal":
+            test_args = [config["calibration_guest_module"]]
         elif label == "gain":
             test_args = [str(marker_binary), args.skeleton, str(sample_binary)]
         elif label == "simplest_bridge":
@@ -420,11 +494,15 @@ def main():
             test_args = [str(sample_bundle)]
         elif label == "bridge":
             test_args = [str(marker_binary), config["calibration_guest_module"], build]
+            if args.compatibility == "pipl":
+                test_args += ["pipl", config["calibration_guest_build"]]
         elif label in ("simplest_absence", "frame", "recorded_match", "terminal_reader_gate", "independent_release", "idle_completion"):
             test_args = []
         else:
             test_args = [str(observer_module), token] if label == "inert" else [str(marker_binary), build, "AEHL Marker " + run_id[:12], match]
         results[label] = run(str(binary), *test_args)
+        if label == "bridge" and args.compatibility == "pipl":
+            results["pipl_preloaded"] = run(str(binary), *test_args, "preloaded")
         if label == "simplest_bridge":
             simplest.compare(results[label].encode("ascii"), build, native_frames)
             simplest.verify_bundle(sample_bundle)
@@ -433,7 +511,8 @@ def main():
             log = output / (label + "-frames.log")
             log.write_text(results[label])
             verifier = "gain_oracle.py" if label == "gain" else "marker_bridge_oracle.py"
-            results[label + "_oracle"] = run(sys.executable, "-IBS", str(ROOT / "tests" / verifier), str(log))
+            extra = [str(seed)] if args.compatibility == "pipl" else []
+            results[label + "_oracle"] = run(sys.executable, "-IBS", str(ROOT / "tests" / verifier), str(log), *extra)
         if label == "adapter":
             oracle = load("calibration_artifact_oracle", Path(__file__).with_name("oracle.py"))
             results.update(oracle.check_adapter(results[label], seed))
@@ -475,7 +554,11 @@ def main():
               "observer_host_binding": "PROSPECTIVE_ONLY_NOT_AUTHORIZATION" if args.prospective_host else "UNCONFIGURED_INERT",
               "install": "NOT RUN", "AE_load": "NOT RUN", "AE_render": "NOT RUN", "late_registration": "NOT RUN",
               "scope": "offline diagnostic preparation; not a release or live approval"}
-    if args.bridge_marker:
+    if args.compatibility:
+        record["compatibility"] = args.compatibility
+        if args.compatibility == "rsmb":
+            record["rsmb_guest"] = live.RSMB_GUEST
+    if marker_bridge:
         record["bridge_marker"] = guest
     if args.reference_queue:
         record["reference_queue"] = True
@@ -500,6 +583,10 @@ def main():
         if args.simplest == "project":
             record["simplest_source"] = simplest.bundle_identity(sample_bundle)
         simplest.verify_simplest(record, output)
+    if args.compatibility == "rsmb":
+        live.verify_rsmb(record, output)
+    elif args.compatibility == "pipl":
+        live.verify_guest(record, output)
     manifest = output / "manifest.json"; manifest.write_text(json.dumps(record, indent=2) + "\n"); manifest.chmod(0o600)
     if args.reference_queue:
         launcher = load("reference_launcher", Path(__file__).with_name("reference_launch.py"))

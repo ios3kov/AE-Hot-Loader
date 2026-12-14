@@ -3,6 +3,10 @@
 #include "AE_Effect.h"
 #include "../experiments/startup_calibration/MarkerIdentity.hpp"
 #include "../experiments/startup_calibration/MarkerStartupState.hpp"
+#ifdef AEHL_PIPL_BRIDGE
+#include "../experiments/marker_bridge/PiplSource.hpp"
+#include "SelectedReferenceConfig.hpp"
+#endif
 #include <array>
 #include <atomic>
 #include <cstring>
@@ -21,10 +25,57 @@ Function Symbol(void* image, const char* name) {
     return function;
 }
 
+#ifdef AEHL_PIPL_BRIDGE
+void CheckPiplAdmission(const char* path, const char* expected_build) {
+    auto config = selected_config;
+    CHECK(pipl_marker::Accept(config));
+    CHECK(config.commit + ":" + config.build_id == expected_build);
+    {
+        pipl_marker::Source source(config);
+        CHECK(source.binary == path && source.Capture() && source.Check());
+    }
+    const auto refuses = [](const auto& malformed) {
+        CHECK(!pipl_marker::Accept(malformed));
+        CHECK(!pipl_marker::Source(malformed).Capture());
+    };
+    auto malformed = config;
+    malformed.root += "/elsewhere";
+    refuses(malformed);
+    malformed = config;
+    malformed.match += ".other";
+    refuses(malformed);
+    malformed = config;
+    malformed.bundle = "../" + config.bundle;
+    refuses(malformed);
+    malformed = config;
+    malformed.files.begin()->second = std::string(64, 'Z');
+    refuses(malformed);
+    malformed = config;
+    malformed.files.erase(malformed.files.begin());
+    refuses(malformed);
+    malformed = config;
+    malformed.files.emplace("Contents/Resources/extra.rsrc", std::string(64, '1'));
+    refuses(malformed);
+}
+#endif
+
 int main(int argc, char** argv) {
     try {
-        CHECK(argc == 4 || (argc == 5 && std::strcmp(argv[4], "deny") == 0));
-        constexpr auto guest_id = "29a037f123d62e91a382f337b24fe689bfb9a298:7666fbbb5bc649d4bf87db9f53b8a738";
+        const bool pipl = argc >= 6 && std::strcmp(argv[4], "pipl") == 0;
+        const int deny_index = pipl ? 6 : 4;
+        const bool denied = argc == deny_index + 1 && std::strcmp(argv[deny_index], "deny") == 0;
+        const bool preloaded = pipl && argc == deny_index + 1 &&
+                               std::strcmp(argv[deny_index], "preloaded") == 0;
+        CHECK(argc == deny_index || denied || preloaded);
+        constexpr auto dynamic_guest_id =
+            "29a037f123d62e91a382f337b24fe689bfb9a298:7666fbbb5bc649d4bf87db9f53b8a738";
+        const auto guest_id = pipl ? argv[5] : dynamic_guest_id;
+#ifdef AEHL_PIPL_BRIDGE
+        CHECK(pipl);
+        if (!denied) CheckPiplAdmission(argv[2], guest_id);
+#else
+        CHECK(!pipl);
+#endif
         auto* bridge = dlopen(argv[1], RTLD_LOCAL | RTLD_NOW);
         CHECK(bridge);
         using Entry = PF_Err (*)(PF_Cmd, PF_InData*, PF_OutData*, PF_ParamDef*[],
@@ -63,7 +114,20 @@ int main(int argc, char** argv) {
         worker.join();
         CHECK(!worker_connected);
         CHECK(!dlopen(argv[2], RTLD_NOLOAD | RTLD_LOCAL | RTLD_NOW));
-        if (argc == 5) {
+        if (preloaded) {
+            auto* loaded = dlopen(argv[2], RTLD_FIRST | RTLD_LOCAL | RTLD_NOW);
+            CHECK(loaded);
+            const auto read_guest = Symbol<startup_marker::ReadStartupState>(loaded, "AEHL_MarkerStartupState");
+            CHECK(read_guest(&startup) && startup_marker::ResourceOnlyWitness(startup));
+            CHECK(!startup.global_setup_calls && !startup.parameter_setup_calls);
+            CHECK(!connect() && !connect() && !state(&startup));
+            CHECK(read_guest(&startup) && startup_marker::ResourceOnlyWitness(startup));
+            CHECK(!startup.global_setup_calls && !startup.parameter_setup_calls);
+            CHECK(command(PF_Cmd_RENDER, &output) != PF_Err_NONE);
+            CHECK(dlclose(loaded) == 0);
+            return 0;
+        }
+        if (denied) {
             CHECK(!connect() && !connect());
             CHECK(!state(&startup));
             CHECK(!dlopen(argv[2], RTLD_NOLOAD | RTLD_LOCAL | RTLD_NOW));
@@ -72,8 +136,11 @@ int main(int argc, char** argv) {
         }
         CHECK(connect());
         CHECK(!connect());
-        auto* image = dlopen(argv[2], RTLD_NOLOAD | RTLD_LOCAL | RTLD_NOW);
+        auto* image = dlopen(argv[2], RTLD_NOLOAD | RTLD_FIRST | RTLD_LOCAL | RTLD_NOW);
         CHECK(image);
+        CHECK((dlsym(image, "PluginDataEntryFunction2") == nullptr) == pipl);
+        const auto guest_build = Symbol<const char* (*)() noexcept>(image, "AEHL_MarkerBuildIdentity");
+        CHECK(guest_build() && std::strcmp(guest_build(), guest_id) == 0);
         CHECK(dlclose(image) == 0);
         CHECK(command(PF_Cmd_SEQUENCE_SETUP) == PF_Err_NONE);
 
@@ -81,6 +148,8 @@ int main(int argc, char** argv) {
             CHECK(state(&startup));
             CHECK(startup.registration_started == 0 && startup.registration_completed == 0);
             CHECK(startup.callback_address == 0 && startup.context_ready == 0);
+            CHECK(startup.metadata_entry_present == (pipl ? 0u : 1u));
+            if (pipl) CHECK(startup_marker::ResourceOnlyWitness(startup));
             CHECK(startup.global_setup_calls == 1 && startup.parameter_setup_calls == 1);
         };
         check_registration();
@@ -134,7 +203,8 @@ int main(int argc, char** argv) {
                 startup_marker::StartupState sample{};
                 if (state(&sample))
                     valid_snapshots &= sample.registration_started == 0 &&
-                                       sample.registration_completed == 0;
+                                       sample.registration_completed == 0 &&
+                                       sample.metadata_entry_present == (pipl ? 0u : 1u);
                 sampled.store(true);
             } while (!stop.load());
         });

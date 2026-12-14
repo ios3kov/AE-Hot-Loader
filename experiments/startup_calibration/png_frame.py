@@ -1,4 +1,4 @@
-"""Bounded raw PNG decoder for the owned 64x48 RGB/RGBA8 queue control only.
+"""Bounded raw PNG decoder for the owned RGB/RGBA8 queue controls only.
 
 No gamma/color conversion, resampling or premultiplication. RGB exports supply
 implicit opaque alpha; they do not independently verify the native alpha channel.
@@ -10,6 +10,14 @@ MAX_FILE = 1024 * 1024
 
 
 def decode(data):
+    return _decode(data, 64, 48)
+
+
+def decode_motion(data):
+    return _decode(data, 128, 96)
+
+
+def _decode(data, expected_width, expected_height):
     if not isinstance(data, bytes) or not 45 <= len(data) <= MAX_FILE or data[:8] != b'\x89PNG\r\n\x1a\n':
         raise ValueError('not a bounded PNG')
     offset = 8
@@ -39,7 +47,7 @@ def decode(data):
             if shape is not None or length != 13:
                 raise ValueError('duplicate/invalid IHDR')
             width, height, depth, color, compression, filtering, interlace = struct.unpack('>IIBBBBB', payload)
-            if (width, height, depth, compression, filtering, interlace) != (64, 48, 8, 0, 0, 0) or color not in (2, 6):
+            if (width, height, depth, compression, filtering, interlace) != (expected_width, expected_height, 8, 0, 0, 0) or color not in (2, 6):
                 raise ValueError('unsupported image scope')
             shape = (width, height, 3 if color == 2 else 4)
         elif kind == b'IDAT':

@@ -106,6 +106,15 @@ def final_status(report):
     else:
         success = (report.get('application') == 'PASS' and isinstance(report.get('frames'), dict)
                    and report['frames'].get('pixel_status') == 'PASS')
+    if 'rsmb' in report or 'bridge_refusal' in report or report.get('compatibility') == 'rsmb':
+        success = (success and report.get('compatibility') == 'rsmb'
+                   and report.get('registration_scope') == 'NATIVE' and report.get('license') == 'UNKNOWN'
+                   and report.get('bridge_refusal') == 'PIPL_RSMB_REFUSAL=PASS'
+                   and isinstance(report.get('rsmb'), dict) and set(report['rsmb']) == {'before', 'after', 'saved'}
+                   and set(report['frames'].get('jobs', {})) == {'OFF_A', 'OFF_B', 'A', 'B'})
+    elif 'compatibility' in report:
+        success = (success and report['compatibility'] == 'pipl' and report.get('registration_scope') == 'BRIDGE_ONLY'
+                   and report.get('bridge') and set(report['frames'].get('jobs', {})) == {'A', 'B', 'OFF'})
     if 'hot' in report:
         success = (success and report.get('hot_refusals') == dict(replaced='REFUSED', incompatible='REFUSED')
                    and report.get('registration_scope') == 'BRIDGE_ONLY' and report.get('hot_restored') is True)
@@ -117,11 +126,23 @@ def final_status(report):
     return 'NOT_VERIFIED'
 
 
+def compatibility_mode(record):
+    if 'compatibility' not in record:
+        need('rsmb_guest' not in record, 'Не указан режим RSMB')
+        return None
+    mode = record['compatibility']
+    need(mode in ('pipl', 'rsmb') and 'simplest' not in record and 'skeleton' not in record
+         and ('bridge_marker' in record) == (mode == 'pipl') and ('rsmb_guest' in record) == (mode == 'rsmb'),
+         'Неверное сочетание профилей совместимости')
+    return mode
+
+
 def manifest():
     path = ops.OUT / 'manifest.json'
     ops.private_directory(ops.OUT)
     need(ops.sha(path) == ops.MANIFEST_SHA, 'Изменился манифест')
     record = json.loads(ops.read(path), object_pairs_hook=ops.unique)
+    compatibility_mode(record)
     version = 557057 if record.get('skeleton') == 'native' else 0x8001
     if 'simplest' in record:
         need(record['simplest'] in ('native', 'bridge', 'absence', 'hot', 'project') and 'skeleton' not in record and 'bridge_marker' not in record,
@@ -306,7 +327,10 @@ def verify_cleanup(record, control, observed):
 
 
 def queue_request(record, observed, deadline):
-    if 'simplest' in record:
+    profile = compatibility_mode(record)
+    if profile:
+        mode = b' OWNED-PIPL-BRIDGE ' if profile == 'pipl' else b' OWNED-RSMB-MOTION '
+    elif 'simplest' in record:
         need(record['simplest'] in ('native', 'bridge', 'absence', 'hot') and 'skeleton' not in record and 'bridge_marker' not in record,
              'Неверный режим Simplest')
         if record['simplest'] == 'absence':
@@ -373,6 +397,19 @@ def checked_evidence(record, control, observed, baseline=None, request=None):
         checked['hot_refusals'] = hot_refusals(record, control, False)
     else:
         checked = evidence(record, control, observed)
+    profile = compatibility_mode(record)
+    if profile:
+        checked['compatibility'] = profile
+    if profile == 'rsmb':
+        live.verify_rsmb(record, ops.OUT)
+        need(request and ops.read(control / 'request', 1024) == request
+             and checked.get('registration_scope') == 'NATIVE' and checked.get('rsmb'),
+             'Не подтверждён штатный запуск RSMB')
+        checked['bridge_refusal'] = record['offline_tests']['rsmb_refusal'].strip()
+    elif profile == 'pipl':
+        need(request and ops.read(control / 'request', 1024) == request
+             and checked.get('registration_scope') == 'BRIDGE_ONLY',
+             'Не подтверждён запуск PiPL через мост')
     if record.get('simplest') in ('bridge', 'hot'):
         need(not os.path.lexists(control / 'simplest-refusal'), 'Наблюдатель отклонил проверку Simplest')
         kit = live.simplest_package()
@@ -604,6 +641,8 @@ def run_host(report):
     deadline = int(time.time()) + 110
     stop = time.monotonic() + 120
     bridge = 'bridge_marker' in record
+    if record.get('compatibility') == 'rsmb':
+        live.verify_rsmb(record, ops.OUT)
     request = queue_request(record, observed, deadline)
     ops.record('intent.json', dict(build=record['build_id'], process=observed, deadline=deadline))
     check_host()
@@ -653,6 +692,9 @@ def run_host(report):
     live.write(control / 'checked.json', json.dumps(checked, indent=2).encode())
     if record.get('simplest') == 'absence':
         print('AE зарегистрировал мост. Simplest отсутствует в папке, реестре и памяти. PID', child.pid, flush=True)
+    elif record.get('compatibility') == 'rsmb':
+        print('Проверены два кадра движения с RSMB и два контрольных кадра. PID', child.pid, flush=True)
+        print('Убедитесь, что открыт только тестовый проект Motion.aep.')
     else:
         print('Проверены A, B и выключенный эффект. PID', child.pid, flush=True)
         print('Проверьте, что открыта только тестовая композиция', record['config']['calibration_fixture'])
@@ -721,7 +763,11 @@ if __name__ == '__main__':
                 briefing += '\nПрограмма сохранит и повторно откроет только тестовый проект Gain.aep.'
         if 'bridge_marker' in record:
             briefing = briefing.replace('маркер и наблюдатель', 'мост и наблюдатель')
-            briefing += '\nПосле запуска AE мост загрузит частную копию маркера 7666.'
+            guest = 'PiPL-only' if record.get('compatibility') == 'pipl' else '7666'
+            briefing += '\nПосле запуска AE мост загрузит частную копию маркера ' + guest + '.'
+        if record.get('compatibility') == 'rsmb':
+            briefing = briefing.replace('одну композицию', 'две композиции').replace('три задания', 'четыре задания')
+            briefing += '\nAE применит установленный RSMB 6.4.1 к движущемуся объекту. Программа сохранит тестовый проект Motion.aep.'
         raise SystemExit(ops.main(briefing, final_status, lambda: verify_pair(ops.MEDIA / ops.BUNDLE)))
     except (Exception, KeyboardInterrupt) as exc:
         print('Остановка:', str(exc) or type(exc).__name__, file=sys.stderr)

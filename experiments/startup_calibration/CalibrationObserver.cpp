@@ -8,6 +8,17 @@
 #include "ColorPreparation.hpp"
 #include "AsyncFrameCapture.hpp"
 #include "QueueControl.hpp"
+#if defined(AEHL_PIPL_BRIDGE) && !defined(AEHL_MARKER_BRIDGE)
+#error PiPL-only guest requires the marker bridge
+#endif
+#ifdef AEHL_RSMB_MOTION
+#if !defined(AEHL_REFERENCE_QUEUE) || defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON) || defined(AEHL_SIMPLEST)
+#error RSMB requires an exclusive native reference queue
+#endif
+#include "RsmbMotion.hpp"
+#include "SimplestAbsence.hpp"
+#include "../../agent/native/MarkerImage.hpp"
+#endif
 #ifdef AEHL_SIMPLEST_PROJECT
 #if !defined(AEHL_SIMPLEST_BRIDGE) || defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_ABSENCE)
 #error Project requires an exclusive Simplest bridge
@@ -464,7 +475,12 @@ void CheckGuestState(const resident_binding::BoundImage& bridge, bool connected,
     Require(state.magic == 0x41454853 && state.version == 4 && !state.reserved && !state.reserved2 &&
             !state.registration_started && !state.registration_completed && !state.last_callback_result &&
             !state.registration_on_main && !state.callback_address && !state.context_ready &&
-            state.metadata_entry_present == 1 && state.global_setup_calls == 1 &&
+#ifdef AEHL_PIPL_BRIDGE
+            startup_marker::ResourceOnlyWitness(state) &&
+#else
+            state.metadata_entry_present == 1 &&
+#endif
+            state.global_setup_calls == 1 &&
             state.parameter_setup_calls == 1 && std::strncmp(state.registration_match,
                 calibration_guest_match, sizeof(state.registration_match)) == 0);
     log << "registration_started=" << state.registration_started
@@ -547,10 +563,14 @@ constexpr ProjectProfile profile{
     "AEHL-GAIN-OBJECTS-1", "gain-reopen", "AEHL-GAIN-REOPEN-1", "gain=60"};
 #endif
 
+#endif
+#if defined(AEHL_PARAMETER_BRIDGE) || defined(AEHL_RSMB_MOTION)
 // Bound the saved project to a private, ordinary single-link file. Keep the
 // original descriptor through reopen, and verify identity and bytes on both sides.
 struct SavedProject {
-#ifdef AEHL_SIMPLEST_PROJECT
+#ifdef AEHL_RSMB_MOTION
+    static constexpr auto name = "Motion.aep";
+#elif defined(AEHL_SIMPLEST_PROJECT)
     const char* const name;
     explicit SavedProject(const char* file_name = "Project.aep") : name(file_name) {}
 #else
@@ -578,6 +598,9 @@ struct SavedProject {
 constexpr std::uint64_t request_limit = 600;
 #else
 constexpr std::uint64_t request_limit = 120;
+#endif
+#ifdef AEHL_RSMB_MOTION
+resident_binding::Digest Digest(const std::string& binary);
 #endif
 class Backend {
     static std::chrono::seconds Budget(std::uint64_t deadline) {
@@ -1497,6 +1520,198 @@ public:
 #endif
     }
 #endif
+#ifdef AEHL_RSMB_MOTION
+    // Native AE registration only. Never load RSMB or invoke mainB here.
+    selected::Selection rsmb_file_;
+    std::string rsmb_registry_;
+    std::int32_t rsmb_key_ = 0;
+
+    bool MotionImage() {
+        DiagnosticStage("rsmb-image");
+        const resident_binding::Pin pin{calibration_guest_module, Digest(calibration_guest_sha256)};
+        const auto bytes = resident_binding::ReadPinned(pin);
+        const auto parsed = resident_binding::Parse(bytes, {"_mainB"});
+        Require(Hex(std::string(parsed.uuid.begin(), parsed.uuid.end())) == "97ff06cd09c33072ae5f2b5b8e5985a6");
+        const auto images = resident_binding::Snapshot();
+        unsigned matches = 0;
+        for (const auto& image : images) {
+            if (image.path == pin.path) ++matches;
+            else {
+                Require(std::filesystem::path(image.path).filename() != "RSMB64");
+                simplest_absence::CheckUUID(image.header, parsed.uuid);
+            }
+        }
+        Require(matches <= 1 && images == resident_binding::Snapshot());
+        if (matches) {
+            const auto bound = resident_binding::Resolve(pin, {"_mainB"});
+            struct stat file{};
+            Require(rsmb_file_.Identify(pin.path, file) && selected::BoundSymbols(pin.path, file,
+                std::array<void*, 1>{const_cast<void*>(bound.functions.at("_mainB"))}));
+        }
+        Require(rsmb_file_.Unchanged(true) && ObservationAllowed());
+        return matches != 0;
+    }
+    void MotionRegistry(bool after, std::int32_t marker, std::int32_t count) {
+        DiagnosticStage("rsmb-registry");
+        Require(ObservationAllowed() && count > 1 && count <= 8192 && Count() == count);
+        std::set<std::int32_t> seen;
+        std::int32_t key = 0, cursor = 0;
+        std::string registry;
+        for (int i = 0; i < count; ++i) {
+            Require(ObservationAllowed());
+            cursor = Next(cursor);
+            Require(cursor && seen.insert(cursor).second);
+            const auto match = Match(cursor);
+            if (cursor == marker) Require(match == calibration_match && Name(marker) == calibration_name);
+            if (match == calibration_guest_match) {
+                Require(!key && cursor != marker);
+                key = cursor;
+            }
+            registry += std::to_string(cursor) + "=" + match + '\0';
+        }
+        const char* terminal = nullptr;
+        Require(seen.count(marker) && key > 0 && ObservationAllowed() && ExplicitEnd(cursor, &terminal) && Count() == count);
+        const auto hash = resident_binding::Hash({registry.begin(), registry.end()});
+        const auto digest = Hex(std::string(hash.begin(), hash.end()));
+        if (after) Require(rsmb_registry_ == digest && key == rsmb_key_);
+        else { rsmb_registry_ = digest; rsmb_key_ = key; }
+        const bool resident = MotionImage();
+        Require(!after || resident);
+        Save(after ? "rsmb-after" : "rsmb-before", std::string("AEHL-RSMB-1\nbuild=") + calibration_build +
+            "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
+            "\nkey=" + std::to_string(key) + "\ncount=" + std::to_string(count) +
+            "\ntraversed=" + std::to_string(seen.size()) + "\nterminal=" + terminal +
+            "\nregistry_sha256=" + digest + "\nmatch_hex=" + Hex(calibration_guest_match) +
+            "\nversion=" + calibration_guest_version + "\nsha256=" + calibration_guest_sha256 +
+            "\nimage=" + (resident ? "EXACT_RESIDENT_IMAGE" : "ABSENT") + "\n");
+    }
+    void MotionLayer(A_long comp_id, A_long target_id, bool applied) {
+        Suite<AEGP_ItemSuite9> items{kAEGPItemSuite, kAEGPItemSuiteVersion9};
+        Suite<AEGP_LayerSuite9> layers{kAEGPLayerSuite, kAEGPLayerSuiteVersion9};
+        const auto* i = items.value;
+        const auto* l = layers.value;
+        DiagnosticStage("rsmb-layer");
+        Require(ObservationAllowed() && !reference_ && i->AEGP_GetFirstProjItem && i->AEGP_GetNextProjItem &&
+                i->AEGP_GetItemType && i->AEGP_GetItemID && comp_.value->AEGP_GetCompFromItem &&
+                l->AEGP_GetCompLayerByIndex &&
+                l->AEGP_GetLayerID);
+        AEGP_ItemH item = nullptr;
+        Require(!i->AEGP_GetFirstProjItem(project_, &item));
+        // Root, two compositions, Solids folder, two sources. Identify the
+        // outer composition by its persistent ID, never by traversal order.
+        for (unsigned index = 0; item && index < 6; ++index) {
+            AEGP_ItemType type{};
+            A_long id = 0;
+            Require(!i->AEGP_GetItemType(item, &type));
+            if (type == AEGP_ItemType_COMP) Require(!i->AEGP_GetItemID(item, &id));
+            if (id == comp_id) {
+                AEGP_CompH comp = nullptr;
+                AEGP_LayerH target = nullptr;
+                AEGP_LayerIDVal actual = 0;
+                A_long count = -1;
+                Require(!comp_.value->AEGP_GetCompFromItem(item, &comp) && comp &&
+                    !l->AEGP_GetCompLayerByIndex(comp, 0, &target) && target &&
+                    !l->AEGP_GetLayerID(target, &actual) && actual == target_id &&
+                    !effect_.value->AEGP_GetLayerNumEffects(target, &count) && count == (applied ? 1 : 0));
+                if (applied) {
+                    DiagnosticStage("rsmb-effect-key");
+                    Require(!effect_.value->AEGP_GetLayerEffectByIndex(plugin_id, target, 0, &reference_) &&
+                            reference_ && Reverse() == rsmb_key_ && Dispose());
+                }
+                return;
+            }
+            AEGP_ItemH next = nullptr;
+            Require(!i->AEGP_GetNextProjItem(project_, item, &next));
+            item = next;
+        }
+        throw std::runtime_error("missing motion composition");
+    }
+    void Motion(std::int32_t marker, std::int32_t count, std::int64_t revision, const std::string& request) {
+        DiagnosticStage("rsmb-pin");
+        Require(!std::strcmp(calibration_guest_match, "Smart Motion Blur 3.x") &&
+                !std::strcmp(calibration_guest_version, "6.4.1") &&
+                !std::strcmp(calibration_guest_sha256, "2d675b53129872a37c8e86a702f807bdd8c87003443f31d1beeb100ba0ca4ed2"));
+        rsmb_file_.Pin(calibration_guest_module, false);
+        MotionRegistry(false, marker, count);
+        Require(Read("request") == request && Consume() && BlankProjectRevision() == revision &&
+                ObservationAllowed() && BeforeMutation() && PrepareColor() && ObservationAllowed());
+        const auto initial = Script("String(app.project.revision)");
+        const auto current = std::stoll(initial);
+        Require(initial == std::to_string(current) && current >= revision);
+        revision = current;
+        std::string ids;
+        const auto run = [&](const std::string& state) {
+            const auto program = rsmb_motion::Script(calibration_fixture, calibration_control, deadline_,
+                revision, state, calibration_guest_version, calibration_guest_sha256, ids);
+            Require(cleanup_ok && NonOCIO() && Read("request") == request &&
+                    rsmb_file_.Unchanged(true) && ObservationAllowed());
+            return Script(program);
+        };
+        for (const std::string state : {"OFF_A", "OFF_B", "A", "B"}) {
+            const bool applied = state == "A" || state == "B";
+            const auto id = std::string(calibration_build).substr(41) + "-" + state;
+            if (state == "A") MotionImage();
+            Save(("started-" + state).c_str(), id + "\n");
+            const auto response = run(state);
+            DiagnosticStage("rsmb-response");
+            Save(("response-" + state).c_str(), response);
+            Require(response.rfind("AEHL-CAL-QUEUE-1\nstatus=DONE\n", 0) == 0 && ObservationAllowed());
+            const auto line = startup_queue::ReferenceRevisionLine(response, revision);
+            std::string actual;
+            for (const std::string label : {"comp_id=", "target_id=", "source_id=", "square_id=", "background_id="})
+                actual += label + std::to_string(MotionId(response, label)) + "|";
+            if (ids.empty()) ids = actual;
+            Require(actual == ids && (!applied || MotionImage()));
+            MotionLayer(MotionId(response, "comp_id="), MotionId(response, "target_id="), applied);
+            Require(cleanup_ok && ObservationAllowed());
+            Save(("metadata-" + state).c_str(), std::string("AEHL-REFERENCE-1\nbuild=") + calibration_build +
+                "\nkey=" + std::to_string(rsmb_key_) + "\nstate=" + state + "\nrequest=" + id +
+                "\ncounter_before=NA\ncounter_after=NA\nworking_space=NONE\nrevision_before=" +
+                std::to_string(revision) + "\nrevision=" + line);
+            revision = std::stoll(line);
+        }
+        MotionRegistry(true, marker, count);
+        const auto checked = run("CHECK");
+        DiagnosticStage("rsmb-check");
+        Require(checked == "OK" && cleanup_ok && ObservationAllowed());
+        DiagnosticStage("rsmb-save");
+        const auto path = std::string(calibration_control) + "/" + SavedProject::name;
+        startup_queue::Quote(path);
+        std::vector<A_UTF16Char> wide(path.begin(), path.end());
+        wide.push_back(0);
+        Require(project_suite_.value->AEGP_SaveProjectAs && !Exists(SavedProject::name) &&
+                ObservationAllowed() && !project_suite_.value->AEGP_SaveProjectAs(project_, wide.data()));
+        GuardProject();
+        SavedProject saved;
+        const auto hash = saved.Hash();
+        const auto before = revision;
+        const auto text = Script("String(app.project.revision)");
+        revision = std::stoll(text);
+        Require(revision >= before && text == std::to_string(revision));
+        const auto final_check = run("FINAL");
+        DiagnosticStage("rsmb-final");
+        Require(final_check == "OK");
+        GuardProject();
+        Require(cleanup_ok && ObservationAllowed() && saved.Hash() == hash);
+        Save("rsmb-saved", std::string("AEHL-RSMB-SAVED-1\nbuild=") + calibration_build +
+            "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
+            "\nkey=" + std::to_string(rsmb_key_) + "\nproject_sha256=" + hash +
+            "\nrevision_before=" + std::to_string(before) + "\nrevision=" + text + "\n");
+        Save("cleanup-safe", std::string("AEHL-CAL-CLEANUP-1\nbuild=") + calibration_build +
+            "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
+            "\nAEHL-CAL-OWNED-1\n" + std::to_string(revision) + "\n");
+    }
+    static A_long MotionId(const std::string& response, const std::string& label) {
+        const auto pos = response.find("\n" + label);
+        Require(pos != response.npos && response.find("\n" + label, pos + 1) == response.npos);
+        const auto start = pos + 1 + label.size(), end = response.find('\n', start);
+        Require(end != response.npos && end > start && end - start <= 10 && response[start] != '0' &&
+                response.find_first_not_of("0123456789", start) == end);
+        const auto id = std::stoll(response.substr(start, end - start));
+        Require(id > 0 && id <= INT32_MAX);
+        return static_cast<A_long>(id);
+    }
+#endif
     bool Apply(std::int32_t key) {
 #ifdef AEHL_SIMPLEST_HOT
         Require(key == bridge_key_ && SampleCounter(true) == 0);
@@ -2099,7 +2314,7 @@ bool PollFrame() {
 
 struct PendingNames {
     std::unique_ptr<Backend> backend;
-#if defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_PROJECT)
+#if defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_PROJECT) || defined(AEHL_RSMB_MOTION)
     std::string original_request;
 #endif
     startup_calibration::Authorization request, bound;
@@ -2244,7 +2459,18 @@ bool PollNames() {
     }
     names->schedule.Advance();
     if (names->schedule.Done()) {
-#ifdef AEHL_SIMPLEST_PROJECT
+#ifdef AEHL_RSMB_MOTION
+        auto motion = std::move(names);
+        motion->backend->Motion(motion->key, motion->count, motion->revision, motion->original_request);
+        ObserveMarkerStartup();
+        motion->backend.reset();
+        Save("result",std::string("AEHL-CAL-RESULT-2\nbuild=")+calibration_build+
+            "\nstatus="+(cleanup_ok ? "LISTED_APPLIED_QUEUE_EXPORTED" : "PARTIAL_UNKNOWN")+
+            "\nstage=rsmb-motion\nkey="+std::to_string(motion->key)+
+            "\ncleanup="+(cleanup_ok?"PASS":"FAIL")+"\ncleanup_safe="+(cleanup_ok?"YES":"NO")+
+            "\nrender=QUEUE_PIXEL_CHECK_PENDING\n");
+        return true;
+#elif defined(AEHL_SIMPLEST_PROJECT)
         names->backend->ExpectBridge(names->key, names->count);
         names->backend->BeginProject(names->original_request, names->revision);
         return true;
@@ -2307,7 +2533,12 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         Require(static_cast<bool>(input >> schema >> request.token >> request.pid >> request.birth >> request.deadline >> ownership >> binary));
         RequestTiming(1, request.deadline);
         DiagnosticStage("request-parse-contract");
-#ifdef AEHL_SIMPLEST_PROJECT
+#ifdef AEHL_RSMB_MOTION
+        Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-RSMB-MOTION");
+#elif defined(AEHL_PIPL_BRIDGE)
+        Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-PIPL-BRIDGE");
+        queue_control = true;
+#elif defined(AEHL_SIMPLEST_PROJECT)
         // Selection validates the complete request including the pinned file suffix.
         Require(schema == "AEHL-CAL-REQUEST-2" &&
                 (ownership == "OWNED-SIMPLEST-PROJECT" || ownership == "OWNED-SIMPLEST-RESTART"));
@@ -2372,7 +2603,7 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         DiagnosticStage("request-names-allocation");
         names=std::make_unique<PendingNames>();
         names->request=request; names->bound=bound;
-#if defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_PROJECT)
+#if defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_PROJECT) || defined(AEHL_RSMB_MOTION)
         names->original_request = input.str();
 #endif
 #ifdef AEHL_CHECK_EMPTY_DESTINATION
@@ -2397,7 +2628,7 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
 #ifdef AEHL_GUARDED_IDLE
         if(idle_protocol) idle_protocol->Fail();
 #endif
-#ifdef AEHL_SIMPLEST_PROJECT
+#if defined(AEHL_SIMPLEST_PROJECT) || defined(AEHL_RSMB_MOTION)
         try { throw; }
         catch (const resident_binding::Failure& error) { DiagnosticStage(error.stage()); }
         catch (...) {}
