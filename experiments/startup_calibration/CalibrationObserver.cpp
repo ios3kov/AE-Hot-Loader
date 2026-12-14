@@ -605,7 +605,9 @@ struct SavedProject {
 };
 #endif
 
-#ifdef AEHL_SIMPLEST_PROJECT
+#ifdef AEHL_GENERIC_RUNTIME
+constexpr std::uint64_t request_limit = generic_auto ? 120 : 600;
+#elif defined(AEHL_SIMPLEST_PROJECT)
 constexpr std::uint64_t request_limit = 600;
 #else
 constexpr std::uint64_t request_limit = 120;
@@ -1535,18 +1537,41 @@ public:
 #ifdef AEHL_GENERIC_RUNTIME
     std::unique_ptr<generic_effect::Candidate> candidate_;
     generic_effect::Selection generic_selection{};
-    std::string pick_, choice_, descriptor_;
+    std::string pick_, choice_, descriptor_, catalog_;
     std::int64_t pick_revision_ = 0;
 
-    void Pick(const std::string& pick) {
+    void CheckCatalog() {
+        Require(catalog_.empty() ? !Exists("generic-catalog") :
+            Read("generic-catalog", generic_effect::Candidate::catalog_limit) == catalog_);
+    }
+    void Pick(const std::string& pick, const std::string& catalog_digest) {
         DiagnosticStage("runtime-pick-guard");
         Require(!generic_auto && pick_.empty() && !Exists("generic-choice") &&
                 !Exists("generic-candidate") && !Exists("request"));
         pick_ = pick;
         pick_revision_ = BlankProjectRevision();
         Require(pick_revision_ > 0 && ObservationAllowed() && cleanup_ok);
-        const auto path = Script(std::string("(\n") + effect_picker + "\n)([]," + std::to_string(deadline_) + ")");
+        DiagnosticStage("runtime-catalog");
+        std::vector<std::string> paths;
+        auto args = std::string("[],") + std::to_string(deadline_);
+        if (!catalog_digest.empty()) {
+            catalog_ = Read("generic-catalog", generic_effect::Candidate::catalog_limit);
+            Require(resident_binding::Hash({catalog_.begin(), catalog_.end()}) == Digest(catalog_digest));
+            paths = generic_effect::Candidate::Catalog(catalog_);
+            args += ",undefined,undefined,[";
+            for (const auto& item : paths) {
+                Require(std::filesystem::canonical(item) == item && std::filesystem::is_directory(item));
+                if (args.back() != '[') args += ',';
+                args += startup_queue::Quote(item);
+            }
+            args += "]";
+        }
+        CheckCatalog();
+        Require(ObservationAllowed());
+        const auto path = Script(std::string("(\n") + effect_picker + "\n)(" + args + ")");
         DiagnosticStage("runtime-pick-result");
+        CheckCatalog();
+        Require(paths.empty() || std::binary_search(paths.begin(), paths.end(), path));
         Require(path.size() <= 1024 && resident_binding::Path(path) &&
                 std::filesystem::path(path).extension() == ".plugin" &&
                 path.find_first_of("%\\") == path.npos && !startup_queue::Quote(path).empty());
@@ -1557,6 +1582,7 @@ public:
     }
     void CheckCandidate() {
         DiagnosticStage("runtime-descriptor-check");
+        CheckCatalog();
         Require(Read("generic-candidate", generic_effect::Candidate::limit) == descriptor_);
         const auto& source = candidate_->Original();
         Require(std::filesystem::canonical(source) == source && std::filesystem::is_directory(source));
@@ -2585,7 +2611,12 @@ bool AwaitChoice() {
     Require(bool(input >> ignored >> ignored >> ignored >> ignored >> deadline >> ignored >> binary));
     const auto prefix = std::string("AEHL-CAL-REQUEST-2 ") + calibration_token + " " +
         std::to_string(getpid()) + " " + std::to_string(Birth()) + " " + std::to_string(deadline) + " ";
-    Require(text == prefix + "OWNED-GENERIC-PICK " + binary + "\n" &&
+    const auto command = prefix + "OWNED-GENERIC-PICK " + binary;
+    std::string catalog_digest;
+    if (text != command + "\n") {
+        Require(bool(input >> catalog_digest) && catalog_digest.size() == 64);
+    }
+    Require(text == command + (catalog_digest.empty() ? "" : " " + catalog_digest) + "\n" &&
             deadline > Now() && deadline-Now() <= request_limit &&
             Module() == calibration_module && Executable() == calibration_executable);
     const auto self = resident_binding::Resolve({calibration_module, Digest(binary)}, {"_AEHL_CalibrationBuildIdentity"});
@@ -2594,7 +2625,7 @@ bool AwaitChoice() {
     choosing->request_prefix = prefix;
     choosing->observer = binary;
     choosing->backend = std::make_unique<Backend>(deadline);
-    choosing->backend->Pick(text);
+    choosing->backend->Pick(text, catalog_digest);
     return true;
 }
 #endif
@@ -2615,7 +2646,7 @@ std::unique_ptr<PendingNames> names;
 void FinishCalibration(std::unique_ptr<Backend> backend,
                        const startup_calibration::Authorization& request,
                        const startup_calibration::Authorization& bound) {
-        const auto result=once.Run(request,bound,*backend);
+        const auto result=once.Run<request_limit>(request,bound,*backend);
 #ifdef AEHL_GENERIC_BRIDGE
         if (result.outcome != startup_calibration::Outcome::ListedApplied || !cleanup_ok) {
             DiagnosticStage(result.stage);

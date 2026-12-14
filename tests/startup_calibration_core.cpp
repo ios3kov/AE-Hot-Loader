@@ -1,6 +1,9 @@
 #include "../experiments/startup_calibration/CalibrationCore.hpp"
 #include "../experiments/startup_calibration/MarkerCore.hpp"
 #include "../experiments/startup_calibration/NameProjection.hpp"
+#if defined(__APPLE__) && defined(__aarch64__) && !defined(__arm64e__)
+#include "../experiments/marker_bridge/GenericCandidate.hpp"
+#endif
 #include <functional>
 #include <iostream>
 #include <stdexcept>
@@ -45,6 +48,49 @@ struct NameFake : Fake {
     }
     bool ObservationAllowed() { return main && allowed; }
 };
+void RuntimeLimits() {
+    for (unsigned seconds : {0u, 120u, 121u, 590u, 600u, 601u}) {
+        Authorization request{"test-token", 123, 777, 1000 + seconds, true};
+        Once manual, automatic;
+        Fake user, scripted;
+        const bool manual_ok = seconds && seconds <= 600;
+        const bool automatic_ok = seconds && seconds <= 120;
+        Check((manual.Run<600>(request, request, user).outcome == Outcome::ListedApplied) == manual_ok);
+        Check((automatic.Run(request, request, scripted).outcome == Outcome::ListedApplied) == automatic_ok);
+        Check(user.applies == int(manual_ok) && scripted.applies == int(automatic_ok));
+    }
+}
+
+#if defined(__APPLE__) && defined(__aarch64__) && !defined(__arm64e__)
+// The native descriptor also uses macOS arm64 image binding.
+void RuntimeCatalog() {
+    using generic_effect::Candidate;
+    const auto line = [](const std::string& path) {
+        std::string result;
+        for (unsigned char c : path) {
+            result += "0123456789abcdef"[c >> 4];
+            result += "0123456789abcdef"[c & 15];
+        }
+        return result + "\n";
+    };
+    const auto a = line("/folder/A.plugin"), b = line("/folder/B.plugin");
+    const auto paths = Candidate::Catalog(a + b);
+    Check(paths == std::vector<std::string>{"/folder/A.plugin", "/folder/B.plugin"});
+    std::string full;
+    for (int i = 10; i < 42; ++i) full += line("/folder/" + std::to_string(i) + ".plugin");
+    Check(Candidate::Catalog(full).size() == 32);
+    for (const auto& bad : {std::string(), a + a, b + a, a + line("/folder/sub/C.plugin"),
+                            full + line("/folder/42.plugin"), a.substr(0, a.size() - 1),
+                            line("/x/../A.plugin"), line("A.plugin"), line("/a/A.app"), line("/a/.A.plugin"),
+                            a + "\n", a + "xx\n", line("/a/" + std::string(1024, 'x') + ".plugin")}) {
+        bool refused = false;
+        try { Candidate::Catalog(bad); }
+        catch (const std::invalid_argument&) { refused = true; }
+        Check(refused);
+    }
+}
+#endif
+
 void NameCases() {
     int cases=0;
     const auto observe=[](auto& b) { return startup_names::Observe(b,"own-display","AEHL.Marker.target"); };
@@ -125,6 +171,10 @@ int main(int argc, char** argv) {
             }
             return 0;
         }
+        RuntimeLimits();
+#if defined(__APPLE__) && defined(__aarch64__) && !defined(__arm64e__)
+        RuntimeCatalog();
+#endif
         int cases = 0;
         const Authorization good{"test-token", 123, 777, 1100, true};
         { Once once; Fake backend; auto result = once.Run(good, good, backend);

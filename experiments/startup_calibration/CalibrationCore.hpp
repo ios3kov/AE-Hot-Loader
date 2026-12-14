@@ -24,14 +24,15 @@ struct Result {
 class Once {
     bool consumed_ = false;
 public:
-    template<class Backend>
+    template<std::uint64_t LimitSeconds = 120, class Backend>
     Result Run(const Authorization& request, const Authorization& bound, Backend& backend) {
+        static_assert(LimitSeconds == 120 || LimitSeconds == 600);
         if (consumed_) return {};
         consumed_ = true;
         Result result;
         auto time_ok = [&]() {
             const auto now = backend.Now();
-            return request.deadline > now && request.deadline - now <= 120;
+            return request.deadline > now && request.deadline - now <= LimitSeconds;
         };
         if (!backend.MainThread() || !request.owned_blank_project ||
             request.token.empty() || request.token != bound.token ||

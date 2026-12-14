@@ -66,10 +66,11 @@ def write(path, data):
 
 
 def publish(control, data, leaf='request'):
-    need(leaf in ('request', 'hot-installed', 'hot-connect', 'project-connect', 'generic-candidate', 'generic-pick'),
+    limits = {'generic-pick': 1024, 'generic-candidate': 600 * 1024, 'generic-catalog': 32 * 2049}
+    need(leaf in ('request', 'hot-installed', 'hot-connect', 'project-connect') or leaf in limits,
          'invalid request name')
-    if leaf in ('generic-pick', 'generic-candidate'):
-        limit = 1024 if leaf == 'generic-pick' else 600 * 1024
+    if leaf in limits:
+        limit = limits[leaf]
         need(isinstance(data, bytes) and 0 < len(data) <= limit, 'invalid runtime selection size')
     common.private_directory(control)
     temporary = control / ('request-pending-' + uuid.uuid4().hex)

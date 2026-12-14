@@ -41,6 +41,26 @@ class Candidate {
     }
 public:
     static constexpr std::size_t limit = 600 * 1024;
+    static constexpr std::size_t catalog_limit = 32 * (2 * 1024 + 1);
+    static std::vector<std::string> Catalog(const std::string& text) {
+        Need(!text.empty() && text.size() <= catalog_limit);
+        std::vector<std::string> paths;
+        std::filesystem::path parent;
+        for (std::size_t offset = 0; offset < text.size();) {
+            const auto end = text.find('\n', offset);
+            Need(end != text.npos && paths.size() < 32);
+            const auto name = Decode(text.substr(offset, end-offset), 1024);
+            const std::filesystem::path path(name);
+            if (paths.empty()) parent = path.parent_path();
+            Need(resident_binding::Path(name) && path.parent_path() == parent &&
+                 path.extension() == ".plugin" && path.filename().string().front() != '.' &&
+                 name.find_first_of("%\\") == name.npos &&
+                 (paths.empty() || paths.back() < name));
+            paths.push_back(name);
+            offset = end+1;
+        }
+        return paths;
+    }
     Candidate(const Candidate&) = delete;
     Candidate& operator=(const Candidate&) = delete;
     Candidate(const std::string& text, const std::string& root,

@@ -34,6 +34,9 @@ class ReadyRuntime(unittest.TestCase):
         self.change_manifest = False
         self.lose_host_after_inspection = False
         self.change_descriptor = False
+        self.change_catalog = False
+        self.change_catalog_during_intent = False
+        self.bound_guest = {'sha256': '7' * 64}
         self.record = dict(generic='opacity', generic_runtime=True, generic_auto=False, token='c'*32,
                            build_id='a'*40+':'+'b'*32, bundles=[{}, dict(binary_sha256='e'*64)])
         self.current = self.record
@@ -61,7 +64,7 @@ class ReadyRuntime(unittest.TestCase):
             if record['generic_auto'] is False:
                 self.assertIn('wait:generic-choice', self.events)
             self.assertEqual(source, self.source)
-            return dict(record, generic_source=str(source))
+            return dict(record, generic_source=str(source), generic_guest=self.bound_guest)
         def inspect(_record, _kit):
             self.events.append('inspect')
             if self.lose_host_after_inspection:
@@ -75,11 +78,15 @@ class ReadyRuntime(unittest.TestCase):
         def publish(control, data, leaf='request'):
             self.events.append('publish:'+leaf)
             with (control/leaf).open('xb') as stream:
-                stream.write(data + b'changed' if leaf == 'generic-candidate' and self.change_descriptor else data)
+                changed = (leaf == 'generic-candidate' and self.change_descriptor or
+                           leaf == 'generic-catalog' and self.change_catalog)
+                stream.write(data + b'changed' if changed else data)
         def record_intent(_name, _data):
             self.events.append('intent')
             if self.expire_during_record:
-                self.clock += 111
+                self.clock += 601
+            if self.change_catalog_during_intent:
+                (self.control/'generic-catalog').write_bytes(b'changed\n')
         def read(path, maximum=1024):
             data = path.read_bytes()
             if len(data) > maximum:
@@ -156,6 +163,7 @@ class ReadyRuntime(unittest.TestCase):
         self.record['generic_auto'] = True
         with self.assertRaises(StopAfterPublish):
             launch.run_host({}, self.source)
+        self.assertEqual(int((self.control/'request').read_bytes().split()[4]), self.clock + 110)
         self.assertNotIn('publish:generic-pick', self.events)
         self.assertTrue((self.control/'request').exists())
 
@@ -164,6 +172,84 @@ class ReadyRuntime(unittest.TestCase):
         with self.assertRaises(ValueError):
             launch.run_host({})
         self.assertNotIn('publish:request', self.events)
+
+    def run_folder(self, candidates=None):
+        if candidates is None:
+            candidates = {self.source: dict(self.bound_guest)}
+        def catalog(record, folder, check_host):
+            self.assertEqual(self.events, ['ready'])
+            self.assertEqual(folder, self.source.parent)
+            check_host()
+            self.events.append('catalog')
+            return candidates
+        with patch.object(launch, 'runtime_catalog', side_effect=catalog):
+            launch.run_host({}, runtime_folder=self.source.parent)
+
+    def test_folder_lists_sorted_pinned_candidates_and_binds_pick_digest(self):
+        second = self.source.with_name('AAA.plugin')
+        with self.assertRaises(StopAfterPublish):
+            self.run_folder({self.source: self.bound_guest, second: {'sha256': '8'*64}})
+        payload = (self.control/'generic-catalog').read_bytes()
+        expected = ''.join(str(path).encode('ascii').hex() + '\n' for path in (second, self.source))
+        self.assertEqual(payload, expected.encode('ascii'))
+        pick = (self.control/'generic-pick').read_bytes().split()
+        self.assertEqual(int(pick[4]), self.clock + 590)
+        self.assertEqual((self.control/'request').read_bytes().split()[4], pick[4])
+        self.assertEqual(pick[-1], hashlib.sha256(payload).hexdigest().encode('ascii'))
+        self.assertEqual(self.events[:5], ['ready', 'catalog', 'publish:generic-catalog',
+                                         'publish:generic-pick', 'wait:generic-choice'])
+        self.assertEqual(self.events.count('install'), 1)
+
+    def test_folder_rejects_unlisted_choice_without_rebinding(self):
+        self.choice = (str(self.source.with_name('Unlisted.plugin')) + '\n').encode('ascii')
+        with self.assertRaises(ValueError):
+            self.run_folder()
+        self.assertNotIn('bind', self.events)
+        self.assertNotIn('install', self.events)
+        self.assertFalse((self.control/'request').exists())
+
+    def test_folder_rechecks_candidate_inventory_before_inspection(self):
+        with self.assertRaises(ValueError):
+            self.run_folder({self.source: {'sha256': '8'*64}})
+        self.assertIn('bind', self.events)
+        self.assertNotIn('inspect', self.events)
+        self.assertFalse((self.control/'request').exists())
+
+    def test_folder_rejects_catalog_substitution_before_rebinding(self):
+        self.change_catalog = True
+        with self.assertRaises(ValueError):
+            self.run_folder()
+        self.assertNotIn('bind', self.events)
+        self.assertFalse((self.control/'request').exists())
+
+    def test_folder_rechecks_catalog_after_intent(self):
+        self.change_catalog_during_intent = True
+        with self.assertRaises(ValueError):
+            self.run_folder()
+        self.assertIn('intent', self.events)
+        self.assertFalse((self.control/'request').exists())
+
+    def test_catalog_scans_only_direct_visible_real_directories(self):
+        folder = self.out/'plugins'
+        folder.mkdir()
+        good = folder/'Good.plugin'
+        good.mkdir()
+        bad = folder/'Incompatible.plugin'
+        bad.mkdir()
+        (folder/'.Hidden.plugin').mkdir()
+        (folder/'File.plugin').write_bytes(b'not a directory')
+        (folder/'Alias.plugin').symlink_to(good, target_is_directory=True)
+        (folder/'nested'/'Nested.plugin').mkdir(parents=True)
+        seen = []
+        def probe(record, out, path):
+            seen.append(path)
+            if path == bad:
+                raise ValueError('unsupported slot')
+            return {'generic_guest': self.bound_guest}
+        with patch.object(self.kit, 'bind_runtime', side_effect=probe):
+            found = launch.runtime_catalog(self.record, folder, lambda: None)
+        self.assertCountEqual(seen, [good, bad])
+        self.assertEqual(found, {good: self.bound_guest})
 
 
 if __name__ == '__main__':

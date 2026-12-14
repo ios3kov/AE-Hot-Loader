@@ -695,12 +695,51 @@ def launch_host(record, control):
     return child, observed, check_host, wait_for
 
 
+def check_runtime_folder(folder):
+    need(folder.is_absolute() and folder.parent != folder
+         and folder.resolve(strict=True) == folder and folder.is_dir() and folder.suffix != '.plugin',
+         'Укажите отдельную папку эффектов без ссылок')
+
+
+def runtime_catalog(record, folder, check_host):
+    """Only inspect direct children of the explicitly supplied directory after ready."""
+    need(not record['generic_auto'], 'Папка доступна только для ручного выбора')
+    check_runtime_folder(folder)
+    candidates = {}
+    kit = generic_package()
+    with os.scandir(folder) as entries:
+        for count, item in enumerate(entries, 1):
+            need(count <= 4096, 'Слишком много файлов. Укажите меньшую папку')
+            if item.name.startswith('.') or not item.name.endswith('.plugin') or not item.is_dir(follow_symlinks=False):
+                continue
+            check_host()
+            path = Path(item.path)
+            try:
+                guest = kit.bind_runtime(record, ops.OUT, path)['generic_guest']
+            except (ValueError, OSError, subprocess.SubprocessError):
+                continue
+            candidates[path] = guest
+            need(len(candidates) <= 32, 'Больше 32 подходящих эффектов. Укажите меньшую папку')
+    need(candidates, 'В папке нет проверенных эффектов для этого класса')
+    return candidates
+
+
 def runtime_pick(record, observed, deadline):
-    return live.request(record, observed, deadline, queue_mode=True).replace(
+    request = live.request(record, observed, deadline, queue_mode=True).replace(
         b' OWNED-STARTUP-QUEUE-CONTROL ', b' OWNED-GENERIC-PICK ')
+    if 'generic_catalog_sha256' in record:
+        request = request[:-1] + b' ' + record['generic_catalog_sha256'].encode('ascii') + b'\n'
+    return request
 
 
-def runtime_proof(record, control, observed, deadline):
+def verify_pick(record, control, observed, deadline):
+    catalog = control / 'generic-catalog'
+    if 'generic_catalog_sha256' in record:
+        need(not record['generic_auto'] and
+             hashlib.sha256(ops.read(catalog, 65568)).hexdigest() == record['generic_catalog_sha256'],
+             'Изменился список эффектов')
+    else:
+        need(not os.path.lexists(catalog), 'Неожиданный список эффектов')
     if record['generic_auto']:
         need(not any(os.path.lexists(control / leaf) for leaf in ('generic-pick', 'generic-choice')),
              'Лишний запрос выбора')
@@ -708,6 +747,10 @@ def runtime_proof(record, control, observed, deadline):
         need(ops.read(control / 'generic-pick', 1024) == runtime_pick(record, observed, deadline)
              and ops.read(control / 'generic-choice', 4096) == (record['generic_source'] + '\n').encode('utf-8'),
              'Изменился выбор эффекта')
+
+
+def runtime_proof(record, control, observed, deadline):
+    verify_pick(record, control, observed, deadline)
     descriptor = generic_package().descriptor(record, observed, deadline)
     need(ops.read(control / 'generic-candidate', 600 * 1024) == descriptor,
          'Изменилось описание эффекта')
@@ -742,29 +785,44 @@ def inspect_runtime(record, kit):
         record['offline_tests']['generic_capture'] = result.stdout.decode('ascii')
 
 
-def runtime_selection(record, source, control, observed, deadline, stop, guard, wait_for):
+def runtime_selection(record, source, control, observed, deadline, stop, guard, wait_for, candidates=None):
     guard()
     if record['generic_auto']:
-        need(source is not None, 'Не указан файл для диагностики')
+        need(candidates is None and source is not None, 'Не указан файл для диагностики')
     else:
         need(source is None, 'Нужен выбор в панели')
-        live.publish(control, runtime_pick(record, observed, deadline), 'generic-pick')
+        pick_record = record
+        if candidates is not None:
+            need(1 <= len(candidates) <= 32, 'Недопустимый размер списка')
+            data = ''.join(str(path).encode('ascii').hex() + '\n' for path in sorted(candidates)).encode('ascii')
+            pick_record = dict(record, generic_catalog_sha256=hashlib.sha256(data).hexdigest())
+            guard()
+            live.publish(control, data, 'generic-catalog')
+            guard()
+        live.publish(control, runtime_pick(pick_record, observed, deadline), 'generic-pick')
         wait_for('generic-choice', stop)
         raw = ops.read(control / 'generic-choice', 4096)
         need(raw.endswith(b'\n') and raw.count(b'\n') == 1, 'Нет однозначного выбора')
         path = raw[:-1].decode('utf-8', 'strict')
         source = Path(path)
         need(str(source) == path and path.isprintable(), 'Недопустимый путь')
+        if candidates is not None:
+            need(source in candidates, 'Нет такого эффекта в списке')
+            verify_pick(dict(pick_record, generic_source=path), control, observed, deadline)
     guard()
     kit = generic_package()
     bound = kit.bind_runtime(record, ops.OUT, source)
+    if candidates is not None:
+        need(bound['generic_guest'] == candidates[source], 'Эффект изменился после выбора папки')
+        bound['generic_catalog_sha256'] = pick_record['generic_catalog_sha256']
     inspect_runtime(bound, kit)
+    verify_pick(bound, control, observed, deadline)
     need(manifest() == record, 'Изменился манифест до установки')
     guard()
     return bound
 
 
-def run_host(report, runtime_bundle=None):
+def run_host(report, runtime_bundle=None, runtime_folder=None):
     record = manifest()
     control = ops.OUT / 'control'
     ops.private_directory(control, empty=True)
@@ -775,8 +833,10 @@ def run_host(report, runtime_bundle=None):
     baseline = None
     runtime = record.get('generic_runtime') is True
     if runtime:
-        deadline = int(time.time()) + 110
-        stop = time.monotonic() + 120
+        candidates = runtime_catalog(record, runtime_folder, check_host) if runtime_folder is not None else None
+        budget = 110 if record['generic_auto'] else 590
+        deadline = int(time.time()) + budget
+        stop = time.monotonic() + budget + 10
 
         def runtime_guard():
             ops.installed()
@@ -785,7 +845,8 @@ def run_host(report, runtime_bundle=None):
                  and not any(os.path.lexists(control / name) for name in ('result', 'request')),
                  'Сеанс истёк или запрос уже отправлен')
 
-        record = runtime_selection(record, runtime_bundle, control, observed, deadline, stop, runtime_guard, wait_for)
+        record = runtime_selection(record, runtime_bundle, control, observed, deadline, stop,
+                                   runtime_guard, wait_for, candidates)
     if 'generic' in record:
         check_host()
         baseline = generic_package().install(record, ops.OUT, ops.rename_exclusive)
@@ -949,6 +1010,14 @@ if __name__ == '__main__':
                     ops.run_host = lambda report: run_host(report, runtime_bundle)
                     briefing += '\nДиагностический выбор — ' + str(runtime_bundle)
                 elif not record['generic_auto']:
+                    if sys.argv[1:2] == ['--runtime-folder']:
+                        need(len(sys.argv) == 3 and sys.argv[2].isascii() and sys.argv[2].isprintable(),
+                             'Укажите --runtime-folder и полный путь к папке эффектов')
+                        folder = Path(sys.argv[2])
+                        check_runtime_folder(folder)
+                        del sys.argv[1:]
+                        ops.run_host = lambda report: run_host(report, runtime_folder=folder)
+                        briefing += '\nПрограмма проверит только эффекты в папке ' + str(folder)
                     briefing += '\nВыберите файл в панели. Сверьте эффект и нажмите Connect.'
             else:
                 briefing += '\nИсточник — ' + record['generic_source'] + '\nSHA-256 — ' + record['generic_guest']['sha256']

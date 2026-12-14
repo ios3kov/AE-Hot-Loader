@@ -159,11 +159,36 @@ class SlotEvidenceTests(unittest.TestCase):
                     path.write_bytes(data)
             with self.assertRaises(ValueError):
                 verify(dict(self.owner, pid=1002))
+            catalog = self.control / 'generic-catalog'
+            write_receipt(self.control, catalog.name, b'x')
+            pick = self.control / 'generic-pick'
+
+            def bind(data):
+                catalog.write_bytes(data)
+                digest = hashlib.sha256(data).hexdigest().encode()
+                pick.write_bytes(leaves['generic-pick'][:-1] + b' ' + digest + b'\n')
+
+            first = b'/Input/A.plugin'.hex().encode() + b'\n'
+            chosen = leaves['generic-choice'][:-1].hex().encode() + b'\n'
+            for invalid in (first, chosen + first, chosen * 2, chosen[:-1], chosen.upper(),
+                            b'00\n' + chosen, b'/Bad/A.plugin'.hex().encode() + b'\n' + chosen,
+                            b'/Input/../Test.plugin'.hex().encode() + b'\n' + chosen):
+                bind(invalid)
+                with self.assertRaises(ValueError):
+                    verify()
+            bind(first + chosen)
+            self.assertEqual(verify()['catalog_count'], 2)
+            catalog.write_bytes(chosen)
+            with self.assertRaises(ValueError):
+                verify()
             record['generic_auto'] = True
             with self.assertRaises(ValueError):
                 verify()
             (self.control / 'generic-choice').unlink()
             (self.control / 'generic-pick').unlink()
+            with self.assertRaises(ValueError):
+                verify()
+            catalog.unlink()
             self.assertEqual(verify()['deadline'], deadline)
             loader.return_value.descriptor.return_value = b'changed\n'
             with self.assertRaises(ValueError):
@@ -199,6 +224,6 @@ class SlotEvidenceTests(unittest.TestCase):
 
     def test_runtime_publication_rejects_unknown_leaves_and_oversized_requests(self):
         for leaf, size in [('generic-pick', 1025), ('generic-candidate', 600*1024+1),
-                           ('generic-candidate', 0), ('generic-choice', 10), ('../outside', 10)]:
+                           ('generic-catalog', 65569), ('generic-candidate', 0), ('generic-choice', 10), ('../outside', 10)]:
             with self.subTest(leaf=leaf, size=size), self.assertRaises(ValueError):
                 base.REFERENCE.live.publish(self.control, b'x' * size, leaf)

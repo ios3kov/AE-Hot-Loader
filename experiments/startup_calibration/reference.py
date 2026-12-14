@@ -896,11 +896,31 @@ def verify_runtime_selection(record, control, observed):
     request = live.request(record, observed, deadline, queue_mode=True)
     mode = b' OWNED-STARTUP-QUEUE-CONTROL '
     pick, choice = control / 'generic-pick', control / 'generic-choice'
+    catalog = control / 'generic-catalog'
+    details = {}
     if record['generic_auto']:
-        need(not os.path.lexists(pick) and not os.path.lexists(choice),
+        need(not any(os.path.lexists(path) for path in (pick, choice, catalog)),
              'unexpected manual selection in diagnostic mode')
     else:
-        need(live.common.read(pick, 1024) == request.replace(mode, b' OWNED-GENERIC-PICK ')
+        expected = request.replace(mode, b' OWNED-GENERIC-PICK ')
+        if os.path.lexists(catalog):
+            data = live.common.read(catalog, 32 * 2049)
+            entries = data.split(b'\n')[:-1]
+            need(data.endswith(b'\n') and 1 <= len(entries) <= 32 and entries == sorted(set(entries)),
+                 'invalid runtime catalog order or size')
+            paths = []
+            for entry in entries:
+                need(re.fullmatch(rb'(?:[a-f0-9]{2}){1,1024}', entry), 'invalid catalog path encoding')
+                path = bytes.fromhex(entry.decode('ascii')).decode('ascii')
+                need(path.isprintable() and re.fullmatch(r'/.+/[^/]+\.plugin', path) and
+                     not any(mark in path for mark in ('//', '/.', '%', '\\')) and
+                     Path(path).parent == Path(record['generic_source']).parent, 'invalid runtime catalog path')
+                paths.append(path)
+            need(record['generic_source'] in paths, 'selection outside runtime catalog')
+            sha = hashlib.sha256(data).hexdigest()
+            details.update(catalog_sha256=sha, catalog_count=len(paths))
+            expected = expected[:-1] + b' ' + sha.encode('ascii') + b'\n'
+        need(live.common.read(pick, 1024) == expected
              and live.common.read(choice, 1025) == (record['generic_source'] + '\n').encode('ascii'),
              'runtime picker and verified source differ')
     descriptor = live.common.read(control / 'generic-candidate', 600 * 1024)
@@ -909,7 +929,7 @@ def verify_runtime_selection(record, control, observed):
     need(descriptor == live.generic_package().descriptor(record, observed, deadline)
          and raw == request.replace(mode, final_mode)[:-1] + b' ' + digest.encode('ascii') + b'\n',
          'runtime descriptor, request or session changed')
-    return dict(descriptor_sha256=digest, source=record['generic_source'], deadline=deadline)
+    return dict(descriptor_sha256=digest, source=record['generic_source'], deadline=deadline, **details)
 
 
 def _generic_evidence(record, control, observed, result, cleanup):
@@ -934,7 +954,8 @@ def _generic_evidence(record, control, observed, result, cleanup):
     if record.get('generic_runtime'):
         registry['runtime'] = verify_runtime_selection(record, control, observed)
     else:
-        need(not any(os.path.lexists(control / leaf) for leaf in ('generic-candidate', 'generic-pick', 'generic-choice')),
+        need(not any(os.path.lexists(control / leaf) for leaf in
+                 ('generic-candidate', 'generic-pick', 'generic-choice', 'generic-catalog')),
              'unexpected runtime selection for a fixed slot')
     states, frames = job_states(record), {}
     for prefix in ('queue-', 'started-', 'metadata-', 'response-'):

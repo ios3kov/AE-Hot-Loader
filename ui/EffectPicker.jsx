@@ -1,19 +1,77 @@
 // An empty list asks for a candidate only. The launcher inspects that source
 // before the observer supplies the verified copy for a separate confirmation.
-(function effectPicker(records, deadline, diagnosticIndex, preselect) {
+(function effectPicker(records, deadline, diagnosticIndex, preselect, candidates) {
     try {
         if (!(records instanceof Array) || records.length > 256 ||
             typeof deadline !== "number" || !isFinite(deadline) || deadline !== Math.floor(deadline))
             return "CANCEL";
         var start = new Date().getTime();
+        var limit = 590;
         function fresh() {
             var now = new Date().getTime();
-            return now >= start && now - start < 180000 && now / 1000 < deadline;
+            return now >= start && now - start < limit * 1000 && now / 1000 < deadline;
         }
         function clean(value, limit) {
             return typeof value === "string" && value.length > 0 && value.length <= limit &&
                 !/[\x00-\x1f\x7f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(value);
         }
+        // Only direct children supplied by the launcher. No directory enumeration
+        // or execution here. The verified copy still needs a separate Connect.
+        function pickListed(paths) {
+            if (!(paths instanceof Array) || !paths.length || paths.length > 32 ||
+                records.length || diagnosticIndex !== undefined || preselect !== undefined || !fresh())
+                return "CANCEL";
+            var root = "", names = [], i, selectedPath = "", finished = false;
+            for (i=0; i<paths.length; i++) {
+                var value = paths[i];
+                if (!clean(value,1024) || /[^ -~]|%|\/\.|\/\/|\\/.test(value)) return "CANCEL";
+                var part = /^(\/.+)\/([^\/]+\.plugin)$/.exec(value);
+                if (!part || (i && (root !== part[1] || paths[i-1] >= value))) return "CANCEL";
+                root = part[1];
+                names.push(part[2]);
+            }
+            var dialog = new Window("dialog", "AE Hot Loader");
+            dialog.orientation = "column";
+            dialog.alignChildren = ["fill", "top"];
+            dialog.add("statictext", undefined, "Choose an effect to verify");
+            var location = dialog.add("statictext", undefined, root, {multiline:true});
+            location.preferredSize = [480,42];
+            function validPath(path) {
+                var folder = new Folder(path);
+                return folder.exists && !folder.alias && fresh();
+            }
+            function pick(index) {
+                if (finished) return;
+                finished = true;
+                try {
+                    if (typeof index === "number" && index >= 0 && index < paths.length &&
+                        validPath(paths[index])) selectedPath = paths[index];
+                } catch (_) { selectedPath = ""; }
+                dialog.close(selectedPath ? 1 : 2);
+            }
+            function button(index) {
+                var action = dialog.add("button", undefined, names[index]);
+                action.helpTip = paths[index];
+                action.onClick = function () { pick(index); };
+            }
+            if (names.length <= 8) {
+                for (i=0; i<names.length; i++) button(i);
+            } else {
+                var menu = dialog.add("listbox", undefined, [], {multiselect:false});
+                menu.preferredSize = [480,210];
+                for (i=0; i<names.length; i++) menu.add("item", names[i]);
+                var next = dialog.add("button", undefined, "Verify Selection");
+                next.enabled = false;
+                menu.onChange = function () { next.enabled = !!menu.selection; };
+                next.onClick = function () { if (menu.selection) pick(menu.selection.index); };
+            }
+            var stop = dialog.add("button", undefined, "Cancel", {name:"cancel"});
+            dialog.cancelElement = dialog.defaultElement = stop;
+            stop.onClick = function () { pick(-1); };
+            if (dialog.show() === 1 && selectedPath && validPath(selectedPath)) return selectedPath;
+            return "CANCEL";
+        }
+        if (candidates !== undefined) return pickListed(candidates);
         if (records.length === 0) {
             if (!fresh() || diagnosticIndex !== undefined || preselect !== undefined) return "CANCEL";
             var choice = File.openDialog("Choose an effect (.plugin) or its executable in Contents/MacOS");
@@ -58,11 +116,12 @@
         var tools = w.add("group");
         var reload = tools.add("button", undefined, "Reload Plugins");
         var browse = tools.add("button", undefined, "Choose File...");
+        if (preselect === true) tools.visible = false;
         var list = w.add("listbox", undefined, [], {multiselect:false});
         list.preferredSize = [530,124];
         var details = w.add("statictext", undefined, "", {multiline:true});
         details.preferredSize = [530,116];
-        var remaining = Math.floor(Math.min(180, deadline - start / 1000));
+        var remaining = Math.floor(Math.min(limit, deadline - start / 1000));
         w.add("statictext", undefined, "Only verified effects can connect. Confirm within " + remaining + " seconds.");
         var actions = w.add("group");
         actions.alignment = "right";

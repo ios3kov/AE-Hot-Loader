@@ -12,7 +12,7 @@ function effect(name, byte) {
         match:name+'.plugin.v1', version:'1.0', sha256:byte.repeat(64)};
 }
 const records=[effect('First','a'),effect('Second','b')];
-function run(action, auto, entries=records, picked='/unknown/Other.plugin', preselect) {
+function run(action, auto, entries=records, picked='/unknown/Other.plugin', preselect,candidates) {
     let now=1000, code=0, chosen, problem;
     const hidden=new Set(), buttons={};
     const list={
@@ -40,7 +40,7 @@ function run(action, auto, entries=records, picked='/unknown/Other.plugin', pres
     }
     function File(name){this.exists=!hidden.has(name);this.length=30;}
     File.openDialog=()=>picked && ({fsName:picked,exists:true});
-    const result=vm.runInNewContext('('+source+')('+JSON.stringify(entries)+',1000,auto,preselect)',{
+    const result=vm.runInNewContext('('+source+')('+JSON.stringify(entries)+',1000,auto,preselect,'+JSON.stringify(candidates)+')',{
         auto,preselect,Window,File,Folder:File,Date:class {getTime(){return now;}},
     },{timeout:1000});
     if(problem) throw problem;
@@ -58,7 +58,7 @@ test('manual selection uses the original record index after a reload',()=>{
 });
 test('file changes, timeout, unverified browsing, cancellation and false modal success fail closed',()=>{
     for(const act of [
-        h=>h.hidden.add(records[1].binary), h=>h.wait(180000), h=>h.buttons['Choose File...'].onClick(),
+        h=>h.hidden.add(records[1].binary), h=>h.wait(590000), h=>h.buttons['Choose File...'].onClick(),
         h=>h.buttons.Cancel.onClick(), h=>h.buttons['Reload Plugins'].onClick(),
     ]) assert.equal(run(h=>{h.choose(1);act(h);h.buttons.Connect.onClick();}),'CANCEL');
     assert.equal(run(h=>h.close(1)),'CANCEL');
@@ -95,4 +95,28 @@ test('runtime confirmation requires an explicit click on the verified record',()
     const item={...effect('Test','e'),source};
     assert.equal(run(h=>h.close(1),undefined,[item],source,true),'CANCEL');
     assert.equal(run(h=>h.buttons.Connect.onClick(),undefined,[item],source,true),'CONNECT|0|'+item.sha256);
+});
+
+test('folder selection needs a click and rechecks the chosen bundle',()=>{
+    const paths=['/Plug ins/A.plugin','/Plug ins/B.plugin'];
+    const runList=action=>run(action,undefined,[],null,undefined,paths);
+    const pick=h=>h.buttons['B.plugin'].onClick();
+    assert.equal(runList(h=>{h.wait(200000);pick(h);}),paths[1]);
+    for(const act of [h=>h.close(1),h=>h.buttons.Cancel.onClick(),h=>{h.wait(590000);pick(h);},
+                      h=>{h.hidden.add(paths[1]);pick(h);},h=>{pick(h);h.hidden.add(paths[1]);}])
+        assert.equal(runList(act),'CANCEL');
+    assert.equal(run(pick,0,[],null,undefined,paths),'CANCEL');
+    assert.equal(run(pick,undefined,records,null,undefined,paths),'CANCEL');
+});
+test('large folder offers a list, invalid catalogs never fall back to browsing',()=>{
+    const paths=Array.from({length:33},(_,i)=>'/Input/'+(i+10)+'.plugin');
+    assert.equal(run(h=>{
+        const next=h.buttons['Verify Selection'];
+        assert.equal(next.enabled,false);
+        h.choose(31);
+        next.onClick();
+    },undefined,[],null,undefined,paths.slice(0,32)),paths[31]);
+    for(const invalid of [[],null,paths,[paths[0],paths[0]],[paths[1],paths[0]],
+            [paths[0],'/Other/File.plugin'],['/a/../b.plugin'],['/a/%b.plugin'],['/a/б.plugin']])
+        assert.equal(run(()=>assert.fail('unexpected dialog'),undefined,[],paths[0],undefined,invalid),'CANCEL');
 });
