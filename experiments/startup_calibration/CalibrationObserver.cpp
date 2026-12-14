@@ -14,6 +14,10 @@
 #ifdef AEHL_GENERIC_UNIVERSAL
 #include "SimplestProjectBridge.hpp"
 #include "GenericMotion.hpp"
+#ifdef AEHL_GENERIC_PROJECT
+#include "GenericProject.hpp"
+#include "GenericProjectHost.hpp"
+#endif
 #endif
 #endif
 #include "GenericConfig.hpp"
@@ -583,7 +587,9 @@ constexpr ProjectProfile profile{
 // Bound the saved project to a private, ordinary single-link file. Keep the
 // original descriptor through reopen, and verify identity and bytes on both sides.
 struct SavedProject {
-#ifdef AEHL_RSMB_MOTION
+#ifdef AEHL_GENERIC_PROJECT
+    static constexpr auto name = "Project.aep";
+#elif defined(AEHL_RSMB_MOTION)
     static constexpr auto name = "Motion.aep";
 #elif defined(AEHL_SIMPLEST_PROJECT)
     const char* const name;
@@ -1590,8 +1596,13 @@ public:
         Require(Read("generic-candidate", generic_effect::Candidate::limit) == descriptor_);
         const auto& source = candidate_->Original();
         Require(std::filesystem::canonical(source) == source && std::filesystem::is_directory(source));
+#ifdef AEHL_GENERIC_PROJECT
+        CheckPanelCatalog();
+        Require(Read(Leaf("panel-ack-",connect_seq_).c_str()) == panel_selected_ack_);
+#else
         if (generic_auto) Require(!Exists("generic-choice") && !Exists("generic-pick"));
         else Require(Read("generic-pick") == pick_ && Read("generic-choice", 1025) == choice_);
+#endif
     }
     void Select(const std::string& digest) {
         DiagnosticStage("runtime-descriptor");
@@ -1728,6 +1739,9 @@ public:
             Require(s.effect_version == generic_selection.effect_version);
             DiagnosticStage("generic-setup-counts");
             Require(s.global && s.parameters && s.sequences);
+#ifdef AEHL_GENERIC_PROJECT
+            Require(s.params >= 1 && s.params <= 1024);
+#else
             DiagnosticStage("generic-render-counts");
             Require(s.renders + s.smart_renders >= 2);
             // PF_OutData::num_params includes the implicit layer. The JSX
@@ -1746,9 +1760,13 @@ public:
 #else
             Require(s.params == generic_sdk_param_count);
 #endif
+#endif
         } else Require(!s.global && !s.parameters && !s.sequences && !s.renders && !s.smart_renders);
     }
 
+#ifdef AEHL_GENERIC_PROJECT
+#include "GenericProjectBackend.inc"
+#endif
     void BeginGeneric(std::int32_t marker, std::int32_t count, std::int64_t revision, const std::string& request) {
         DiagnosticStage("generic-selection");
         generic_key_ = marker;
@@ -2685,7 +2703,7 @@ struct PendingChoice {
 };
 std::unique_ptr<PendingChoice> choosing;
 
-bool AwaitChoice() {
+[[maybe_unused]] bool AwaitChoice() {
     if (generic_auto) return false;
     if (choosing) {
         DiagnosticStage("runtime-pick-deadline");
@@ -2795,7 +2813,19 @@ bool PollNames() {
     if (!names) return false;
     diagnostic_stage="name-observation-deadline";
     Require(names->request.deadline > Now());
-#ifdef AEHL_SIMPLEST_PROJECT
+#ifdef AEHL_GENERIC_PROJECT
+    if (names->schedule.Done()) {
+        if (!names->backend->PollPanel()) return true;
+        auto ready = std::move(names);
+        ObserveMarkerStartup();
+        ready->backend.reset();
+        Save("result",std::string("AEHL-CAL-RESULT-2\nbuild=")+calibration_build+
+            "\nstatus="+(cleanup_ok ? "LISTED_APPLIED" : "PARTIAL_UNKNOWN")+
+            "\nstage=generic-project\nkey="+std::to_string(ready->key)+
+            "\ncleanup="+(cleanup_ok?"PASS":"FAIL")+"\ncleanup_safe=NO\nrender=NOT_RUN\n");
+        return true;
+    }
+#elif defined(AEHL_SIMPLEST_PROJECT)
     if (names->schedule.Done()) {
         if (!names->backend->PollProject()) return true;
         auto ready = std::move(names);
@@ -2877,7 +2907,10 @@ bool PollNames() {
     }
     names->schedule.Advance();
     if (names->schedule.Done()) {
-#ifdef AEHL_GENERIC_BRIDGE
+#ifdef AEHL_GENERIC_PROJECT
+        names->backend->BeginPanel(names->key, names->count, names->revision, names->original_request);
+        return true;
+#elif defined(AEHL_GENERIC_BRIDGE)
         names->backend->BeginGeneric(names->key, names->count, names->revision, names->original_request);
 #endif
 #ifdef AEHL_RSMB_MOTION
@@ -2942,7 +2975,7 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
     struct IdleReset { ~IdleReset() { idle_active=false; } } reset;
     try {
         if (PollFrame() || PollNames() || consumed) return 0;
-#ifdef AEHL_GENERIC_RUNTIME
+#if defined(AEHL_GENERIC_RUNTIME) && !defined(AEHL_GENERIC_PROJECT)
         if (AwaitChoice()) return 0;
 #endif
         DiagnosticStage("request-discovery");
@@ -2958,7 +2991,9 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         RequestTiming(1, request.deadline);
         DiagnosticStage("request-parse-contract");
 #ifdef AEHL_GENERIC_BRIDGE
-#ifdef AEHL_GENERIC_UNIVERSAL
+#ifdef AEHL_GENERIC_PROJECT
+        constexpr auto mode = "OWNED-GENERIC-PROJECT";
+#elif defined(AEHL_GENERIC_UNIVERSAL)
         constexpr auto mode = "OWNED-GENERIC-UNIVERSAL";
 #elif defined(AEHL_RSMB_MOTION)
         constexpr auto mode = "OWNED-GENERIC-MOTION";
@@ -2972,7 +3007,11 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
             std::to_string(getpid()) + " " + std::to_string(Birth()) + " " + std::to_string(request.deadline) + " ";
         Require(bool(input >> descriptor_digest) && descriptor_digest.size() == 64 &&
                 input.str() == prefix + mode + " " + binary + " " + descriptor_digest + "\n" &&
+#ifdef AEHL_GENERIC_PROJECT
+                !choosing && !generic_auto);
+#else
                 (generic_auto || (choosing && prefix == choosing->request_prefix && binary == choosing->observer)));
+#endif
 #else
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == mode);
 #endif
@@ -3059,7 +3098,9 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
 #ifdef AEHL_GENERIC_RUNTIME
         names->backend = choosing ? std::move(choosing->backend) : std::make_unique<Backend>(request.deadline);
         choosing.reset();
+#ifndef AEHL_GENERIC_PROJECT
         names->backend->Select(descriptor_digest);
+#endif
 #else
         names->backend=std::make_unique<Backend>(request.deadline);
 #endif
@@ -3088,11 +3129,18 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
 #ifdef AEHL_GENERIC_RUNTIME
         choosing.reset();
 #endif
+#ifdef AEHL_GENERIC_PROJECT
+        const bool uncertain = names && names->backend && names->backend->PanelUnknown();
+        if (names && names->backend) names->backend->StopPanel();
+#endif
         names.reset();
         ObserveMarkerStartup();
         try {
           const auto details = DiagnosticDetails();
           bool started = Exists("begin");
+#ifdef AEHL_GENERIC_PROJECT
+          started = started || uncertain;
+#endif
 #ifdef AEHL_GENERIC_BRIDGE
           started = started || Exists("generic-started");
           try {

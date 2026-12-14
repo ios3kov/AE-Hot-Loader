@@ -67,6 +67,8 @@ def write(path, data):
 
 def publish(control, data, leaf='request'):
     limits = {'generic-pick': 1024, 'generic-candidate': 600 * 1024, 'generic-catalog': 32 * 2049}
+    if re.fullmatch(r'panel-(?:ack|catalog)-(?:[1-9]|[12][0-9]|3[0-2])', leaf):
+        limits[leaf] = 1024 if leaf.startswith('panel-ack-') else 96 * 1024
     need(leaf in ('request', 'hot-installed', 'hot-connect', 'project-connect') or leaf in limits,
          'invalid request name')
     if leaf in limits:
@@ -549,6 +551,11 @@ def verify_generic(record, base, installed=False):
     observer_mode = shared + mode + [scene]
     if runtime:
         observer_mode.append('-DAEHL_GENERIC_RUNTIME=1')
+    if 'generic_project' in record:
+        need(record['generic_project'] is True and universal and not record['generic_auto']
+             and config['calibration_fixture'] == 'AEHL Calibration cacc3aa1416c'
+             and 'native_baselines' not in record, 'invalid panel profile')
+        observer_mode.append('-DAEHL_GENERIC_PROJECT=1')
     for item, expected in ((marker, shared + slot + mode + flags), (observer, observer_mode)):
         need(item['build_id'] == record['build_id']
              and [v for v in item['command'] if v.startswith('-DAEHL_')] == expected,
