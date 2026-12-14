@@ -1586,8 +1586,9 @@ public:
         Require(generic_registry_ == digest);
         DiagnosticStage("generic-image");
         Require(generic_source_.Check() && (connected ? GenericImage() : generic_source_.Image(false)));
-        DiagnosticStage("generic-state");
+        DiagnosticStage("generic-slot");
         const auto s = GenericState();
+        DiagnosticStage("generic-state");
         std::ostringstream out;
         out << "AEHL-GENERIC-1\nbuild=" << calibration_build << "\npid=" << getpid() << "\nbirth=" << Birth()
             << "\nkey=" << generic_key_ << "\ncount=" << generic_count_ << "\ntraversed=" << seen.size()
@@ -2505,6 +2506,12 @@ void FinishCalibration(std::unique_ptr<Backend> backend,
                        const startup_calibration::Authorization& request,
                        const startup_calibration::Authorization& bound) {
         const auto result=once.Run(request,bound,*backend);
+#ifdef AEHL_GENERIC_BRIDGE
+        if (result.outcome != startup_calibration::Outcome::ListedApplied || !cleanup_ok) {
+            DiagnosticStage(result.stage);
+            throw std::runtime_error("generic apply failed");
+        }
+#endif
 #if !defined(AEHL_SAMPLE_REFERENCE) || defined(AEHL_PARAMETER_BRIDGE) || defined(AEHL_GENERIC_BRIDGE)
         ObserveMarkerStartup();
 #endif
@@ -2513,6 +2520,9 @@ void FinishCalibration(std::unique_ptr<Backend> backend,
             if(result.outcome==startup_calibration::Outcome::ListedApplied && cleanup_ok) {
                 try {done=backend->QueueControl(result.key,request.deadline);}
                 catch (...) {
+#ifdef AEHL_GENERIC_BRIDGE
+                    throw; // Preserve the failing stage and the one-shot slot diagnostics.
+#endif
 #ifdef AEHL_SIMPLEST_BRIDGE
                     // Exclusive journal creation preserves a more specific earlier refusal.
                     Backend::SampleCheck{"QUEUE", diagnostic_stage}.Refusal(result.key);
