@@ -80,6 +80,8 @@ def main():
     parser.add_argument("--expected-commit", required=True)
     parser.add_argument("--reference-queue", action="store_true",
                         help="one normal-startup Dynamic marker, two frames and a disabled control")
+    parser.add_argument("--skeleton", choices=("native", "bridge"), help="isolated SDK Gain comparison")
+    parser.add_argument("--skeleton-kit", type=Path, help="private Skeleton build matching the pinned receipt")
     parser.add_argument("--bridge-marker", type=Path, metavar="KIT",
                         help="reference queue through a separate shell and the preserved 7666 guest")
     parser.add_argument("--trace-identity", action="store_true", help="enable inert register boundary sentinels and bounded own-key repeat; never a private call")
@@ -95,6 +97,9 @@ def main():
     parser.add_argument("--prospective-host", type=Path, help="future authorized host executable; this argument performs no host operation")
     parser.add_argument("--prospective-module", type=Path, help="future exact observer executable location; no installation")
     args = parser.parse_args()
+    if bool(args.skeleton) != bool(args.skeleton_kit) or (
+            args.skeleton and (args.bridge_marker or not args.reference_queue)):
+        parser.error("use --reference-queue --skeleton native|bridge --skeleton-kit PATH without --bridge-marker")
     if args.bridge_marker and not args.reference_queue:
         parser.error("--bridge-marker requires --reference-queue")
     if args.reference_queue:
@@ -169,9 +174,23 @@ def main():
             parser.error("prospective paths must be absolute")
         config["calibration_executable"] = str(args.prospective_host.resolve(strict=True))
         config["calibration_module"] = str(args.prospective_module.resolve())
+    if args.skeleton:
+        skeleton = load("gain_kit", ROOT / "experiments/marker_bridge/skeleton.py")
+        gain_bundle = skeleton.stage(args.skeleton_kit, output, args.skeleton)
+        gain_binary = gain_bundle / skeleton.BINARY
+        native = args.skeleton == "native"
+        if native:
+            marker = "Skeleton"
+        match = resource_match = "ADBE Skeleton" if native else "AEHL.S." + run_id[:24]
+        config.update(calibration_match=match, calibration_name="Skeleton" if native else "AEHL Gain " + run_id[:12],
+                      calibration_guest_match="ADBE Skeleton", calibration_guest_sha256=skeleton.FILES[skeleton.BINARY])
     config["calibration_marker_module"] = str(Path(config["calibration_module"]).parents[2].parent /
         (marker + ".plugin") / "Contents/MacOS" / marker)
     config["calibration_marker_sha256"] = "0" * 64
+    if args.skeleton:
+        config["calibration_guest_module"] = config["calibration_marker_module"] if native else str(gain_binary)
+        if native:
+            config["calibration_marker_sha256"] = config["calibration_guest_sha256"]
     (output / "CalibrationConfig.hpp").write_text("#pragma once\n" + "".join(
         "static constexpr const char* " + key + " = " + cpp(value) + ";\n" for key, value in config.items()) +
         "static constexpr unsigned calibration_seed = " + str(seed) + "u;\n")
@@ -204,6 +223,21 @@ def main():
     for stem, source_name, exports in [
         (marker, "MarkerEffect.cpp", ["_EffectMain", "_AEHL_MarkerBuildIdentity", "_PluginDataEntryFunction2", "_AEHL_MarkerStartupState"]),
         (observer, "CalibrationObserver.cpp", ["_EntryPointFunc", "_AEHL_CalibrationBuildIdentity"])]:
+        if stem == marker and args.skeleton == "native":
+            # The exact signed guest is the reference. Never rebuild it or
+            # change its resource, identity, exports or signature in this kit.
+            dump = run_bytes("DeRez", "-useDF", "-only", "PiPL", str(gain_bundle / "Contents/Resources/Skeleton.rsrc"))
+            if hashlib.sha256(compiled_pipl(dump)).hexdigest() != skeleton.PIPL:
+                raise RuntimeError("compiled Skeleton PiPL differs from the reviewed resource")
+            resource_proof = {"status": "PASS", "match": match, "pipl_sha256": skeleton.PIPL}
+            bundles.append({"bundle": gain_bundle.name, "binary_sha256": sha(gain_binary),
+                            "build_id": "Skeleton:" + skeleton.RECEIPT, "files": skeleton.FILES,
+                            "exports": run("nm", "-arch", "arm64", "-gU", str(gain_binary)),
+                            "dependencies": run("otool", "-L", str(gain_binary)),
+                            "load_commands": run("otool", "-l", str(gain_binary))})
+            continue
+        if stem == marker and args.skeleton == "bridge":
+            exports += ["_AEHL_BridgeConnect", "_AEHL_BridgeCounter"]
         if stem == marker and args.bridge_marker:
             exports += ["_AEHL_BridgeConnect", "_AEHL_BridgeState"]
         if stem == marker and args.resource_only_marker:
@@ -240,6 +274,8 @@ def main():
         source_path = Path(__file__).with_name(source_name)
         if stem == marker and args.bridge_marker:
             source_path = ROOT / "experiments/marker_bridge/BridgeEffect.cpp"
+        if stem == marker and args.skeleton == "bridge":
+            source_path = ROOT / "experiments/marker_bridge/GainBridge.cpp"
         command = common + ["-bundle", "-fvisibility=hidden", "-Wl," + ",".join("-exported_symbol," + name for name in exports),
                   "-DAEHL_BUILD_ID=" + cpp(build), "-DAEHL_MARKER_SEED=" + str(seed) + "u",
                   str(source_path), "-o", str(binary)]
@@ -250,6 +286,10 @@ def main():
             command.append("-DAEHL_REFERENCE_QUEUE=1")
         if args.bridge_marker:
             command += ["-DAEHL_MARKER_BRIDGE=1", "-I" + str(ROOT / "agent/native")]
+        if args.skeleton:
+            command.append("-DAEHL_SKELETON=1")
+            if not native:
+                command.append("-DAEHL_SKELETON_BRIDGE=1")
         compile_log = run(*command)
         run("codesign", "--force", "--sign", "-", str(bundle)); run("codesign", "--verify", "--strict", str(bundle))
         actual_exports = run("nm", "-arch", "arm64", "-gU", str(binary))
@@ -272,6 +312,8 @@ def main():
              ("recorded_match", ROOT / "tests/startup_recorded_match.cpp")]
     if args.bridge_marker:
         tests[0] = ("bridge", ROOT / "tests/marker_bridge.cpp")
+    if args.skeleton:
+        tests[0] = ("gain", ROOT / "tests/gain_bridge.cpp")
     if args.terminal_reader:
         tests.append(("terminal_reader_gate", ROOT / "tests/terminal_reader_gate.cpp"))
         tests.append(("independent_release", ROOT / "tests/independent_release.cpp"))
@@ -315,6 +357,8 @@ def main():
         if label in ("backend", "request", "guarded_idle"):
             test_control = output / (label + "-test-control"); test_control.mkdir(mode=0o700)
             test_args = [str(test_control)]
+        elif label == "gain":
+            test_args = [str(marker_binary), args.skeleton, str(gain_binary)]
         elif label == "bridge":
             test_args = [str(marker_binary), config["calibration_guest_module"], build]
         elif label in ("frame", "recorded_match", "terminal_reader_gate", "independent_release", "idle_completion"):
@@ -322,10 +366,11 @@ def main():
         else:
             test_args = [str(observer_module), token] if label == "inert" else [str(marker_binary), build, "AEHL Marker " + run_id[:12], match]
         results[label] = run(str(binary), *test_args)
-        if label == "bridge":
-            log = output / "bridge-frames.log"
+        if label in ("bridge", "gain"):
+            log = output / (label + "-frames.log")
             log.write_text(results[label])
-            results["bridge_oracle"] = run(sys.executable, "-IBS", str(ROOT / "tests/marker_bridge_oracle.py"), str(log))
+            verifier = "gain_oracle.py" if label == "gain" else "marker_bridge_oracle.py"
+            results[label + "_oracle"] = run(sys.executable, "-IBS", str(ROOT / "tests" / verifier), str(log))
         if label == "adapter":
             oracle = load("calibration_artifact_oracle", Path(__file__).with_name("oracle.py"))
             results.update(oracle.check_adapter(results[label], seed))
@@ -372,7 +417,11 @@ def main():
     if args.reference_queue:
         record["reference_queue"] = True
         record["explicit_terminal"] = True
-        record["marker_version"] = 0x8001
+        record["marker_version"] = 557057 if args.skeleton == "native" else 0x8001
+    if args.skeleton:
+        record.update(skeleton=args.skeleton, skeleton_receipt_sha256=skeleton.RECEIPT,
+                      skeleton_guest=dict(bundle=skeleton.BUNDLE, files=skeleton.FILES))
+        skeleton.verify_skeleton(record, output)
     manifest = output / "manifest.json"; manifest.write_text(json.dumps(record, indent=2) + "\n"); manifest.chmod(0o600)
     if args.reference_queue:
         launcher = load("reference_launcher", Path(__file__).with_name("reference_launch.py"))

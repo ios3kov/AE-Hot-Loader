@@ -93,11 +93,16 @@ def log_budget(live):
 
 
 def cleanup_proof(raw, record, observed, age, raw_result):
+    need(0 <= age <= 2, "missing or stale owned-project proof")
+    cleanup_identity(raw, record, observed, raw_result)
+
+
+def cleanup_identity(raw, record, observed, raw_result):
     rows = raw.decode("ascii").splitlines()
     need(rows[:4] == ["AEHL-CAL-CLEANUP-1", "build=" + record["build_id"],
          "pid=" + str(observed["pid"]), "birth=" + str(birth(observed))], "cleanup proof differs")
-    need(len(rows) == 6 and rows[4] == "AEHL-CAL-OWNED-1" and rows[5].isdigit() and
-         0 <= age <= 2, "missing or stale owned-project proof")
+    need(len(rows) == 6 and rows[4] == "AEHL-CAL-OWNED-1" and rows[5].isdigit(),
+         "missing owned-project proof")
     result = fields(raw_result, "AEHL-CAL-RESULT-2")
     need(result.get("build") == record["build_id"] and result.get("cleanup") == "PASS" and
          result.get("cleanup_safe") == "YES", "SDK resources not confirmed released")
@@ -181,7 +186,7 @@ def verify_names(record, result, samples):
         count, revision = int(s['count']), int(s['revision'])
         need(1 <= count <= 8192 and int(s['traversed']) == count and revision > 0 and
              1 <= int(s['own_observations']) <= 16, 'observation bounds differ')
-        if 'bridge_marker' in record:
+        if 'bridge_marker' in record or 'skeleton' in record:
             need(explicit and s['own_observations'] == '1', 'bridge must be the sole observed marker')
         matches = []
         resources = []
@@ -381,6 +386,24 @@ def verify_bridge_frames(checks):
     need(checks.get('bridge_oracle', '').splitlines() == digests, 'offline guest oracle differs')
 
 
+def verify_skeleton(record, base):
+    need(record.get('skeleton') in ('native', 'bridge') and 'bridge_marker' not in record and
+         record.get('explicit_terminal') is True and record.get('reference_queue') is True,
+         'invalid Skeleton profile')
+    mode = record['skeleton']
+    run = record['run_id']
+    config = record['config']
+    expected = 'ADBE Skeleton' if mode == 'native' else 'AEHL.S.' + run[:24]
+    need(record['match_name'] == config['calibration_match'] == expected and
+         config['calibration_name'] == ('Skeleton' if mode == 'native' else 'AEHL Gain ' + run[:12]) and
+         config['calibration_guest_match'] == 'ADBE Skeleton' and
+         config['calibration_build'] == record['build_id'] and config['calibration_token'] == record['token'] and
+         record['marker_version'] == (557057 if mode == 'native' else 0x8001),
+         'Skeleton configuration differs')
+    package = load('gain_kit', ROOT / 'experiments/marker_bridge/skeleton.py')
+    package.verify_skeleton(record, base)
+
+
 def prepare(manifest, expected_hash):
     raw = common.read(manifest, 4 * 1024 * 1024)
     need(hashlib.sha256(raw).hexdigest() == expected_hash, 'manifest hash changed')
@@ -416,7 +439,10 @@ def prepare(manifest, expected_hash):
     need(len(record['token']) == 32 and set(record['token']) <= set('0123456789abcdef'), 'invalid activation token')
     need(record['build_id'] == record['source']['commit'] + ':' + run, 'candidate build differs')
     bridge = 'bridge_marker' in record
-    if bridge:
+    skeleton = 'skeleton' in record
+    if skeleton:
+        verify_skeleton(record, base)
+    elif bridge:
         verify_guest(record, base)
     else:
         need(record['match_name'] == identity.marker_match(run) and record['seed'] == int(run[:6], 16),
@@ -426,7 +452,7 @@ def prepare(manifest, expected_hash):
     need(type(resource_only) is bool and (not resource_only or route is True),
          'resource-only marker requires explicit route discriminator')
     need(type(route) is bool and record.get('resource_match_name', record['match_name']) ==
-         (record['match_name'] if bridge and not route else identity.resource_match(run, route)),
+         (record['match_name'] if (bridge or skeleton) and not route else identity.resource_match(run, route)),
          'resource route identity differs')
     need(not route or record.get('trace_identity') is False, 'route discriminator cannot mix debugger trace')
     if route:
@@ -437,7 +463,8 @@ def prepare(manifest, expected_hash):
     common.no_links(HOST); common.no_links(PLUGIN_ROOT)
     need(common.sha_trusted_binary(HOST) == HOST_SHA, 'AE binary changed')
     install = PLUGIN_ROOT / ('AEHLStartupCalibration-' + run[:12])
-    observer = 'AEHLCalibration' + run[:12]; marker = 'AEHLMarker' + run[:12]
+    observer = 'AEHLCalibration' + run[:12]
+    marker = 'Skeleton' if record.get('skeleton') == 'native' else 'AEHLMarker' + run[:12]
     need(len(record['bundles']) == 2 and [b['bundle'] for b in record['bundles']] ==
          [marker + '.plugin', observer + '.plugin'], 'unexpected bundle inventory')
     need(record['config']['calibration_executable'] == str(HOST) and
@@ -450,7 +477,7 @@ def prepare(manifest, expected_hash):
     checks = record['offline_tests']
     if bridge:
         verify_bridge_frames(checks)
-    else:
+    elif not skeleton:
         for key, result in oracle.check_adapter(checks.get('adapter', ''), record['seed']).items():
             need(checks.get(key) == result, 'marker offline pixel evidence differs')
     need(record['offline_tests']['frame'].startswith('PASS:21 SDK async frame cases') and
@@ -468,12 +495,16 @@ def prepare(manifest, expected_hash):
             need({line.split()[-1] for line in exports.splitlines()} ==
                  {'_EffectMain', '_AEHL_MarkerBuildIdentity', '_AEHL_MarkerStartupState'},
                  'resource-only exported ABI differs')
+    verify_sources(record)
+    return record, base, install
+
+
+def verify_sources(record):
     # Current code must match the exact tested/build source; documentation-only follow-up is allowed.
     for name, digest in record['source']['tracked_sha256'].items():
         path = Path(name); need(not path.is_absolute() and '..' not in path.parts, 'invalid source path')
         if path.suffix != '.md':
             need(common.sha(ROOT / path) == digest, 'live controller/source differs from built source')
-    return record, base, install
 
 
 def run(manifest, digest, execute, queue_mode=False, observation_mode=False):

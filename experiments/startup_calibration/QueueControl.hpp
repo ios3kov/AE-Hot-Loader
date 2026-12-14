@@ -40,17 +40,22 @@ inline std::string Quote(const std::string& value) {
 }
 inline std::string Script(const std::string& fixture, const std::string& match,
                           const std::string& output, std::uint64_t deadline,
-                          std::int64_t revision, int step=0, bool sequence=false) {
-    if (step<0 || step>3) throw std::invalid_argument("invalid reference step");
+                          std::int64_t revision, int step=0, bool sequence=false,
+                          bool gain=false, const std::string& saved_project={}) {
+    if ((gain && (!step || sequence)) || (!saved_project.empty() && (!gain || step<3)) ||
+        (step==4 && saved_project.empty())) throw std::invalid_argument("invalid gain scope");
+    if (step<0 || step>4) throw std::invalid_argument("invalid reference step");
     if (sequence && step!=1) throw std::invalid_argument("invalid sequence scope");
     if (revision<1 || (step && revision>9007199254740991LL) || deadline==0)
         throw std::invalid_argument("invalid queue scope");
     return std::string(R"JS((function () {
     var n=)JS")+Quote(fixture)+",m="+Quote(match)+",out="+Quote(output)+
         ",step="+std::to_string(step)+",span="+(sequence?"23":"1")+
+        ",gainTest="+(gain?"true":"false")+",saved="+Quote(saved_project)+
         ",deadline="+std::to_string(deadline)+",revision="+std::to_string(revision)+R"JS(;
     var p=app.project,c=null,f=null,q=null,om=null,phase='scope';
-    var frame=step>=2?2:1, enabled=true, policy=step===3?'All Off':'All On';
+    var gain=step===1?20:60, checkGain=step>=3;
+    var frame=step===4?3:step>=2?2:1, enabled=true, policy=step===3?'All Off':'All On';
     var inventory='',inventoryComplete=false,selected='',selectedChannels='';
     function evidence() {return 'inventory_complete='+(inventoryComplete?'YES':'NO')+
         '\ntemplates='+inventory+'\nselected_template='+encodeURIComponent(selected)+'\n';}
@@ -64,7 +69,8 @@ inline std::string Script(const std::string& fixture, const std::string& match,
     }
     function guard(queued) {
         if (Math.floor((new Date()).getTime()/1000)>=deadline) return 'deadline';
-        if (!p || p!==app.project || p.file!==null || p.bitsPerChannel!==8 ||
+        if (!p || p!==app.project ||
+            (saved ? (!p.file || p.file.fsName!==new File(saved).fsName) : p.file!==null) || p.bitsPerChannel!==8 ||
             (p.workingSpace!=='' && p.workingSpace!=='None') || p.linearBlending!==false ||
             p.linearizeWorkingSpace!==false || p.renderQueue.rendering!==false) return 'project';
         // Record the same bounded value used for the decision, never raw host data.
@@ -94,6 +100,11 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         if(l.source!==f || l.name!==n || l.enabled!==true || e.numProperties!==1 ||
             e.property(1).matchName!==m || e.property(1).enabled!==enabled ||
             c.resolutionFactor[0]!==1 || c.resolutionFactor[1]!==1) return 'effect';
+        if(gainTest) {
+            var g=e.property(1).property(1);
+            if(!g || g.propertyValueType!==PropertyValueType.OneD || g.numKeys!==0 ||
+                g.expressionEnabled || (checkGain && g.value!==gain)) return 'gain';
+        }
         if(step) {
             var color=f.mainSource.color;
             if(!color || color.length!==3 || color[0]!==0 || color[1]!==0 || color[2]!==0) return 'solid';
@@ -110,6 +121,12 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         if(observed!==revision) return fail('revision');
         var folder=new Folder(out);
         if(!folder.exists || folder.getFiles().length!==0) return fail('output-not-empty');
+        if(gainTest && step<3) {
+            phase='gain';
+            c.layer(1).property('ADBE Effect Parade').property(1).property(1).setValue(gain);
+            checkGain=true;
+            reason=guard(false);if(reason) return fail(reason);
+        }
         if(step===3) {
             phase='disable';
             c.layer(1).property('ADBE Effect Parade').property(1).enabled=false;
@@ -176,8 +193,9 @@ inline std::string Script(const std::string& fixture, const std::string& match,
             phase='after-remove';
             reason=guard(false);if(reason) return fail(reason);
             if(span===23) return 'AEHL-MFR-DONE|'+observed;
-            receipt='state='+['','A','B','OFF'][step]+'\neffect='+(enabled?'ON':'OFF')+'\n';
+            receipt='state='+['','A','B','OFF','REOPEN'][step]+'\neffect='+(enabled?'ON':'OFF')+'\n';
         }
+        if(gainTest) receipt+='gain='+gain+'\n';
         return 'AEHL-CAL-QUEUE-1\nstatus=DONE\nstage=after-render\nformat=PNG Sequence\nchannels='+
             settings.Channels+'\nwidth=64\nheight=48\ntime='+frame+'/24\nduration=1/24\nrevision='+observed+'\n'+receipt+evidence();
     } catch (_) {return fail('script-exception');}

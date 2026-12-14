@@ -375,11 +375,10 @@ constexpr const char* blank_script = R"JS((function () {
     return 'AEHL-CAL-BLANK-1\n' + p.revision + '\n';
 })())JS";
 
-#ifdef AEHL_MARKER_BRIDGE
+#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON)
 #ifndef AEHL_REFERENCE_QUEUE
 #error Bridge requires the isolated reference queue
 #endif
-constexpr auto effect_build = calibration_guest_build;
 resident_binding::Digest Digest(const std::string& binary);
 
 // Compare stable dyld inventories without loading the guest. An error resolving
@@ -396,10 +395,17 @@ void CheckGuestImage(bool connected) {
     Require(matches == (connected ? 1u : 0u) && before == resident_binding::Snapshot());
     if (connected) {
         resident_binding::Resolve({calibration_guest_module, Digest(calibration_guest_sha256)},
+#ifdef AEHL_SKELETON
+                                  {"_EffectMain", "_PluginDataEntryFunction2"});
+#else
                                   {"_EffectMain", "_AEHL_MarkerBuildIdentity", "_AEHL_MarkerStartupState"});
+#endif
     }
 }
 
+#endif
+#ifdef AEHL_MARKER_BRIDGE
+constexpr auto effect_build = calibration_guest_build;
 void CheckGuestState(const resident_binding::BoundImage& bridge, bool connected, std::ostream& log) {
     startup_marker::StartupState state;
     const auto read = reinterpret_cast<startup_marker::ReadStartupState>(const_cast<void*>(
@@ -422,6 +428,41 @@ void CheckGuestState(const resident_binding::BoundImage& bridge, bool connected,
 }
 #else
 constexpr auto effect_build = calibration_build;
+#endif
+
+#ifdef AEHL_SKELETON_BRIDGE
+// Counter belongs to our signed bridge. The native guest has no diagnostic ABI.
+std::uint64_t GainCounter(bool connected) {
+    const auto bridge = resident_binding::Resolve({calibration_marker_module, Digest(calibration_marker_sha256)},
+        {"_AEHL_BridgeCounter", "_AEHL_MarkerBuildIdentity"});
+    using Counter = std::uint64_t (*)() noexcept;
+    using Build = const char* (*)() noexcept;
+    Require(std::strcmp(reinterpret_cast<Build>(const_cast<void*>(
+        bridge.functions.at("_AEHL_MarkerBuildIdentity")))(), calibration_build) == 0);
+    const auto count = reinterpret_cast<Counter>(const_cast<void*>(bridge.functions.at("_AEHL_BridgeCounter")))();
+    Require((count != UINT64_MAX) == connected);
+    return count;
+}
+
+// Bound the saved project to a private, ordinary single-link file. Keep the
+// original descriptor through reopen, and verify identity and bytes on both sides.
+struct SavedProject {
+    io::Fd directory = Directory();
+    io::Fd file{openat(directory.get(), "Gain.aep", O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)};
+    struct stat identity = io::Stat(file.get());
+    std::string Hash() const {
+        Require(S_ISREG(identity.st_mode) && identity.st_uid == geteuid() && identity.st_nlink == 1 &&
+                identity.st_size > 0 && identity.st_size <= 8 * 1024 * 1024);
+        struct stat named{};
+        auto dir = Directory();
+        Require(fstatat(dir.get(), "Gain.aep", &named, AT_SYMLINK_NOFOLLOW) == 0 && io::Same(identity, named));
+        resident_binding::Bytes bytes(static_cast<std::size_t>(identity.st_size));
+        Require(pread(file.get(), bytes.data(), bytes.size(), 0) == identity.st_size &&
+                io::Same(identity, io::Stat(file.get())));
+        const auto hash = resident_binding::Hash(bytes);
+        return Hex(std::string(hash.begin(), hash.end()));
+    }
+};
 #endif
 
 class Backend {
@@ -448,6 +489,7 @@ class Backend {
     AEGP_CompH fixture_ = nullptr;
     AEGP_LayerH layer_ = nullptr;
     AEGP_EffectRefH reference_ = nullptr;
+    std::string saved_project_; // Empty for all unsaved-project profiles.
     std::string queue_snapshot_; // Exact post-render revision; user edits revoke shutdown proof.
     bool match_receipt_consumed_ = false; // One separately identified capture; legacy profiles retain first lookup.
 #ifdef AEHL_SNAPSHOT_MATCH
@@ -796,7 +838,7 @@ public:
         return comp_.value->AEGP_CreateSolidInComp(name.data(), 64, 48, &color,
                                                  fixture_, &duration, &layer_) == 0 && layer_;
     }
-#ifdef AEHL_MARKER_BRIDGE
+#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON)
     std::int32_t bridge_key_ = 0, bridge_count_ = 0;
     std::string bridge_registry_;
     void ExpectBridge(std::int32_t key, std::int32_t count) {
@@ -824,22 +866,50 @@ public:
         }
         const char* terminal = nullptr;
         Require(ObservationAllowed() && ExplicitEnd(cursor, &terminal) && Count() == bridge_count_ &&
-                bridges == 1 && !guests);
+                bridges == 1 && guests == (std::strcmp(calibration_match, calibration_guest_match) == 0 ? 1 : 0));
         const auto hash = resident_binding::Hash({registry.begin(), registry.end()});
         const auto digest = Hex(std::string(hash.begin(), hash.end()));
         if (connected) Require(digest == bridge_registry_);
         else bridge_registry_ = digest;
 
+        std::ostringstream inventory;
+        inventory << "\nbuild=" << calibration_build << "\npid=" << getpid()
+            << "\nbirth=" << Birth() << "\nkey=" << key << "\ncount=" << bridge_count_
+            << "\ntraversed=" << seen.size() << "\nterminal=" << terminal << "\nregistry_sha256=" << digest
+            << "\nguest_matches=" << guests;
+#ifdef AEHL_SKELETON
+        std::ostringstream log;
+        log << "AEHL-GAIN-1" << inventory.str() << "\ntarget_matches=" << bridges
+            << "\nguest_sha256=" << calibration_guest_sha256
+            << "\nphase=" << (connected ? "AFTER" : "BEFORE");
+#ifdef AEHL_SKELETON_BRIDGE
+        CheckGuestImage(connected);
+        GainCounter(connected);
+        log << "\nmode=bridge\nguest_image=" << (connected ? "EXACT_OWN_RESIDENT_IMAGE" : "ABSENT");
+#else
+        if (connected) CheckGuestImage(true);
+        log << "\nmode=native\nguest_image=" << (connected ? "EXACT_OWN_RESIDENT_IMAGE" : "NOT_REQUIRED");
+#endif
+        Save(connected ? "gain-after" : "gain-before", log.str() + "\n");
+#ifdef AEHL_SKELETON_BRIDGE
+        if (!connected) {
+            const auto bridge = resident_binding::Resolve(
+                {calibration_marker_module, Digest(calibration_marker_sha256)}, {"_AEHL_BridgeConnect"});
+            using Connect = bool (*)() noexcept;
+            Require(ObservationAllowed() && reinterpret_cast<Connect>(const_cast<void*>(
+                bridge.functions.at("_AEHL_BridgeConnect")))());
+            CheckGuestImage(true);
+            Require(GainCounter(true) == 0);
+        }
+#endif
+#else
         const auto bridge = resident_binding::Resolve({calibration_marker_module, Digest(calibration_marker_sha256)},
             {"_AEHL_BridgeConnect", "_AEHL_BridgeState", "_AEHL_MarkerBuildIdentity"});
         using Build = const char* (*)() noexcept;
         Require(std::strcmp(reinterpret_cast<Build>(const_cast<void*>(
             bridge.functions.at("_AEHL_MarkerBuildIdentity")))(), calibration_build) == 0);
         std::ostringstream log;
-        log << "AEHL-BRIDGE-1\nbuild=" << calibration_build << "\npid=" << getpid()
-            << "\nbirth=" << Birth() << "\nkey=" << key << "\ncount=" << bridge_count_
-            << "\ntraversed=" << seen.size() << "\nterminal=" << terminal << "\nregistry_sha256=" << digest
-            << "\nbridge_matches=" << bridges << "\nguest_matches=" << guests
+        log << "AEHL-BRIDGE-1" << inventory.str() << "\nbridge_matches=" << bridges
             << "\nguest_build=" << calibration_guest_build << "\nguest_match_hex=" << Hex(calibration_guest_match)
             << "\nguest_sha256=" << calibration_guest_sha256
             << "\nconnected=" << (connected ? "YES" : "NO")
@@ -853,16 +923,21 @@ public:
             std::ostringstream setup;
             CheckGuestState(bridge, true, setup);
         }
+#endif
     }
 #endif
     bool Apply(std::int32_t key) {
-#ifdef AEHL_MARKER_BRIDGE
+#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON)
         ObserveBridge(key, false);
 #endif
         return OperationAllowed() &&
         effect_.value->AEGP_ApplyEffect(plugin_id, layer_, key, &reference_) == 0 && reference_; }
     bool VerifyBuild() {
         if (!OperationAllowed()) return false;
+#ifdef AEHL_SKELETON
+        CheckGuestImage(true);
+        return true;
+#else
         startup_marker::Identity identity; const A_Time time{0, 1};
         if (effect_.value->AEGP_EffectCallGeneric(plugin_id, reference_, &time,
                 PF_Cmd_COMPLETELY_GENERAL, &identity) != 0 ||
@@ -875,20 +950,23 @@ public:
         Save("marker-identity", std::string("AEHL-MARKER-IDENTITY-1\nbuild=") + identity.build +
              "\nseed=" + std::to_string(identity.seed) + "\nrender_calls=" +
              std::to_string(identity.render_calls) + "\n"); return true;
+#endif
     }
     std::int32_t Reverse() { AEGP_InstalledEffectKey value = 0;
         Require(OperationAllowed());
         Require(effect_.value->AEGP_GetInstalledKeyFromLayerEffect(reference_, &value) == 0); return value; }
     bool Allowed() { return OperationAllowed(); }
     AEGP_LayerH Layer() const { return layer_; }
-    std::string OwnedSnapshot(bool complete, bool queue_done=false) {
+    std::string OwnedSnapshot(bool complete, bool queue_done=false, bool verify_gain=false) {
         Require(SameProject() && NonOCIO());
         const auto script = std::string(R"JS((function () {
             var p=app.project, c=null, f=null, folders=0;
             var n=')JS") + calibration_fixture + "', m='" + calibration_match + "', complete=" +
             (complete ? "true" : "false") + ", queueDone=" + (queue_done ? "true" : "false") +
+            ", saved=" + startup_queue::Quote(saved_project_) + ", verifyGain=" + (verify_gain ? "true" : "false") +
             ", output=" + startup_queue::Quote(std::string(calibration_control)+"/queue-output/control[#####].png") + R"JS(;
-            if (!p || p.file!==null || (complete ? p.bitsPerChannel!==8 :
+            if (!p || (saved ? (!p.file || p.file.fsName!==new File(saved).fsName) : p.file!==null) ||
+                (complete ? p.bitsPerChannel!==8 :
                 (p.bitsPerChannel!==8 && p.bitsPerChannel!==16 && p.bitsPerChannel!==32)) ||
                 (p.workingSpace!=='' && p.workingSpace!=='None') ||
                 p.linearBlending!==false || p.linearizeWorkingSpace!==false ||
@@ -909,6 +987,11 @@ public:
                 if (!f || l.source!==f || l.name!==n || effects.numProperties>1 ||
                     (complete && effects.numProperties!==1) ||
                     (effects.numProperties===1 && effects.property(1).matchName!==m)) return 'REFUSED';
+                if (verifyGain) {
+                    var e=effects.property(1), g=e.property(1);
+                    if (!e.enabled || !g || g.propertyValueType!==PropertyValueType.OneD || g.numKeys!==0 ||
+                        g.expressionEnabled || g.value!==60) return 'REFUSED';
+                }
             } else if (f) return 'REFUSED';
             if(queueDone) {
                 var q=p.renderQueue.item(1);
@@ -965,21 +1048,121 @@ public:
         const bool okay = ref && effect_.value->AEGP_DisposeEffect(ref) == 0;
         if (!okay) cleanup_ok = false;
         return okay; }
+#ifdef AEHL_SKELETON_BRIDGE
+    // Reacquire from the current project, including the effect reference.
+    // Only persistent identifiers, never project-scoped handles, cross the open.
+    std::string GainObjects(std::int32_t key) {
+        Require(ObservationAllowed() && !reference_);
+        Suite<AEGP_ItemSuite9> items{kAEGPItemSuite, kAEGPItemSuiteVersion9};
+        Suite<AEGP_LayerSuite9> layers{kAEGPLayerSuite, kAEGPLayerSuiteVersion9};
+        const auto* i = items.value;
+        const auto* l = layers.value;
+        Require(i->AEGP_GetFirstProjItem && i->AEGP_GetNextProjItem && i->AEGP_GetItemType &&
+                i->AEGP_GetItemID && l->AEGP_GetCompNumLayers && l->AEGP_GetCompLayerByIndex &&
+                l->AEGP_GetLayerID && l->AEGP_GetLayerSourceItemID && comp_.value->AEGP_GetCompFromItem);
+        AEGP_ItemH item = nullptr, composition = nullptr;
+        Require(!i->AEGP_GetFirstProjItem(project_, &item));
+        for (unsigned n = 0; item; ++n) {
+            AEGP_ItemType type{};
+            Require(n < 4 && !i->AEGP_GetItemType(item, &type));
+            if (type == AEGP_ItemType_COMP) { Require(!composition); composition = item; }
+            AEGP_ItemH next = nullptr;
+            Require(!i->AEGP_GetNextProjItem(project_, item, &next));
+            item = next;
+        }
+        AEGP_CompH comp = nullptr;
+        AEGP_LayerH layer = nullptr;
+        A_long comp_id = 0, source_id = 0, count = 0;
+        AEGP_LayerIDVal layer_id = 0;
+        Require(composition && !i->AEGP_GetItemID(composition, &comp_id) && comp_id &&
+                !comp_.value->AEGP_GetCompFromItem(composition, &comp) && comp &&
+                !l->AEGP_GetCompNumLayers(comp, &count) && count == 1 &&
+                !l->AEGP_GetCompLayerByIndex(comp, 0, &layer) && layer &&
+                !l->AEGP_GetLayerID(layer, &layer_id) && layer_id &&
+                !l->AEGP_GetLayerSourceItemID(layer, &source_id) && source_id &&
+                !effect_.value->AEGP_GetLayerNumEffects(layer, &count) && count == 1 &&
+                !effect_.value->AEGP_GetLayerEffectByIndex(plugin_id, layer, 0, &reference_) && reference_);
+        Require(Reverse() == key && Dispose() && ObservationAllowed());
+        return std::to_string(comp_id) + "/" + std::to_string(source_id) + "/" + std::to_string(layer_id);
+    }
+    void SaveAndReopen(std::int32_t key) {
+        const auto* p = project_suite_.value;
+        Require(!reference_ && cleanup_ok && OperationAllowed() && p->AEGP_SaveProjectAs &&
+                p->AEGP_NewProject && p->AEGP_OpenProjectFromPath);
+        const auto path = std::string(calibration_control) + "/Gain.aep";
+        startup_queue::Quote(path); // Require ASCII for this owned path before the first write.
+        std::vector<A_UTF16Char> wide(path.begin(), path.end());
+        wide.push_back(0);
+        const auto prefix = std::strlen("AEHL-CAL-OWNED-1\n");
+        const auto before = queue_snapshot_.substr(prefix);
+        const auto objects = GainObjects(key);
+        Require(cleanup_ok && OwnedSnapshot(true, false, true) == queue_snapshot_ && OperationAllowed() && !Exists("Gain.aep"));
+        DiagnosticStage("gain-save");
+        Require(!p->AEGP_SaveProjectAs(project_, wide.data()) && OperationAllowed());
+        saved_project_ = path;
+        SavedProject saved;
+        const auto hash = saved.Hash();
+        const auto saved_snapshot = OwnedSnapshot(true, false, true);
+        GuardProject(); // Same sole project, now clean. Never close unsaved work.
+        Require(saved.Hash() == hash && OperationAllowed() && OwnedSnapshot(true, false, true) == saved_snapshot);
+        GuardProject();
+
+        // Release all borrowed project objects before the SDK closes the saved fixture.
+        fixture_ = nullptr; root_ = nullptr; layer_ = nullptr;
+        AEGP_ProjectH fresh = nullptr;
+        DiagnosticStage("gain-new-project");
+        Require(cleanup_ok && OperationAllowed() && !p->AEGP_NewProject(&fresh) && fresh);
+        project_ = fresh;
+        const auto revision = BlankProjectRevision();
+        Require(revision > 0 && saved.Hash() == hash && OperationAllowed() && BlankProjectRevision() == revision);
+        DiagnosticStage("gain-open-project");
+        AEGP_ProjectH opened = nullptr;
+        Require(cleanup_ok && OperationAllowed() && !p->AEGP_OpenProjectFromPath(wide.data(), &opened) && opened);
+        project_ = opened;
+        GuardProject();
+        Require(saved.Hash() == hash && OperationAllowed());
+        queue_snapshot_ = OwnedSnapshot(true, false, true);
+        const auto reopened = GainObjects(key);
+        Require(cleanup_ok && reopened == objects && GainCounter(true) != UINT64_MAX);
+        Save("gain-objects", "AEHL-GAIN-OBJECTS-1\nbefore=" + objects + "\nafter=" + reopened +
+             "\nkey=" + std::to_string(key) + "\npath_hex=" + Hex(path) + "\n");
+        Save("gain-reopen", std::string("AEHL-GAIN-REOPEN-1\nbuild=") + calibration_build +
+             "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
+             "\nkey=" + std::to_string(key) + "\nproject_sha256=" + hash + "\nblank=YES\ngain=60\nrevision_before=" +
+             before + "revision_after=" + queue_snapshot_.substr(prefix));
+    }
+#endif
     bool QueueControl(std::int32_t key, std::uint64_t deadline) {
 #ifdef AEHL_REFERENCE_QUEUE
         Require(OperationAllowed());
+#if !defined(AEHL_SKELETON) || defined(AEHL_SKELETON_BRIDGE)
         std::uint64_t previous = 0;
+#endif
         queue_snapshot_ = OwnedSnapshot(true);
         const std::string run = std::string(calibration_build).substr(41);
-        int step = 0;
-        for (const std::string state : {"A", "B", "OFF"}) {
-            ++step;
+        for (const std::string state : {"A", "B",
+#ifdef AEHL_SKELETON_BRIDGE
+                                        "REOPEN",
+#endif
+                                        "OFF"}) {
+            const int step = state == "A" ? 1 : state == "B" ? 2 : state == "OFF" ? 3 : 4;
+#ifdef AEHL_SKELETON_BRIDGE
+            if (step == 4) SaveAndReopen(key);
+            const auto before = GainCounter(true);
+            Require(step == 1 || before == previous);
+#elif !defined(AEHL_SKELETON)
             const auto before = MarkerCounter(key);
-            Require((step == 1 || before == previous) && OwnedSnapshot(true) == queue_snapshot_);
+            Require(step == 1 || before == previous);
+#endif
+            Require(OwnedSnapshot(true) == queue_snapshot_);
             const auto revision = std::stoll(queue_snapshot_.substr(std::strlen("AEHL-CAL-OWNED-1\n")));
             Require(queue_snapshot_ == "AEHL-CAL-OWNED-1\n" + std::to_string(revision) + "\n");
             const auto program = startup_queue::Script(calibration_fixture, calibration_match,
-                std::string(calibration_control) + "/queue-" + state, deadline, revision, step);
+                std::string(calibration_control) + "/queue-" + state, deadline, revision, step
+#ifdef AEHL_SKELETON
+                , false, true, saved_project_
+#endif
+                );
             const auto request = run + "-" + state;
             Save(("started-" + state).c_str(), request + "\n");
             Require(OperationAllowed());
@@ -987,17 +1170,29 @@ public:
             Save(("response-" + state).c_str(), response);
             Require(response.rfind("AEHL-CAL-QUEUE-1\nstatus=DONE\n", 0) == 0 && OperationAllowed());
             const auto revision_text = startup_queue::ReferenceRevisionLine(response, revision);
+#ifdef AEHL_SKELETON_BRIDGE
+            const auto after = GainCounter(true);
+#elif !defined(AEHL_SKELETON)
             const auto after = MarkerCounter(key);
+#endif
+#if defined(AEHL_SKELETON) && !defined(AEHL_SKELETON_BRIDGE)
+            const std::string counters = "\ncounter_before=NA\ncounter_after=NA";
+#else
             Require(step == 3 ? after == before : after > before);
             previous = after;
+            const auto counters = "\ncounter_before=" + std::to_string(before) +
+                "\ncounter_after=" + std::to_string(after);
+#endif
             queue_snapshot_ = std::string("AEHL-CAL-OWNED-1\n") + revision_text;
             Require(OwnedSnapshot(true) == queue_snapshot_ && OperationAllowed());
             Save(("metadata-" + state).c_str(), std::string("AEHL-REFERENCE-1\nbuild=") + calibration_build +
                 "\nkey=" + std::to_string(key) + "\nstate=" + state + "\nrequest=" + request +
-                "\ncounter_before=" + std::to_string(before) + "\ncounter_after=" + std::to_string(after) +
-                "\nworking_space=NONE\nrevision_before=" + std::to_string(revision) + "\nrevision=" + revision_text);
+#ifdef AEHL_SKELETON
+                (step == 1 ? "\ngain=20" : "\ngain=60") +
+#endif
+                counters + "\nworking_space=NONE\nrevision_before=" + std::to_string(revision) + "\nrevision=" + revision_text);
         }
-#ifdef AEHL_MARKER_BRIDGE
+#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON)
         ObserveBridge(key, true);
 #endif
         return true;
@@ -1215,7 +1410,9 @@ void FinishCalibration(std::unique_ptr<Backend> backend,
                        const startup_calibration::Authorization& request,
                        const startup_calibration::Authorization& bound) {
         const auto result=once.Run(request,bound,*backend);
+#if !defined(AEHL_SKELETON) || defined(AEHL_SKELETON_BRIDGE)
         ObserveMarkerStartup();
+#endif
         if(queue_control) {
             bool done=false;
             if(result.outcome==startup_calibration::Outcome::ListedApplied && cleanup_ok) {
@@ -1320,8 +1517,10 @@ bool PollNames() {
                 "\nrender=NOT_RUN\napply=NOT_RUN\n");
             return true;
         }
-#ifdef AEHL_MARKER_BRIDGE
+#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON_BRIDGE)
         CheckGuestImage(false);
+#endif
+#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON)
         ready->backend->ExpectBridge(ready->key, ready->count);
 #endif
         FinishCalibration(std::move(ready->backend),ready->request,ready->bound);
@@ -1353,7 +1552,15 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         Require(static_cast<bool>(input >> schema >> request.token >> request.pid >> request.birth >> request.deadline >> ownership >> binary));
         RequestTiming(1, request.deadline);
         DiagnosticStage("request-parse-contract");
-#ifdef AEHL_MARKER_BRIDGE
+#ifdef AEHL_SKELETON
+#ifdef AEHL_SKELETON_BRIDGE
+        constexpr auto mode = "OWNED-GAIN-BRIDGE";
+#else
+        constexpr auto mode = "OWNED-GAIN-NATIVE";
+#endif
+        Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == mode);
+        queue_control = true;
+#elif defined(AEHL_MARKER_BRIDGE)
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-BRIDGE-QUEUE");
         queue_control = true;
 #elif defined(AEHL_REFERENCE_QUEUE)

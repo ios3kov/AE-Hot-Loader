@@ -12,7 +12,7 @@ import time
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / 'binding_probe')]
 import run_once as ops
-from reference import live, need, STATES, evidence
+from reference import live, need, job_states, evidence
 
 BRIEFING = """Программа временно установит маркер и наблюдатель, затем запустит After Effects 2025.
 В новом пустом проекте программа создаст одну композицию и выполнит три задания Render Queue.
@@ -30,6 +30,8 @@ def package(out, record, digest):
                ('reference_launch', 'reference', 'run', 'png_frame', 'oracle', 'identity', 'match_receipt')]
     scripts += ['binding_probe/run_once.py', 'binding_probe/verify.py', 'binding_probe/preflight.py',
                 'ordinary_discovery/run_no_scan_directory_probe.py']
+    if 'skeleton' in record:
+        scripts.append('marker_bridge/skeleton.py')
     pins = ''.join(f'{record["source"]["tracked_sha256"]["experiments/" + name]}  experiments/{name}\n'
                    for name in scripts)
     command = out / 'RUN_ONCE.command'
@@ -58,7 +60,8 @@ def manifest():
     need(ops.sha(path) == ops.MANIFEST_SHA, 'Изменился манифест')
     record = json.loads(ops.read(path), object_pairs_hook=ops.unique)
     need(record.get('reference_queue') is True and re.fullmatch('[0-9a-f]{32}', record['run_id'])
-         and record['marker_version'] == 0x8001 and not any(record.get(k) for k in
+         and record['marker_version'] == (557057 if record.get('skeleton') == 'native' else 0x8001)
+         and not any(record.get(k) for k in
          ('resource_only_marker', 'registration_route_discriminator', 'leased_match', 'trace_identity',
           'guarded_idle', 'snapshot_match', 'terminal_reader')), 'Неизвестная сборка')
     return record
@@ -68,6 +71,8 @@ def verify_pair(folder):
     record = manifest()
     if 'bridge_marker' in record:
         live.verify_guest(record, ops.OUT)
+    if 'skeleton' in record:
+        live.verify_skeleton(record, ops.OUT)
     ops.private_directory(folder)
     need(set(folder.iterdir()) == {folder / b['bundle'] for b in record['bundles']}, 'Изменился состав пары')
     for item in record['bundles']:
@@ -76,7 +81,7 @@ def verify_pair(folder):
         ops.signed(bundle)
 
 
-def configure(out, digest):
+def bind(out, digest):
     ops.OUT, ops.MANIFEST_SHA = out, digest
     ops.BUILD = manifest()['run_id']
     ops.WORK = Path.home() / 'Library/Application Support' / ('AEHL-reference-' + ops.BUILD)
@@ -84,6 +89,10 @@ def configure(out, digest):
     ops.copies = lambda: {ops.MEDIA / ops.BUNDLE: out / 'pair'}
     ops.artifact = lambda: verify_pair(out / 'pair')
     ops.run_host = run_host
+
+
+def configure(out, digest):
+    bind(out, digest)
     original = ops.prepare
 
     def prepare():
@@ -96,16 +105,16 @@ def configure(out, digest):
 
 def refusal_message(record, control):
     """Only expose fixed queue tokens and bounded revision observations."""
-    stages = ('scope', 'disable', 'queue-add', 'settings', 'templates', 'before-render',
+    stages = ('scope', 'gain', 'disable', 'queue-add', 'settings', 'templates', 'before-render',
               'render', 'after-render', 'remove', 'after-remove')
-    reasons = ('deadline', 'project', 'revision', 'queue', 'items', 'fixture', 'effect', 'solid',
+    reasons = ('deadline', 'gain', 'project', 'revision', 'queue', 'items', 'fixture', 'effect', 'solid',
                'transform', 'output-not-empty', 'template-count', 'template-name', 'template-settings',
                'template-budget', 'png-template-unavailable', 'settings-readback', 'output-changed',
                'not-done', 'queue-changed', 'script-exception')
     base = {'status', 'stage', 'reason', 'inventory_complete', 'templates', 'selected_template'}
     trace = ('revision_before', 'revision_pre_render', 'revision_post_render', 'revision_post_remove')
     invalid = 'Некорректный ответ очереди'
-    for state in STATES:
+    for state in job_states(record):
         need(ops.read(control / ('started-' + state), 64) == (record['run_id'] + '-' + state + '\n').encode(),
              'Другая заявка очереди')
         queue = live.fields(ops.read(control / ('response-' + state), 4095), 'AEHL-CAL-QUEUE-1')
@@ -148,11 +157,19 @@ def verify_cleanup(record, control, observed):
     live.cleanup_proof(ops.read(cleanup, 1024), record, observed, time.time() - cleanup.stat().st_mtime, raw)
 
 
+def queue_request(record, observed, deadline):
+    if 'skeleton' in record:
+        mode = {'native': b' OWNED-GAIN-NATIVE ', 'bridge': b' OWNED-GAIN-BRIDGE '}[record['skeleton']]
+    else:
+        mode = b' OWNED-BRIDGE-QUEUE ' if 'bridge_marker' in record else b' OWNED-REFERENCE-QUEUE '
+    return live.request(record, observed, deadline, queue_mode=True).replace(b' OWNED-STARTUP-QUEUE-CONTROL ', mode)
+
+
 def run_host(report):
     record = manifest()
     control = ops.OUT / 'control'
     ops.private_directory(control, empty=True)
-    for state in STATES:
+    for state in job_states(record):
         (control / ('queue-' + state)).mkdir(mode=0o700)
     env = {k: v for k, v in os.environ.items() if not k.startswith(('AEHL_', 'AE_HOT_LOADER_'))}
     env['AEHL_STARTUP_CALIBRATION_TOKEN'] = record['token']
@@ -181,8 +198,7 @@ def run_host(report):
     deadline = int(time.time()) + 110
     stop = time.monotonic() + 120
     bridge = 'bridge_marker' in record
-    request = live.request(record, observed, deadline, queue_mode=True).replace(
-        b' OWNED-STARTUP-QUEUE-CONTROL ', b' OWNED-BRIDGE-QUEUE ' if bridge else b' OWNED-REFERENCE-QUEUE ')
+    request = queue_request(record, observed, deadline)
     ops.record('intent.json', dict(build=record['build_id'], process=observed, deadline=deadline))
     check_host()
     live.publish(control, request)
@@ -193,18 +209,25 @@ def run_host(report):
     checked = evidence(record, control, observed)
     if bridge:
         live.verify_guest(record, ops.OUT)
+    if 'skeleton' in record:
+        live.verify_skeleton(record, ops.OUT)
     ops.installed()
     check_host()
     report.update(checked)
     live.write(control / 'checked.json', json.dumps(checked, indent=2).encode())
     print('Проверены A, B и выключенный эффект. PID', child.pid, flush=True)
     print('Проверьте, что открыта только тестовая композиция', record['config']['calibration_fixture'])
+    if record.get('skeleton') == 'bridge':
+        print('Проверены Gain=60 после повторного открытия и последний кадр с выключенным эффектом.')
+        print('Если открыт только тестовый проект Gain.aep, при выходе не сохраняйте последнее отключение эффекта.')
     print('Штатно закройте только тестовый AE. При сомнении ничего не закрывайте.', flush=True)
     report['exit_code'] = child.wait()
     ops.check_absent()
     report['absence'] = True
     if bridge:
         live.verify_guest(record, ops.OUT)
+    if 'skeleton' in record:
+        live.verify_skeleton(record, ops.OUT)
     ops.installed()
     need(report['exit_code'] == 0 and evidence(record, control, observed) == checked,
          'Нештатный выход или изменились результаты')
@@ -214,6 +237,12 @@ if __name__ == '__main__':
     try:
         configure(Path(sys.argv.pop(1)), sys.argv.pop(1))
         briefing = BRIEFING
+        mode = manifest().get('skeleton')
+        if mode:
+            briefing = BRIEFING.replace('маркер', 'Skeleton' if mode == 'native' else 'мост для Skeleton')
+            if mode == 'bridge':
+                briefing = briefing.replace('три задания', 'четыре задания')
+                briefing += '\nПрограмма сохранит и повторно откроет только тестовый проект Gain.aep.'
         if 'bridge_marker' in manifest():
             briefing = briefing.replace('маркер и наблюдатель', 'мост и наблюдатель')
             briefing += '\nПосле запуска AE мост загрузит частную копию маркера 7666.'

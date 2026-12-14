@@ -8,6 +8,31 @@
 #include <mach/vm_prot.h>
 
 namespace selected {
+// NOLOAD can return a previous image at a reused pathname. Attribute
+// each code address to the vnode behind the still-open selected FD.
+template<std::size_t N>
+inline bool BoundSymbols(const scoped::fs::path& path, const struct stat& file,
+                         const std::array<void*, N>& symbols) {
+    const void* base = nullptr;
+    for (auto* symbol : symbols) {
+        Dl_info location{};
+        if (!dladdr(symbol, &location) || !location.dli_fbase || !location.dli_fname ||
+            path != location.dli_fname || (base && base != location.dli_fbase)) return false;
+        base = location.dli_fbase;
+        proc_regionwithpathinfo region{};
+        const auto address = reinterpret_cast<std::uintptr_t>(symbol);
+        if (proc_pidinfo(getpid(), PROC_PIDREGIONPATHINFO, address,
+                         &region, sizeof(region)) != sizeof(region)) return false;
+        const auto& map = region.prp_prinfo;
+        const auto& node = region.prp_vip.vip_vi.vi_stat;
+        if (address < map.pri_address || address - map.pri_address >= map.pri_size ||
+            !(map.pri_protection & VM_PROT_EXECUTE) || (map.pri_protection & VM_PROT_WRITE) ||
+            node.vst_dev != static_cast<std::uint32_t>(file.st_dev) ||
+            node.vst_ino != file.st_ino || node.vst_size != file.st_size) return false;
+    }
+    return true;
+}
+
 struct MarkerImage {
     std::shared_ptr<const Snapshot> snapshot;
     module_lease::Lease pin;
@@ -18,30 +43,10 @@ struct MarkerImage {
           symbols{pin.Symbol("AEHL_MarkerBuildIdentity"), pin.Symbol("AEHL_MarkerStartupState"),
                   pin.Symbol("EffectMain"), pin.Symbol("PluginDataEntryFunction2")} {}
 
-    // NOLOAD can return a previous image at a reused pathname. Attribute
-    // each code address to the vnode behind the still-open selected FD.
     bool Bound() const {
         struct stat file {};
-        if (!snapshot->BinaryIdentity(file) || !snapshot->RecheckHeld()) return false;
-        const auto path = snapshot->Binary();
-        const void* base = nullptr;
-        for (auto* symbol : symbols) {
-            Dl_info location{};
-            if (!dladdr(symbol, &location) || !location.dli_fbase || !location.dli_fname ||
-                path != location.dli_fname || (base && base != location.dli_fbase)) return false;
-            base = location.dli_fbase;
-            proc_regionwithpathinfo region{};
-            const auto address = reinterpret_cast<std::uintptr_t>(symbol);
-            if (proc_pidinfo(getpid(), PROC_PIDREGIONPATHINFO, address,
-                             &region, sizeof(region)) != sizeof(region)) return false;
-            const auto& map = region.prp_prinfo;
-            const auto& node = region.prp_vip.vip_vi.vi_stat;
-            if (address < map.pri_address || address - map.pri_address >= map.pri_size ||
-                !(map.pri_protection & VM_PROT_EXECUTE) || (map.pri_protection & VM_PROT_WRITE) ||
-                node.vst_dev != static_cast<std::uint32_t>(file.st_dev) ||
-                node.vst_ino != file.st_ino || node.vst_size != file.st_size) return false;
-        }
-        return true;
+        return snapshot->BinaryIdentity(file) && snapshot->RecheckHeld() &&
+               BoundSymbols(snapshot->Binary(), file, symbols);
     }
 
     bool Verify() const noexcept {
