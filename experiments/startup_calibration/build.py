@@ -174,6 +174,8 @@ def main():
     parser.add_argument("--expected-commit", required=True)
     parser.add_argument("--reference-queue", action="store_true",
                         help="one normal-startup Dynamic marker, two frames and a disabled control")
+    parser.add_argument("--reuse-native-baselines", action="store_true",
+                        help="reproduce the pinned native references offline before using this universal slot")
     parser.add_argument("--native-motion", type=Path, help="installed .plugin bundle for a native motion reference")
     parser.add_argument("--runtime-slot", choices=("motion", "opacity", "universal"),
                         help="select a class-compatible guest only after the observed process reports ready")
@@ -211,6 +213,8 @@ def main():
     if bool(args.skeleton) != bool(args.skeleton_kit) or (
             args.skeleton and (args.bridge_marker or not args.reference_queue)):
         parser.error("use --reference-queue --skeleton native|bridge --skeleton-kit PATH without --bridge-marker")
+    if args.reuse_native_baselines and args.runtime_slot != "universal":
+        parser.error("--reuse-native-baselines requires --runtime-slot universal")
     if args.native_motion:
         if args.compatibility or not args.native_motion.is_absolute():
             parser.error("--native-motion expects a single absolute bundle path")
@@ -696,6 +700,12 @@ def main():
         live.verify_rsmb(record, output)
     elif args.compatibility == "pipl":
         live.verify_guest(record, output)
+    if args.reuse_native_baselines:
+        baseline = load("native_baseline", Path(__file__).with_name("native_baseline.py"))
+        reference = load("baseline_reference", Path(__file__).with_name("reference.py"))
+        record["native_baselines"] = baseline.reproduce(record, reference, sdk)
+        if checks.source_identity(ROOT, args.expected_commit) != source or sdk_files(sdk) != pins:
+            raise RuntimeError("source/SDK changed during native reproduction")
     manifest = output / "manifest.json"; manifest.write_text(json.dumps(record, indent=2) + "\n"); manifest.chmod(0o600)
     if args.reference_queue:
         launcher = load("reference_launcher", Path(__file__).with_name("reference_launch.py"))

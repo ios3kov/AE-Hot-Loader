@@ -66,31 +66,21 @@ def prepare(source, out, scene, automatic):
 # The registered shell's PiPL flags are fixed at startup. These are scene
 # capabilities, not package identities.
 CLASSES = {'motion': (0x06400013, 0x08B21489), 'opacity': (0x02000440, 0x08800000),
-           'universal': (0x06408257, 0x08B8148F)}
+           'universal': (0x06400013, 0x08BA1489)}
 
-# AE_Effect.h, PF_Cmd_QUERY_DYNAMIC_FLAGS. Only these bits can change on
-# query. The slot does not support every dynamic capability in the SDK.
-QUERY_BITS = (0x00080406, 0x001800C6)
-# Deep color, sequence flattening, query, group collapse, Smart Render,
-# float color, GUID dependencies, flattened sequence data and MFR.
-SMART_REQUIRED = (0x02000010, 0x08A01409)
-# The shell over-declares time, mask and camera dependencies. The guest
-# may additionally track time automatically or set the unused AE13.5 bit.
-SETUP_EXTRAS = (0, (1 << 17) | (1 << 22))
+# AE_Effect.h allows PF_Cmd_QUERY_DYNAMIC_FLAGS to update this dependency.
+# Keep the shell conservative and admit only reviewed, complete guest pairs.
+# Add future pairs explicitly alongside generic_effect::Supports and its tests.
+DEPENDS_ON_UNREFERENCED_MASKS = 1 << 19
+SMART_PROFILES = (
+    CLASSES['universal'],
+    (CLASSES['universal'][0], CLASSES['universal'][1] & ~DEPENDS_ON_UNREFERENCED_MASKS),
+)
 
 
 def compatible(flags, flags2):
     """Admit a guest to the common Smart Render slot, before loading code."""
-    for value, required, shell, extra, dynamic in zip(
-            (flags, flags2), SMART_REQUIRED, CLASSES['universal'], SETUP_EXTRAS, QUERY_BITS):
-        if type(value) is not int or value & required != required:
-            return False
-        setup = value & ~dynamic
-        query = value & dynamic
-        if setup & ~(shell | extra) or query & ~shell:
-            return False
-    # AUTOMATIC_WIDE_TIME_INPUT requires WIDE_TIME_INPUT even on Smart FX.
-    return not (flags2 & (1 << 17)) or bool(flags & (1 << 1))
+    return type(flags) is int and type(flags2) is int and (flags, flags2) in SMART_PROFILES
 
 
 GUEST_CONFIG = ('module', 'sha256', 'version', 'match')

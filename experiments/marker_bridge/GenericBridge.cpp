@@ -13,6 +13,24 @@ std::atomic<std::uint64_t> globals{}, parameters{}, sequences{}, renders{}, pre{
 std::atomic<std::uint32_t> flags{}, flags2{}, version{}, count{};
 std::atomic<std::int32_t> error{}, last{};
 #ifdef AEHL_GENERIC_UNIVERSAL
+// Entry/exit totals cover the actual dispatch, including guest refusals.
+// Keep the stage and the corresponding result together, even under MFR.
+// Never acquire a lock across a callback or a nested temporal checkout.
+std::atomic<std::uint64_t> dispatch{};
+struct Counts {
+    std::atomic<std::uint64_t> enter{}, exit{};
+    std::atomic<std::int32_t> first_error{};
+    void Begin(State::Stage stage) noexcept {
+        ++enter;
+        dispatch.store(static_cast<std::uint64_t>(stage) << 32);
+    }
+    void End(State::Stage stage, PF_Err result) noexcept {
+        std::int32_t clear = 0;
+        if (result) first_error.compare_exchange_strong(clear, result);
+        ++exit;
+        dispatch.store((static_cast<std::uint64_t>(stage) << 32) | static_cast<std::uint32_t>(result));
+    }
+} query_counts, pre_counts;
 Profile profile{}; // Published together with the immutable function pointer.
 #endif
 PF_FilterProc effect = nullptr; // Immutable after publication. Never unload or replace.
@@ -70,12 +88,18 @@ PF_Err Forward(PF_Cmd cmd, PF_InData* in, PF_OutData* out, PF_ParamDef* params[]
     PF_Err result = PF_Err_INTERNAL_STRUCT_DAMAGED;
     try {
 #ifdef AEHL_GENERIC_UNIVERSAL
+        if (cmd == PF_Cmd_QUERY_DYNAMIC_FLAGS) query_counts.Begin(State::QueryEnter);
+        if (cmd == PF_Cmd_SMART_PRE_RENDER) pre_counts.Begin(State::PreEnter);
         result = Dispatch(effect, profile, cmd, in, out, params, output, extra);
 #else
         result = effect(cmd, in, out, params, output, extra);
 #endif
     }
     catch (...) { phase.store(Closed); }
+#ifdef AEHL_GENERIC_UNIVERSAL
+    if (cmd == PF_Cmd_QUERY_DYNAMIC_FLAGS) query_counts.End(State::QueryExit, result);
+    if (cmd == PF_Cmd_SMART_PRE_RENDER) pre_counts.End(State::PreExit, result);
+#endif
     if (result) {
         error.store(result);
         last.store(cmd);
@@ -109,6 +133,17 @@ PF_Err Forward(PF_Cmd cmd, PF_InData* in, PF_OutData* out, PF_ParamDef* params[]
 extern "C" __attribute__((visibility("default")))
 bool AEHL_GenericState(State* out) noexcept {
     if (!out || out->magic != State{}.magic || out->version != State{}.version) return false;
+#ifdef AEHL_GENERIC_UNIVERSAL
+    const auto event = dispatch.load();
+    out->stage = static_cast<State::Stage>(event >> 32);
+    out->dispatch_error = static_cast<std::int32_t>(event);
+    out->query_enter = query_counts.enter.load();
+    out->query_exit = query_counts.exit.load();
+    out->query_error = query_counts.first_error.load();
+    out->pre_enter = pre_counts.enter.load();
+    out->pre_exit = pre_counts.exit.load();
+    out->pre_error = pre_counts.first_error.load();
+#endif
     out->phase = phase.load();
     out->flags = flags.load(); out->flags2 = flags2.load();
     out->effect_version = version.load(); out->params = count.load();

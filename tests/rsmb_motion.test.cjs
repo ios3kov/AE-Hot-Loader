@@ -7,9 +7,9 @@ const vm = require('node:vm');
 
 const sha = '2d675b53129872a37c8e86a702f807bdd8c87003443f31d1beeb100ba0ca4ed2';
 const matchName = 'Smart Motion Blur 3.x';
-function script(state, {ids = '', version = '6.4.1', digest = sha, revision = 1, deadline = 4000000000, params} = {}) {
+function script(state, {ids = '', version = '6.4.1', digest = sha, revision = 1, deadline = 4000000000, params, universal} = {}) {
     return execFileSync(process.env.RSMB_MOTION_SCRIPT,
-        [String(deadline), String(revision), state, version, digest, ids, ...(params===undefined?[]:[String(params)])], {encoding: 'utf8'});
+        [String(deadline), String(revision), state, version, digest, ids, ...(params===undefined?[]:[String(params)]), ...(universal?["universal"]:[])], {encoding: 'utf8'});
 }
 function host() {
     class File {constructor(name) { this.fsName = name; }}
@@ -166,4 +166,33 @@ test('temporal probe pins the initial property count and restores the neighbouri
     assert.equal(run('CHECK',{ids,params:14}),'OK');
     assert.match(run('RESTORE',{ids,params:14}),/reason=motion/);
     assert.deepEqual(frames.slice(-3).map(f=>f.slice(0,3)),Array(3).fill([12,56,1]));
+});
+test('only the universal probe exposes bounded render exception diagnostics',()=>{
+    const error={name:'Error',number:-11,line:243,message:'Cannot render /private/secret.aep ( 37 :: 2 )',
+                 fileName:'/private/user.jsx',stack:'secret'};
+    const refused='AEHL-CAL-QUEUE-1\nstatus=REFUSED\nstage=render\nreason=';
+    function render(failure,universal=true) {
+        const h=host();
+        let calls=0;
+        h.p.renderQueue.render=()=>{calls++; throw failure;};
+        const result=h.run('OFF_A',{params:-1,universal});
+        assert.equal(calls,1);
+        return result;
+    }
+    assert.equal(render(error,false),refused+'script-exception\n');
+    assert.equal(render(error),refused+'queue-render-exception\nerror_number=-11\nerror_line=243\n'+
+        'error_name=Error\nerror_reason=RENDER\nerror_ae_code=37::2\n');
+    for(const bad of [null, 'secret', {name:'secret',line:2**32,number:2**32,message:'secret (123456::7)'},
+            {line:'12',number:'secret',get message(){throw new Error('secret');}}]) {
+        assert.equal(render(bad),refused+'queue-render-exception\nerror_number=NA\nerror_line=NA\n'+
+            'error_name=NA\nerror_reason=UNKNOWN\nerror_ae_code=NA\n');
+    }
+    for(const [message,reason] of [['render canceled','CANCELLED'],['Out of memory','MEMORY'],
+            ['Output module error','OUTPUT'],['render settings','SETTINGS']]) {
+        const raw=render({...error,message:message+' /secret'});
+        assert.ok(raw.includes('error_reason='+reason+'\n'));
+        assert.ok(!raw.includes('secret'));
+    }
+    const native=host(),slot=host();
+    assert.equal(native.run('OFF_A',{params:-1}),slot.run('OFF_A',{params:-1,universal:true}));
 });

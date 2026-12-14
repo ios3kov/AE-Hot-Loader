@@ -227,3 +227,23 @@ class SlotEvidenceTests(unittest.TestCase):
                            ('generic-catalog', 65569), ('generic-candidate', 0), ('generic-choice', 10), ('../outside', 10)]:
             with self.subTest(leaf=leaf, size=size), self.assertRaises(ValueError):
                 base.REFERENCE.live.publish(self.control, b'x' * size, leaf)
+
+
+class DispatchTests(unittest.TestCase):
+    def test_universal_callback_accounting(self):
+        valid = dict(build='b', query_enter=2, query_exit=2, query_error=0, pre_enter=4,
+                     pre_exit=4, pre_error=0, stage='PRE_EXIT', error=0)
+
+        def verify(**changes):
+            raw = base.receipt('AEHL-GENERIC-DISPATCH-1', dict(valid, **changes))
+            return base.REFERENCE.verify_dispatch('b', {'pre_renders': '4'}, raw)
+
+        self.assertEqual(verify()['pre_exit'], '4')
+        self.assertEqual(verify(stage='QUERY_EXIT')['stage'], 'QUERY_EXIT')
+        self.assertEqual(verify(query_enter=0, query_exit=0)['query_enter'], '0')
+        for change in (dict(build='other'), dict(stage='PRE_ENTER'), dict(query_exit=0),
+                       dict(stage='QUERY_EXIT', query_enter=0, query_exit=0),
+                       dict(pre_enter=5, pre_exit=5), dict(pre_error=1), dict(query_error=1),
+                       dict(pre_exit=0), dict(error=-1), dict(extra=0), dict(pre_enter='04')):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                verify(**change)

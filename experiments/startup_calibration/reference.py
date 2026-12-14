@@ -964,6 +964,19 @@ def verify_runtime_selection(record, control, observed):
     return dict(descriptor_sha256=digest, source=record['generic_source'], deadline=deadline, **details)
 
 
+def verify_dispatch(build, final, raw):
+    """Each completed pre-render must correspond to a successful guest callback."""
+    receipt = live.fields(raw, 'AEHL-GENERIC-DISPATCH-1')
+    query, pre = number(receipt.get('query_enter')), number(receipt.get('pre_enter'))
+    stage = receipt.get('stage')
+    need(stage in ('QUERY_EXIT', 'PRE_EXIT') and (stage != 'QUERY_EXIT' or query > 0)
+         and pre == number(final.get('pre_renders')) >= 3
+         and receipt == dict(build=build, query_enter=str(query), query_exit=str(query), query_error='0',
+                             pre_enter=str(pre), pre_exit=str(pre), pre_error='0', stage=stage, error='0'),
+         'incomplete or failed universal dispatch')
+    return receipt
+
+
 def _generic_evidence(record, control, observed, result, cleanup):
     def read(name):
         return live.common.read(control / name, 4096)
@@ -983,7 +996,9 @@ def _generic_evidence(record, control, observed, result, cleanup):
          and read('color-adjusted') == b'AEHL-CAL-COLOR-1\n', 'incomplete slot operation')
     names = live.verify_names(record, result, [read('names-' + str(i)) for i in range(3)])
     registry = verify_generic_registry(record, names, observed, read)
+    need(not os.path.lexists(control / 'generic-failure'), 'unexpected failure receipt on successful slot')
     if temporal:
+        registry['dispatch'] = verify_dispatch(build, registry['after'], read('generic-dispatch'))
         slot = live.fields(read('generic-slot'), 'AEHL-GENERIC-SLOT-1')
         binding = slot.get('binding')
         need(binding in ('RESIDENT', 'LOADED') and slot == dict(build=build, key=str(key), pid=str(observed['pid']),
@@ -1064,9 +1079,13 @@ def native_reference(record):
     run = native['run_id']
     need(out.name == 'startup-calibration-' + run and run != record['run_id']
          and native.get('compatibility') == 'native-motion' and 'generic' not in native
-         and native['source']['clean'] is True and native['source'] == record['source']
+         and native['source']['clean'] is True and record['source']['clean'] is True
          and native['sdk_files'] == record['sdk_files'] and native['config']['calibration_control'] == str(control)
          and native['config']['calibration_executable'] == str(live.HOST), 'native source, SDK or process scope differs')
+    baseline = live.load('native_baseline', Path(__file__).with_name('native_baseline.py'))
+    need(baseline.verify(record, native, manifest) is True, 'native baseline not verified')
+    if 'native_baselines' in record:
+        baseline.verify_artifacts(native, out, live.common)
     work = Path.home() / 'Library/Application Support' / ('AEHL-reference-' + run)
     live.common.private_directory(work)
     reports = list(work.glob('report-*.json'))
@@ -1115,4 +1134,5 @@ def compare_native_motion(record, observed, checked):
                  ('time', 'scene', 'state', 'effect', 'parameters', 'version', 'sha256')),
              'native temporal comparison failed: ' + state)
     checked.update(native_run_id=native['run_id'], native_report_sha256=record['native_reference_sha256'],
+                   native_commit=native['source']['commit'], native_manifest_sha256=report['manifest_sha256'],
                    native_comparison='PASS')

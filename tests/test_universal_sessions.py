@@ -63,6 +63,42 @@ class UniversalEvidence(unittest.TestCase):
                 self.assertFalse(LAUNCHER.universal_status(altered))
         self.assertFalse(LAUNCHER.universal_status(dict(report, archive_verified=False)))
 
+    def test_final_status_requires_pair_native_match_and_restored_installation(self):
+        report = dict(build=RUN, universal_sessions=[receipt(0), receipt(1)], archive_verified=True,
+                      exit_code=0, absence=True, cleanup='RESTORED', recovery_only=False)
+        self.assertEqual(LAUNCHER.final_status(report), 'PASS')
+        self.assertEqual(LAUNCHER.final_status(dict(report, cleanup='UNKNOWN')), 'NOT_VERIFIED')
+        report['universal_sessions'][1]['frames']['native_report_sha256'] = '9' * 64
+        self.assertEqual(LAUNCHER.final_status(report), 'NOT_VERIFIED')
+
+    def test_render_queue_exception_before_any_guest_render_refuses_cleanup(self):
+        build = '7' * 40 + ':' + RUN
+        files = {
+            'result': ('AEHL-CAL-RESULT-2\nbuild=' + build + '\nstatus=PARTIAL_UNKNOWN\n'
+                       'stage=rsmb-response\ncleanup=PASS\nrender=UNKNOWN\n').encode(),
+            'generic-failure': ('AEHL-GENERIC-FAILURE-1\nbuild=' + build + '\nphase=2\nerror=0\n'
+                                'command=0\nfailures=0\nglobal=1\nparameters=1\nsequences=2\n'
+                                'renders=0\npre_renders=0\nsmart_renders=0\n').encode(),
+            'response-A': b'AEHL-CAL-QUEUE-1\nstatus=REFUSED\nstage=render\nreason=script-exception\n',
+        }
+        reads = []
+        def read(path, limit):
+            reads.append(path.name)
+            if path.name not in files:
+                raise FileNotFoundError(path)
+            return files[path.name]
+        with patch.object(LAUNCHER, 'ops', SimpleNamespace(read=read)), \
+                patch.object(LAUNCHER.live, 'cleanup_proof') as cleanup, \
+                self.assertRaisesRegex(
+                    ValueError, r'rsmb-response.*phase=2.*global=1.*pre_renders=0.*smart_renders=0.*script-exception'
+                ):
+            LAUNCHER.verify_cleanup(dict(build_id=build, generic='universal'), Path('/owned/control'), {})
+        cleanup.assert_not_called()
+        self.assertIn('generic-failure', reads)
+        self.assertIn('response-A', reads)
+        self.assertNotIn('generic-before', reads)
+        self.assertNotIn('cleanup-safe', reads)
+
 
 class UniversalOrchestration(unittest.TestCase):
     def setUp(self):

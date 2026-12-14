@@ -22,7 +22,14 @@ struct Selection {
     std::uint32_t count;
 };
 struct State {
+#ifdef AEHL_GENERIC_UNIVERSAL
+    std::uint32_t magic = 0x47454e31, version = 2;
+    std::uint64_t query_enter = 0, query_exit = 0, pre_enter = 0, pre_exit = 0;
+    std::int32_t query_error = 0, pre_error = 0, dispatch_error = 0;
+    enum Stage : std::uint32_t { None, QueryEnter, QueryExit, PreEnter, PreExit } stage = None;
+#else
     std::uint32_t magic = 0x47454e31, version = 1;
+#endif
     std::uint32_t phase = 0; // 0 unused, 1 connecting, 2 ready, 3 closed/refused
     std::uint32_t flags = 0, flags2 = 0, effect_version = 0, params = 0;
     std::uint64_t global = 0, parameters = 0, sequences = 0, renders = 0;

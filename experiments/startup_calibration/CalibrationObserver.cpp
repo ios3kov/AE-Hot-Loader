@@ -13,6 +13,7 @@
 #include "GenericCandidate.hpp"
 #ifdef AEHL_GENERIC_UNIVERSAL
 #include "SimplestProjectBridge.hpp"
+#include "GenericMotion.hpp"
 #endif
 #endif
 #include "GenericConfig.hpp"
@@ -1631,6 +1632,19 @@ public:
             const_cast<void*>(shell.functions.at("_AEHL_GenericState")))(&state));
         return state;
     }
+#ifdef AEHL_GENERIC_UNIVERSAL
+    static std::string DispatchFields(const generic_effect::State& s, bool failure) {
+        constexpr const char* stages[] = {"NONE", "QUERY_ENTER", "QUERY_EXIT", "PRE_ENTER", "PRE_EXIT"};
+        Require(s.stage <= generic_effect::State::PreExit);
+        std::ostringstream fields;
+        fields << "query_enter=" << s.query_enter << "\nquery_exit=" << s.query_exit
+               << "\nquery_error=" << s.query_error << "\npre_enter=" << s.pre_enter
+               << "\npre_exit=" << s.pre_exit << "\npre_error=" << s.pre_error
+               << (failure ? "\ndispatch_stage=" : "\nstage=") << stages[s.stage]
+               << (failure ? "\ndispatch_error=" : "\nerror=") << s.dispatch_error << '\n';
+        return fields.str();
+    }
+#endif
     bool GenericImage() {
         const auto image = resident_binding::Resolve({generic_source_.binary.string(), Digest(generic_selection.sha256)},
             {"_" + generic_source_.entry});
@@ -1723,6 +1737,12 @@ public:
             Require(s.params >= 1 && s.params <= 1024);
             DiagnosticStage("generic-smart-render-counts");
             Require(s.smart_renders >= 3 && s.pre_renders >= s.smart_renders);
+            DiagnosticStage("generic-dispatch");
+            Save("generic-dispatch", std::string("AEHL-GENERIC-DISPATCH-1\nbuild=") + calibration_build +
+                 "\n" + DispatchFields(s, false));
+            Require(s.query_enter == s.query_exit && s.pre_enter == s.pre_exit && s.pre_exit == s.pre_renders &&
+                    !s.query_error && !s.pre_error && !s.dispatch_error &&
+                    (s.stage == generic_effect::State::QueryExit || s.stage == generic_effect::State::PreExit));
 #else
             Require(s.params == generic_sdk_param_count);
 #endif
@@ -1926,7 +1946,11 @@ public:
 #endif
         const auto run = [&](const std::string& state) {
 #ifdef AEHL_GENERIC_BRIDGE
+#ifdef AEHL_GENERIC_UNIVERSAL
+            const auto program = generic_motion::Script(calibration_fixture, calibration_control, deadline_,
+#else
             const auto program = motion_scene::Script(calibration_fixture, calibration_control, deadline_,
+#endif
                 revision, state, generic_selection.version, generic_selection.sha256, ids,
                 calibration_match, scene_params);
             Require(cleanup_ok && NonOCIO() && Read("request") == request &&
@@ -3079,7 +3103,11 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
                    "\nglobal=" + std::to_string(state.global) + "\nparameters=" + std::to_string(state.parameters) +
                    "\nsequences=" + std::to_string(state.sequences) + "\nrenders=" + std::to_string(state.renders) +
                    "\npre_renders=" + std::to_string(state.pre_renders) +
-                   "\nsmart_renders=" + std::to_string(state.smart_renders) + "\n");
+                   "\nsmart_renders=" + std::to_string(state.smart_renders) + "\n"
+#ifdef AEHL_GENERIC_UNIVERSAL
+                   + Backend::DispatchFields(state, true)
+#endif
+                   );
           } catch (...) {}
 #endif
           Save("result", std::string("AEHL-CAL-RESULT-2\nbuild=") + calibration_build +

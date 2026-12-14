@@ -37,6 +37,8 @@ def package(out, record, digest):
         scripts.append('marker_bridge/skeleton.py')
     if 'generic' in record:
         scripts += ['marker_bridge/generic.py', 'marker_bridge/discovery.py']
+    if record.get('generic') == 'universal':
+        scripts.append('startup_calibration/native_baseline.py')
     if record.get('compatibility') == 'native-motion':
         scripts += ['marker_bridge/discovery.py', 'marker_bridge/generic.py']
     if 'simplest' in record or record.get('generic') == 'opacity':
@@ -428,16 +430,43 @@ def generic_failure(record, control, result):
     message = 'Остановка универсального моста, этап ' + (
         stage if re.fullmatch('[a-zA-Z0-9_-]{1,96}', stage) else 'UNKNOWN')
     for leaf, schema, fields in (
-            ('generic-before', 'AEHL-GENERIC-1', ('phase', 'global', 'parameters', 'failures', 'error', 'command')),
+            ('generic-failure', 'AEHL-GENERIC-FAILURE-1', ('phase', 'global', 'parameters', 'sequences',
+                'renders', 'pre_renders', 'smart_renders', 'failures', 'error', 'command', 'query_enter',
+                'query_exit', 'pre_enter', 'pre_exit', 'query_error', 'pre_error', 'dispatch_error')),
             ('marker-startup', 'AEHL-CAL-MARKER-STARTUP-1', ('global_setup_calls', 'parameter_setup_calls'))):
         try:
             info = live.fields(ops.read(control / leaf, 4096), schema)
-            if info.get('build') == record['build_id']:
-                for key in fields:
-                    if re.fullmatch('-?[0-9]{1,20}', info.get(key, '')):
-                        message += ' ' + key + '=' + info[key]
+            if info.get('build') != record['build_id']:
+                continue
+            for key in fields:
+                if re.fullmatch('-?[0-9]{1,20}', info.get(key, '')):
+                    message += ' ' + key + '=' + info[key]
+            if info.get('dispatch_stage') in ('NONE', 'QUERY_ENTER', 'QUERY_EXIT', 'PRE_ENTER', 'PRE_EXIT'):
+                message += ' dispatch_stage=' + info['dispatch_stage']
         except (OSError, ValueError, RuntimeError):
             pass
+    for state in job_states(record):
+        try:
+            reply = live.fields(ops.read(control / ('response-' + state), 4096), 'AEHL-CAL-QUEUE-1')
+        except (OSError, ValueError, RuntimeError):
+            continue
+        if reply.get('status') != 'REFUSED' or reply.get('stage') != 'render':
+            continue
+        reason = reply.get('reason')
+        if reason not in ('queue-render-exception', 'script-exception'):
+            continue
+        message += ' job=' + state + ' reason=' + reason
+        for key, pattern in (
+                ('error_line', r'NA|[1-9][0-9]{0,6}'),
+                ('error_name', 'Error|TypeError|RangeError|ReferenceError|SyntaxError|NA'),
+                ('error_reason', 'CANCELLED|MEMORY|OUTPUT|SETTINGS|RENDER|UNKNOWN'),
+                ('error_ae_code', r'NA|[0-9]{1,5}::[0-9]{1,5}')):
+            if re.fullmatch(pattern, reply.get(key, '')):
+                message += ' ' + key + '=' + reply[key]
+        number = reply.get('error_number', '')
+        if number == 'NA' or signed32(number):
+            message += ' error_number=' + number
+        break
     return message
 
 
