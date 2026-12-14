@@ -7,6 +7,14 @@
 #include "NameProjection.hpp"
 #include "ColorPreparation.hpp"
 #include "AsyncFrameCapture.hpp"
+#ifdef AEHL_GENERIC_BRIDGE
+#include "../marker_bridge/GenericSource.hpp"
+#include "GenericConfig.hpp"
+#include "EffectPicker.hpp"
+#ifdef AEHL_RSMB_MOTION
+#include "MotionScene.hpp"
+#endif
+#endif
 #include "QueueControl.hpp"
 #if defined(AEHL_PIPL_BRIDGE) && !defined(AEHL_MARKER_BRIDGE)
 #error PiPL-only guest requires the marker bridge
@@ -1520,7 +1528,130 @@ public:
 #endif
     }
 #endif
+#ifdef AEHL_GENERIC_BRIDGE
+    generic_effect::Source generic_source_;
+    std::string generic_registry_, generic_request_;
+    std::int32_t generic_key_ = 0, generic_count_ = 0;
+
+    static auto GenericSlot() {
+        const auto shell = resident_binding::Resolve({calibration_marker_module, Digest(calibration_marker_sha256)},
+            {"_AEHL_GenericConnect", "_AEHL_GenericState", "_AEHL_MarkerBuildIdentity"});
+        const auto build = reinterpret_cast<const char* (*)() noexcept>(
+            const_cast<void*>(shell.functions.at("_AEHL_MarkerBuildIdentity")));
+        Require(!std::strcmp(build(), calibration_build));
+        return shell;
+    }
+    static generic_effect::State GenericState() {
+        const auto shell = GenericSlot();
+        generic_effect::State state;
+        Require(reinterpret_cast<generic_effect::ReadState>(
+            const_cast<void*>(shell.functions.at("_AEHL_GenericState")))(&state));
+        return state;
+    }
+    bool GenericImage() {
+        const auto image = resident_binding::Resolve({calibration_guest_module, Digest(calibration_guest_sha256)},
+            {"_" + generic_source_.entry});
+        return generic_source_.Bound(const_cast<void*>(image.functions.at("_" + generic_source_.entry)));
+    }
+    std::uint64_t GenericCounter() {
+        const auto s = GenericState();
+        Require(s.phase == 2 && !s.failures);
+        return s.renders + s.smart_renders;
+    }
+    void GenericEvidence(const char* leaf, bool connected) {
+        DiagnosticStage("generic-registry");
+        Require(ObservationAllowed() && cleanup_ok && generic_count_ > 0 && generic_count_ <= 8192 &&
+                Count() == generic_count_ && Read("request") == generic_request_);
+        std::set<std::int32_t> seen;
+        std::int32_t cursor = 0;
+        int slots = 0, guests = 0;
+        std::string registry;
+        for (int i = 0; i < generic_count_; ++i) {
+            Require(ObservationAllowed());
+            cursor = Next(cursor);
+            Require(cursor && seen.insert(cursor).second);
+            const auto match = Match(cursor);
+            if (match == calibration_match) {
+                Require(cursor == generic_key_ && Name(cursor) == calibration_name);
+                ++slots;
+            }
+            if (match == generic_selection.match) ++guests;
+            registry += std::to_string(cursor) + "=" + match + '\0';
+        }
+        const char* terminal = nullptr;
+        Require(slots == 1 && guests <= 1 && ExplicitEnd(cursor, &terminal) && Count() == generic_count_);
+        const auto hash = resident_binding::Hash({registry.begin(), registry.end()});
+        const auto digest = Hex(std::string(hash.begin(), hash.end()));
+        if (generic_registry_.empty()) generic_registry_ = digest;
+        Require(generic_registry_ == digest);
+        DiagnosticStage("generic-image");
+        Require(generic_source_.Check() && (connected ? GenericImage() : generic_source_.Image(false)));
+        DiagnosticStage("generic-state");
+        const auto s = GenericState();
+        std::ostringstream out;
+        out << "AEHL-GENERIC-1\nbuild=" << calibration_build << "\npid=" << getpid() << "\nbirth=" << Birth()
+            << "\nkey=" << generic_key_ << "\ncount=" << generic_count_ << "\ntraversed=" << seen.size()
+            << "\nterminal=" << terminal << "\nregistry_sha256=" << digest << "\nguest_matches=" << guests
+            << "\nsha256=" << generic_selection.sha256 << "\nuuid=" << generic_selection.uuid
+            << "\nentry=" << generic_selection.entry << "\nmatch_hex=" << Hex(generic_selection.match)
+            << "\nimage=" << (connected ? "EXACT_RESIDENT_IMAGE" : "ABSENT")
+            << "\nphase=" << s.phase << "\nflags=" << s.flags << "\nflags2=" << s.flags2
+            << "\neffect_version=" << s.effect_version << "\nparams=" << s.params
+            << "\nglobal=" << s.global << "\nparameters=" << s.parameters << "\nsequences=" << s.sequences
+            << "\nrenders=" << s.renders << "\npre_renders=" << s.pre_renders << "\nsmart_renders=" << s.smart_renders
+            << "\nfailures=" << s.failures << "\nerror=" << s.error << "\ncommand=" << s.command << '\n';
+        Save(leaf, out.str());
+        DiagnosticStage(connected ? "generic-lifecycle" : "generic-early-command");
+        Require(ObservationAllowed() && s.phase == (connected ? 2u : 0u) && !s.failures);
+        if (!std::strcmp(leaf, "generic-after")) {
+            Require(s.flags == generic_selection.flags && s.flags2 == generic_selection.flags2 &&
+                    s.global && s.parameters && s.sequences && s.renders + s.smart_renders >= 2 &&
+                    s.params == generic_parameter_count + 1 && s.effect_version == generic_selection.effect_version);
+        } else Require(!s.global && !s.parameters && !s.sequences && !s.renders && !s.smart_renders);
+    }
+
+    void BeginGeneric(std::int32_t marker, std::int32_t count, std::int64_t revision, const std::string& request) {
+        DiagnosticStage("generic-selection");
+        generic_key_ = marker;
+        generic_count_ = count;
+        generic_request_ = request;
+        const auto& s = generic_selection;
+        Require(ObservationAllowed() && BlankProjectRevision() == revision);
+        DiagnosticStage("generic-source");
+        Require(generic_source_.Capture(s) &&
+                generic_source_.binary == calibration_guest_module && !std::strcmp(s.match, calibration_guest_match) &&
+                std::strcmp(s.match, calibration_match) && !std::strcmp(s.sha256, calibration_guest_sha256) &&
+                !std::strcmp(s.version, calibration_guest_version));
+        GenericEvidence("generic-before", false);
+        DiagnosticStage("generic-picker");
+        const auto program = std::string("(\n") + effect_picker + "\n)([{name:" + startup_queue::Quote(s.name) +
+            ",match:" + startup_queue::Quote(s.match) + ",version:" + startup_queue::Quote(s.version) +
+            ",sha256:" + startup_queue::Quote(s.sha256) + ",source:" + startup_queue::Quote(generic_original) +
+            ",bundle:" + startup_queue::Quote(generic_source_.bundle.string()) +
+            ",binary:" + startup_queue::Quote(generic_source_.binary.string()) + "}]," +
+            std::to_string(deadline_) + (generic_auto ? ",0)" : ")");
+        const auto response = Script(program);
+        DiagnosticStage("generic-panel");
+        Require(response == std::string("CONNECT|0|") + s.sha256 && ObservationAllowed());
+        Save("generic-selection", response + "\n");
+        const auto shell = GenericSlot();
+        const auto connect = reinterpret_cast<generic_effect::Connect>(
+            const_cast<void*>(shell.functions.at("_AEHL_GenericConnect")));
+        DiagnosticStage("generic-recheck");
+        Require(generic_source_.Check() && generic_source_.Image(false) && Read("request") == request &&
+                BlankProjectRevision() == revision && cleanup_ok && ObservationAllowed());
+        DiagnosticStage("generic-connect");
+        Save("generic-started", std::string(calibration_build) + "\n");
+        Require(ObservationAllowed() && connect(&s));
+        GenericEvidence("generic-connected", true);
+        Require(BlankProjectRevision() == revision && ObservationAllowed());
+    }
+#endif
 #ifdef AEHL_RSMB_MOTION
+#ifdef AEHL_GENERIC_BRIDGE
+    std::int32_t rsmb_key_ = 0;
+    bool MotionImage() { return GenericImage(); }
+#else
     // Native AE registration only. Never load RSMB or invoke mainB here.
     selected::Selection rsmb_file_;
     std::string rsmb_registry_;
@@ -1585,6 +1716,7 @@ public:
             "\nversion=" + calibration_guest_version + "\nsha256=" + calibration_guest_sha256 +
             "\nimage=" + (resident ? "EXACT_RESIDENT_IMAGE" : "ABSENT") + "\n");
     }
+#endif
     void MotionLayer(A_long comp_id, A_long target_id, bool applied) {
         Suite<AEGP_ItemSuite9> items{kAEGPItemSuite, kAEGPItemSuiteVersion9};
         Suite<AEGP_LayerSuite9> layers{kAEGPLayerSuite, kAEGPLayerSuiteVersion9};
@@ -1627,12 +1759,17 @@ public:
         throw std::runtime_error("missing motion composition");
     }
     void Motion(std::int32_t marker, std::int32_t count, std::int64_t revision, const std::string& request) {
+#ifdef AEHL_GENERIC_BRIDGE
+        Require(marker == generic_key_ && count == generic_count_);
+        rsmb_key_ = marker;
+#else
         DiagnosticStage("rsmb-pin");
         Require(!std::strcmp(calibration_guest_match, "Smart Motion Blur 3.x") &&
                 !std::strcmp(calibration_guest_version, "6.4.1") &&
                 !std::strcmp(calibration_guest_sha256, "2d675b53129872a37c8e86a702f807bdd8c87003443f31d1beeb100ba0ca4ed2"));
         rsmb_file_.Pin(calibration_guest_module, false);
         MotionRegistry(false, marker, count);
+#endif
         Require(Read("request") == request && Consume() && BlankProjectRevision() == revision &&
                 ObservationAllowed() && BeforeMutation() && PrepareColor() && ObservationAllowed());
         const auto initial = Script("String(app.project.revision)");
@@ -1641,16 +1778,29 @@ public:
         revision = current;
         std::string ids;
         const auto run = [&](const std::string& state) {
+#ifdef AEHL_GENERIC_BRIDGE
+            const auto program = motion_scene::Script(calibration_fixture, calibration_control, deadline_,
+                revision, state, calibration_guest_version, calibration_guest_sha256, ids,
+                calibration_match, generic_parameter_count);
+            Require(cleanup_ok && NonOCIO() && Read("request") == request &&
+                    generic_source_.Check() && ObservationAllowed());
+#else
             const auto program = rsmb_motion::Script(calibration_fixture, calibration_control, deadline_,
                 revision, state, calibration_guest_version, calibration_guest_sha256, ids);
             Require(cleanup_ok && NonOCIO() && Read("request") == request &&
                     rsmb_file_.Unchanged(true) && ObservationAllowed());
+#endif
             return Script(program);
         };
         for (const std::string state : {"OFF_A", "OFF_B", "A", "B"}) {
             const bool applied = state == "A" || state == "B";
             const auto id = std::string(calibration_build).substr(41) + "-" + state;
+#ifdef AEHL_GENERIC_BRIDGE
+            Require(MotionImage());
+            const auto before = GenericCounter();
+#else
             if (state == "A") MotionImage();
+#endif
             Save(("started-" + state).c_str(), id + "\n");
             const auto response = run(state);
             DiagnosticStage("rsmb-response");
@@ -1662,15 +1812,29 @@ public:
                 actual += label + std::to_string(MotionId(response, label)) + "|";
             if (ids.empty()) ids = actual;
             Require(actual == ids && (!applied || MotionImage()));
+#ifdef AEHL_GENERIC_BRIDGE
+            DiagnosticStage("generic-render-count");
+            const auto after = GenericCounter();
+            Require(applied ? after > before : after == before);
+#endif
             MotionLayer(MotionId(response, "comp_id="), MotionId(response, "target_id="), applied);
             Require(cleanup_ok && ObservationAllowed());
             Save(("metadata-" + state).c_str(), std::string("AEHL-REFERENCE-1\nbuild=") + calibration_build +
                 "\nkey=" + std::to_string(rsmb_key_) + "\nstate=" + state + "\nrequest=" + id +
-                "\ncounter_before=NA\ncounter_after=NA\nworking_space=NONE\nrevision_before=" +
+#ifdef AEHL_GENERIC_BRIDGE
+                "\ncounter_before=" + std::to_string(before) + "\ncounter_after=" + std::to_string(after) +
+#else
+                "\ncounter_before=NA\ncounter_after=NA" +
+#endif
+                "\nworking_space=NONE\nrevision_before=" +
                 std::to_string(revision) + "\nrevision=" + line);
             revision = std::stoll(line);
         }
+#ifdef AEHL_GENERIC_BRIDGE
+        GenericEvidence("generic-after", true);
+#else
         MotionRegistry(true, marker, count);
+#endif
         const auto checked = run("CHECK");
         DiagnosticStage("rsmb-check");
         Require(checked == "OK" && cleanup_ok && ObservationAllowed());
@@ -1713,7 +1877,9 @@ public:
     }
 #endif
     bool Apply(std::int32_t key) {
-#ifdef AEHL_SIMPLEST_HOT
+#ifdef AEHL_GENERIC_BRIDGE
+        Require(key == generic_key_ && GenericImage() && GenericCounter() == 0);
+#elif defined(AEHL_SIMPLEST_HOT)
         Require(key == bridge_key_ && SampleCounter(true) == 0);
         CheckHotFiles();
 #elif defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
@@ -1731,7 +1897,9 @@ public:
     }
     bool VerifyBuild() {
         if (!OperationAllowed()) return false;
-#ifdef AEHL_SAMPLE_REFERENCE
+#ifdef AEHL_GENERIC_BRIDGE
+        return GenericImage();
+#elif defined(AEHL_SAMPLE_REFERENCE)
         DiagnosticStage("applied-guest-image");
         CheckGuestImage(true);
         return true;
@@ -2021,7 +2189,7 @@ public:
     bool QueueControl(std::int32_t key, std::uint64_t deadline) {
 #ifdef AEHL_REFERENCE_QUEUE
         Require(OperationAllowed());
-#if !defined(AEHL_SAMPLE_REFERENCE) || defined(AEHL_PARAMETER_BRIDGE)
+#if !defined(AEHL_SAMPLE_REFERENCE) || defined(AEHL_PARAMETER_BRIDGE) || defined(AEHL_GENERIC_BRIDGE)
         std::uint64_t previous = 0;
 #endif
         queue_snapshot_ = OwnedSnapshot(true);
@@ -2042,6 +2210,9 @@ public:
 #else
             Require(step == 1 || before == previous);
 #endif
+#elif defined(AEHL_GENERIC_BRIDGE)
+            const auto before = GenericCounter();
+            Require(before == previous);
 #elif !defined(AEHL_SAMPLE_REFERENCE)
             const auto before = MarkerCounter(key);
             Require(step == 1 || before == previous);
@@ -2086,10 +2257,12 @@ public:
             if (step == 3 ? after != before : after <= before)
                 SampleCheck{step == 4 ? "REOPEN_RENDER" : state.c_str(),
                             step == 3 ? "counter-off" : after == before ? "counter-unchanged" : "counter-regressed"}.Refusal(key);
+#elif defined(AEHL_GENERIC_BRIDGE)
+            const auto after = GenericCounter();
 #elif !defined(AEHL_SAMPLE_REFERENCE)
             const auto after = MarkerCounter(key);
 #endif
-#if defined(AEHL_SAMPLE_REFERENCE) && !defined(AEHL_PARAMETER_BRIDGE)
+#if defined(AEHL_SAMPLE_REFERENCE) && !defined(AEHL_PARAMETER_BRIDGE) && !defined(AEHL_GENERIC_BRIDGE)
             const std::string counters = "\ncounter_before=NA\ncounter_after=NA";
 #else
             Require(step == 3 ? after == before : after > before);
@@ -2108,7 +2281,9 @@ public:
 #endif
                 counters + "\nworking_space=NONE\nrevision_before=" + std::to_string(revision) + "\nrevision=" + revision_text);
         }
-#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
+#ifdef AEHL_GENERIC_BRIDGE
+        GenericEvidence("generic-after", true);
+#elif defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
         ObserveBridge(key, true);
 #endif
         return true;
@@ -2314,7 +2489,7 @@ bool PollFrame() {
 
 struct PendingNames {
     std::unique_ptr<Backend> backend;
-#if defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_PROJECT) || defined(AEHL_RSMB_MOTION)
+#if defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_PROJECT) || defined(AEHL_RSMB_MOTION) || defined(AEHL_GENERIC_BRIDGE)
     std::string original_request;
 #endif
     startup_calibration::Authorization request, bound;
@@ -2330,7 +2505,7 @@ void FinishCalibration(std::unique_ptr<Backend> backend,
                        const startup_calibration::Authorization& request,
                        const startup_calibration::Authorization& bound) {
         const auto result=once.Run(request,bound,*backend);
-#if !defined(AEHL_SAMPLE_REFERENCE) || defined(AEHL_PARAMETER_BRIDGE)
+#if !defined(AEHL_SAMPLE_REFERENCE) || defined(AEHL_PARAMETER_BRIDGE) || defined(AEHL_GENERIC_BRIDGE)
         ObserveMarkerStartup();
 #endif
         if(queue_control) {
@@ -2459,6 +2634,9 @@ bool PollNames() {
     }
     names->schedule.Advance();
     if (names->schedule.Done()) {
+#ifdef AEHL_GENERIC_BRIDGE
+        names->backend->BeginGeneric(names->key, names->count, names->revision, names->original_request);
+#endif
 #ifdef AEHL_RSMB_MOTION
         auto motion = std::move(names);
         motion->backend->Motion(motion->key, motion->count, motion->revision, motion->original_request);
@@ -2533,7 +2711,15 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         Require(static_cast<bool>(input >> schema >> request.token >> request.pid >> request.birth >> request.deadline >> ownership >> binary));
         RequestTiming(1, request.deadline);
         DiagnosticStage("request-parse-contract");
+#ifdef AEHL_GENERIC_BRIDGE
 #ifdef AEHL_RSMB_MOTION
+        constexpr auto mode = "OWNED-GENERIC-MOTION";
+#else
+        constexpr auto mode = "OWNED-GENERIC-OPACITY";
+        queue_control = true;
+#endif
+        Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == mode);
+#elif defined(AEHL_RSMB_MOTION)
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-RSMB-MOTION");
 #elif defined(AEHL_PIPL_BRIDGE)
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-PIPL-BRIDGE");
@@ -2603,7 +2789,7 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         DiagnosticStage("request-names-allocation");
         names=std::make_unique<PendingNames>();
         names->request=request; names->bound=bound;
-#if defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_PROJECT) || defined(AEHL_RSMB_MOTION)
+#if defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_PROJECT) || defined(AEHL_RSMB_MOTION) || defined(AEHL_GENERIC_BRIDGE)
         names->original_request = input.str();
 #endif
 #ifdef AEHL_CHECK_EMPTY_DESTINATION
@@ -2628,7 +2814,7 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
 #ifdef AEHL_GUARDED_IDLE
         if(idle_protocol) idle_protocol->Fail();
 #endif
-#if defined(AEHL_SIMPLEST_PROJECT) || defined(AEHL_RSMB_MOTION)
+#if defined(AEHL_SIMPLEST_PROJECT) || defined(AEHL_RSMB_MOTION) || defined(AEHL_GENERIC_BRIDGE)
         try { throw; }
         catch (const resident_binding::Failure& error) { DiagnosticStage(error.stage()); }
         catch (...) {}
@@ -2638,8 +2824,22 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         ObserveMarkerStartup();
         try {
           const auto details = DiagnosticDetails();
+          bool started = Exists("begin");
+#ifdef AEHL_GENERIC_BRIDGE
+          started = started || Exists("generic-started");
+          try {
+              const auto state = Backend::GenericState();
+              Save("generic-failure", std::string("AEHL-GENERIC-FAILURE-1\nbuild=") + calibration_build +
+                   "\nphase=" + std::to_string(state.phase) + "\nerror=" + std::to_string(state.error) +
+                   "\ncommand=" + std::to_string(state.command) + "\nfailures=" + std::to_string(state.failures) +
+                   "\nglobal=" + std::to_string(state.global) + "\nparameters=" + std::to_string(state.parameters) +
+                   "\nsequences=" + std::to_string(state.sequences) + "\nrenders=" + std::to_string(state.renders) +
+                   "\npre_renders=" + std::to_string(state.pre_renders) +
+                   "\nsmart_renders=" + std::to_string(state.smart_renders) + "\n");
+          } catch (...) {}
+#endif
           Save("result", std::string("AEHL-CAL-RESULT-2\nbuild=") + calibration_build +
-            "\nstatus=" + (Exists("begin") ? "PARTIAL_UNKNOWN" : "REFUSED") +
+            "\nstatus=" + (started ? "PARTIAL_UNKNOWN" : "REFUSED") +
             "\nstage=" + diagnostic_stage + "\ncleanup=" + (cleanup_ok ? "PASS" : "FAIL") + "\nrender=UNKNOWN\n" + details);
         } catch (...) {}
     }

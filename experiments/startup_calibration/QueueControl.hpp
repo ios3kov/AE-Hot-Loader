@@ -107,7 +107,12 @@ inline std::string Script(const std::string& fixture, const std::string& match,
                           const std::string& output, std::uint64_t deadline,
                           std::int64_t revision, int step=0, bool sequence=false,
                           bool gain=false, const std::string& saved_project={}, bool simplest=false) {
-#ifdef AEHL_SIMPLEST_BRIDGE
+#if defined(AEHL_GENERIC_BRIDGE) && defined(AEHL_SIMPLEST)
+    if (!simplest || step<1 || step>3 || sequence || gain || !saved_project.empty() ||
+        match.size()!=31 || match.compare(0,7,"AEHL.G.") ||
+        match.find_first_not_of("0123456789abcdef",7)!=match.npos)
+        throw std::invalid_argument("invalid opacity slot scope");
+#elif defined(AEHL_SIMPLEST_BRIDGE)
     // The isolated bridge owns a distinct shell identity. Never turn a native
     // Simplest job into a bridge job based on a caller-supplied flag alone.
     if (!simplest || sequence || gain || step < 1 || step > 4 ||

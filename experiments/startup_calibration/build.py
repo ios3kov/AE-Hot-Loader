@@ -152,12 +152,31 @@ def compiler(headers, output):
               "-I" + str(headers), "-I" + str(headers / "SP"), "-I" + str(output)]
 
 
+def check_generic(generic, source, spec, binary, slot):
+    with tempfile.TemporaryDirectory(prefix="aehl-slot-") as temp:
+        root = Path(temp).resolve() / "private"
+        bundle = generic.copy_bundle(source, spec, root)
+        if generic.selection(bundle, Path(spec["bundle"]).parent) != spec:
+            raise ValueError("offline selection changed")
+        module = bundle / Path(spec["module"]).relative_to(spec["bundle"])
+        fields = [str(spec[k]) for k in ("entry", "sha256", "uuid", "version", "match", "name",
+                                         "flags", "flags2", "eVER")]
+        if any("=" in key for key in spec["files"]):
+            raise ValueError("ambiguous capture test argument")
+        return run(str(binary), str(slot), str(module), str(root), bundle.name, *fields,
+                   "unused", "dynamic" if spec["dynamic_metadata"] else "pipl", "inspect",
+                   *(f"{key}={digest}" for key, digest in sorted(spec["files"].items())))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sdk", type=Path, required=True, help="SDK 25.6_61 Examples directory")
     parser.add_argument("--expected-commit", required=True)
     parser.add_argument("--reference-queue", action="store_true",
                         help="one normal-startup Dynamic marker, two frames and a disabled control")
+    parser.add_argument("--generic", choices=("motion", "opacity"), help="generic slot and test scene")
+    parser.add_argument("--generic-bundle", type=Path, help="canonical absolute path to an effect .plugin")
+    parser.add_argument("--generic-auto", action="store_true", help="select the sole reviewed test candidate automatically")
     parser.add_argument("--compatibility", choices=("pipl", "rsmb"), help="PiPL-only bridge or native RSMB motion")
     parser.add_argument("--skeleton", choices=("native", "bridge"), help="isolated SDK Gain comparison")
     parser.add_argument("--skeleton-kit", type=Path, help="private Skeleton build matching the pinned receipt")
@@ -191,6 +210,9 @@ def main():
         parser.error("use --reference-queue --skeleton native|bridge --skeleton-kit PATH without --bridge-marker")
     if args.compatibility and (not args.reference_queue or args.skeleton or args.simplest or args.bridge_marker):
         parser.error("use --reference-queue --compatibility pipl|rsmb without another guest")
+    if (bool(args.generic) != bool(args.generic_bundle) or args.generic_auto and not args.generic
+            or args.generic and (not args.reference_queue or args.compatibility or args.skeleton or args.simplest or args.bridge_marker)):
+        parser.error("use --reference-queue --generic motion|opacity --generic-bundle PATH without another guest")
     marker_bridge = args.bridge_marker or args.compatibility == "pipl"
     if args.bridge_marker and not args.reference_queue:
         parser.error("--bridge-marker requires --reference-queue")
@@ -264,6 +286,20 @@ def main():
             guest, seed, guest_config = selected.stage_bridge_marker(args.bridge_marker, output)
         match = resource_match = "AEHL.B." + run_id[:24]
         config.update(guest_config, calibration_match=match, calibration_name="AEHL Bridge " + run_id[:12])
+    if args.generic:
+        bridge_dir = ROOT / "experiments/marker_bridge"
+        generic = load("generic_kit", bridge_dir / "generic.py")
+        slot = generic.prepare(args.generic_bundle, output, args.generic, args.generic_auto)
+        candidate = slot["generic_guest"]
+        match = resource_match = "AEHL.G." + run_id[:24]
+        config.update(calibration_match=match, calibration_name="AEHL Slot " + run_id[:12])
+        config.update({"calibration_guest_" + k: candidate[k] for k in ("module", "sha256", "version", "match")})
+        panel = ROOT / "ui/EffectPicker.jsx"
+        if sha(panel) != source["tracked_sha256"]["ui/EffectPicker.jsx"]:
+            raise ValueError("panel changed")
+        with (output / "EffectPicker.hpp").open("x") as stream:
+            stream.write("#pragma once\nstatic constexpr const char* effect_picker = " +
+                         cpp(panel.read_text(encoding="utf-8")) + ";\n")
     if args.compatibility == "rsmb":
         config.update({"calibration_guest_" + k: v for k, v in live.RSMB_GUEST.items()})
     if args.prospective_host:
@@ -307,6 +343,14 @@ def main():
         "static constexpr unsigned calibration_seed = " + str(seed) + "u;\n")
     (output / "CalibrationConfig.hpp").chmod(0o600)
     common = compiler(headers, output)
+    if args.generic:
+        # The engine has no generated headers, scene, class or session inputs.
+        engine = output / "GenericBridge.o"
+        engine_cmd = [v for v in common if v != "-I" + str(output)]
+        engine_cmd += ["-fvisibility=hidden", "-DAEHL_GENERIC_BRIDGE=1", "-DAEHL_REFERENCE_QUEUE=1",
+                       "-c", str(bridge_dir / "GenericBridge.cpp"), "-o", str(engine)]
+        run(*engine_cmd)
+        slot.update(generic_engine_sha256=sha(engine), generic_engine_command=engine_cmd)
     snapshot_record = None
     if args.snapshot_match:
         prep = load("snapshot_prepare", ROOT / "experiments/match_snapshot/prepare.py")
@@ -350,6 +394,8 @@ def main():
             exports += ["_AEHL_BridgeConnect", "_AEHL_BridgeCounter"]
         if stem == marker and args.simplest in ("bridge", "absence", "hot", "project"):
             exports = list(simplest.EXPORTS)
+        if stem == marker and args.generic:
+            exports += ["_AEHL_GenericConnect", "_AEHL_GenericState"]
         if stem == marker and marker_bridge:
             exports += ["_AEHL_BridgeConnect", "_AEHL_BridgeState"]
         if stem == marker and args.resource_only_marker:
@@ -357,6 +403,9 @@ def main():
         if args.trace_identity:
             exports = exports + (["_AEHL_TraceMarkerBoundary"] if stem == marker else ["_AEHL_TraceReaderBoundary"])
         data = marker_pipl(config["calibration_name"], resource_match) if stem == marker else None
+        if stem == marker and args.generic:
+            data = pipl.pipl(config["calibration_name"], match,
+                             out_flags=candidate["flags"], out_flags2=candidate["flags2"])
         bundle = make_bundle(output, output, sdk, stem, data, "marker-pipl-derez.bin")
         contents = bundle / "Contents"
         if stem == marker:
@@ -364,6 +413,8 @@ def main():
                               "pipl_sha256": hashlib.sha256(data).hexdigest()}
         binary = contents / "MacOS" / stem
         source_path = Path(__file__).with_name(source_name)
+        if stem == marker and args.generic:
+            source_path = bridge_dir / "GenericSlot.cpp"
         if stem == marker and marker_bridge:
             source_path = ROOT / "experiments/marker_bridge/BridgeEffect.cpp"
         if stem == marker and args.skeleton == "bridge":
@@ -384,6 +435,14 @@ def main():
                 command.append("-DAEHL_SIMPLEST_BRIDGE=1")
             if args.simplest in ("absence", "hot", "project"):
                 command.append("-DAEHL_SIMPLEST_" + args.simplest.upper() + "=1")
+        if args.generic:
+            command += ["-DAEHL_GENERIC_BRIDGE=1", "-I" + str(bridge_dir)]
+            if stem == marker:
+                command += [str(engine), "-DAEHL_GENERIC_FLAGS=" + str(candidate["flags"]) + "u",
+                            "-DAEHL_GENERIC_FLAGS2=" + str(candidate["flags2"]) + "u",
+                            "-DAEHL_GENERIC_VERSION=0x8001"]
+            else:
+                command.append("-DAEHL_RSMB_MOTION=1" if args.generic == "motion" else "-DAEHL_SIMPLEST=1")
         if args.compatibility:
             command.append("-DAEHL_PIPL_BRIDGE=1" if marker_bridge else "-DAEHL_RSMB_MOTION=1")
         if marker_bridge:
@@ -412,6 +471,8 @@ def main():
              ("backend", ROOT / "tests/startup_calibration_backend.cpp"), ("frame", ROOT / "tests/startup_frame_capture.cpp"),
              ("request", ROOT / "tests/startup_request_diagnostics.cpp"),
              ("recorded_match", ROOT / "tests/startup_recorded_match.cpp")]
+    if args.generic:
+        tests[0] = ("generic_capture", ROOT / "tests/generic_bridge.cpp")
     if args.compatibility == "rsmb":
         tests.append(("rsmb_refusal", ROOT / "tests/pipl_rsmb_refusal.cpp"))
     if marker_bridge:
@@ -468,6 +529,8 @@ def main():
                 command.append("-DAEHL_SIMPLEST=1")
                 if not native:
                     command.append("-DAEHL_SIMPLEST_BRIDGE=1")
+        if label == "generic_capture":
+            command += ["-DAEHL_REFERENCE_QUEUE=1", "-fno-sanitize-recover=all"]
         if label == "rsmb_refusal" or (label == "bridge" and args.compatibility == "pipl"):
             command += ["-DAEHL_PIPL_BRIDGE=1", "-I" + str(ROOT / "agent/native"), "-fno-sanitize-recover=all"]
         if label == "simplest_bridge":
@@ -478,6 +541,9 @@ def main():
             command += [str(Path(__file__).with_name("MarkerEffect.cpp"))]
         run(*(command + ["-o", str(binary)]))
         marker_binary = output / (marker + ".plugin") / "Contents/MacOS" / marker
+        if label == "generic_capture":
+            results[label] = check_generic(generic, args.generic_bundle, candidate, binary, marker_binary)
+            continue
         if label in ("backend", "request", "guarded_idle"):
             test_control = output / (label + "-test-control"); test_control.mkdir(mode=0o700)
             test_args = [str(test_control)]
@@ -583,6 +649,9 @@ def main():
         if args.simplest == "project":
             record["simplest_source"] = simplest.bundle_identity(sample_bundle)
         simplest.verify_simplest(record, output)
+    if args.generic:
+        record.update(slot)
+        generic.verify(record, output)
     if args.compatibility == "rsmb":
         live.verify_rsmb(record, output)
     elif args.compatibility == "pipl":

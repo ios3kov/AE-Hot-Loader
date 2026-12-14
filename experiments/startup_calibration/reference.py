@@ -25,7 +25,7 @@ def number(value):
 
 
 def job_states(record):
-    if record.get('compatibility') == 'rsmb':
+    if record.get('compatibility') == 'rsmb' or record.get('generic') == 'motion':
         return ('OFF_A', 'OFF_B', 'A', 'B')
     if record.get('simplest') == 'absence':
         return ()
@@ -73,9 +73,9 @@ def _verify_frames(record, key, frames, mode):
          record['seed'] == int((live.bridge_identity(record)[0] if 'bridge_marker' in record else run)[:6], 16) and
          type(key) is int and 0 < key < 2**31 and set(frames) == set(job_states(record)),
          'invalid build, effect key or job inventory')
-    simplest = 'simplest' in record
+    simplest = 'simplest' in record or mode == 'opacity'
     results = {}
-    last_count = 0 if simplest and mode in ('bridge', 'hot') else None
+    last_count = 0 if simplest and mode in ('bridge', 'hot', 'opacity') else None
     last_revision = None
     for state in job_states(record):
         meta, response, image = frames[state]
@@ -328,6 +328,8 @@ def evidence(record, control, observed, baseline=None):
     cleanup = read('cleanup-safe')
     live.cleanup_identity(cleanup, record, observed, raw)
     result = live.fields(raw, 'AEHL-CAL-RESULT-2')
+    if 'generic' in record:
+        return _generic_evidence(record, control, observed, result, cleanup)
     if record.get('compatibility') == 'rsmb':
         return _rsmb_evidence(record, control, observed, result, cleanup)
     key = number(result.get('key'))
@@ -724,6 +726,10 @@ def _motion_pixels(rgba, state, frame):
 
 def verify_rsmb_frames(record, key, frames):
     live.rsmb_identity(record)
+    return _motion_frames(record, key, frames, live.RSMB_GUEST, 14)
+
+
+def _motion_frames(record, key, frames, guest, params):
     run = record['run_id']
     states = job_states(record)
     need(re.fullmatch('[0-9a-f]{32}', run) and re.fullmatch('[0-9a-f]{40}:' + run, record['build_id'])
@@ -732,14 +738,22 @@ def verify_rsmb_frames(record, key, frames):
          'invalid RSMB build, key or job inventory')
     previous, objects = None, None
     jobs, active = {}, {}
+    last_count = 0
     for state in states:
         meta, response, image = frames[state]
         metadata = live.fields(meta, 'AEHL-REFERENCE-1')
         queue = live.fields(response, 'AEHL-CAL-QUEUE-1')
         start, end = number(metadata.get('revision_before')), number(metadata.get('revision'))
+        before = after = 'NA'
+        if record.get('generic') == 'motion':
+            before, after = metadata.get('counter_before'), metadata.get('counter_after')
+            need(number(before) == last_count and
+                 (number(after) > last_count if state in ('A', 'B') else number(after) == last_count),
+                 'motion counter differs: ' + state)
+            last_count = number(after)
         need(0 < start <= end < 2**53 and (previous is None or previous == start)
              and metadata == dict(build=record['build_id'], key=str(key), state=state, request=run + '-' + state,
-                                  working_space='NONE', counter_before='NA', counter_after='NA',
+                                  working_space='NONE', counter_before=before, counter_after=after,
                                   revision_before=str(start), revision=str(end)), 'RSMB provenance differs: ' + state)
         previous = end
         current = {name: queue.get(name) for name in _MOTION_IDS}
@@ -752,8 +766,8 @@ def verify_rsmb_frames(record, key, frames):
         enabled = state in ('A', 'B')
         expected = dict(status='DONE', stage='after-render', format='PNG Sequence', channels='RGB + Alpha',
                         width='128', height='96', time=f'{frame}/24', duration='1/24', revision=str(end),
-                        scene='SQUARE4', state=state, version=live.RSMB_GUEST['version'], sha256=live.RSMB_GUEST['sha256'],
-                        effect='ON' if enabled else 'NONE', parameters='14' if enabled else '0', **objects)
+                        scene='SQUARE4', state=state, version=guest['version'], sha256=guest['sha256'],
+                        effect='ON' if enabled else 'NONE', parameters=str(params) if enabled else '0', **objects)
         need(set(queue) == set(expected) | {'templates', 'inventory_complete', 'selected_template'}
              and expected.items() <= queue.items(), 'RSMB queue differs: ' + state)
         live.queue_templates(queue, rgba_only=True)
@@ -824,3 +838,115 @@ def _rsmb_evidence(record, control, observed, result, cleanup):
     return dict(registration='PASS', registration_scope='NATIVE', application='PASS', installed_key=key,
                 startup=startup, owned_process=dict(observed), enumeration=names, frames=checked,
                 rsmb=dict(before=before, after=after, saved=saved), license='UNKNOWN')
+
+
+# Native RGBA8 pins for this comparison only. Discovery and forwarding are independent.
+_MOTION_NATIVE = '93d94f67a71448c9a65cad2c6a8e3b9e'
+_MOTION_DIGESTS = {
+    'OFF_A': '9631a0d66e3fdb4d09a62e58b80c788cded0d7ca0f7725f33a832659287d3371',
+    'OFF_B': '32f1a856b70186dcd3caade5a6f416d04ae326a3161d4496e7516edf2d666208',
+    'A': '945ba603bb6200a5bddafb614c87ca1ae92ea8960e472a19c5302f32216ec252',
+    'B': '056ff2fd823db71696ace2f54959dc39b2095a2944cb1b995294ebcea1b6b7f3',
+}
+
+
+def verify_generic_registry(record, names, observed, read):
+    spec = record['generic_guest']
+    records = {step: live.fields(read('generic-' + step), 'AEHL-GENERIC-1')
+               for step in ('before', 'connected', 'after')}
+    prior = records['before']
+    digest = prior.get('registry_sha256', '')
+    matches = prior.get('guest_matches')
+    need(re.fullmatch('[0-9a-f]{64}', digest) and matches in ('0', '1') and (record['generic'] == 'motion' or matches == '0')
+         and names['terminal'] == 'EXPLICIT_NONE' and 0 < names['installed_key'] < 2**31
+         and names['count'] > int(matches)
+         and read('generic-selection') == ('CONNECT|0|' + spec['sha256'] + '\n').encode('ascii'),
+         'invalid selected effect or registry')
+    fixed = dict(build=record['build_id'], pid=str(observed['pid']), birth=str(live.birth(observed)),
+                 key=str(names['installed_key']), count=str(names['count']), traversed=str(names['count']),
+                 terminal='EXPLICIT_NONE', registry_sha256=digest, guest_matches=matches,
+                 sha256=spec['sha256'], uuid=spec['uuid'], entry=spec['entry'], match_hex=spec['match'].encode().hex(),
+                 failures='0', error='0', command='0')
+    counters = ('global', 'parameters', 'sequences', 'renders', 'smart_renders', 'pre_renders')
+    idle = dict.fromkeys(counters + ('params', 'flags', 'flags2', 'effect_version'), '0')
+    need(prior == dict(fixed, image='ABSENT', phase='0', **idle)
+         and records['connected'] == dict(fixed, image='EXACT_RESIDENT_IMAGE', phase='2', **idle),
+         'guest identity, absence or initial counters differ')
+    final = records['after']
+    counts = {k: number(final.get(k)) for k in counters}
+    params = 15 if record['generic'] == 'motion' else 2
+    expected = dict(fixed, image='EXACT_RESIDENT_IMAGE', phase='2', params=str(params),
+                    flags=str(spec['flags']), flags2=str(spec['flags2']), effect_version=str(spec['eVER']))
+    need(set(final) == set(expected) | set(counters) and expected.items() <= final.items()
+         and min(counts[k] for k in ('global', 'parameters', 'sequences')) >= 1
+         and 2 <= counts['renders'] + counts['smart_renders'] < 2**64
+         and counts['pre_renders'] >= counts['smart_renders'], 'guest lifecycle differs')
+    return records
+
+
+def _generic_evidence(record, control, observed, result, cleanup):
+    def read(name):
+        return live.common.read(control / name, 4096)
+
+    live.common.private_directory(control)
+    live.verify_generic(record, control.parent, installed=True)
+    spec, build = record['generic_guest'], record['build_id']
+    motion = record['generic'] == 'motion'
+    key = number(result.get('key'))
+    need(read('generic-started') == (build + '\n').encode()
+         and result == dict(build=build, key=str(key), status='LISTED_APPLIED_QUEUE_EXPORTED',
+                        stage='rsmb-motion' if motion else 'queue-control', render='QUEUE_PIXEL_CHECK_PENDING',
+                        cleanup='PASS', cleanup_safe='YES')
+         and read('consumed') == read('begin') == (build + '\n').encode()
+         and read('color-engine') == b'AEHL-CAL-COLOR-ENGINE-1\nocio=FALSE\n'
+         and read('color-adjusted') == b'AEHL-CAL-COLOR-1\n', 'incomplete slot operation')
+    names = live.verify_names(record, result, [read('names-' + str(i)) for i in range(3)])
+    startup = _startup(record, read('marker-startup'), True)
+    registry = verify_generic_registry(record, names, observed, read)
+    states, frames = job_states(record), {}
+    for prefix in ('queue-', 'started-', 'metadata-', 'response-'):
+        need({p.name for p in control.iterdir() if p.name.startswith(prefix)} == {prefix + s for s in states},
+             'unexpected slot jobs')
+    for state in states:
+        folder = control / ('queue-' + state)
+        live.common.private_directory(folder)
+        frame = (4 if state.endswith('A') else 12) if motion else (1 if state == 'A' else 2)
+        image = folder / f'control{frame:05}.png'
+        need(set(folder.iterdir()) == {image} and read('started-' + state) ==
+             (record['run_id'] + '-' + state + '\n').encode(), 'unexpected slot output or request')
+        frames[state] = (read('metadata-' + state), read('response-' + state), live.common.read(image, live.png.MAX_FILE))
+    revision = cleanup.decode('ascii').splitlines()[-1]
+    if motion:
+        checked = _motion_frames(record, key, frames, spec, 14)
+        checked['scope'] = 'BRIDGE_MOTION'
+        final = registry['after']
+        need(number(checked['jobs']['B']['metadata']['counter_after']) ==
+             number(final['renders']) + number(final['smart_renders']), 'motion render counters changed')
+        saved = live.fields(read('rsmb-saved'), 'AEHL-RSMB-SAVED-1')
+        last = checked['jobs']['B']['metadata']['revision']
+        need(number(last) <= number(revision) < 2**53 and saved == dict(
+            build=build, pid=str(observed['pid']), birth=str(live.birth(observed)), key=str(key),
+            revision_before=last, revision=revision, project_sha256=_project_sha(control, 'Motion.aep')),
+            'saved motion project differs')
+        registry['saved'] = saved
+        native_run, native_sha, pixels = _MOTION_NATIVE, live.RSMB_GUEST['sha256'], _MOTION_DIGESTS
+    else:
+        checked = _verify_frames(record, key, frames, 'opacity')
+        last = checked['jobs']['OFF']['metadata']
+        final = registry['after']
+        need(revision == last['revision'] and number(last['counter_after']) ==
+             number(final['renders']) + number(final['smart_renders']), 'opacity project or counters changed')
+        kit = live.simplest_package()
+        native_run, native_sha, pixels = kit.NATIVE, live.SIMPLEST_SHA, kit.RGBA
+    need(number(checked['jobs'][states[0]]['metadata']['revision_before']) >= names['revision'],
+         'slot project revision regressed')
+    if spec['sha256'] == native_sha:
+        need(record['run_id'] != native_run and
+             {s: job['rgba_sha256'] for s, job in checked['jobs'].items()} == pixels,
+             'bridge output differs from the native RGBA reference')
+        checked.update(native_run_id=native_run, native_comparison='PASS')
+    else:
+        checked.update(native_comparison='NOT_RUN')
+    return dict(registration='PASS', registration_scope='BRIDGE_ONLY', application='PASS', installed_key=key,
+                startup=startup, owned_process=dict(observed), enumeration=names, frames=checked,
+                generic=registry, selection='DIAGNOSTIC' if record['generic_auto'] else 'MANUAL')

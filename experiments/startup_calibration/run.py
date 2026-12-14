@@ -196,7 +196,7 @@ def verify_names(record, result, samples):
         count, revision = int(s['count']), int(s['revision'])
         need(1 <= count <= 8192 and int(s['traversed']) == count and revision > 0 and
              1 <= int(s['own_observations']) <= 16, 'observation bounds differ')
-        if 'bridge_marker' in record or 'skeleton' in record or 'simplest' in record or 'compatibility' in record:
+        if 'bridge_marker' in record or 'skeleton' in record or 'simplest' in record or 'compatibility' in record or 'generic' in record:
             need(explicit and s['own_observations'] == '1', 'expected exactly one reference effect')
         matches = []
         resources = []
@@ -477,6 +477,38 @@ def verify_bridge_frames(checks, seed=GUEST_SEED):
     need(checks.get('bridge_oracle', '').splitlines() == digests, 'offline guest oracle differs')
 
 
+def verify_generic(record, base, installed=False):
+    run, config = record['run_id'], record['config']
+    need(record.get('generic') in ('motion', 'opacity') and type(record.get('generic_auto')) is bool
+         and not {'compatibility', 'rsmb_guest', 'simplest', 'skeleton', 'bridge_marker'}.intersection(record)
+         and record['match_name'] == config['calibration_match'] == 'AEHL.G.' + run[:24]
+         and config['calibration_name'] == 'AEHL Slot ' + run[:12]
+         and record['marker_version'] == 0x8001
+         and record['reference_queue'] is True and record['explicit_terminal'] is True
+         and record['build_id'] == config['calibration_build'] and config['calibration_token'] == record['token']
+         and type(record['seed']) is int and record['seed'] == int(run[:6], 16),
+         'invalid generic reference scope')
+    guest = record['generic_guest']
+    marker, observer = record['bundles']
+    shared = ['-DAEHL_BUILD_ID=' + json.dumps(record['build_id']), '-DAEHL_MARKER_SEED=' + str(record['seed']) + 'u']
+    mode = ['-DAEHL_REFERENCE_QUEUE=1', '-DAEHL_GENERIC_BRIDGE=1']
+    slot = ['-DAEHL_MARKER_NAME=' + json.dumps(config['calibration_name']),
+            '-DAEHL_MARKER_MATCH=' + json.dumps(record['match_name'])]
+    flags = ['-DAEHL_GENERIC_FLAGS=' + str(guest['flags']) + 'u',
+             '-DAEHL_GENERIC_FLAGS2=' + str(guest['flags2']) + 'u', '-DAEHL_GENERIC_VERSION=0x8001']
+    scene = '-DAEHL_RSMB_MOTION=1' if record['generic'] == 'motion' else '-DAEHL_SIMPLEST=1'
+    for item, expected in ((marker, shared + slot + mode + flags), (observer, shared + mode + [scene])):
+        need(item['build_id'] == record['build_id']
+             and [v for v in item['command'] if v.startswith('-DAEHL_')] == expected,
+             'generic slot and scene flags differ')
+    engine = str(base / 'GenericBridge.o')
+    need(marker['command'].count(engine) == 1 and record['generic_engine_command'][-2:] == ['-o', engine]
+         and [v for v in record['generic_engine_command'] if v.startswith('-DAEHL_')] == mode[::-1],
+         'unexpected generic forwarding engine')
+    loader = load('generic_kit', ROOT / 'experiments/marker_bridge/generic.py')
+    loader.verify(record, base, installed=installed)
+
+
 def simplest_package():
     return load('simplest_kit', ROOT / 'experiments/marker_bridge/simplest.py')
 
@@ -553,7 +585,10 @@ def prepare(manifest, expected_hash):
     bridge = 'bridge_marker' in record
     skeleton = 'skeleton' in record
     simplest = 'simplest' in record
-    if 'compatibility' in record or 'rsmb_guest' in record:
+    generic = 'generic' in record
+    if generic or {'generic_guest', 'generic_source', 'generic_auto'}.intersection(record):
+        verify_generic(record, base)
+    elif 'compatibility' in record or 'rsmb_guest' in record:
         need(record.get('compatibility') == ('pipl' if bridge else 'rsmb'), 'unknown compatibility mode')
         if bridge:
             verify_guest(record, base)
@@ -573,7 +608,7 @@ def prepare(manifest, expected_hash):
     need(type(resource_only) is bool and (not resource_only or route is True),
          'resource-only marker requires explicit route discriminator')
     need(type(route) is bool and record.get('resource_match_name', record['match_name']) ==
-         (record['match_name'] if (bridge or skeleton or simplest) and not route else identity.resource_match(run, route)),
+         (record['match_name'] if (bridge or skeleton or simplest or generic) and not route else identity.resource_match(run, route)),
          'resource route identity differs')
     need(not route or record.get('trace_identity') is False, 'route discriminator cannot mix debugger trace')
     if route:
@@ -600,7 +635,7 @@ def prepare(manifest, expected_hash):
     checks = record['offline_tests']
     if bridge:
         verify_bridge_frames(checks, record['seed'])
-    elif not (skeleton or simplest):
+    elif not (skeleton or simplest or generic):
         for key, result in oracle.check_adapter(checks.get('adapter', ''), record['seed']).items():
             need(checks.get(key) == result, 'marker offline pixel evidence differs')
     need(record['offline_tests']['frame'].startswith('PASS:21 SDK async frame cases') and

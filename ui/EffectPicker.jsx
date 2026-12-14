@@ -1,0 +1,142 @@
+// Only the observer supplies verified candidates. It validates the selected
+// module again before connecting. The panel never returns a path.
+(function effectPicker(records, deadline, diagnosticIndex) {
+    try {
+        if (!(records instanceof Array) || records.length > 256 ||
+            typeof deadline !== "number" || !isFinite(deadline) || deadline !== Math.floor(deadline))
+            return "CANCEL";
+        var start = new Date().getTime();
+        function fresh() {
+            var now = new Date().getTime();
+            return now >= start && now - start < 180000 && now / 1000 < deadline;
+        }
+        function clean(value, limit) {
+            return typeof value === "string" && value.length > 0 && value.length <= limit &&
+                !/[\x00-\x1f\x7f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(value);
+        }
+        function available(item) {
+            if (!fresh() || !item || !clean(item.name,128) || !clean(item.match,128) ||
+                !clean(item.version,64) || !clean(item.sha256,64) || !/^[0-9a-f]{64}$/.test(item.sha256) ||
+                !clean(item.bundle,1024) || !clean(item.binary,1100) || !/^\/.+\.plugin$/.test(item.bundle) ||
+                /%|\/\.|\/\/|\\/.test(item.binary)) return false;
+            if (item.source !== undefined &&
+                (!clean(item.source,1024) || !/^\/.+\.plugin$/.test(item.source) ||
+                 /%|\/\.|\/\/|\\/.test(item.source))) return false;
+            var prefix = item.bundle + "/Contents/MacOS/";
+            if (item.binary.indexOf(prefix) !== 0 || !/^[^\/]+$/.test(item.binary.slice(prefix.length))) return false;
+            var paths = [item.bundle, item.bundle + "/Contents", item.bundle + "/Contents/MacOS"];
+            for (var i=0; i<paths.length; i++) {
+                var folder = new Folder(paths[i]);
+                if (!folder.exists || folder.alias) return false;
+            }
+            var file = new File(item.binary);
+            return file.exists && !file.alias && file.length > 0 && fresh();
+        }
+        function choose(index) {
+            if (typeof index !== "number" || index !== Math.floor(index) ||
+                index < 0 || index >= records.length || !available(records[index])) return "CANCEL";
+            return "CONNECT|" + index + "|" + records[index].sha256;
+        }
+        // Explicit, separately authorized diagnostic runs only.
+        if (diagnosticIndex !== undefined) return choose(diagnosticIndex);
+        if (!fresh()) return "CANCEL";
+        var w = new Window("dialog", "AE Hot Loader");
+        w.orientation = "column";
+        w.alignChildren = ["fill", "top"];
+        var tools = w.add("group");
+        var reload = tools.add("button", undefined, "Reload Plugins");
+        var browse = tools.add("button", undefined, "Choose File...");
+        var list = w.add("listbox", undefined, [], {multiselect:false});
+        list.preferredSize = [530,124];
+        var details = w.add("statictext", undefined, "", {multiline:true});
+        details.preferredSize = [530,116];
+        var remaining = Math.floor(Math.min(180, deadline - start / 1000));
+        w.add("statictext", undefined, "Only verified effects can connect. Confirm within " + remaining + " seconds.");
+        var actions = w.add("group");
+        actions.alignment = "right";
+        var cancel = actions.add("button", undefined, "Cancel", {name:"cancel"});
+        var connect = actions.add("button", undefined, "Connect");
+        w.cancelElement = w.defaultElement = cancel;
+        var rows = [], selected = -1, answer = "CANCEL", phase = "open";
+        function clear(message) {
+            selected = -1;
+            connect.enabled = false;
+            details.text = message;
+        }
+        function refresh() {
+            if (phase !== "open") return;
+            phase = "refresh";
+            clear("Choose an effect.");
+            rows = [];
+            list.removeAll();
+            try {
+                for (var i=0; i<records.length; i++) {
+                    var item = records[i];
+                    if (!available(item)) continue;
+                    rows.push(i);
+                    list.add("item", item.name + "   " + item.version + "   " + item.match);
+                }
+                if (!rows.length) clear("No verified effects are available.");
+                if (!fresh()) clear("Selection expired. Close this window.");
+                phase = "open";
+            } catch (_) { clear("Could not verify the list. Close this window."); }
+        }
+        function select() {
+            if (phase !== "open") return;
+            clear("Choose an effect.");
+            try {
+                if (!list.selection) return;
+                var index = rows[list.selection.index], item = records[index];
+                if (!available(item)) return clear("Selection expired or changed.");
+                details.text = (item.source || item.bundle) + "\n" + item.match + "\nSHA-256\n" + item.sha256;
+                selected = index;
+                connect.enabled = true;
+            } catch (_) { clear("Could not verify this effect."); }
+        }
+        reload.onClick = refresh;
+        list.onChange = select;
+        browse.onClick = function () {
+            if (phase !== "open") return;
+            clear("Choose a verified plug-in.");
+            try {
+                list.selection = null;
+                var file = File.openDialog("Choose a verified .plugin bundle or its executable");
+                if (!file || file.alias || !fresh()) return;
+                refresh();
+                var found = -1;
+                for (var i=0; i<rows.length; i++) {
+                    var item = records[rows[i]];
+                    var source = item.source || item.bundle;
+                    var original = source + item.binary.slice(item.bundle.length);
+                    if (file.fsName !== source && file.fsName !== original &&
+                        file.fsName !== item.bundle && file.fsName !== item.binary) continue;
+                    if (found !== -1) return clear("Select one of the effects in this bundle from the list.");
+                    found = i;
+                }
+                if (found === -1) return clear("This file has no verified profile for the current bridge.");
+                list.selection = found;
+                select();
+            } catch (_) { clear("Could not verify this file."); }
+        };
+        cancel.onClick = function () {
+            phase = "cancelled";
+            answer = "CANCEL";
+            w.close(2);
+        };
+        connect.onClick = function () {
+            if (phase !== "open" || selected < 0) return;
+            phase = "checking";
+            connect.enabled = false;
+            try {
+                if (!list.selection || rows[list.selection.index] !== selected) return w.close(2);
+                answer = choose(selected);
+                if (answer === "CANCEL") return w.close(2);
+                phase = "confirmed";
+                w.close(1);
+            } catch (_) { answer = "CANCEL"; w.close(2); }
+        };
+        refresh();
+        if (w.show() === 1 && phase === "confirmed" && choose(selected) === answer) return answer;
+    } catch (_) {}
+    return "CANCEL";
+})

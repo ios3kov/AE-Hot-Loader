@@ -34,7 +34,9 @@ def package(out, record, digest):
                 'ordinary_discovery/run_no_scan_directory_probe.py']
     if 'skeleton' in record:
         scripts.append('marker_bridge/skeleton.py')
-    if 'simplest' in record:
+    if 'generic' in record:
+        scripts += ['marker_bridge/generic.py', 'marker_bridge/discovery.py']
+    if 'simplest' in record or record.get('generic') == 'opacity':
         scripts.append('marker_bridge/simplest.py')
     pins = ''.join(f'{record["source"]["tracked_sha256"]["experiments/" + name]}  experiments/{name}\n'
                    for name in scripts)
@@ -106,7 +108,13 @@ def final_status(report):
     else:
         success = (report.get('application') == 'PASS' and isinstance(report.get('frames'), dict)
                    and report['frames'].get('pixel_status') == 'PASS')
-    if 'rsmb' in report or 'bridge_refusal' in report or report.get('compatibility') == 'rsmb':
+    if 'generic' in report or 'generic_engine_sha256' in report:
+        success = (success and report.get('registration_scope') == 'BRIDGE_ONLY'
+                   and report.get('selection') in ('DIAGNOSTIC', 'MANUAL')
+                   and isinstance(report.get('generic'), dict) and 'after' in report['generic']
+                   and re.fullmatch('[a-f0-9]{64}', report.get('generic_engine_sha256', ''))
+                   and report['frames'].get('native_comparison') == 'PASS')
+    elif 'rsmb' in report or 'bridge_refusal' in report or report.get('compatibility') == 'rsmb':
         success = (success and report.get('compatibility') == 'rsmb'
                    and report.get('registration_scope') == 'NATIVE' and report.get('license') == 'UNKNOWN'
                    and report.get('bridge_refusal') == 'PIPL_RSMB_REFUSAL=PASS'
@@ -126,7 +134,15 @@ def final_status(report):
     return 'NOT_VERIFIED'
 
 
+def generic_package():
+    return live.load('generic_kit', live.ROOT / 'experiments/marker_bridge/generic.py')
+
+
 def compatibility_mode(record):
+    if 'generic' in record or 'generic_guest' in record:
+        need(record.get('generic') in ('motion', 'opacity') and 'generic_guest' in record
+             and not {'rsmb_guest', 'compatibility', 'bridge_marker', 'simplest', 'skeleton'}.intersection(record),
+             'Неверный профиль универсального моста')
     if 'compatibility' not in record:
         need('rsmb_guest' not in record, 'Не указан режим RSMB')
         return None
@@ -158,6 +174,8 @@ def manifest():
 
 def verify_pair(folder, installed=False):
     record = manifest()
+    if 'generic' in record:
+        live.verify_generic(record, ops.OUT, installed=installed)
     if 'bridge_marker' in record:
         live.verify_guest(record, ops.OUT)
     if 'skeleton' in record:
@@ -290,10 +308,32 @@ def refusal_message(record, control):
     raise ValueError('Очередь не подтвердила завершение')
 
 
+def generic_failure(record, control, result):
+    """Expose only bounded stage labels and numbers from the same diagnostic build."""
+    stage = result.get('stage', '')
+    message = 'Остановка универсального моста, этап ' + (
+        stage if re.fullmatch('[a-zA-Z0-9_-]{1,96}', stage) else 'UNKNOWN')
+    for leaf, schema, fields in (
+            ('generic-before', 'AEHL-GENERIC-1', ('phase', 'global', 'parameters', 'failures', 'error', 'command')),
+            ('marker-startup', 'AEHL-CAL-MARKER-STARTUP-1', ('global_setup_calls', 'parameter_setup_calls'))):
+        try:
+            info = live.fields(ops.read(control / leaf, 4096), schema)
+            if info.get('build') == record['build_id']:
+                for key in fields:
+                    if re.fullmatch('-?[0-9]{1,20}', info.get(key, '')):
+                        message += ' ' + key + '=' + info[key]
+        except (OSError, ValueError, RuntimeError):
+            pass
+    return message
+
+
 def verify_cleanup(record, control, observed):
     raw = ops.read(control / 'result', 4096)
     result = live.fields(raw, 'AEHL-CAL-RESULT-2')
     need(result.get('build') == record['build_id'], 'Другая сборка наблюдателя')
+    if 'generic' in record and (result.get('status') != 'LISTED_APPLIED_QUEUE_EXPORTED'
+                                or result.get('cleanup_safe') != 'YES'):
+        raise ValueError(generic_failure(record, control, result))
     # The observer short-circuits CleanupSafe when QueueControl fails.
     if result.get('cleanup_safe') == 'NO':
         key = result.get('key', '')
@@ -328,7 +368,9 @@ def verify_cleanup(record, control, observed):
 
 def queue_request(record, observed, deadline):
     profile = compatibility_mode(record)
-    if profile:
+    if 'generic' in record:
+        mode = (' OWNED-GENERIC-' + record['generic'].upper() + ' ').encode('ascii')
+    elif profile:
         mode = b' OWNED-PIPL-BRIDGE ' if profile == 'pipl' else b' OWNED-RSMB-MOTION '
     elif 'simplest' in record:
         need(record['simplest'] in ('native', 'bridge', 'absence', 'hot') and 'skeleton' not in record and 'bridge_marker' not in record,
@@ -398,6 +440,13 @@ def checked_evidence(record, control, observed, baseline=None, request=None):
     else:
         checked = evidence(record, control, observed)
     profile = compatibility_mode(record)
+    if 'generic' in record:
+        need(request and ops.read(control / 'request', 1024) == request and baseline
+             and generic_package().verify(record, ops.OUT, installed=True) == baseline
+             and checked.get('registration_scope') == 'BRIDGE_ONLY' and 'generic' in checked,
+             'Изменился модуль или запрос универсального моста')
+        checked.update(generic_engine_sha256=record['generic_engine_sha256'],
+                       generic_inventory=baseline, generic_scene=record['generic'])
     if profile:
         checked['compatibility'] = profile
     if profile == 'rsmb':
@@ -638,6 +687,13 @@ def run_host(report):
         (control / ('queue-' + state)).mkdir(mode=0o700)
     hot = record.get('simplest') == 'hot'
     child, observed, check_host, wait_for = launch_host(record, control)
+    baseline = None
+    if 'generic' in record:
+        check_host()
+        baseline = generic_package().install(record, ops.OUT, ops.rename_exclusive)
+        check_host()
+        ops.installed()
+        verify_pair(ops.MEDIA / ops.BUNDLE, installed=True)
     deadline = int(time.time()) + 110
     stop = time.monotonic() + 120
     bridge = 'bridge_marker' in record
@@ -647,7 +703,6 @@ def run_host(report):
     ops.record('intent.json', dict(build=record['build_id'], process=observed, deadline=deadline))
     check_host()
     live.publish(control, request)
-    baseline = None
     if hot:
         def guard():
             check_host()
@@ -692,8 +747,8 @@ def run_host(report):
     live.write(control / 'checked.json', json.dumps(checked, indent=2).encode())
     if record.get('simplest') == 'absence':
         print('AE зарегистрировал мост. Simplest отсутствует в папке, реестре и памяти. PID', child.pid, flush=True)
-    elif record.get('compatibility') == 'rsmb':
-        print('Проверены два кадра движения с RSMB и два контрольных кадра. PID', child.pid, flush=True)
+    elif record.get('compatibility') == 'rsmb' or record.get('generic') == 'motion':
+        print('Проверены два кадра движения и два контрольных кадра. PID', child.pid, flush=True)
         print('Убедитесь, что открыт только тестовый проект Motion.aep.')
     else:
         print('Проверены A, B и выключенный эффект. PID', child.pid, flush=True)
@@ -765,6 +820,16 @@ if __name__ == '__main__':
             briefing = briefing.replace('маркер и наблюдатель', 'мост и наблюдатель')
             guest = 'PiPL-only' if record.get('compatibility') == 'pipl' else '7666'
             briefing += '\nПосле запуска AE мост загрузит частную копию маркера ' + guest + '.'
+        if 'generic' in record:
+            candidate = record['generic_guest']
+            briefing = BRIEFING.replace('маркер и наблюдатель', 'универсальный мост и наблюдатель')
+            if record['generic'] == 'motion':
+                briefing = briefing.replace('одну композицию', 'две композиции').replace('три задания', 'четыре задания')
+                briefing += '\nПрограмма сохранит тестовый проект Motion.aep.'
+            briefing += ('\nПосле запуска AE программа скопирует выбранный эффект в отдельную папку и загрузит его через мост.'
+                         + '\nИсточник: ' + record['generic_source'] + '\nSHA-256: ' + candidate['sha256'])
+            briefing += ('\nПрограмма автоматически выберет этот эффект для проверки.' if record['generic_auto'] else
+                         '\nВ панели нажмите Reload Plugins. Сверьте эффект и нажмите Connect.')
         if record.get('compatibility') == 'rsmb':
             briefing = briefing.replace('одну композицию', 'две композиции').replace('три задания', 'четыре задания')
             briefing += '\nAE применит установленный RSMB 6.4.1 к движущемуся объекту. Программа сохранит тестовый проект Motion.aep.'
