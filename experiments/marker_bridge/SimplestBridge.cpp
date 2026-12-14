@@ -221,9 +221,12 @@ bool Prepare(SPBasicSuite* host, Clock::time_point deadline) {
 }
 
 bool World(const PF_EffectWorld& w) {
+    // SDK 25.6 reserves bits 24..31 for AE. PF_GetPixelFormat below is
+    // authoritative for ARGB32. Refuse deep pixels and unknown public flags.
+    constexpr std::uint32_t allowed = 0xff000000u | PF_WorldFlag_WRITEABLE;
     return w.data && w.width == width && w.height == height && w.rowbytes >= stride &&
            w.rowbytes <= 65536 && !(w.rowbytes % sizeof(PF_Pixel8)) &&
-           !(w.world_flags & ~PF_WorldFlag_WRITEABLE) &&
+           !(w.world_flags & ~allowed) &&
            reinterpret_cast<std::uintptr_t>(w.data) <= UINTPTR_MAX - height * w.rowbytes;
 }
 
@@ -242,8 +245,10 @@ PF_Err Render(PF_InData* in, PF_ParamDef* params[], PF_LayerDef* output) {
     if (!in || !in->utils || !in->utils->iterate || in->appl_id != kAppID_AfterEffects ||
         in->num_params != 2 || !params || !params[0] || !params[1] || !output ||
         params[0]->param_type != PF_Param_LAYER || params[1]->param_type != PF_Param_FLOAT_SLIDER ||
-        in->extent_hint.left || in->extent_hint.top || in->extent_hint.right != width ||
-        in->extent_hint.bottom != height) return PF_Err_BAD_CALLBACK_PARAM;
+        in->output_origin_x || in->output_origin_y) return PF_Err_BAD_CALLBACK_PARAM;
+    const auto& hint = in->extent_hint;
+    if (hint.left < 0 || hint.top < 0 || hint.left >= hint.right || hint.top >= hint.bottom ||
+        hint.right > width || hint.bottom > height) return PF_Err_BAD_CALLBACK_PARAM;
     const auto value = params[1]->u.fs_d.value;
     const auto& src = params[0]->u.ld;
     if (!std::isfinite(value) || value < 0 || value > 100 || !World(src) || !World(*output) ||
@@ -262,8 +267,12 @@ PF_Err Render(PF_InData* in, PF_ParamDef* params[], PF_LayerDef* output) {
     PF_Err error = PF_Err_BAD_CALLBACK_PARAM;
     try {
         if (World(scratch) && Separate(src, scratch) && Separate(*output, scratch) && Argb8(suite, scratch)) {
-            scratch.extent_hint = in->extent_hint;
+            // The shell does not advertise USE_OUTPUT_EXTENT. A translated
+            // layer can have a smaller visible area, but we always render the
+            // complete validated layer locally. AE applies the translation.
             PF_InData local = *in;
+            local.extent_hint = PF_Rect{0, 0, width, height};
+            scratch.extent_hint = local.extent_hint;
             local.global_data = guest.global;
             local.sequence_data = local.frame_data = nullptr;
             local.pica_basicP = &services.view;

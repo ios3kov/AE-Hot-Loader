@@ -1,5 +1,6 @@
 """Stage the reviewed Simplest reference without executing or re-signing it."""
 import hashlib
+import json
 import os
 from pathlib import Path
 import stat
@@ -21,6 +22,19 @@ FILES = {
     'Contents/_CodeSignature/CodeResources': 'e9e1927c93846a74309e0913a205760223dcf20bf1d13a2bd49e848d231f5997',
 }
 DIRS = {parent for file in FILES for parent in Path(file).parents}
+
+
+# Accepted 3.2 run. Its historical manifest pins both the SDK and guest version.
+NATIVE = '4507d71b5eb24082862f7bf74c408e19'
+MANIFEST = 'c072b075160d7570429b2f628866888780419a1bd19488a00a91a28d2e22da59'
+REPORT = 'b8af7e84a2ecd03d9c1693b11c633b5ae0d3726df480d8632caf6097ca829415'
+RGBA = {
+    'A': '7815d79e5fe4ddb430494fc740a90caac59c25c3d3ef4786064ea7aac336618d',
+    'B': '69178613244d1118f1dc25297881d43711b51d39d764a92cc1c92e2fd318b5bd',
+    'OFF': '132ec25af41902e217557d812915632de023968f61dd1e566f8435b448d328c5',
+}
+EXPORTS = ('_EffectMain', '_AEHL_MarkerBuildIdentity', '_AEHL_MarkerStartupState',
+           '_PluginDataEntryFunction2', '_AEHL_SimplestConnect', '_AEHL_BridgeCounter')
 
 
 def need(condition, subject):
@@ -66,13 +80,72 @@ def verify_bundle(bundle):
     return contents
 
 
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def native_frames(sdk_files, reference):
+    common = reference.live.common
+    base = KIT.parents[1] / ('startup-calibration-' + NATIVE)
+    work = Path.home() / 'Library/Application Support' / ('AEHL-reference-' + NATIVE)
+    manifest = common.read(base / 'manifest.json', 4 * 1024 * 1024)
+    raw = common.read(work / 'report-1797242081709011000.json', 64 * 1024)
+    need(digest(manifest) == MANIFEST and digest(raw) == REPORT, 'native evidence changed')
+    record, report = json.loads(manifest), json.loads(raw)
+    need(report['build'] == record['run_id'] == NATIVE and report['manifest_sha256'] == MANIFEST
+         and record['sdk_files'] == sdk_files and report['registration_scope'] == 'NATIVE'
+         and report['reference'] == 'PASS' and report['cleanup'] == 'RESTORED', 'native scope or SDK differs')
+    verify_simplest(record, base)
+    control = base / 'control'
+    checked = reference.evidence(record, control, report['owned_process'])
+    need(checked.items() <= report.items(), 'native queue receipts changed')
+    frames = {}
+    for state, expected in RGBA.items():
+        filename = 'control00001.png' if state == 'A' else 'control00002.png'
+        data = common.read(control / ('queue-' + state) / filename, reference.live.png.MAX_FILE)
+        rgba, info = reference.live.png.decode(data)
+        job = report['frames']['jobs'][state]
+        need(info['source_channels'] == 4 and digest(data) == job['png_sha256']
+             and digest(rgba) == job['rgba_sha256'] == expected, 'native PNG changed: ' + state)
+        frames[state] = rgba
+    return frames
+
+
+def compare(log, build, frames=None):
+    """Require one fresh, complete transcript. Diagnostics on stderr also fail the run."""
+    need(isinstance(log, bytes) and len(log) <= 80000 and (frames is None or frames.keys() == RGBA.keys()),
+         'unexpected bridge output')
+    lines = log.split(b'\n')
+    need(len(lines) == 7 and lines[:2] == [b'AEHL-SIMPLEST-OFFLINE-1', b'BUILD=' + build.encode('ascii')]
+         and lines[-2:] == [b'PARTIAL_REFUSED=8 PREVIOUS_PRESERVED=1 RETRY=PASS CLEANUP=PASS', b''],
+         'incomplete bridge run, diagnostic or missing refusal evidence')
+    results = {}
+    for state, line in zip(RGBA, lines[2:5]):
+        prefix = ('FRAME_' + state + '=').encode('ascii')
+        need(line.startswith(prefix) and len(line) == len(prefix) + 64 * 48 * 8, 'invalid frame: ' + state)
+        argb = bytes.fromhex(line[len(prefix):].decode('ascii'))
+        need(len(argb) == 64 * 48 * 4, 'invalid ARGB8 size: ' + state)
+        rgba = bytearray(len(argb))
+        for channel in range(4):
+            rgba[channel::4] = argb[(channel + 1) % 4::4]
+        results[state] = digest(rgba)
+        need(results[state] == RGBA[state] and (frames is None or rgba == frames[state]), 'RGBA8 mismatch: ' + state)
+    return results
+
+
 def stage(kit, out, mode):
-    need(mode == 'native' and kit.absolute() == KIT, 'source or profile')
+    need(mode in ('native', 'bridge') and kit.absolute() == KIT, 'source or profile')
     private(KIT)
     private(out)
     read(KIT / 'files.sha256', RECEIPT, 0o600)
     source = verify_bundle(KIT / BUNDLE)
-    bundle = out / BUNDLE
+    root = out
+    if mode == 'bridge':
+        root = out / 'private'
+        root.mkdir(mode=0o700)
+        with (out / 'SimplestConfig.hpp').open('x') as stream:
+            stream.write('static constexpr const char* simplest_root = ' + json.dumps(str(root)) + ';\n')
+    bundle = root / BUNDLE
     for folder in sorted(DIRS):
         (bundle / folder).mkdir(mode=0o700)
     for rel, data in source.items():
@@ -84,7 +157,8 @@ def stage(kit, out, mode):
 
 
 def verify_simplest(record, base):
-    need(record.get('simplest') == 'native' and record.get('reference_queue') is True
+    mode = record.get('simplest')
+    need(mode in ('native', 'bridge') and record.get('reference_queue') is True
          and record.get('explicit_terminal') is True and record.get('recorded_match') is True
          and not {'bridge_marker', 'skeleton', 'skeleton_guest', 'skeleton_receipt_sha256'}.intersection(record)
          and all(record.get(key) is False for key in (
@@ -92,23 +166,51 @@ def verify_simplest(record, base):
              'trace_identity', 'registration_route_discriminator', 'resource_only_marker')), 'profile')
     need(record['simplest_guest'] == dict(bundle=BUNDLE, files=FILES)
          and record['simplest_receipt_sha256'] == RECEIPT
-         and record['resource_pipl_identity'] == dict(status='PASS', match=MATCH, pipl_sha256=PIPL)
-         and type(record['marker_version']) is int and record['marker_version'] == VERSION, 'identity')
+         and type(record['marker_version']) is int
+         and record['marker_version'] == (VERSION if mode == 'native' else 0x8001), 'identity')
     config = record['config']
     install = Path(config['calibration_module']).parents[3]
-    need(config['calibration_guest_module'] == config['calibration_marker_module'] == str(install / BUNDLE / BINARY)
-         and config['calibration_guest_sha256'] == config['calibration_marker_sha256'] == FILES[BINARY]
+    marker, observer = record['bundles']
+    run = record['run_id']
+    stem = 'Simplest' if mode == 'native' else 'AEHLMarker' + run[:12]
+    name = 'Simplest' if mode == 'native' else 'AEHL Opacity ' + run[:12]
+    match = MATCH if mode == 'native' else 'AEHL.O.' + run[:24]
+    bundle = (base if mode == 'native' else base / 'private') / BUNDLE
+    need(marker['bundle'] == stem + '.plugin' and config['calibration_marker_module'] ==
+         str(install / marker['bundle'] / 'Contents/MacOS' / stem)
+         and config['calibration_marker_sha256'] == marker['binary_sha256']
+         and config['calibration_guest_module'] == str((install / BUNDLE if mode == 'native' else bundle) / BINARY)
+         and config['calibration_guest_sha256'] == FILES[BINARY] and config['calibration_guest_match'] == MATCH
          and config['calibration_build'] == record['build_id'] and config['calibration_token'] == record['token']
-         and config['calibration_name'] == 'Simplest' and config['calibration_guest_match'] ==
-         config['calibration_match'] == record['match_name'] == record['resource_match_name'] == MATCH, 'configuration')
-    guest, observer = record['bundles']
-    need(guest['bundle'] == BUNDLE and guest['files'] == FILES and guest['binary_sha256'] == FILES[BINARY]
-         and guest['build_id'] == 'Simplest:' + RECEIPT and 'command' not in guest
-         and {line.split()[-1] for line in guest['exports'].splitlines()} ==
-         {'_EffectMain', '_PluginDataEntryFunction2'}, 'guest')
+         and config['calibration_name'] == name and config['calibration_match'] == record['match_name'] ==
+         record['resource_match_name'] == match, 'configuration')
+    flags = ['-DAEHL_BUILD_ID="' + record['build_id'] + '"', '-DAEHL_MARKER_SEED=' + str(record['seed']) + 'u']
+    profile = ['-DAEHL_REFERENCE_QUEUE=1', '-DAEHL_SIMPLEST=1']
+    tests = {'inert', 'backend', 'request', 'frame', 'recorded_match'}
+    exports = {line.split()[-1] for line in marker['exports'].splitlines()}
+    if mode == 'native':
+        need(record['resource_pipl_identity'] == dict(status='PASS', match=MATCH, pipl_sha256=PIPL)
+             and marker['files'] == FILES and marker['binary_sha256'] == FILES[BINARY]
+             and marker['build_id'] == 'Simplest:' + RECEIPT and 'command' not in marker
+             and exports == {'_EffectMain', '_PluginDataEntryFunction2'}, 'guest')
+    else:
+        profile.append('-DAEHL_SIMPLEST_BRIDGE=1')
+        tests.update(('simplest_bridge', 'simplest_release'))
+        private(base)
+        private(bundle.parent)
+        need(set(bundle.parent.iterdir()) == {bundle} and not os.path.lexists(base / BUNDLE), 'private guest')
+        marker_flags = ['-DAEHL_MARKER_NAME=' + json.dumps(name), '-DAEHL_MARKER_MATCH=' + json.dumps(match)]
+        proof = record['resource_pipl_identity']
+        need(marker['build_id'] == record['build_id'] and exports == set(EXPORTS)
+             and marker['files']['Contents/MacOS/' + stem] == marker['binary_sha256'] != FILES[BINARY]
+             and proof['status'] == 'PASS' and proof['match'] == match and len(proof['pipl_sha256']) == 64
+             and set(proof['pipl_sha256']) <= set('0123456789abcdef')
+             and [flag for flag in marker['command'] if flag.startswith('-DAEHL_')] == flags + marker_flags + profile,
+             'bridge')
+        compare(record['offline_tests']['simplest_bridge'].encode('ascii'), record['build_id'])
+        need(record['offline_tests']['simplest_release'] == 'SETUP_RELEASE_REFUSED=PASS CLEANUP=PASS\n',
+             'setup release refusal')
     need(observer['build_id'] == record['build_id'] and
-         [flag for flag in observer['command'] if flag.startswith('-DAEHL_')] == [
-             '-DAEHL_BUILD_ID="' + record['build_id'] + '"', '-DAEHL_MARKER_SEED=' + str(record['seed']) + 'u',
-             '-DAEHL_REFERENCE_QUEUE=1', '-DAEHL_SIMPLEST=1'], 'observer')
-    need(set(record['offline_tests']) == {'inert', 'backend', 'request', 'frame', 'recorded_match'}, 'tests')
-    verify_bundle(base / BUNDLE)
+         [flag for flag in observer['command'] if flag.startswith('-DAEHL_')] == flags + profile, 'observer')
+    need(set(record['offline_tests']) == tests, 'tests')
+    verify_bundle(bundle)

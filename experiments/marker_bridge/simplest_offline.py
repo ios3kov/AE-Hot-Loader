@@ -4,9 +4,7 @@ Only the test host loads the bridge. No installation, AE session or guest rebuil
 """
 import argparse
 from datetime import datetime, timezone
-import hashlib
 import importlib.util
-import json
 import os
 from pathlib import Path
 import platform
@@ -24,71 +22,10 @@ reference = build.load('simplest_reference', CALIBRATION / 'reference.py')
 common = reference.live.common
 need = reference.need
 
-# Accepted 3.2 run. Its historical manifest pins both the SDK and guest version.
-NATIVE = '4507d71b5eb24082862f7bf74c408e19'
-MANIFEST = 'c072b075160d7570429b2f628866888780419a1bd19488a00a91a28d2e22da59'
-REPORT = 'b8af7e84a2ecd03d9c1693b11c633b5ae0d3726df480d8632caf6097ca829415'
-RGBA = {
-    'A': '7815d79e5fe4ddb430494fc740a90caac59c25c3d3ef4786064ea7aac336618d',
-    'B': '69178613244d1118f1dc25297881d43711b51d39d764a92cc1c92e2fd318b5bd',
-    'OFF': '132ec25af41902e217557d812915632de023968f61dd1e566f8435b448d328c5',
-}
-EXPORTS = ('_EffectMain', '_AEHL_MarkerBuildIdentity', '_AEHL_MarkerStartupState',
-           '_PluginDataEntryFunction2', '_AEHL_SimplestConnect', '_AEHL_BridgeCounter')
+EXPORTS = guest.EXPORTS
+compare = guest.compare
 MODES = {'plain': [], 'asan_ubsan': ['-fsanitize=address,undefined', '-fno-sanitize-recover=all'],
          'tsan': ['-fsanitize=thread']}
-
-
-def digest(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def native_frames(sdk_files):
-    base = OUTPUT / ('startup-calibration-' + NATIVE)
-    work = Path.home() / 'Library/Application Support' / ('AEHL-reference-' + NATIVE)
-    manifest = common.read(base / 'manifest.json', 4 * 1024 * 1024)
-    raw = common.read(work / 'report-1797242081709011000.json', 64 * 1024)
-    need(digest(manifest) == MANIFEST and digest(raw) == REPORT, 'native evidence changed')
-    record, report = json.loads(manifest), json.loads(raw)
-    need(report['build'] == record['run_id'] == NATIVE and report['manifest_sha256'] == MANIFEST
-         and record['sdk_files'] == sdk_files and report['registration_scope'] == 'NATIVE'
-         and report['reference'] == 'PASS' and report['cleanup'] == 'RESTORED', 'native scope or SDK differs')
-    guest.verify_simplest(record, base)
-    control = base / 'control'
-    checked = reference.evidence(record, control, report['owned_process'])
-    need(checked.items() <= report.items(), 'native queue receipts changed')
-    frames = {}
-    for state, expected in RGBA.items():
-        filename = 'control00001.png' if state == 'A' else 'control00002.png'
-        data = common.read(control / ('queue-' + state) / filename, reference.live.png.MAX_FILE)
-        rgba, info = reference.live.png.decode(data)
-        job = report['frames']['jobs'][state]
-        need(info['source_channels'] == 4 and digest(data) == job['png_sha256']
-             and digest(rgba) == job['rgba_sha256'] == expected, 'native PNG changed: ' + state)
-        frames[state] = rgba
-    return frames
-
-
-def compare(log, build, frames):
-    """Require one fresh, complete transcript. Diagnostics on stderr also fail the run."""
-    need(isinstance(log, bytes) and len(log) <= 80000 and frames.keys() == RGBA.keys(),
-         'unexpected bridge output')
-    lines = log.split(b'\n')
-    need(len(lines) == 7 and lines[:2] == [b'AEHL-SIMPLEST-OFFLINE-1', b'BUILD=' + build.encode('ascii')]
-         and lines[-2:] == [b'PARTIAL_REFUSED=8 PREVIOUS_PRESERVED=1 RETRY=PASS CLEANUP=PASS', b''],
-         'incomplete bridge run, diagnostic or missing refusal evidence')
-    results = {}
-    for state, line in zip(RGBA, lines[2:5]):
-        prefix = ('FRAME_' + state + '=').encode('ascii')
-        need(line.startswith(prefix) and len(line) == len(prefix) + 64 * 48 * 8, 'invalid frame: ' + state)
-        argb = bytes.fromhex(line[len(prefix):].decode('ascii'))
-        need(len(argb) == 64 * 48 * 4, 'invalid ARGB8 size: ' + state)
-        rgba = bytearray(len(argb))
-        for channel in range(4):
-            rgba[channel::4] = argb[(channel + 1) % 4::4]
-        results[state] = digest(rgba)
-        need(rgba == frames[state] and results[state] == RGBA[state], 'RGBA8 mismatch: ' + state)
-    return results
 
 
 def run_mode(out, mode, flags, build_id, sdk, bundle, frames, result):
@@ -160,21 +97,17 @@ def main():
     report = dict(schema='AEHL-SIMPLEST-OFFLINE-1', status='FAIL', run_id=run_id,
                   started=datetime.now(timezone.utc).isoformat(), commit=source['commit'],
                   inventory_sha256=source['inventory_sha256'], os=platform.platform(), sdk=str(sdk),
-                  native=NATIVE, native_report_sha256=REPORT, native_manifest_sha256=MANIFEST,
+                  native=guest.NATIVE, native_report_sha256=guest.REPORT, native_manifest_sha256=guest.MANIFEST,
                   version=guest.VERSION, files=guest.FILES, receipt_sha256=guest.RECEIPT,
                   install='NOT RUN', AE_load='NOT RUN', modes={})
     try:
         pins = build.sdk_files(sdk)
-        frames = native_frames(pins)
+        frames = guest.native_frames(pins, reference)
         report.update(sdk_files=pins, compiler=build.run('/usr/bin/clang++', '--version'),
                       system_sdk=build.run('/usr/bin/xcrun', '--show-sdk-version'))
         (out / 'logs').mkdir(mode=0o700)
-        private = out / 'private'
-        private.mkdir(mode=0o700)
-        bundle = guest.stage(guest.KIT, private, 'native')
+        bundle = guest.stage(guest.KIT, out, 'bridge')
         config = out / 'SimplestConfig.hpp'
-        with config.open('x') as stream:
-            stream.write('static constexpr const char* simplest_root = ' + build.cpp(str(private)) + ';\n')
         report['config_sha256'] = common.sha(config)
         for mode, flags in MODES.items():
             build_id = source['commit'] + ':' + uuid.uuid4().hex

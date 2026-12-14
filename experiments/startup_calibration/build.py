@@ -82,7 +82,7 @@ def main():
                         help="one normal-startup Dynamic marker, two frames and a disabled control")
     parser.add_argument("--skeleton", choices=("native", "bridge"), help="isolated SDK Gain comparison")
     parser.add_argument("--skeleton-kit", type=Path, help="private Skeleton build matching the pinned receipt")
-    parser.add_argument("--simplest", choices=("native",), help="normal-startup Simplest opacity reference")
+    parser.add_argument("--simplest", choices=("native", "bridge"), help="isolated Simplest opacity comparison")
     parser.add_argument("--simplest-kit", type=Path, help="reviewed Simplest directory containing files.sha256")
     parser.add_argument("--bridge-marker", type=Path, metavar="KIT",
                         help="reference queue through a separate shell and the preserved 7666 guest")
@@ -101,7 +101,7 @@ def main():
     args = parser.parse_args()
     if bool(args.simplest) != bool(args.simplest_kit) or (
             args.simplest and (not args.reference_queue or args.skeleton or args.skeleton_kit or args.bridge_marker)):
-        parser.error("use --reference-queue --simplest native --simplest-kit PATH without another guest")
+        parser.error("use --reference-queue --simplest native|bridge --simplest-kit PATH without another guest")
     if args.simplest:
         simplest = load("simplest_kit", ROOT / "experiments/marker_bridge/simplest.py")
         if args.simplest_kit.absolute() != simplest.KIT:
@@ -191,9 +191,14 @@ def main():
         sample_match = "ADBE " + sample_bundle.stem
         if native:
             marker = sample_bundle.stem
-        match = resource_match = sample_match if native else "AEHL.S." + run_id[:24]
-        config.update(calibration_match=match, calibration_name=marker if native else "AEHL Gain " + run_id[:12],
+        prefix = "AEHL.O." if args.simplest else "AEHL.S."
+        label = "AEHL Opacity " if args.simplest else "AEHL Gain "
+        match = resource_match = sample_match if native else prefix + run_id[:24]
+        config.update(calibration_match=match, calibration_name=marker if native else label + run_id[:12],
                       calibration_guest_match=sample_match, calibration_guest_sha256=sample.FILES[sample.BINARY])
+        if args.simplest == "bridge":
+            reference = load("opacity_reference", Path(__file__).with_name("reference.py"))
+            native_frames = simplest.native_frames(pins, reference)
     config["calibration_marker_module"] = str(Path(config["calibration_module"]).parents[2].parent /
         (marker + ".plugin") / "Contents/MacOS" / marker)
     config["calibration_marker_sha256"] = "0" * 64
@@ -233,7 +238,7 @@ def main():
     for stem, source_name, exports in [
         (marker, "MarkerEffect.cpp", ["_EffectMain", "_AEHL_MarkerBuildIdentity", "_PluginDataEntryFunction2", "_AEHL_MarkerStartupState"]),
         (observer, "CalibrationObserver.cpp", ["_EntryPointFunc", "_AEHL_CalibrationBuildIdentity"])]:
-        if stem == marker and (args.skeleton == "native" or args.simplest):
+        if stem == marker and (args.skeleton == "native" or args.simplest == "native"):
             # The exact signed guest is the reference. Never rebuild it or
             # change its resource, identity, exports or signature in this kit.
             dump = run_bytes("DeRez", "-useDF", "-only", "PiPL", str(sample_bundle / "Contents/Resources" / (stem + ".rsrc")))
@@ -248,6 +253,8 @@ def main():
             continue
         if stem == marker and args.skeleton == "bridge":
             exports += ["_AEHL_BridgeConnect", "_AEHL_BridgeCounter"]
+        if stem == marker and args.simplest == "bridge":
+            exports = list(simplest.EXPORTS)
         if stem == marker and args.bridge_marker:
             exports += ["_AEHL_BridgeConnect", "_AEHL_BridgeState"]
         if stem == marker and args.resource_only_marker:
@@ -286,6 +293,8 @@ def main():
             source_path = ROOT / "experiments/marker_bridge/BridgeEffect.cpp"
         if stem == marker and args.skeleton == "bridge":
             source_path = ROOT / "experiments/marker_bridge/GainBridge.cpp"
+        if stem == marker and args.simplest == "bridge":
+            source_path = ROOT / "experiments/marker_bridge/SimplestBridge.cpp"
         command = common + ["-bundle", "-fvisibility=hidden", "-Wl," + ",".join("-exported_symbol," + name for name in exports),
                   "-DAEHL_BUILD_ID=" + cpp(build), "-DAEHL_MARKER_SEED=" + str(seed) + "u",
                   str(source_path), "-o", str(binary)]
@@ -296,6 +305,8 @@ def main():
             command.append("-DAEHL_REFERENCE_QUEUE=1")
         if args.simplest:
             command.append("-DAEHL_SIMPLEST=1")
+            if not native:
+                command.append("-DAEHL_SIMPLEST_BRIDGE=1")
         if args.bridge_marker:
             command += ["-DAEHL_MARKER_BRIDGE=1", "-I" + str(ROOT / "agent/native")]
         if args.skeleton:
@@ -326,9 +337,11 @@ def main():
         tests[0] = ("bridge", ROOT / "tests/marker_bridge.cpp")
     if args.skeleton:
         tests[0] = ("gain", ROOT / "tests/gain_bridge.cpp")
-    if args.simplest:
+    if args.simplest == "native":
         # This stage verifies the guest statically. Never dlopen it in the marker adapter.
         tests = tests[1:]
+    if args.simplest == "bridge":
+        tests[0] = ("simplest_bridge", ROOT / "tests/simplest_bridge.cpp")
     if args.terminal_reader:
         tests.append(("terminal_reader_gate", ROOT / "tests/terminal_reader_gate.cpp"))
         tests.append(("independent_release", ROOT / "tests/independent_release.cpp"))
@@ -365,6 +378,10 @@ def main():
             command.append("-DAEHL_REFERENCE_QUEUE=1")
             if args.simplest:
                 command.append("-DAEHL_SIMPLEST=1")
+                if not native:
+                    command.append("-DAEHL_SIMPLEST_BRIDGE=1")
+        if label == "simplest_bridge":
+            command += ["-DAEHL_BUILD_ID=" + cpp(build), "-fno-sanitize-recover=all"]
         if label == "adapter":
             if args.reference_queue:
                 command.append("-DAEHL_REFERENCE_QUEUE=1")
@@ -376,6 +393,9 @@ def main():
             test_args = [str(test_control)]
         elif label == "gain":
             test_args = [str(marker_binary), args.skeleton, str(sample_binary)]
+        elif label == "simplest_bridge":
+            simplest.verify_bundle(sample_bundle)
+            test_args = [str(marker_binary), str(sample_binary)]
         elif label == "bridge":
             test_args = [str(marker_binary), config["calibration_guest_module"], build]
         elif label in ("frame", "recorded_match", "terminal_reader_gate", "independent_release", "idle_completion"):
@@ -383,6 +403,10 @@ def main():
         else:
             test_args = [str(observer_module), token] if label == "inert" else [str(marker_binary), build, "AEHL Marker " + run_id[:12], match]
         results[label] = run(str(binary), *test_args)
+        if label == "simplest_bridge":
+            simplest.compare(results[label].encode("ascii"), build, native_frames)
+            simplest.verify_bundle(sample_bundle)
+            results["simplest_release"] = run(str(binary), *test_args, "--fail-setup-release")
         if label in ("bridge", "gain"):
             log = output / (label + "-frames.log")
             log.write_text(results[label])
@@ -441,7 +465,8 @@ def main():
         sample.verify_skeleton(record, output)
     if args.simplest:
         record.update(simplest=args.simplest, simplest_receipt_sha256=simplest.RECEIPT,
-                      simplest_guest=dict(bundle=simplest.BUNDLE, files=simplest.FILES), marker_version=simplest.VERSION)
+                      simplest_guest=dict(bundle=simplest.BUNDLE, files=simplest.FILES),
+                      marker_version=simplest.VERSION if native else 0x8001)
         simplest.verify_simplest(record, output)
     manifest = output / "manifest.json"; manifest.write_text(json.dumps(record, indent=2) + "\n"); manifest.chmod(0o600)
     if args.reference_queue:

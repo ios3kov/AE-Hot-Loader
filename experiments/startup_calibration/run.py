@@ -400,11 +400,16 @@ def simplest_package():
 
 def verify_simplest(record, base):
     config = record['config']
-    need(record.get('simplest') == 'native' and 'bridge_marker' not in record and 'skeleton' not in record and
+    run = record['run_id']
+    bridge = record.get('simplest') == 'bridge'
+    match = 'AEHL.O.' + run[:24] if bridge else SIMPLEST_MATCH
+    need(record.get('simplest') in ('native', 'bridge') and 'bridge_marker' not in record and 'skeleton' not in record and
          record.get('explicit_terminal') is True and record.get('reference_queue') is True and
-         record.get('marker_version') == SIMPLEST_VERSION and record['seed'] == int(record['run_id'][:6], 16) and
-         record['match_name'] == config['calibration_match'] == config['calibration_guest_match'] == SIMPLEST_MATCH and
-         config['calibration_name'] == 'Simplest' and config['calibration_build'] == record['build_id'] and
+         record.get('marker_version') == (0x8001 if bridge else SIMPLEST_VERSION) and
+         type(record['seed']) is int and record['seed'] == int(run[:6], 16) and
+         record['match_name'] == config['calibration_match'] == match and
+         config['calibration_name'] == ('AEHL Opacity ' + run[:12] if bridge else 'Simplest') and
+         config['calibration_guest_match'] == SIMPLEST_MATCH and config['calibration_build'] == record['build_id'] and
          config['calibration_token'] == record['token'] and config['calibration_guest_sha256'] == SIMPLEST_SHA,
          'invalid Simplest profile')
     simplest_package().verify_simplest(record, base)
@@ -492,7 +497,7 @@ def prepare(manifest, expected_hash):
     install = PLUGIN_ROOT / ('AEHLStartupCalibration-' + run[:12])
     observer = 'AEHLCalibration' + run[:12]
     marker = 'Skeleton' if record.get('skeleton') == 'native' else 'AEHLMarker' + run[:12]
-    if simplest:
+    if record.get('simplest') == 'native':
         marker = 'Simplest'
     need(len(record['bundles']) == 2 and [b['bundle'] for b in record['bundles']] ==
          [marker + '.plugin', observer + '.plugin'], 'unexpected bundle inventory')

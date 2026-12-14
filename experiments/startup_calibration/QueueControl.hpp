@@ -42,11 +42,22 @@ inline std::string Script(const std::string& fixture, const std::string& match,
                           const std::string& output, std::uint64_t deadline,
                           std::int64_t revision, int step=0, bool sequence=false,
                           bool gain=false, const std::string& saved_project={}, bool simplest=false) {
+#ifdef AEHL_SIMPLEST_BRIDGE
+    // The isolated bridge owns a distinct shell identity. Never turn a native
+    // Simplest job into a bridge job based on a caller-supplied flag alone.
+    if (!simplest || sequence || gain || step < 1 || step > 4 ||
+        match.size() != 31 || match.compare(0, 7, "AEHL.O.") ||
+        match.find_first_not_of("0123456789abcdef", 7) != match.npos ||
+        (step < 3) != saved_project.empty() ||
+        (step >= 3 && saved_project != output.substr(0, output.rfind('/')) + "/Simplest.aep"))
+        throw std::invalid_argument("invalid Simplest bridge scope");
+#else
     if (simplest != (match == "ADBE Simplest") ||
         (simplest && (step < 1 || step > 3 || sequence || gain || !saved_project.empty())))
         throw std::invalid_argument("invalid Simplest reference scope");
     if ((gain && (!step || sequence)) || (!saved_project.empty() && (!gain || step<3)) ||
         (step==4 && saved_project.empty())) throw std::invalid_argument("invalid gain scope");
+#endif
     if (step<0 || step>4) throw std::invalid_argument("invalid reference step");
     if (sequence && step!=1) throw std::invalid_argument("invalid sequence scope");
     if (revision<1 || (step && revision>9007199254740991LL) || deadline==0)
@@ -61,7 +72,7 @@ inline std::string Script(const std::string& fixture, const std::string& match,
     var gain=step===1?20:60, checkGain=step>=3;
     var positionX=32, expectedOpacity=null;
     if(simplest && step===2) expectedOpacity=20;
-    if(simplest && step===3) {positionX=48;expectedOpacity=60;}
+    if(simplest && step>=3) {positionX=48;expectedOpacity=60;}
     var frame=step===4?3:step>=2?2:1, enabled=true, policy=step===3?'All Off':'All On';
     var inventory='',inventoryComplete=false,selected='',selectedChannels='';
     function evidence() {return 'inventory_complete='+(inventoryComplete?'YES':'NO')+

@@ -2,7 +2,7 @@
 #include "QueueControl.hpp"
 #include <string_view>
 
-// Read only the already-verified Gain fixture. Persist decimal project object
+// Read only the already-verified sample fixture. Persist decimal project object
 // identifiers, never SDK handles, across the explicit new/open boundary.
 namespace gain_snapshot {
 // ExtendScript groups nested ?: from the left, selecting frame 2 for REOPEN.
@@ -41,9 +41,24 @@ inline std::string Script(const std::string& fixture, const std::string& match,
     if (l.source!==f || l.name!==n || l.enabled!==true || effects.numProperties!==1 ||
         effects.property(1).matchName!==m || effects.property(1).enabled!==true) return 'REFUSED:objects';
     var g=effects.property(1).property(1);
-    if (!g || g.propertyValueType!==PropertyValueType.OneD || g.numKeys!==0 ||
+)JS"
+#ifdef AEHL_SIMPLEST_BRIDGE
+    R"JS(    if (!g || g.name!=='Opacity' || g.propertyValueType!==PropertyValueType.OneD ||
+        g.numKeys!==0 || g.expressionEnabled || g.value!==60) return 'REFUSED:opacity';
+    var t=l.property('ADBE Transform Group'), pos=t.property('ADBE Position'), rgb=f.mainSource.color;
+    function pair(key,x,y) {var v=t.property(key).value;return v[0]===x && v[1]===y;}
+    if (!pos || pos.numKeys!==0 || pos.expressionEnabled || pos.dimensionsSeparated ||
+        !pair('ADBE Position',48,24) || !pair('ADBE Anchor Point',32,24) || !pair('ADBE Scale',100,100) ||
+        t.property('ADBE Rotate Z').value!==0 || t.property('ADBE Opacity').value!==100 ||
+        c.resolutionFactor[0]!==1 || c.resolutionFactor[1]!==1) return 'REFUSED:transform';
+    if (!rgb || rgb.length!==3 || rgb[0]!==0 || rgb[1]!==0 || rgb[2]!==0) return 'REFUSED:solid';
+)JS"
+#else
+    R"JS(    if (!g || g.propertyValueType!==PropertyValueType.OneD || g.numKeys!==0 ||
         g.expressionEnabled || g.value!==60) return 'REFUSED:gain';
-    function valid(id) {return typeof id==='number' && id>0 && id<=2147483647 && Math.floor(id)===id;}
+)JS"
+#endif
+    R"JS(    function valid(id) {return typeof id==='number' && id>0 && id<=2147483647 && Math.floor(id)===id;}
     var a=c.id, b=f.id, d=l.id, revision=p.revision;
     if (!valid(a) || !valid(b) || !valid(d) || a===b) return 'REFUSED:objects';
     if (app.project!==p) return 'REFUSED:project-changed';

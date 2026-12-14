@@ -24,7 +24,9 @@ def number(value):
 
 
 def job_states(record):
-    return ('A', 'B', 'REOPEN', 'OFF') if record.get('skeleton') == 'bridge' else STATES
+    if record.get('skeleton') == 'bridge' or record.get('simplest') == 'bridge':
+        return ('A', 'B', 'REOPEN', 'OFF')
+    return STATES
 
 
 def verify_frames(record, key, frames):
@@ -40,9 +42,19 @@ def verify_gain_frames(record, key, frames):
 
 
 def verify_simplest_frames(record, key, frames):
-    need(record.get('simplest') == 'native' and 'bridge_marker' not in record and 'skeleton' not in record,
+    mode = record.get('simplest')
+    need(mode in ('native', 'bridge') and 'bridge_marker' not in record and 'skeleton' not in record,
          'unexpected Simplest profile')
-    return _verify_frames(record, key, frames, 'native')
+    checked = _verify_frames(record, key, frames, mode)
+    if mode == 'bridge':
+        kit = live.simplest_package()
+        need(record['run_id'] != kit.NATIVE, 'native reference cannot double as a bridge run')
+        for state, job in checked['jobs'].items():
+            expected = kit.RGBA['B' if state == 'REOPEN' else state]
+            need(job['rgba_sha256'] == expected, 'Simplest native reference differs in ' + state)
+        checked.update(native_run_id=kit.NATIVE, native_manifest_sha256=kit.MANIFEST,
+                       native_report_sha256=kit.REPORT)
+    return checked
 
 
 def _verify_frames(record, key, frames, mode):
@@ -56,7 +68,8 @@ def _verify_frames(record, key, frames, mode):
          'invalid build, effect key or job inventory')
     simplest = 'simplest' in record
     results = {}
-    last_count = last_revision = None
+    last_count = 0 if simplest and mode == 'bridge' else None
+    last_revision = None
     for state in job_states(record):
         meta, response, image = frames[state]
         metadata = live.fields(meta, 'AEHL-REFERENCE-1')
@@ -81,6 +94,8 @@ def _verify_frames(record, key, frames, mode):
                  'native sample has no counter')
         else:
             before, after = number(metadata['counter_before']), number(metadata['counter_after'])
+            if simplest:
+                need(after != 2**64 - 1, 'disconnected Simplest bridge')
             need((last_count is None or last_count == before) and
                  (before == after if state == 'OFF' else before < after), 'unexpected marker counter')
             last_count = after
@@ -97,9 +112,9 @@ def _verify_frames(record, key, frames, mode):
         need(decoded['source_channels'] == (4 if simplest else 3),
              'RGBA8 output required' if simplest else 'RGB8 output required')
         if simplest:
-            # The 64x48 black solid shifts 16 pixels right in B and remains there for OFF.
+            # The black solid shifts 16 pixels right in B and stays there through reopen and OFF.
             shift = 0 if state == 'A' else 16
-            alpha = {'A': 51, 'B': 153, 'OFF': 255}[state]
+            alpha = {'A': 51, 'B': 153, 'REOPEN': 153, 'OFF': 255}[state]
             row = bytes(4 * shift) + bytes((0, 0, 0, alpha)) * (64 - shift)
             need(rgba == row * 48, 'unexpected Simplest RGBA pixels in ' + state)
         elif state == 'OFF':
@@ -142,13 +157,18 @@ def verify_bridge(record, key, observed, names, before, after):
 
 
 def verify_reopen(record, key, observed, jobs, raw, aep):
-    reopened = live.fields(raw, 'AEHL-GAIN-REOPEN-1')
-    need(record.get('skeleton') == 'bridge' and 0 < len(aep) <= 8 * 1024 * 1024
+    simplest = 'simplest' in record
+    need('bridge_marker' not in record and simplest != ('skeleton' in record)
+         and record.get('simplest' if simplest else 'skeleton') == 'bridge',
+         'unexpected project reopen profile')
+    reopened = live.fields(raw, 'AEHL-SIMPLEST-REOPEN-1' if simplest else 'AEHL-GAIN-REOPEN-1')
+    settings = dict(opacity='60', scene='SHIFT16') if simplest else dict(gain='60')
+    need(0 < len(aep) <= 8 * 1024 * 1024
          and reopened == dict(build=record['build_id'], key=str(key), pid=str(observed['pid']),
                               birth=str(live.birth(observed)), project_sha256=hashlib.sha256(aep).hexdigest(),
-                              blank='YES', gain='60', revision_before=jobs['B']['metadata']['revision'],
-                              revision_after=jobs['REOPEN']['metadata']['revision_before']),
-         'saved project, Gain or reopen history differs')
+                              blank='YES', revision_before=jobs['B']['metadata']['revision'],
+                              revision_after=jobs['REOPEN']['metadata']['revision_before'], **settings),
+         'saved project, effect settings or reopen history differ')
     return reopened
 
 
@@ -159,13 +179,16 @@ def verify_gain_registry(record, key, observed, names, before, after):
 
 def verify_simplest_registry(record, key, observed, names, before, after):
     package = live.simplest_package()
-    need(record.get('simplest') == 'native' and 'bridge_marker' not in record and 'skeleton' not in record
-         and record.get('match_name') == live.SIMPLEST_MATCH
-         and type(record.get('marker_version')) is int and record['marker_version'] == live.SIMPLEST_VERSION
+    mode = record.get('simplest')
+    bridge = mode == 'bridge'
+    need(mode in ('native', 'bridge') and 'bridge_marker' not in record and 'skeleton' not in record
+         and record.get('match_name') == ('AEHL.O.' + record['run_id'][:24] if bridge else live.SIMPLEST_MATCH)
+         and type(record.get('marker_version')) is int
+         and record['marker_version'] == (0x8001 if bridge else live.SIMPLEST_VERSION)
          and record.get('simplest_guest') == dict(bundle=package.BUNDLE, files=package.FILES)
          and record.get('config', {}).get('calibration_guest_sha256') == live.SIMPLEST_SHA,
          'unexpected Simplest identity')
-    return _verify_registry(record, key, observed, names, before, after, 'native', 'AEHL-SIMPLEST-1')
+    return _verify_registry(record, key, observed, names, before, after, mode, 'AEHL-SIMPLEST-1')
 
 
 def _verify_registry(record, key, observed, names, before, after, mode, schema):
@@ -250,23 +273,26 @@ def evidence(record, control, observed):
     if bridge:
         checked['bridge'] = verify_bridge(record, key, observed, names, read('bridge-before'), read('bridge-after'))
         checked['registration_scope'] = 'BRIDGE_ONLY'
-    if simplest:
-        checked['registration_scope'] = 'NATIVE'
-        checked['simplest'] = verify_simplest_registry(record, key, observed, names,
-                                                      read('simplest-before'), read('simplest-after'))
-    elif mode:
+    if mode:
+        profile = 'simplest' if simplest else 'gain'
+        verify_registry = verify_simplest_registry if simplest else verify_gain_registry
         checked['registration_scope'] = 'BRIDGE_ONLY' if mode == 'bridge' else 'NATIVE'
-        checked['gain'] = verify_gain_registry(record, key, observed, names, read('gain-before'), read('gain-after'))
+        checked[profile] = verify_registry(record, key, observed, names, read(profile + '-before'), read(profile + '-after'))
         if mode == 'bridge':
-            objects = live.fields(read('gain-objects'), 'AEHL-GAIN-OBJECTS-1')
+            project = control / ('Simplest.aep' if simplest else 'Gain.aep')
+            objects = live.fields(read(profile + '-objects'), 'AEHL-' + profile.upper() + '-OBJECTS-1')
             initial = objects.get('before', '')
             need(re.fullmatch(r'-?[1-9][0-9]{0,9}(/-?[1-9][0-9]{0,9}){2}', initial)
                  and objects == dict(before=initial, after=initial, key=str(key),
-                                     path_hex=str(control / 'Gain.aep').encode().hex()),
+                                     path_hex=str(project).encode().hex()),
                  'project path, object IDs or effect key changed')
+            if simplest:
+                ids = initial.split('/')
+                need(ids[0] != ids[1] and all(0 < int(value) < 2**31 for value in ids),
+                     'invalid Simplest project object IDs')
             checked['objects'] = objects
-            checked['reopen'] = verify_reopen(record, key, observed, comparison['jobs'], read('gain-reopen'),
-                                              live.common.read(control / 'Gain.aep', 8 * 1024 * 1024))
+            checked['reopen'] = verify_reopen(record, key, observed, comparison['jobs'], read(profile + '-reopen'),
+                                              live.common.read(project, 8 * 1024 * 1024))
     if 'terminal' in names:
         checked['enumeration'] = names
     return checked

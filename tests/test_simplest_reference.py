@@ -1,4 +1,4 @@
-"""Offline checks for the native Simplest alpha reference."""
+"""Offline checks for the native and bridged Simplest alpha receipts."""
 
 import hashlib
 import importlib.util
@@ -53,20 +53,30 @@ class SimplestReferenceTests(unittest.TestCase):
         self.record = {'build_id': 'f' * 40 + ':' + run, 'run_id': run,
                        'simplest': 'native', 'seed': int(run[:6], 16)}
         self.rows = {'A': rgba_row(51), 'B': rgba_row(153, 16), 'OFF': rgba_row(255, 16)}
-        self.frames = {}
-        jobs = (('A', 1, 'ON', 20, 'FULL', 11, 12),
-                ('B', 2, 'ON', 60, 'SHIFT16', 12, 15),
-                ('OFF', 2, 'OFF', 60, 'SHIFT16', 15, 16))
-        for state, time, enabled, opacity, scene, before, after in jobs:
-            meta = dict(build=self.record['build_id'], key=KEY, state=state, request=f'{run}-{state}',
-                        working_space='NONE', counter_before='NA', counter_after='NA',
+        self.frames = self.make_frames(self.record)
+
+    def make_frames(self, record):
+        frames = {}
+        bridge = record['simplest'] == 'bridge'
+        jobs = [('A', 1, 'ON', 20, 'FULL', 11, 12, 0, 1), ('B', 2, 'ON', 60, 'SHIFT16', 12, 15, 1, 2)]
+        if bridge:
+            jobs.extend([('REOPEN', 3, 'ON', 60, 'SHIFT16', 44, 45, 2, 3),
+                         ('OFF', 2, 'OFF', 60, 'SHIFT16', 45, 46, 3, 3)])
+        else:
+            jobs.append(('OFF', 2, 'OFF', 60, 'SHIFT16', 15, 16, 'NA', 'NA'))
+        for state, time, enabled, opacity, scene, before, after, count_before, count_after in jobs:
+            if not bridge:
+                count_before = count_after = 'NA'
+            meta = dict(build=record['build_id'], key=KEY, state=state, request=record['run_id'] + '-' + state,
+                        working_space='NONE', counter_before=count_before, counter_after=count_after,
                         revision_before=before, revision=after, opacity=opacity, scene=scene)
             queue = dict(status='DONE', stage='after-render', state=state, effect=enabled,
                          format='PNG Sequence', channels='RGB + Alpha', width=WIDTH, height=HEIGHT,
                          time=f'{time}/24', duration='1/24', revision=after, opacity=opacity, scene=scene,
                          inventory_complete='YES', templates=INVENTORY, selected_template=TEMPLATE)
-            self.frames[state] = (receipt('AEHL-REFERENCE-1', meta), receipt('AEHL-CAL-QUEUE-1', queue),
-                                  png(self.rows[state]))
+            frames[state] = (receipt('AEHL-REFERENCE-1', meta), receipt('AEHL-CAL-QUEUE-1', queue),
+                             png(self.rows['B' if state == 'REOPEN' else state]))
+        return frames
 
     def verify(self, frames=None, record=None):
         return REFERENCE.verify_simplest_frames(self.record if record is None else record, KEY,
@@ -81,6 +91,54 @@ class SimplestReferenceTests(unittest.TestCase):
                 job = report['jobs'][state]
                 self.assertEqual(job['source_channels'], 4)
                 self.assertEqual(job['rgba_sha256'], hashlib.sha256(row * HEIGHT).hexdigest())
+
+    def test_bridge_matches_pinned_native_and_requires_fresh_reopen_render(self):
+        record = dict(self.record, simplest='bridge')
+        frames = self.make_frames(record)
+        report = self.verify(frames, record)
+        self.assertEqual(report['pixel_status'], 'PASS')
+        self.assertEqual(report['native_run_id'], '4507d71b5eb24082862f7bf74c408e19')
+        self.assertEqual(report['jobs']['REOPEN']['rgba_sha256'], report['jobs']['B']['rgba_sha256'])
+        changes = (
+            ('A', 0, b'counter_before=0', b'counter_before=1'),
+            ('REOPEN', 0, b'counter_before=2', b'counter_before=1'),
+            ('REOPEN', 0, b'counter_after=3', b'counter_after=2'),
+            ('REOPEN', 1, b'time=3/24', b'time=2/24'),
+            ('REOPEN', 1, b'revision=45', b'revision=15'),
+            ('OFF', 0, b'counter_after=3', b'counter_after=4'),
+            ('OFF', 0, b'revision_before=45', b'revision_before=44'),
+        )
+        for state, part, original, changed in changes:
+            with self.subTest(state=state, changed=changed), self.assertRaises(ValueError):
+                row = list(frames[state])
+                self.assertIn(original, row[part])
+                row[part] = row[part].replace(original, changed)
+                self.verify(dict(frames, **{state: tuple(row)}), record)
+        native_run = report['native_run_id']
+        replay = dict(record, run_id=native_run, build_id='f' * 40 + ':' + native_run, seed=int(native_run[:6], 16))
+        with self.assertRaisesRegex(ValueError, 'native reference cannot double as a bridge run'):
+            self.verify(self.make_frames(replay), replay)
+
+    def test_bridge_reopen_is_tied_to_owned_process_and_saved_bytes(self):
+        record = dict(self.record, simplest='bridge')
+        jobs = self.verify(self.make_frames(record), record)['jobs']
+        observed = {'pid': 123, 'start': '456.000789'}
+        aep = b'RIFX\0\0\0\x08Egg!aepx'
+        common = dict(build=record['build_id'], key=KEY, pid=123, birth=456000789,
+                      project_sha256=hashlib.sha256(aep).hexdigest(), blank='YES', opacity=60,
+                      scene='SHIFT16', revision_before=15, revision_after=44)
+
+        def verify(fields, project=aep):
+            return REFERENCE.verify_reopen(record, KEY, observed, jobs, receipt('AEHL-SIMPLEST-REOPEN-1', fields),
+                                           project)
+
+        self.assertEqual(verify(common)['project_sha256'], common['project_sha256'])
+        for field, value in (('pid', 124), ('birth', 456000790), ('blank', 'NO'), ('opacity', 20),
+                             ('scene', 'FULL'), ('revision_before', 12), ('revision_after', 15)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                verify(dict(common, **{field: value}))
+        with self.assertRaises(ValueError):
+            verify(common, aep + b'changed')
 
     def test_rejects_rgb_export_wrong_alpha_and_wrong_transparent_edge(self):
         metadata, queue, _ = self.frames['B']
@@ -167,6 +225,34 @@ class SimplestReferenceTests(unittest.TestCase):
             with self.subTest(case=case), self.assertRaises(ValueError):
                 verify(**changes)
 
+    def test_bridge_registry_requires_absence_and_no_public_guest_match(self):
+        package = REFERENCE.live.simplest_package()
+        sha = package.FILES[package.BINARY]
+        record = dict(self.record, simplest='bridge', marker_version=0x8001,
+                      match_name='AEHL.O.' + self.record['run_id'][:24],
+                      simplest_guest=dict(bundle=package.BUNDLE, files=package.FILES),
+                      config=dict(calibration_guest_sha256=sha))
+        observed = {'pid': 123, 'start': '456.000789'}
+        names = {'installed_key': KEY, 'count': 804, 'terminal': 'EXPLICIT_NONE'}
+        common = dict(build=record['build_id'], mode='bridge', key=KEY, pid=123, birth=456000789,
+                      count=804, traversed=804, terminal='EXPLICIT_NONE', registry_sha256='a' * 64,
+                      target_matches=1, guest_matches=0, guest_sha256=sha)
+        before = receipt('AEHL-SIMPLEST-1', dict(common, phase='BEFORE', guest_image='ABSENT'))
+        after = receipt('AEHL-SIMPLEST-1', dict(common, phase='AFTER', guest_image='EXACT_OWN_RESIDENT_IMAGE'))
+
+        def verify(prior=before, final=after, manifest=record):
+            return REFERENCE.verify_simplest_registry(manifest, KEY, observed, names, prior, final)
+
+        self.assertEqual(verify()['status'], 'PASS')
+        for old, new in ((b'guest_matches=0', b'guest_matches=1'), (b'target_matches=1', b'target_matches=2'),
+                         (b'mode=bridge', b'mode=native'), (b'a' * 64, b'b' * 64)):
+            with self.subTest(new=new), self.assertRaises(ValueError):
+                verify(final=after.replace(old, new))
+        with self.assertRaises(ValueError):
+            verify(prior=before.replace(b'guest_image=ABSENT', b'guest_image=EXACT_OWN_RESIDENT_IMAGE'))
+        with self.assertRaises(ValueError):
+            verify(manifest=dict(record, match_name='ADBE Simplest'))
+
     def test_queue_generator_rejects_mixed_scopes(self):
         source = r'''
 #include "QueueControl.hpp"
@@ -205,6 +291,50 @@ int main() {
                             '-x', 'c++', '-', '-o', str(binary)], input=source, text=True, check=True, timeout=30)
             subprocess.run([str(binary)], check=True, timeout=5)
 
+    def test_bridge_queue_and_snapshot_hold_the_shift_after_reopen(self):
+        source = r'''
+#include "GainSnapshot.hpp"
+#include <iostream>
+
+int main(int argc, char** argv) {
+    constexpr auto match = "AEHL.O.0123456789abcdef01234567";
+    if (argc != 2) return 1;
+    const std::string_view state = argv[1];
+    if (state == "snapshot") {
+        std::cout << gain_snapshot::Script("own fixture", match, "/owned/Simplest.aep");
+        return 0;
+    }
+    const int step = state == "A" ? 1 : state == "B" ? 2 : state == "OFF" ? 3 : state == "REOPEN" ? 4 : 0;
+    if (!step) return 2;
+    const auto path = "/owned/queue-" + std::string(state);
+    const auto generate = [&](const char* name, const char* saved) {
+        return startup_queue::Script("own fixture", name, path, 4000000000ULL, 36,
+                                     step, false, false, saved, true);
+    };
+    const auto rejects = [&](const char* name, const char* saved) {
+        try { generate(name, saved); } catch (const std::invalid_argument&) { return true; }
+        return false;
+    };
+    if (!rejects("ADBE Simplest", "") || !rejects("AEHL.O.0123456789abcdef0123456Z", "") ||
+        !rejects(match, "/foreign/Simplest.aep") || !rejects(match, "/owned/Gain.aep") ||
+        !rejects(match, step >= 3 ? "" : "/owned/Simplest.aep")) return 3;
+    std::cout << gain_snapshot::QueueScript(generate(match, step >= 3 ? "/owned/Simplest.aep" : ""));
+}
+'''
+        with tempfile.TemporaryDirectory(prefix='aehl-simplest-reopen-') as directory:
+            folder = Path(directory)
+            binary = folder / 'emit'
+            include = ROOT / 'experiments/startup_calibration'
+            subprocess.run(['clang++', '-std=c++17', '-Wall', '-Wextra', '-Werror', '-I', str(include),
+                            '-DAEHL_SIMPLEST_BRIDGE=1', '-x', 'c++', '-', '-o', str(binary)],
+                           input=source, text=True, check=True, timeout=30)
+            scripts = []
+            for state in ('snapshot', 'A', 'B', 'REOPEN', 'OFF'):
+                script = folder / (state + '.js')
+                script.write_bytes(subprocess.check_output([binary, state], timeout=5))
+                scripts.append(script)
+            subprocess.run(['node', ROOT / 'tests/startup_simplest_bridge.mjs', *scripts], check=True, timeout=10)
+
     def test_launcher_rejects_mixed_scope_even_with_matching_manifest_hash(self):
         import json
 
@@ -227,6 +357,12 @@ int main() {
                     return launcher.manifest()
 
             self.assertEqual(load(valid), valid)
+            bridge = dict(valid, simplest='bridge', marker_version=0x8001)
+            self.assertEqual(load(bridge), bridge)
+            for fields in ({'simplest': 'native'}, {'skeleton': 'bridge'}, {'bridge_marker': {}},
+                           {'marker_version': 524288}, {'guarded_idle': True}):
+                with self.subTest(fields=fields), self.assertRaises(ValueError):
+                    load(dict(bridge, **fields))
             for fields in cases:
                 with self.subTest(fields=fields), self.assertRaises(ValueError):
                     load(dict(valid, **fields))

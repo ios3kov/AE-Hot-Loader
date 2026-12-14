@@ -39,6 +39,7 @@ struct Host {
     unsigned created_handles = 0, disposed_handles = 0, invalid_callbacks = 0;
     bool refuse_setup_release = false;
     unsigned refused_releases = 0;
+    PF_PixelFormat pixel_format = PF_PixelFormat_ARGB32;
     PF_Handle handle = nullptr;
     const SPBasicSuite* basic = nullptr;
 };
@@ -68,6 +69,9 @@ PF_Err Iterate(PF_InData* in, A_long base, A_long final, PF_EffectWorld* src, co
         !src || !src->data || !dst || !pixel || !area || !host.scratch_owned ||
         dst->data != host.scratch.data() || base != 0 || final != Height ||
         area->left != 0 || area->top != 0 || area->right != Width || area->bottom != Height ||
+        in->extent_hint.left != 0 || in->extent_hint.top != 0 || in->extent_hint.right != Width ||
+        in->extent_hint.bottom != Height || dst->extent_hint.left != 0 || dst->extent_hint.top != 0 ||
+        dst->extent_hint.right != Width || dst->extent_hint.bottom != Height ||
         src->width != Width || dst->width != Width || src->height != Height || dst->height != Height ||
         src->rowbytes != RowPixels * sizeof(PF_Pixel) || dst->rowbytes != ScratchRowPixels * sizeof(PF_Pixel))
         return PF_Err_BAD_CALLBACK_PARAM;
@@ -121,7 +125,7 @@ PF_Err DisposeWorld(PF_ProgPtr, PF_EffectWorld* world) {
 PF_Err PixelFormat(const PF_EffectWorld* world, PF_PixelFormat* format) {
     if (!world || !world->data || !format || (world->world_flags & PF_WorldFlag_DEEP))
         return PF_Err_BAD_CALLBACK_PARAM;
-    *format = PF_PixelFormat_ARGB32;
+    *format = host.pixel_format;
     return PF_Err_NONE;
 }
 
@@ -328,6 +332,21 @@ int main(int argc, char** argv) {
         in.current_time = 2;
         slider.u.fs_d.value = 60;
         CHECK(!connect(&basic) && counter() == 1 && host.created_handles == 1);
+        const auto reject_b = [&] {
+            CHECK(render() != PF_Err_NONE && counter() == 1 && host.iterations == 1 && host.worlds == 1 && Quiescent());
+            CHECK(std::memcmp(output.data(), frame_a.data(), sizeof(output)) == 0);
+        };
+        in.extent_hint.right = 65;
+        reject_b();
+        in.extent_hint.right = 0;
+        reject_b();
+        in.extent_hint.right = 48; // The 16-pixel translation can clip the visible extent in AE.
+        in.output_origin_x = 1;
+        reject_b();
+        in.output_origin_x = 0;
+        host.pixel_format = PF_PixelFormat_ARGB64;
+        reject_b();
+        host.pixel_format = PF_PixelFormat_ARGB32;
         host.fail_after = 8;
         CHECK(render() == PF_Err_BAD_CALLBACK_PARAM && counter() == 1 && host.iterations == 2 && Quiescent());
         CHECK(host.failed_writes == 8 && std::memcmp(output.data(), frame_a.data(), sizeof(output)) == 0);
@@ -335,8 +354,13 @@ int main(int argc, char** argv) {
         host.fail_after = 0;
         CHECK(render() == PF_Err_NONE && counter() == 2 && host.iterations == 3 && Quiescent());
         const auto frame_b = output;
+        CHECK(in.extent_hint.right == 48 && !in.global_data && !out.global_data);
         CHECK(PaddingIntact(frame_a.data(), RowPixels) && PaddingIntact(frame_b.data(), RowPixels));
         CHECK(std::memcmp(input.data(), input_before.data(), sizeof(input)) == 0);
+        const auto global = host.handle;
+        CHECK(call(PF_Cmd_SEQUENCE_SETDOWN) == PF_Err_NONE && call(PF_Cmd_SEQUENCE_RESETUP) == PF_Err_NONE);
+        CHECK(global && host.handle == global && host.created_handles == 1 && !host.disposed_handles &&
+              counter() == 2 && !out.sequence_data && Quiescent());
         // An effect disabled in AE is bypassed by the host, including its opacity parameter.
         const auto off = input;
         CHECK(counter() == 2 && host.worlds == 3 && host.disposed_worlds == 3 && host.handle);

@@ -8,13 +8,19 @@
 #include "ColorPreparation.hpp"
 #include "AsyncFrameCapture.hpp"
 #include "QueueControl.hpp"
+#if defined(AEHL_SIMPLEST_BRIDGE) && !defined(AEHL_SIMPLEST)
+#error Simplest bridge requires the Simplest profile
+#endif
+#if defined(AEHL_SKELETON_BRIDGE) || defined(AEHL_SIMPLEST_BRIDGE)
+#define AEHL_PARAMETER_BRIDGE 1
+#endif
 #if defined(AEHL_SIMPLEST) && (defined(AEHL_SKELETON) || defined(AEHL_SKELETON_BRIDGE) || defined(AEHL_MARKER_BRIDGE))
-#error Simplest requires its own native reference
+#error Simplest requires an exclusive reference profile
 #endif
 #if defined(AEHL_SKELETON) || defined(AEHL_SIMPLEST)
 #define AEHL_SAMPLE_REFERENCE 1
 #endif
-#ifdef AEHL_SKELETON_BRIDGE
+#ifdef AEHL_PARAMETER_BRIDGE
 #include "GainSnapshot.hpp"
 #endif
 #include "ImageProvenance.hpp"
@@ -439,9 +445,9 @@ void CheckGuestState(const resident_binding::BoundImage& bridge, bool connected,
 constexpr auto effect_build = calibration_build;
 #endif
 
-#ifdef AEHL_SKELETON_BRIDGE
+#ifdef AEHL_PARAMETER_BRIDGE
 // Counter belongs to our signed bridge. The native guest has no diagnostic ABI.
-std::uint64_t GainCounter(bool connected) {
+std::uint64_t SampleCounter(bool connected) {
     const auto bridge = resident_binding::Resolve({calibration_marker_module, Digest(calibration_marker_sha256)},
         {"_AEHL_BridgeCounter", "_AEHL_MarkerBuildIdentity"});
     using Counter = std::uint64_t (*)() noexcept;
@@ -453,18 +459,32 @@ std::uint64_t GainCounter(bool connected) {
     return count;
 }
 
+// Both profiles use the same save/open protocol and independent receipts.
+struct ProjectProfile {
+    const char *file, *refusal, *refusal_header, *objects, *objects_header, *reopen, *reopen_header, *controls;
+};
+#ifdef AEHL_SIMPLEST_BRIDGE
+constexpr ProjectProfile profile{
+    "Simplest.aep", "simplest-refusal", "AEHL-SIMPLEST-REFUSAL-1", "simplest-objects",
+    "AEHL-SIMPLEST-OBJECTS-1", "simplest-reopen", "AEHL-SIMPLEST-REOPEN-1", "opacity=60\nscene=SHIFT16"};
+#else
+constexpr ProjectProfile profile{
+    "Gain.aep", "gain-refusal", "AEHL-GAIN-REFUSAL-1", "gain-objects",
+    "AEHL-GAIN-OBJECTS-1", "gain-reopen", "AEHL-GAIN-REOPEN-1", "gain=60"};
+#endif
+
 // Bound the saved project to a private, ordinary single-link file. Keep the
 // original descriptor through reopen, and verify identity and bytes on both sides.
 struct SavedProject {
     io::Fd directory = Directory();
-    io::Fd file{openat(directory.get(), "Gain.aep", O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)};
+    io::Fd file{openat(directory.get(), profile.file, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)};
     struct stat identity = io::Stat(file.get());
     std::string Hash() const {
         Require(S_ISREG(identity.st_mode) && identity.st_uid == geteuid() && identity.st_nlink == 1 &&
                 identity.st_size > 0 && identity.st_size <= 8 * 1024 * 1024);
         struct stat named{};
         auto dir = Directory();
-        Require(fstatat(dir.get(), "Gain.aep", &named, AT_SYMLINK_NOFOLLOW) == 0 && io::Same(identity, named));
+        Require(fstatat(dir.get(), profile.file, &named, AT_SYMLINK_NOFOLLOW) == 0 && io::Same(identity, named));
         resident_binding::Bytes bytes(static_cast<std::size_t>(identity.st_size));
         Require(pread(file.get(), bytes.data(), bytes.size(), 0) == identity.st_size &&
                 io::Same(identity, io::Stat(file.get())));
@@ -874,10 +894,12 @@ public:
             registry += std::to_string(cursor) + "=" + match + '\0';
         }
         const char* terminal = nullptr;
-        Require(ObservationAllowed() && ExplicitEnd(cursor, &terminal) && Count() == bridge_count_ &&
-                bridges == 1 && guests == (std::strcmp(calibration_match, calibration_guest_match) == 0 ? 1 : 0));
+        Require(ObservationAllowed() && ExplicitEnd(cursor, &terminal) && Count() == bridge_count_);
+        DiagnosticStage("registry-target-count");
+        Require(bridges == 1 && guests == (std::strcmp(calibration_match, calibration_guest_match) == 0 ? 1 : 0));
         const auto hash = resident_binding::Hash({registry.begin(), registry.end()});
         const auto digest = Hex(std::string(hash.begin(), hash.end()));
+        DiagnosticStage("registry-identity");
         if (connected) Require(digest == bridge_registry_);
         else bridge_registry_ = digest;
 
@@ -898,24 +920,38 @@ public:
         log << schema << inventory.str() << "\ntarget_matches=" << bridges
             << "\nguest_sha256=" << calibration_guest_sha256
             << "\nphase=" << (connected ? "AFTER" : "BEFORE");
-#ifdef AEHL_SKELETON_BRIDGE
+#ifdef AEHL_PARAMETER_BRIDGE
+        DiagnosticStage("registry-guest-image");
         CheckGuestImage(connected);
-        GainCounter(connected);
+        DiagnosticStage("registry-bridge-counter");
+        SampleCounter(connected);
         log << "\nmode=bridge\nguest_image=" << (connected ? "EXACT_OWN_RESIDENT_IMAGE" : "ABSENT");
 #else
         if (connected) CheckGuestImage(true);
         log << "\nmode=native\nguest_image=" << (connected ? "EXACT_OWN_RESIDENT_IMAGE" : "NOT_REQUIRED");
 #endif
         Save(receipt, log.str() + "\n");
-#ifdef AEHL_SKELETON_BRIDGE
+#ifdef AEHL_PARAMETER_BRIDGE
         if (!connected) {
+#ifdef AEHL_SIMPLEST_BRIDGE
+            DiagnosticStage("simplest-bridge-symbol");
+            const auto bridge = resident_binding::Resolve(
+                {calibration_marker_module, Digest(calibration_marker_sha256)}, {"_AEHL_SimplestConnect"});
+            using Connect = bool (*)(SPBasicSuite*) noexcept;
+            DiagnosticStage("simplest-bridge-connect");
+            Require(ObservationAllowed() && basic && reinterpret_cast<Connect>(const_cast<void*>(
+                bridge.functions.at("_AEHL_SimplestConnect")))(basic));
+            DiagnosticStage("simplest-guest-image");
+#else
             const auto bridge = resident_binding::Resolve(
                 {calibration_marker_module, Digest(calibration_marker_sha256)}, {"_AEHL_BridgeConnect"});
             using Connect = bool (*)() noexcept;
             Require(ObservationAllowed() && reinterpret_cast<Connect>(const_cast<void*>(
                 bridge.functions.at("_AEHL_BridgeConnect")))());
+#endif
             CheckGuestImage(true);
-            Require(GainCounter(true) == 0);
+            DiagnosticStage("bridge-initial-counter");
+            Require(SampleCounter(true) == 0);
         }
 #endif
 #else
@@ -946,11 +982,20 @@ public:
 #if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
         ObserveBridge(key, false);
 #endif
+#ifdef AEHL_SIMPLEST_BRIDGE
+        if (!OperationAllowed()) return false;
+        const auto error = effect_.value->AEGP_ApplyEffect(plugin_id, layer_, key, &reference_);
+        if (error || !reference_) SampleCheck{"APPLY", "apply-effect", error}.Refusal(key);
+        return !error && reference_;
+#else
         return OperationAllowed() &&
-        effect_.value->AEGP_ApplyEffect(plugin_id, layer_, key, &reference_) == 0 && reference_; }
+        effect_.value->AEGP_ApplyEffect(plugin_id, layer_, key, &reference_) == 0 && reference_;
+#endif
+    }
     bool VerifyBuild() {
         if (!OperationAllowed()) return false;
 #ifdef AEHL_SAMPLE_REFERENCE
+        DiagnosticStage("applied-guest-image");
         CheckGuestImage(true);
         return true;
 #else
@@ -1064,8 +1109,8 @@ public:
         const bool okay = ref && effect_.value->AEGP_DisposeEffect(ref) == 0;
         if (!okay) cleanup_ok = false;
         return okay; }
-#ifdef AEHL_SKELETON_BRIDGE
-    struct GainCheck {
+#ifdef AEHL_PARAMETER_BRIDGE
+    struct SampleCheck {
         const char* phase = "BEFORE_SAVE";
         const char* reason = "project-changed";
         A_Err code = 0;
@@ -1079,19 +1124,19 @@ public:
         }
         void Refusal(std::int32_t key) const noexcept {
             try {
-                Save("gain-refusal", std::string("AEHL-GAIN-REFUSAL-1\nbuild=") + calibration_build +
+                Save(profile.refusal, std::string(profile.refusal_header) + "\nbuild=" + calibration_build +
                      "\nkey=" + std::to_string(key) + "\nphase=" + phase + "\nreason=" + reason +
                      "\ncode=" + std::to_string(code) + "\n");
             } catch (...) {} // Diagnostics cannot replace the refusal or change recovery.
         }
     };
 
-    gain_snapshot::Snapshot GainSnapshot(GainCheck& check, const std::string& ids = {}) {
+    gain_snapshot::Snapshot SampleSnapshot(SampleCheck& check, const std::string& ids = {}) {
         check.Test(OperationAllowed() && NonOCIO(), "project-changed");
         check.reason = "script";
         const auto text = Script(gain_snapshot::Script(calibration_fixture, calibration_match, saved_project_));
         check.Test(OperationAllowed() && cleanup_ok, "project-changed");
-        for (auto label : {"gain", "queue", "objects", "project-changed", "snapshot"})
+        for (auto label : {"gain", "opacity", "transform", "solid", "queue", "objects", "project-changed", "snapshot"})
             if (text == std::string("REFUSED:") + label) check.Test(false, label);
         check.reason = "snapshot";
         try { return gain_snapshot::Parse(text, ids); }
@@ -1105,7 +1150,7 @@ public:
     // The script has required exactly one owned composition. Like SceneLayer,
     // stop at that composition. Never ask for a successor to the last item
     // just to prove uniqueness again. Only needed after all old handles expire.
-    AEGP_LayerH ReopenedLayer(GainCheck& check) {
+    AEGP_LayerH ReopenedLayer(SampleCheck& check) {
         check.reason = "item-suite";
         Suite<AEGP_ItemSuite9> items{kAEGPItemSuite, kAEGPItemSuiteVersion9};
         check.reason = "layer-suite";
@@ -1136,7 +1181,7 @@ public:
         throw std::runtime_error("missing composition");
     }
 
-    void CheckGainKey(GainCheck& check, AEGP_LayerH layer, std::int32_t key) {
+    void CheckSampleKey(SampleCheck& check, AEGP_LayerH layer, std::int32_t key) {
         check.Test(cleanup_ok && ObservationAllowed(), "project-changed");
         check.Test(layer && !reference_, "layer-reference");
         A_long count = 0;
@@ -1151,27 +1196,27 @@ public:
     }
 
     void SaveAndReopen(std::int32_t key) {
-        GainCheck check;
+        SampleCheck check;
         try { SaveAndReopen(key, check); }
         catch (...) { check.Refusal(key); throw; }
     }
-    void SaveAndReopen(std::int32_t key, GainCheck& check) {
+    void SaveAndReopen(std::int32_t key, SampleCheck& check) {
         const auto* p = project_suite_.value;
         check.Test(!reference_, "layer-reference");
         check.Test(cleanup_ok && OperationAllowed(), "project-changed");
         check.Test(p->AEGP_SaveProjectAs && p->AEGP_NewProject && p->AEGP_OpenProjectFromPath, "required-api");
         check.reason = "path";
-        const auto path = std::string(calibration_control) + "/Gain.aep";
+        const auto path = std::string(calibration_control) + "/" + profile.file;
         startup_queue::Quote(path);
         std::vector<A_UTF16Char> wide(path.begin(), path.end());
         wide.push_back(0);
         // Before saving, the original layer is still valid. Read all persistent
-        // IDs from the very same project snapshot that verifies the solid and Gain.
-        CheckGainKey(check, layer_, key);
-        const auto before = GainSnapshot(check);
+        // IDs from the very same project snapshot that verifies the solid and its parameter.
+        CheckSampleKey(check, layer_, key);
+        const auto before = SampleSnapshot(check);
         check.Test("AEHL-CAL-OWNED-1\n" + before.revision + "\n" == queue_snapshot_, "revision");
         check.reason = "path";
-        check.Test(!Exists("Gain.aep"), "path");
+        check.Test(!Exists(profile.file), "path");
         check.Test(cleanup_ok && OperationAllowed(), "project-changed");
         check.phase = "SAVE";
         check.SDK(p->AEGP_SaveProjectAs(project_, wide.data()), "save-project");
@@ -1181,12 +1226,12 @@ public:
         check.reason = "saved-file";
         SavedProject saved;
         const auto hash = saved.Hash();
-        const auto snapshot = GainSnapshot(check, before.ids);
+        const auto snapshot = SampleSnapshot(check, before.ids);
         check.reason = "project-clean";
         GuardProject(); // Same sole project, now clean. Never close unsaved work.
         check.reason = "saved-file";
         check.Test(saved.Hash() == hash, "saved-file");
-        check.Test(GainSnapshot(check, before.ids).revision == snapshot.revision, "revision");
+        check.Test(SampleSnapshot(check, before.ids).revision == snapshot.revision, "revision");
         check.reason = "project-clean";
         GuardProject();
 
@@ -1214,39 +1259,45 @@ public:
         GuardProject();
         check.reason = "saved-file";
         check.Test(saved.Hash() == hash, "saved-file");
-        const auto reopened = GainSnapshot(check, before.ids);
-        CheckGainKey(check, ReopenedLayer(check), key);
-        check.Test(GainSnapshot(check, before.ids).revision == reopened.revision, "revision");
+        const auto reopened = SampleSnapshot(check, before.ids);
+        CheckSampleKey(check, ReopenedLayer(check), key);
+        check.Test(SampleSnapshot(check, before.ids).revision == reopened.revision, "revision");
         queue_snapshot_ = "AEHL-CAL-OWNED-1\n" + reopened.revision + "\n";
         check.reason = "counter";
-        GainCounter(true);
+        SampleCounter(true);
         check.reason = "journal";
-        Save("gain-objects", "AEHL-GAIN-OBJECTS-1\nbefore=" + before.ids + "\nafter=" + reopened.ids +
+        Save(profile.objects, std::string(profile.objects_header) + "\nbefore=" + before.ids + "\nafter=" + reopened.ids +
              "\nkey=" + std::to_string(key) + "\npath_hex=" + Hex(path) + "\n");
-        Save("gain-reopen", std::string("AEHL-GAIN-REOPEN-1\nbuild=") + calibration_build +
+        Save(profile.reopen, std::string(profile.reopen_header) + "\nbuild=" + calibration_build +
              "\npid=" + std::to_string(getpid()) + "\nbirth=" + std::to_string(Birth()) +
-             "\nkey=" + std::to_string(key) + "\nproject_sha256=" + hash + "\nblank=YES\ngain=60\nrevision_before=" +
+             "\nkey=" + std::to_string(key) + "\nproject_sha256=" + hash + "\nblank=YES\n" + profile.controls + "\nrevision_before=" +
              before.revision + "\nrevision_after=" + reopened.revision + "\n");
     }
 #endif
     bool QueueControl(std::int32_t key, std::uint64_t deadline) {
 #ifdef AEHL_REFERENCE_QUEUE
         Require(OperationAllowed());
-#if !defined(AEHL_SAMPLE_REFERENCE) || defined(AEHL_SKELETON_BRIDGE)
+#if !defined(AEHL_SAMPLE_REFERENCE) || defined(AEHL_PARAMETER_BRIDGE)
         std::uint64_t previous = 0;
 #endif
         queue_snapshot_ = OwnedSnapshot(true);
         const std::string run = std::string(calibration_build).substr(41);
         for (const std::string state : {"A", "B",
-#ifdef AEHL_SKELETON_BRIDGE
+#ifdef AEHL_PARAMETER_BRIDGE
                                         "REOPEN",
 #endif
                                         "OFF"}) {
             const int step = state == "A" ? 1 : state == "B" ? 2 : state == "OFF" ? 3 : 4;
-#ifdef AEHL_SKELETON_BRIDGE
+#ifdef AEHL_PARAMETER_BRIDGE
             if (step == 4) SaveAndReopen(key);
-            const auto before = GainCounter(true);
+            DiagnosticStage("queue-counter-before");
+            const auto before = SampleCounter(true);
+#ifdef AEHL_SIMPLEST_BRIDGE
+            if (before != previous) SampleCheck{state.c_str(), "counter-discontinuity"}.Refusal(key);
+            Require(before == previous);
+#else
             Require(step == 1 || before == previous);
+#endif
 #elif !defined(AEHL_SAMPLE_REFERENCE)
             const auto before = MarkerCounter(key);
             Require(step == 1 || before == previous);
@@ -1254,9 +1305,15 @@ public:
             Require(OwnedSnapshot(true) == queue_snapshot_);
             const auto revision = std::stoll(queue_snapshot_.substr(std::strlen("AEHL-CAL-OWNED-1\n")));
             Require(queue_snapshot_ == "AEHL-CAL-OWNED-1\n" + std::to_string(revision) + "\n");
-#ifdef AEHL_SKELETON_BRIDGE
+#ifdef AEHL_PARAMETER_BRIDGE
+            DiagnosticStage("queue-program");
             const auto program = gain_snapshot::QueueScript(startup_queue::Script(calibration_fixture, calibration_match,
-                std::string(calibration_control) + "/queue-" + state, deadline, revision, step, false, true, saved_project_));
+                std::string(calibration_control) + "/queue-" + state, deadline, revision, step,
+#ifdef AEHL_SIMPLEST_BRIDGE
+                false, false, saved_project_, true));
+#else
+                false, true, saved_project_));
+#endif
 #else
             const auto program = startup_queue::Script(calibration_fixture, calibration_match,
                 std::string(calibration_control) + "/queue-" + state, deadline, revision, step
@@ -1271,17 +1328,20 @@ public:
             Save(("started-" + state).c_str(), request + "\n");
             Require(OperationAllowed());
             const auto response = Script(program);
+            DiagnosticStage("queue-response");
             Save(("response-" + state).c_str(), response);
             Require(response.rfind("AEHL-CAL-QUEUE-1\nstatus=DONE\n", 0) == 0 && OperationAllowed());
             const auto revision_text = startup_queue::ReferenceRevisionLine(response, revision);
-#ifdef AEHL_SKELETON_BRIDGE
-            const auto after = GainCounter(true);
-            if (step == 4 && after <= before)
-                GainCheck{"REOPEN_RENDER", after == before ? "counter-unchanged" : "counter-regressed"}.Refusal(key);
+#ifdef AEHL_PARAMETER_BRIDGE
+            DiagnosticStage("queue-counter-after");
+            const auto after = SampleCounter(true);
+            if (step == 3 ? after != before : after <= before)
+                SampleCheck{step == 4 ? "REOPEN_RENDER" : state.c_str(),
+                            step == 3 ? "counter-off" : after == before ? "counter-unchanged" : "counter-regressed"}.Refusal(key);
 #elif !defined(AEHL_SAMPLE_REFERENCE)
             const auto after = MarkerCounter(key);
 #endif
-#if defined(AEHL_SAMPLE_REFERENCE) && !defined(AEHL_SKELETON_BRIDGE)
+#if defined(AEHL_SAMPLE_REFERENCE) && !defined(AEHL_PARAMETER_BRIDGE)
             const std::string counters = "\ncounter_before=NA\ncounter_after=NA";
 #else
             Require(step == 3 ? after == before : after > before);
@@ -1518,14 +1578,23 @@ void FinishCalibration(std::unique_ptr<Backend> backend,
                        const startup_calibration::Authorization& request,
                        const startup_calibration::Authorization& bound) {
         const auto result=once.Run(request,bound,*backend);
-#if !defined(AEHL_SAMPLE_REFERENCE) || defined(AEHL_SKELETON_BRIDGE)
+#if !defined(AEHL_SAMPLE_REFERENCE) || defined(AEHL_PARAMETER_BRIDGE)
         ObserveMarkerStartup();
 #endif
         if(queue_control) {
             bool done=false;
             if(result.outcome==startup_calibration::Outcome::ListedApplied && cleanup_ok) {
-                try {done=backend->QueueControl(result.key,request.deadline);} catch (...) {}
+                try {done=backend->QueueControl(result.key,request.deadline);}
+                catch (...) {
+#ifdef AEHL_SIMPLEST_BRIDGE
+                    // Exclusive journal creation preserves a more specific earlier refusal.
+                    Backend::SampleCheck{"QUEUE", diagnostic_stage}.Refusal(result.key);
+#endif
+                }
             }
+#ifdef AEHL_SIMPLEST_BRIDGE
+            else Backend::SampleCheck{"CALIBRATION", result.stage}.Refusal(result.key);
+#endif
             const bool safe=done && backend->CleanupSafe(true);
             backend.reset(); // Release native suites before asserting cleanup PASS.
             Save("result",std::string("AEHL-CAL-RESULT-2\nbuild=")+calibration_build+
@@ -1625,7 +1694,8 @@ bool PollNames() {
                 "\nrender=NOT_RUN\napply=NOT_RUN\n");
             return true;
         }
-#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SKELETON_BRIDGE)
+#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_PARAMETER_BRIDGE)
+        DiagnosticStage("guest-image-before-connect");
         CheckGuestImage(false);
 #endif
 #if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
@@ -1661,7 +1731,9 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         RequestTiming(1, request.deadline);
         DiagnosticStage("request-parse-contract");
 #ifdef AEHL_SAMPLE_REFERENCE
-#ifdef AEHL_SIMPLEST
+#ifdef AEHL_SIMPLEST_BRIDGE
+        constexpr auto mode = "OWNED-SIMPLEST-BRIDGE";
+#elif defined(AEHL_SIMPLEST)
         constexpr auto mode = "OWNED-SIMPLEST-NATIVE";
 #elif defined(AEHL_SKELETON_BRIDGE)
         constexpr auto mode = "OWNED-GAIN-BRIDGE";

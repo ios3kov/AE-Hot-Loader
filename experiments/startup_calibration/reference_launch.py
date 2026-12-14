@@ -12,6 +12,7 @@ import time
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / 'binding_probe')]
 import run_once as ops
+import reference
 from reference import live, need, job_states, evidence
 
 BRIEFING = """Программа временно установит маркер и наблюдатель, затем запустит After Effects 2025.
@@ -63,9 +64,9 @@ def manifest():
     record = json.loads(ops.read(path), object_pairs_hook=ops.unique)
     version = 557057 if record.get('skeleton') == 'native' else 0x8001
     if 'simplest' in record:
-        need(record['simplest'] == 'native' and 'skeleton' not in record and 'bridge_marker' not in record,
+        need(record['simplest'] in ('native', 'bridge') and 'skeleton' not in record and 'bridge_marker' not in record,
              'Неверный режим Simplest')
-        version = live.SIMPLEST_VERSION
+        version = live.SIMPLEST_VERSION if record['simplest'] == 'native' else 0x8001
     need(record.get('reference_queue') is True and re.fullmatch('[0-9a-f]{32}', record['run_id'])
          and record['marker_version'] == version
          and not any(record.get(k) for k in
@@ -85,7 +86,10 @@ def verify_pair(folder):
     if 'simplest' in record:
         live.verify_simplest(record, ops.OUT)
         kit = live.simplest_package()
-        kit.verify_bundle(folder / kit.BUNDLE)
+        if record['simplest'] == 'native':
+            kit.verify_bundle(folder / kit.BUNDLE)
+        else:
+            need(not os.path.lexists(folder / kit.BUNDLE), 'Simplest не должен входить в устанавливаемую пару')
     for item in record['bundles']:
         bundle = folder / item['bundle']
         need(live.common.bundle_hashes(bundle) == item['files'], 'Изменился модуль')
@@ -110,6 +114,8 @@ def configure(out, digest):
         pins = original()
         record, _, install = live.prepare(out / 'manifest.json', digest)
         need(record == manifest() and install == ops.MEDIA / ops.BUNDLE, 'Другой путь установки')
+        if record.get('simplest') == 'bridge':
+            live.simplest_package().native_frames(record['sdk_files'], reference)
         return pins
     ops.prepare = prepare
 
@@ -122,7 +128,7 @@ def refusal_message(record, control):
                'transform', 'output-not-empty', 'template-count', 'template-name', 'template-settings',
                'template-budget', 'png-template-unavailable', 'settings-readback', 'output-changed',
                'not-done', 'queue-changed', 'script-exception')
-    if record.get('simplest') == 'native':
+    if 'simplest' in record:
         stages += ('scene', 'opacity')
         reasons += ('opacity',)
     base = {'status', 'stage', 'reason', 'inventory_complete', 'templates', 'selected_template'}
@@ -163,7 +169,17 @@ def verify_cleanup(record, control, observed):
                             key=key, cleanup='PASS', cleanup_safe='NO', render='NOT_RUN_OR_UNKNOWN'),
              'Наблюдатель не подтвердил безопасное завершение')
         try:
-            message = refusal_message(record, control)
+            if record.get('simplest') == 'bridge' and os.path.lexists(control / 'simplest-refusal'):
+                detail = live.fields(ops.read(control / 'simplest-refusal', 512), 'AEHL-SIMPLEST-REFUSAL-1')
+                need(set(detail) == {'build', 'key', 'phase', 'reason', 'code'}
+                     and detail['build'] == record['build_id'] and detail['key'] == key
+                     and detail['phase'] in ('BEFORE_SAVE', 'SAVE', 'AFTER_SAVE', 'BLANK',
+                                             'OPEN', 'AFTER_OPEN', 'REOPEN_RENDER')
+                     and re.fullmatch('[a-z][a-z-]{0,31}', detail['reason'])
+                     and re.fullmatch('-?[0-9]{1,10}', detail['code']), 'Неверный ответ наблюдателя')
+                message = 'REFUSED Simplest phase={phase} reason={reason} code={code}'.format(**detail)
+            else:
+                message = refusal_message(record, control)
         except (OSError, ValueError, RuntimeError):
             raise ValueError('Очередь не подтвердила завершение') from None
         raise ValueError(message)
@@ -173,14 +189,26 @@ def verify_cleanup(record, control, observed):
 
 def queue_request(record, observed, deadline):
     if 'simplest' in record:
-        need(record['simplest'] == 'native' and 'skeleton' not in record and 'bridge_marker' not in record,
+        need(record['simplest'] in ('native', 'bridge') and 'skeleton' not in record and 'bridge_marker' not in record,
              'Неверный режим Simplest')
-        mode = b' OWNED-SIMPLEST-NATIVE '
+        mode = b' OWNED-SIMPLEST-BRIDGE ' if record['simplest'] == 'bridge' else b' OWNED-SIMPLEST-NATIVE '
     elif 'skeleton' in record:
         mode = {'native': b' OWNED-GAIN-NATIVE ', 'bridge': b' OWNED-GAIN-BRIDGE '}[record['skeleton']]
     else:
         mode = b' OWNED-BRIDGE-QUEUE ' if 'bridge_marker' in record else b' OWNED-REFERENCE-QUEUE '
     return live.request(record, observed, deadline, queue_mode=True).replace(b' OWNED-STARTUP-QUEUE-CONTROL ', mode)
+
+
+def checked_evidence(record, control, observed):
+    checked = evidence(record, control, observed)
+    if record.get('simplest') == 'bridge':
+        need(not os.path.lexists(control / 'simplest-refusal'), 'Наблюдатель отклонил проверку Simplest')
+        kit = live.simplest_package()
+        native = kit.native_frames(record['sdk_files'], reference)
+        for state, job in checked['frames']['jobs'].items():
+            expected = native['B' if state == 'REOPEN' else state]
+            need(kit.digest(expected) == job['rgba_sha256'], 'Эталон Simplest не совпал с кадром ' + state)
+    return checked
 
 
 def run_host(report):
@@ -224,7 +252,7 @@ def run_host(report):
     need(time.monotonic() < stop and time.time() < deadline and ops.read(control / 'request') == request,
          'Истёк срок или изменилась заявка')
     verify_cleanup(record, control, observed)
-    checked = evidence(record, control, observed)
+    checked = checked_evidence(record, control, observed)
     if bridge:
         live.verify_guest(record, ops.OUT)
     if 'skeleton' in record:
@@ -240,6 +268,10 @@ def run_host(report):
     if record.get('skeleton') == 'bridge':
         print('Проверены Gain=60 после повторного открытия и последний кадр с выключенным эффектом.')
         print('Если открыт только тестовый проект Gain.aep, при выходе не сохраняйте последнее отключение эффекта.')
+    if record.get('simplest') == 'bridge':
+        print('После открытия Simplest.aep слой сохранил сдвиг на 16 пикселей и Opacity 60.')
+        print('Все четыре кадра совпали с эталоном RGBA.')
+        print('Если открыт только тестовый проект Simplest.aep, при выходе не сохраняйте последнее отключение эффекта.')
     print('Штатно закройте только тестовый AE. При сомнении ничего не закрывайте.', flush=True)
     report['exit_code'] = child.wait()
     ops.check_absent()
@@ -251,7 +283,7 @@ def run_host(report):
     if 'simplest' in record:
         verify_pair(ops.MEDIA / ops.BUNDLE)
     ops.installed()
-    need(report['exit_code'] == 0 and evidence(record, control, observed) == checked,
+    need(report['exit_code'] == 0 and checked_evidence(record, control, observed) == checked,
          'Нештатный выход или изменились результаты')
 
 
@@ -259,16 +291,22 @@ if __name__ == '__main__':
     try:
         configure(Path(sys.argv.pop(1)), sys.argv.pop(1))
         briefing = BRIEFING
-        mode = manifest().get('skeleton')
-        if 'simplest' in manifest():
-            briefing = BRIEFING.replace('маркер', 'Simplest')
+        record = manifest()
+        mode = record.get('skeleton')
+        if 'simplest' in record:
+            bridge = record['simplest'] == 'bridge'
+            briefing = BRIEFING.replace('маркер', 'мост для Simplest' if bridge else 'Simplest')
             briefing += '\nПрограмма сравнит прозрачность при Opacity 20, Opacity 60 и отключённом эффекте.'
+            if bridge:
+                briefing = briefing.replace('три задания', 'четыре задания')
+                briefing += '\nПосле запуска AE мост загрузит отдельную копию Simplest.'
+                briefing += '\nПрограмма сохранит и повторно откроет только тестовый проект Simplest.aep.'
         if mode:
             briefing = BRIEFING.replace('маркер', 'Skeleton' if mode == 'native' else 'мост для Skeleton')
             if mode == 'bridge':
                 briefing = briefing.replace('три задания', 'четыре задания')
                 briefing += '\nПрограмма сохранит и повторно откроет только тестовый проект Gain.aep.'
-        if 'bridge_marker' in manifest():
+        if 'bridge_marker' in record:
             briefing = briefing.replace('маркер и наблюдатель', 'мост и наблюдатель')
             briefing += '\nПосле запуска AE мост загрузит частную копию маркера 7666.'
         raise SystemExit(ops.main(briefing, final_status, lambda: verify_pair(ops.MEDIA / ops.BUNDLE)))
