@@ -1,0 +1,974 @@
+{
+  "scope": "macOS arm64 eFKT PiPL",
+  "host_test": "NOT_RUN",
+  "source_hashes": {
+    "inventory.json": "61a652bc8c23d4306a0318795514d6d1e252726eedf36c3703818e02935cfe8e",
+    "selection-coverage.json": "b37e08bbe9f7bc98f28b3895893b4f8a41480cf29dad397c97c072e28edc09fb",
+    "selection-coverage-repeat.json": "02af2fb32ac6c29363e62811ea96135179824448595ab5fa858b80f3201617e4"
+  },
+  "repeat_policy_sha256": {
+    "generic.py": "0613c07412108e5007ed5ddf3c89e30797ae07bc4c089e0456341db49bcd4d95",
+    "classes.py": "478cc318a41f330bde9c1d92cc8da132290d670e780aa48ecfd0f6356a8613b1",
+    "discovery.py": "95d011ff90c1b1f7641511f7080ad3fc97a228745083ec0ad1a07ef35cc13fac",
+    "GenericClassDefaults.json": "235755759f8ffdff6ef72d089f05b853bd9d6aabdf1057619856e9e683ef5f32",
+    "GenericClassRules.def": "cfc7945c762630784edd6d075200b5781acc73fc7c13fef5c4be1f992513cab7"
+  },
+  "totals": {
+    "with_oem": {
+      "total": 424,
+      "flag_pairs": 97,
+      "package_pass": 399,
+      "old_class": 219,
+      "old_selection": 219,
+      "old_pairs": 4,
+      "new_class": 412,
+      "new_selection": 387,
+      "new_pairs": 65,
+      "added": 168,
+      "lost": 0,
+      "refusals": {
+        "BUNDLE_FORMAT": 1,
+        "DUPLICATE_PROPERTY": 1,
+        "EXECUTABLE": 9,
+        "MFR_WITHOUT_FLATTEN": 3,
+        "OBSOLETE": 9,
+        "PACKAGE_TYPE": 1,
+        "PIPL_VERSION": 1,
+        "QUARANTINE": 12
+      }
+    },
+    "separate": {
+      "total": 343,
+      "flag_pairs": 53,
+      "package_pass": 320,
+      "old_class": 219,
+      "old_selection": 219,
+      "old_pairs": 4,
+      "new_class": 339,
+      "new_selection": 316,
+      "new_pairs": 28,
+      "added": 97,
+      "lost": 0,
+      "refusals": {
+        "DUPLICATE_PROPERTY": 1,
+        "EXECUTABLE": 9,
+        "MFR_WITHOUT_FLATTEN": 2,
+        "OBSOLETE": 2,
+        "PIPL_VERSION": 1,
+        "QUARANTINE": 12
+      }
+    },
+    "oem": {
+      "total": 81,
+      "flag_pairs": 44,
+      "package_pass": 79,
+      "old_class": 0,
+      "old_selection": 0,
+      "old_pairs": 0,
+      "new_class": 73,
+      "new_selection": 71,
+      "new_pairs": 37,
+      "added": 71,
+      "lost": 0,
+      "refusals": {
+        "BUNDLE_FORMAT": 1,
+        "MFR_WITHOUT_FLATTEN": 1,
+        "OBSOLETE": 7,
+        "PACKAGE_TYPE": 1
+      }
+    }
+  },
+  "by_group_and_flags": [
+    {
+      "group": "oem",
+      "flags": "02000000/00001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PACKAGE_TYPE",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02000000/08000000",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 5
+    },
+    {
+      "group": "oem",
+      "flags": "02000000/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 2
+    },
+    {
+      "group": "oem",
+      "flags": "02000000/08001402",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02000000/08001480",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02000002/08000001",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02000006/08000000",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02000006/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02000040/08000000",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 4
+    },
+    {
+      "group": "oem",
+      "flags": "02000040/08000002",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02000040/08000400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02000040/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 14
+    },
+    {
+      "group": "oem",
+      "flags": "02000046/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02000070/08000000",
+      "old_class": false,
+      "new_class": false,
+      "policy": "MFR_WITHOUT_FLATTEN",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02000200/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02000240/08000000",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02000440/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02008026/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "BUNDLE_FORMAT",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02008041/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02008440/08801408",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02080000/08000000",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02080002/08021400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02080006/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02080040/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 2
+    },
+    {
+      "group": "oem",
+      "flags": "02089240/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "02200006/00000000",
+      "old_class": false,
+      "new_class": false,
+      "policy": "OBSOLETE",
+      "package": "PASS",
+      "count": 4
+    },
+    {
+      "group": "oem",
+      "flags": "06000000/08000000",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "06000000/08000005",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 3
+    },
+    {
+      "group": "oem",
+      "flags": "06000000/08001440",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "06000006/08001405",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 3
+    },
+    {
+      "group": "oem",
+      "flags": "06000040/08000000",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 2
+    },
+    {
+      "group": "oem",
+      "flags": "06000040/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 6
+    },
+    {
+      "group": "oem",
+      "flags": "06000046/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 2
+    },
+    {
+      "group": "oem",
+      "flags": "06000200/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "06000240/08000000",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 2
+    },
+    {
+      "group": "oem",
+      "flags": "06001240/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "06008030/08801408",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "06080002/08021400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "06080006/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "06080040/08001402",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "06088006/08800002",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "06200004/00000000",
+      "old_class": false,
+      "new_class": false,
+      "policy": "OBSOLETE",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "06200014/00000000",
+      "old_class": false,
+      "new_class": false,
+      "policy": "OBSOLETE",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "oem",
+      "flags": "06200040/08000000",
+      "old_class": false,
+      "new_class": false,
+      "policy": "OBSOLETE",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "00008020/08201480",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "EXECUTABLE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02000004/0a801489",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02000220/0a001408",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "EXECUTABLE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02000400/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "EXECUTABLE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02008020/18101407",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02008020/18101407",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "QUARANTINE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02008021/0a001408",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02008021/0a101409",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 7
+    },
+    {
+      "group": "separate",
+      "flags": "02008022/18181407",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "QUARANTINE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02008023/08101409",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02008025/0a101409",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02008032/0ad21409",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "DUPLICATE_PROPERTY",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02008050/08f0148f",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 5
+    },
+    {
+      "group": "separate",
+      "flags": "02008054/08f0148f",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 8
+    },
+    {
+      "group": "separate",
+      "flags": "02008056/08f2148f",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 3
+    },
+    {
+      "group": "separate",
+      "flags": "02008250/08f0148f",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 12
+    },
+    {
+      "group": "separate",
+      "flags": "02008254/08f0148f",
+      "old_class": true,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 214
+    },
+    {
+      "group": "separate",
+      "flags": "02008256/08f2148f",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 26
+    },
+    {
+      "group": "separate",
+      "flags": "02008422/08221408",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "EXECUTABLE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02008441/18001408",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "QUARANTINE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02008471/19109409",
+      "old_class": false,
+      "new_class": false,
+      "policy": "MFR_WITHOUT_FLATTEN",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02080604/08081489",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02088252/08f2148f",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02088256/08f2148f",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 16
+    },
+    {
+      "group": "separate",
+      "flags": "02208202/08221400",
+      "old_class": false,
+      "new_class": false,
+      "policy": "OBSOLETE",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "02400010/08b01489",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "04008000/08201408",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "04008020/08301409",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 2
+    },
+    {
+      "group": "separate",
+      "flags": "04008060/08301489",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "EXECUTABLE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "04108035/18800000",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "QUARANTINE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06000000/08101489",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 2
+    },
+    {
+      "group": "separate",
+      "flags": "06000620/08001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "EXECUTABLE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06008000/1800140e",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06008016/1800140f",
+      "old_class": false,
+      "new_class": false,
+      "policy": "MFR_WITHOUT_FLATTEN",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06008021/18001400",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "QUARANTINE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06008021/18101409",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "QUARANTINE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06008021/18d01407",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "QUARANTINE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06008023/0b121489",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06008025/1810140f",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "QUARANTINE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06008406/1800140f",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "EXECUTABLE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06008421/1a10148f",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "EXECUTABLE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06008424/0830140b",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06008464/08001408",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "QUARANTINE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06088021/08001408",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 2
+    },
+    {
+      "group": "separate",
+      "flags": "06088021/18101403",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "QUARANTINE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06088023/1818140b",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "QUARANTINE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06088023/19321409",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06088033/19f21409",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06088037/18d0140f",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "EXECUTABLE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06088037/18d0140f",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "QUARANTINE",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06288200/08201401",
+      "old_class": false,
+      "new_class": false,
+      "policy": "OBSOLETE",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06400013/08b01489",
+      "old_class": true,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 2
+    },
+    {
+      "group": "separate",
+      "flags": "06400013/08b21489",
+      "old_class": true,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 1
+    },
+    {
+      "group": "separate",
+      "flags": "06400013/08ba1489",
+      "old_class": true,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PASS",
+      "count": 2
+    },
+    {
+      "group": "separate",
+      "flags": "06408013/08b81489",
+      "old_class": false,
+      "new_class": true,
+      "policy": "PASS",
+      "package": "PIPL_VERSION",
+      "count": 1
+    }
+  ]
+}
