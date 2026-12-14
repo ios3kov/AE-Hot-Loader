@@ -14,6 +14,7 @@
 #endif
 #include "SimplestProject.hpp"
 #include "SimplestProjectSelection.hpp"
+#include "SimplestProjectBridge.hpp"
 #include "SimplestPanel.hpp"
 #endif
 #if defined(AEHL_SIMPLEST_BRIDGE) && !defined(AEHL_SIMPLEST)
@@ -1074,10 +1075,15 @@ public:
 #ifdef AEHL_SIMPLEST_PROJECT
     std::unique_ptr<simplest_project::Selection> project_selection_;
     std::unique_ptr<SavedProject> copy_;
+    std::unique_ptr<simplest_project::Bridge> project_bridge_;
     std::string original_, confirmation_, object_ids_;
     std::int64_t revision_ = 0;
     std::uint64_t previous_ = 0;
 
+    std::string ProjectContext() const {
+        return std::string("build=") + calibration_build + "\npid=" + std::to_string(getpid()) +
+            "\nbirth=" + std::to_string(Birth()) + "\nkey=" + std::to_string(bridge_key_) + "\n";
+    }
     void ProjectGuard() {
         DiagnosticStage("project-cleanup");
         Require(cleanup_ok);
@@ -1181,6 +1187,7 @@ public:
         Require(revision_ > 0 && BlankProjectRevision() == revision_);
         ProjectGuard();
         root_ = nullptr;
+        const auto blank_revision = revision_;
         AEGP_ProjectH opened = nullptr;
         DiagnosticStage("project-open");
         diagnostic_host_error = p->AEGP_OpenProjectFromPath(wide.data(), &opened);
@@ -1199,6 +1206,11 @@ public:
         Require(checked == "OK");
         GuardProject();
         ProjectGuard();
+        DiagnosticStage("project-open-proof");
+        Save("project-open", "AEHL-PROJECT-OPEN-1\n" + ProjectContext() +
+            "project_sha256=" + (copy_ ? copy_->Hash() : digest) +
+            "\nrevision_before=" + std::to_string(blank_revision) +
+            "\nrevision_after=" + std::to_string(revision_) + "\n");
     }
     void ProjectFrame(const std::string& state) {
         const bool connected = state != "BEFORE";
@@ -1258,8 +1270,15 @@ public:
         if (project_selection_->Restart()) copy_ = std::make_unique<SavedProject>();
         else Require(!Exists("Project.aep"));
         ProjectGuard();
+        DiagnosticStage("project-initial-guest");
         CheckGuestImage(false);
-        SampleCounter(false);
+        DiagnosticStage("project-initial-bridge");
+        project_bridge_ = std::make_unique<simplest_project::Bridge>(
+            resident_binding::Pin{calibration_marker_module, Digest(calibration_marker_sha256)},
+            project_selection_->Restart());
+        DiagnosticStage("project-initial-counter");
+        if (!project_bridge_->Absent()) SampleCounter(false);
+        DiagnosticStage("project-consume");
         Require(Consume() && BlankProjectRevision() == revision_ && BeforeMutation());
         if (!copy_) {
             Require(PrepareColor() && ObservationAllowed());
@@ -1282,8 +1301,11 @@ public:
         DiagnosticStage("project-panel");
         Require(response == "CONNECT");
         CheckPrepared();
+        DiagnosticStage("project-panel-guest");
         CheckGuestImage(false);
-        SampleCounter(false);
+        DiagnosticStage("project-panel-bridge");
+        project_bridge_->Verify();
+        if (!project_bridge_->Absent()) SampleCounter(false);
         Require(!Exists("project-connect") && ObservationAllowed());
         Save("project-ready", request);
     }
@@ -1294,6 +1316,19 @@ public:
         confirmation_ = Read("project-connect");
         project_selection_->Confirm(confirmation_);
         CheckPrepared();
+        DiagnosticStage("project-admit-guest");
+        CheckGuestImage(false);
+        DiagnosticStage("project-admit-bridge");
+        const auto loaded = project_bridge_->Admit([this] {
+            Require(copy_ && project_selection_->Restart() && !confirmation_.empty());
+            CheckPrepared();
+            DiagnosticStage("project-bridge-load");
+        });
+        DiagnosticStage("project-admit-counter");
+        SampleCounter(false);
+        CheckPrepared();
+        Save("project-bridge", "AEHL-PROJECT-BRIDGE-1\n" + ProjectContext() +
+            "sha256=" + calibration_marker_sha256 + "\nmode=" + (loaded ? "LOADED" : "RESIDENT") + "\n");
         ObserveBridge(bridge_key_, false);
         CheckPrepared();
         if (copy_) {
@@ -1302,6 +1337,8 @@ public:
         } else {
             for (const auto state : {"AFTER", "A", "OFF", "B"}) ProjectFrame(state);
         }
+        DiagnosticStage("project-final-bridge");
+        project_bridge_->Verify();
         ObserveBridge(bridge_key_, true);
         const auto final_check = ProjectScript("FINAL");
         DiagnosticStage("project-final-check");
@@ -1409,6 +1446,8 @@ public:
 #endif
 #ifdef AEHL_SIMPLEST_PROJECT
             Require(!confirmation_.empty());
+            DiagnosticStage("project-connect-bridge");
+            project_bridge_->Verify();
             CheckPrepared();
 #endif
             DiagnosticStage("simplest-bridge-connect");
@@ -2357,6 +2396,11 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
     } catch (...) {
 #ifdef AEHL_GUARDED_IDLE
         if(idle_protocol) idle_protocol->Fail();
+#endif
+#ifdef AEHL_SIMPLEST_PROJECT
+        try { throw; }
+        catch (const resident_binding::Failure& error) { DiagnosticStage(error.stage()); }
+        catch (...) {}
 #endif
         consumed = true;
         names.reset();

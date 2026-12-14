@@ -459,8 +459,8 @@ def _project_frames(record, key, frames, states):
         need(set(metadata) == set(fixed) | {'counter_before', 'counter_after', 'revision_before', 'revision'}
              and fixed.items() <= metadata.items(), 'project job provenance differs: ' + state)
         start, end = number(metadata['revision_before']), number(metadata['revision'])
-        # Opening Input.aep or Project.aep can reset AE's revision.
-        need(0 < start < 2**53 and 0 < end < 2**53 and (previous is None or previous == start <= end),
+        # The SDK opens the project before the first queue job in each process.
+        need(0 < start <= end < 2**53 and (previous is None or previous == start),
              'project history differs: ' + state)
         previous = end
         if state == 'BEFORE':
@@ -519,6 +519,43 @@ def _project_sha(control, filename='Project.aep'):
     return hashlib.sha256(data).hexdigest()
 
 
+def _project_owner(record, baseline):
+    observed = baseline['owned_process']
+    return dict(build=record['build_id'], pid=str(observed['pid']), birth=str(live.birth(observed)),
+                key=str(baseline['installed_key']))
+
+
+def _project_open(record, baseline, raw, digest, job, restart):
+    opened = live.fields(raw, 'AEHL-PROJECT-OPEN-1')
+    blank = number(opened.get('revision_before'))
+    # The first process creates a fresh blank after saving Input.aep. Only
+    # the second process opens the copy directly from its enumerated blank.
+    need(0 < blank < 2**53 and (not restart or blank == baseline['enumeration']['revision'])
+         and opened == dict(_project_owner(record, baseline), project_sha256=digest,
+                            revision_before=str(blank), revision_after=job['metadata']['revision_before']),
+         'project open identity, hash or revision differs')
+    return opened
+
+
+def _project_startup(record, raw, deferred):
+    startup = live.fields(raw, 'AEHL-CAL-MARKER-STARTUP-1')
+    if not deferred or startup.get('registration_started') != '0':
+        return _startup(record, raw, False), 'OBSERVED'
+
+    # A listed bridge loaded on demand need not receive another registration
+    # callback. Do not infer a callback from the configured display name.
+    expected = dict(build=record['build_id'], binding='EXACT_OWN_RESIDENT_IMAGE', arguments_equal_config='YES',
+                    metadata_entry_present='1', context_ready='0', last_callback_result='0',
+                    registration_match_hex=record['match_name'].encode().hex(),
+                    registration_name_hex=record['config']['calibration_name'].encode().hex(),
+                    registration_started='0', registration_completed='0', callback_address='0',
+                    registration_on_main='0', host_name_status='0', host_version_status='0',
+                    host_name_hex='', host_version_hex='')
+    need(expected.items() <= startup.items() and number(startup.get('global_setup_calls')) > 0
+         and number(startup.get('parameter_setup_calls')) >= 0, 'invalid deferred bridge startup')
+    return startup, 'NOT_OBSERVED'
+
+
 def _project_baseline(record, control, observed, prior):
     def read(name):
         return live.common.read(control / name, 4096)
@@ -534,6 +571,9 @@ def _project_baseline(record, control, observed, prior):
         first = prior['owned_process']
         need(prior['build'] == record['build_id'] and prior['project_sha256'] == digest
              and prior['application'] == 'PASS' and prior['registration_scope'] == 'BRIDGE_ONLY'
+             and prior['registration'] == 'PASS' and prior['registration_callback'] == 'OBSERVED'
+             and prior['project_bridge']['mode'] == 'RESIDENT'
+             and prior['project_bridge']['sha256'] == record['config']['calibration_marker_sha256']
              and prior['frames']['pixel_status'] == 'PASS' and set(prior['frames']['jobs']) == set(project_states(None))
              and first['pid'] != observed['pid'] and first['executable'] == observed['executable']
              and 0 < live.birth(first) < live.birth(observed),
@@ -554,9 +594,9 @@ def _project_baseline(record, control, observed, prior):
         need(read('color-adjusted') == b'AEHL-CAL-COLOR-1\n'
              and read('project-negatives') == b'CANCEL|CLOSE|TIMEOUT', 'missing project controls')
         before = _project_frames(record, key, _project_jobs(record, control, ('BEFORE',)), ('BEFORE',))
-        need(number(before['jobs']['BEFORE']['metadata']['revision_before']) >= names['revision'],
-             'invalid initial project revision')
-        baseline.update(before=before, negatives='CANCEL|CLOSE|TIMEOUT', input_sha256=_project_sha(control, 'Input.aep'))
+        digest = _project_sha(control, 'Input.aep')
+        opened = _project_open(record, baseline, read('project-open'), digest, before['jobs']['BEFORE'], False)
+        baseline.update(before=before, negatives='CANCEL|CLOSE|TIMEOUT', input_sha256=digest, project_open=opened)
     else:
         need(not any(os.path.lexists(control / leaf) for leaf in ('Input.aep', 'project-negatives', 'color-adjusted')),
              'unexpected first-session evidence in restart')
@@ -573,7 +613,8 @@ def project_ready(record, control, observed, prior):
             allowed.add(folder.name)
     need(not any((p.name not in allowed and p.name.startswith(('queue-', 'metadata-', 'response-', 'started-',
                                                               'diagnostic-', 'simplest-', 'render-')))
-                 or p.name in ('project-connect', 'project-final', 'result', 'cleanup-safe')
+                 or p.name in ('project-connect', 'project-bridge', 'project-final', 'result', 'cleanup-safe')
+                 or (prior is not None and p.name == 'project-open')
                  or (prior is None and p.name == 'Project.aep') for p in control.iterdir()),
          'project operation already started')
     return baseline
@@ -598,7 +639,12 @@ def project_evidence(record, control, observed, prior, baseline):
         build=record['build_id'], key=str(key), status='LISTED_APPLIED_QUEUE_EXPORTED',
         stage='project', render='QUEUE_PIXEL_CHECK_PENDING', cleanup='PASS', cleanup_safe='YES'),
         'incomplete project operation')
-    startup = _startup(record, read('marker-startup'), False)
+    bridge = live.fields(read('project-bridge'), 'AEHL-PROJECT-BRIDGE-1')
+    sha = record['config']['calibration_marker_sha256']
+    deferred = prior is not None and bridge.get('mode') == 'LOADED'
+    need(re.fullmatch('[0-9a-f]{64}', sha) and bridge == dict(_project_owner(record, baseline),
+         sha256=sha, mode='LOADED' if deferred else 'RESIDENT'), 'project bridge identity or mode differs')
+    startup, callback = _project_startup(record, read('marker-startup'), deferred)
     registry = verify_simplest_registry(record, key, observed, baseline['enumeration'],
                                         read('simplest-before'), read('simplest-after'))
     frames = verify_project_frames(record, key, _project_jobs(record, control, states), prior)
@@ -611,11 +657,13 @@ def project_evidence(record, control, observed, prior, baseline):
     if prior is None:
         need(frames['jobs']['BEFORE'] == baseline['before']['jobs']['BEFORE'], 'control frame changed')
         need(digest != baseline['input_sha256'], 'saved copy still contains the input project')
+        opened = baseline['project_open']
     else:
-        need(digest == prior['project_sha256'] and
-             number(frames['jobs']['RESTART']['metadata']['revision_before']) == baseline['enumeration']['revision'],
-             'reopened project changed')
-    return dict(build=record['build_id'], registration='PASS', registration_scope='BRIDGE_ONLY',
+        need(digest == prior['project_sha256'], 'reopened project changed')
+        opened = _project_open(record, baseline, read('project-open'), digest, frames['jobs']['RESTART'], True)
+    return dict(build=record['build_id'], registration='PASS' if callback == 'OBSERVED' else 'LISTED',
+                registration_scope='BRIDGE_ONLY', registration_callback=callback,
+                project_open=opened, project_bridge=bridge,
                 application='PASS' if prior is None else 'RESTORED', installed_key=key, frames=frames,
                 owned_process=dict(observed), enumeration=baseline['enumeration'], startup=startup,
                 simplest=registry, project_sha256=digest, objects=frames['objects'], final=final,

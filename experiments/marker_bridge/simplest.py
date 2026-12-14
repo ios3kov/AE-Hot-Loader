@@ -276,8 +276,9 @@ def verify_simplest(record, base, installed=False):
         need(not os.path.lexists(base / BUNDLE), 'private guest')
         if mode == 'project':
             profile.append('-DAEHL_SIMPLEST_PROJECT=1')
-            tests.add('project_selection')
-            need(record['offline_tests'].get('project_selection') == 'PROJECT_SELECTION=PASS\n', 'project controls')
+            tests.update(('project_selection', 'project_bridge'))
+            need(record['offline_tests'].get('project_selection') == 'PROJECT_SELECTION=PASS\n'
+                 and record['offline_tests'].get('project_bridge') == 'PROJECT_BRIDGE=PASS\n', 'project controls')
             project_source(record, bundle.parent)
         elif mode in ('absence', 'hot'):
             profile.append('-DAEHL_SIMPLEST_' + mode.upper() + '=1')

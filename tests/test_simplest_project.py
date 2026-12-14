@@ -39,6 +39,7 @@ class SimplestProjectTests(unittest.TestCase):
         run = 'a12345' + 'b' * 26
         self.observer_sha = 'c' * 64
         self.guest_sha = REFERENCE.live.SIMPLEST_SHA
+        self.marker_sha = 'a' * 64
         package = REFERENCE.live.simplest_package()
         self.record = dict(simplest='project', run_id=run, build_id='d' * 40 + ':' + run,
                            seed=int(run[:6], 16), token='d' * 32,
@@ -47,7 +48,8 @@ class SimplestProjectTests(unittest.TestCase):
                            simplest_guest=dict(bundle=package.BUNDLE, files=package.FILES),
                            bundles=[{}, {'binary_sha256': self.observer_sha}],
                            simplest_source={'Contents/MacOS/Simplest': dict(dev=16777231, ino=241514630)},
-                           config=dict(calibration_guest_sha256=self.guest_sha, calibration_name='Project Bridge'))
+                           config=dict(calibration_guest_sha256=self.guest_sha, calibration_name='Project Bridge',
+                                       calibration_marker_sha256=self.marker_sha))
         self.first = {'pid': 203, 'start': '456.000789', 'executable': '/owned/After Effects'}
         self.second = {'pid': 247, 'start': '458.000021', 'executable': '/owned/After Effects'}
         self.objects = {'comp_id': 71, 'target_id': 52, 'background_id': 53}
@@ -55,7 +57,7 @@ class SimplestProjectTests(unittest.TestCase):
     def frames(self, states):
         result = {}
         contexts = {'BEFORE': (8, 9), 'AFTER': (9, 10), 'A': (10, 15),
-                    'OFF': (15, 19), 'B': (19, 25), 'RESTART': (22, 23)}
+                    'OFF': (15, 19), 'B': (19, 25), 'RESTART': (5, 6)}
         for state in states:
             time, effect, opacity, before, after, red = JOBS[state]
             revision_before, revision = contexts[state]
@@ -169,15 +171,20 @@ class SimplestProjectTests(unittest.TestCase):
         source = self.prior()['project_sha256']
         fields = dict(build=self.record['build_id'], exit_code=0, absence=True,
                       registration='PASS', registration_scope='BRIDGE_ONLY', frames={'pixel_status': 'PASS'},
-                      project_sha256=source)
-        first = dict(fields, owned_process=self.first, application='PASS')
-        second = dict(fields, owned_process=self.second, application='RESTORED')
+                      project_sha256=source, installed_key=KEY)
+        first = dict(fields, owned_process=self.first, application='PASS', registration_callback='OBSERVED',
+                     project_bridge=self.bridge(self.first, 456000789, 'RESIDENT'))
+        second = dict(fields, owned_process=self.second, application='RESTORED', registration='LISTED',
+                      registration_callback='NOT_OBSERVED', project_bridge=self.bridge(self.second, 458000021, 'LOADED'))
         report = dict(project_sessions=[first, second], missing_guest='REFUSED',
                       exit_code=0, absence=True, cleanup='RESTORED', recovery_only=False)
         self.assertEqual(LAUNCHER.final_status(report), 'PASS')
         for second_changes in (dict(owned_process=self.first), dict(project_sha256='f' * 64),
                                dict(exit_code=1), dict(absence=False), dict(application='PASS'),
-                               dict(registration_scope='NATIVE')):
+                               dict(registration_scope='NATIVE'), dict(registration_callback='OBSERVED'),
+                               dict(project_bridge={}),
+                               dict(project_bridge=self.bridge(self.second, 458000021, 'RESIDENT')),
+                               dict(project_bridge=dict(second['project_bridge'], sha256='f' * 64))):
             with self.subTest(changes=second_changes):
                 changed = dict(report, project_sessions=[first, dict(second, **second_changes)])
                 self.assertEqual(LAUNCHER.final_status(changed), 'NOT_VERIFIED')
@@ -185,6 +192,19 @@ class SimplestProjectTests(unittest.TestCase):
                         dict(cleanup='PENDING'), dict(recovery_only=True), dict(error='unknown outcome')):
             with self.subTest(changes=changes):
                 self.assertEqual(LAUNCHER.final_status(dict(report, **changes)), 'NOT_VERIFIED')
+        wrong_first = dict(first, registration='LISTED', registration_callback='NOT_OBSERVED',
+                           project_bridge=self.bridge(self.first, 456000789, 'LOADED'))
+        self.assertEqual(LAUNCHER.final_status(dict(report, project_sessions=[wrong_first, second])), 'NOT_VERIFIED')
+
+    def bridge(self, observed, birth, mode):
+        return dict(build=self.record['build_id'], pid=str(observed['pid']), birth=str(birth), key=str(KEY),
+                    sha256=self.marker_sha, mode=mode)
+
+    def write_open(self, control, observed, birth, path, before, after):
+        digest = hashlib.sha256((control / path).read_bytes()).hexdigest()
+        self.write(control, 'project-open', receipt('AEHL-PROJECT-OPEN-1', dict(
+            build=self.record['build_id'], pid=observed['pid'], birth=birth, key=KEY, project_sha256=digest,
+            revision_before=before, revision_after=after)))
 
     @staticmethod
     def write(control, name, raw):
@@ -220,6 +240,7 @@ class SimplestProjectTests(unittest.TestCase):
                 own_observations=1, own_0_key=KEY, own_0_name_hex=name, own_0_match_hex=match)))
         if prior is None:
             self.write(control, 'Input.aep', b'owned input project before applying the bridge')
+            self.write_open(control, observed, birth, 'Input.aep', 3, 8)
             self.write(control, 'color-adjusted', b'AEHL-CAL-COLOR-1\n')
             self.write(control, 'project-negatives', b'CANCEL|CLOSE|TIMEOUT')
             self.write_frames(control, ('BEFORE',))
@@ -230,9 +251,13 @@ class SimplestProjectTests(unittest.TestCase):
     def finish_project(self, control, observed, birth, prior, request, project):
         build = self.record['build_id']
         original_mode = b'PROJECT' if prior is None else b'RESTART'
-        revision = 25 if prior is None else 23
+        revision = 25 if prior is None else 6
         self.write(control, 'project-connect', request.replace(b'OWNED-SIMPLEST-' + original_mode,
                                                               b'OWNED-SIMPLEST-CONNECT'))
+        mode = 'RESIDENT' if prior is None else 'LOADED'
+        self.write(control, 'project-bridge', receipt('AEHL-PROJECT-BRIDGE-1', self.bridge(observed, birth, mode)))
+        if prior is not None:
+            self.write_open(control, observed, birth, 'Project.aep', 22, 5)
         self.write(control, 'result', receipt('AEHL-CAL-RESULT-2', dict(
             build=build, key=KEY, status='LISTED_APPLIED_QUEUE_EXPORTED', stage='project',
             render='QUEUE_PIXEL_CHECK_PENDING', cleanup='PASS', cleanup_safe='YES')))
@@ -240,10 +265,15 @@ class SimplestProjectTests(unittest.TestCase):
                                              f'birth={birth}\nAEHL-CAL-OWNED-1\n{revision}\n').encode('ascii'))
         name = self.record['config']['calibration_name'].encode().hex()
         match = self.record['match_name'].encode().hex()
-        self.write(control, 'marker-startup', receipt('AEHL-CAL-MARKER-STARTUP-1', dict(
+        startup = dict(
             build=build, binding='EXACT_OWN_RESIDENT_IMAGE', arguments_equal_config='YES', metadata_entry_present=1,
             context_ready=1, last_callback_result=0, registration_started=1, registration_completed=1,
-            global_setup_calls=1, parameter_setup_calls=1, registration_name_hex=name, registration_match_hex=match)))
+            global_setup_calls=1, parameter_setup_calls=1, registration_name_hex=name, registration_match_hex=match)
+        if prior is not None:
+            startup.update(context_ready=0, registration_started=0, registration_completed=0, callback_address=0,
+                           registration_on_main=0, host_name_status=0, host_version_status=0,
+                           host_name_hex='', host_version_hex='', parameter_setup_calls=0)
+        self.write(control, 'marker-startup', receipt('AEHL-CAL-MARKER-STARTUP-1', startup))
         registry = dict(build=build, mode='bridge', key=KEY, pid=observed['pid'], birth=birth,
                         count=801, traversed=801, terminal='EXPLICIT_NONE', registry_sha256='e' * 64,
                         target_matches=1, guest_matches=0, guest_sha256=self.guest_sha)
@@ -275,6 +305,8 @@ class SimplestProjectTests(unittest.TestCase):
             self.finish_project(first, self.first, 456000789, None, first_request, project)
             initial = REFERENCE.project_evidence(self.record, first, self.first, None, baseline)
             self.assertEqual(initial['application'], 'PASS')
+            self.assertEqual(initial['registration_callback'], 'OBSERVED')
+            self.assertEqual(initial['project_bridge']['mode'], 'RESIDENT')
             self.assertEqual(initial['negatives'], 'CANCEL|CLOSE|TIMEOUT')
             self.assertEqual(initial['project_sha256'], hashlib.sha256(project).hexdigest())
 
@@ -291,7 +323,16 @@ class SimplestProjectTests(unittest.TestCase):
             self.finish_project(second, self.second, 458000021, initial, second_request, project)
             final = REFERENCE.project_evidence(self.record, second, self.second, initial, restarted)
             self.assertEqual(final['application'], 'RESTORED')
+            self.assertEqual(final['registration'], 'LISTED')
+            self.assertEqual(final['registration_callback'], 'NOT_OBSERVED')
+            self.assertEqual(final['project_bridge']['mode'], 'LOADED')
+            self.assertEqual(final['project_open']['revision_before'], '22')
+            self.assertEqual(final['project_open']['revision_after'], '5')
             self.assertEqual(final['project_sha256'], initial['project_sha256'])
+            self.write_open(second, self.second, 458000021, 'Project.aep', 21, 5)
+            with self.assertRaisesRegex(ValueError, 'project open identity'):
+                REFERENCE.project_evidence(self.record, second, self.second, initial, restarted)
+            self.write_open(second, self.second, 458000021, 'Project.aep', 22, 5)
             self.write(second, 'project-connect', second_request)
             with self.assertRaisesRegex(ValueError, 'project connection differs'):
                 REFERENCE.project_evidence(self.record, second, self.second, initial, restarted)

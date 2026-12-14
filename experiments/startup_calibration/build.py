@@ -359,6 +359,7 @@ def main():
         tests.append(("simplest_hot", ROOT / "tests/simplest_hot.cpp"))
     if args.simplest == "project":
         tests.append(("project_selection", ROOT / "tests/simplest_project_selection.cpp"))
+        tests.append(("project_bridge", ROOT / "tests/simplest_project_bridge.cpp"))
     if args.terminal_reader:
         tests.append(("terminal_reader_gate", ROOT / "tests/terminal_reader_gate.cpp"))
         tests.append(("independent_release", ROOT / "tests/independent_release.cpp"))
@@ -413,6 +414,8 @@ def main():
         elif label == "simplest_bridge":
             simplest.verify_bundle(sample_bundle)
             test_args = [str(marker_binary), str(sample_binary)]
+        elif label == "project_bridge":
+            test_args = [str(marker_binary), build, config["calibration_marker_sha256"]]
         elif label in ("simplest_hot", "project_selection"):
             test_args = [str(sample_bundle)]
         elif label == "bridge":

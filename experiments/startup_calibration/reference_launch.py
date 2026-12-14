@@ -48,8 +48,26 @@ def package(out, record, digest):
     print('command_sha256=' + ops.sha(command))
 
 
+def project_binding(session, restart):
+    # Enumeration, loading our verified code, and AE calling registration are separate facts.
+    try:
+        bridge = session['project_bridge']
+        owner = session['owned_process']
+        if (bridge['build'] != session['build'] or bridge['pid'] != str(owner['pid'])
+                or bridge['birth'] != str(live.birth(owner)) or bridge['key'] != str(session['installed_key'])
+                or not re.fullmatch('[0-9a-f]{64}', bridge['sha256'])):
+            return False
+        observed = session['registration'] == 'PASS' and session['registration_callback'] == 'OBSERVED'
+        if bridge['mode'] == 'RESIDENT':
+            return observed
+        return (restart and bridge['mode'] == 'LOADED' and (observed or (
+            session['registration'] == 'LISTED' and session['registration_callback'] == 'NOT_OBSERVED')))
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return False
+
+
 def completed_project(session, application):
-    return (isinstance(session, dict) and session.get('registration') == 'PASS'
+    return (isinstance(session, dict) and project_binding(session, application == 'RESTORED')
             and session.get('application') == application and session.get('registration_scope') == 'BRIDGE_ONLY'
             and type(session.get('exit_code')) is int and session['exit_code'] == 0
             and session.get('absence') is True and 'error' not in session
@@ -69,6 +87,7 @@ def project_status(report):
         first, second = report['project_sessions']
         return (completed_project(first, 'PASS') and completed_project(second, 'RESTORED')
                 and first['build'] == second['build']
+                and first['project_bridge']['sha256'] == second['project_bridge']['sha256']
                 and first['project_sha256'] == second['project_sha256']
                 and new_process(first['owned_process'], second['owned_process'])
                 and report.get('missing_guest') == 'REFUSED')
@@ -558,7 +577,11 @@ def launch_host(record, control):
     def wait_for(name, stop):
         while not (control / name).exists():
             if name.startswith(('hot-', 'project-')) and os.path.lexists(control / 'result'):
-                raise ValueError('Наблюдатель завершил проверку до подтверждения. Не повторяйте запрос.')
+                failure = live.fields(ops.read(control / 'result', 4096), 'AEHL-CAL-RESULT-2')
+                stage = failure.get('stage', '')
+                need(failure.get('build') == record['build_id'] and re.fullmatch('[a-zA-Z0-9_-]{1,96}', stage),
+                     'Нет подтверждения от наблюдателя. Не повторяйте запрос.')
+                raise ValueError(f'Наблюдатель остановился на этапе {stage}. Не повторяйте запрос.')
             need(child.poll() is None and time.monotonic() < stop, 'Нет ответа AE. Не повторяйте запуск.')
             time.sleep(0.1)
         check_host()
@@ -672,6 +695,7 @@ if __name__ == '__main__':
             briefing = ('Программа временно установит мост и наблюдатель. Она запустит два тестовых сеанса AE по очереди.\n'
                         'В первом сеансе программа откроет проект с двумя слоями. Нажмите Connect, затем Apply.\n'
                         'После проверки штатно закройте тестовый AE. Во втором сеансе нажмите Connect для проверки копии Project.aep.\n'
+                        'Если после перезапуска мост отсутствует в памяти, наблюдатель загрузит проверенный мост из тестовой папки.\n'
                         'На каждое действие есть 180 секунд. Не открывайте другие проекты. Перед закрытием каждого сеанса дождитесь инструкции.')
         elif record.get('simplest') == 'absence':
             briefing = ('Программа временно установит мост и наблюдатель, затем запустит After Effects 2025.\n'

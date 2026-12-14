@@ -14,7 +14,8 @@ using resource_pass::Need;
 constexpr std::array<unsigned char, 16> guest_uuid{
     0x46, 0xab, 0x18, 0x4e, 0x71, 0x86, 0x32, 0x0d, 0xb2, 0x25, 0x12, 0x9c, 0x79, 0xdc, 0xdc, 0x5e};
 
-inline void RejectGuestUUID(const resident_binding::Bytes& bytes) {
+using UUID = std::array<unsigned char, 16>;
+inline void RejectGuestUUID(const resident_binding::Bytes& bytes, const UUID& excluded = guest_uuid) {
     mach_header_64 header{};
     Need(bytes.size() >= sizeof(header), "absence-header");
     std::memcpy(&header, bytes.data(), sizeof(header));
@@ -31,8 +32,8 @@ inline void RejectGuestUUID(const resident_binding::Bytes& bytes) {
         if (command.cmd == LC_UUID) {
             Need(!seen && command.cmdsize == sizeof(uuid_command), "absence-uuid");
             seen = true;
-            Need(std::memcmp(bytes.data() + pos + offsetof(uuid_command, uuid), guest_uuid.data(),
-                             guest_uuid.size()) != 0, "absence-loaded-guest");
+            Need(std::memcmp(bytes.data() + pos + offsetof(uuid_command, uuid), excluded.data(),
+                             excluded.size()) != 0, "absence-loaded-guest");
         }
         pos += command.cmdsize;
     }
@@ -41,7 +42,7 @@ inline void RejectGuestUUID(const resident_binding::Bytes& bytes) {
 
 // The caller brackets inspection with matching dyld snapshots. Copy only
 // bounded Mach-O metadata from this process, never dereference a dyld pointer.
-inline void CheckUUID(std::uintptr_t address) {
+inline void CheckUUID(std::uintptr_t address, const UUID& excluded = guest_uuid) {
     mach_header_64 header{};
     Need(directory_spec::ReadSelfMemory(reinterpret_cast<const void*>(address), &header, sizeof(header)) &&
          header.magic == MH_MAGIC_64 && header.sizeofcmds <= 2 * 1024 * 1024, "absence-image");
@@ -54,7 +55,7 @@ inline void CheckUUID(std::uintptr_t address) {
         offset += size;
     }
     Need(!std::memcmp(bytes.data(), &header, sizeof(header)), "absence-image-changed");
-    RejectGuestUUID(bytes);
+    RejectGuestUUID(bytes, excluded);
 }
 
 // Pin the empty destination across the idle samples. Never open the guest,
