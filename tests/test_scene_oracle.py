@@ -61,7 +61,7 @@ def jobs(profile, bridge):
         if profile == 'glow':
             pixels = glow(state)
             expand = {'OFF':'NA','CLIPPED':'0','EXPANDED':'1'}[state]
-            controls = ('Brightness:p1:2;Glow%20Width:p2:0.4;Affect%20Alpha:p3:1;Expand%20Borders:p4:'+expand)
+            controls = ('Brightness:p1:2;Glow%20Width:p2:12;Affect%20Alpha:p3:1;Expand%20Borders:p4:'+expand)
             queue.update(scene='GLOW_EDGE',width=192,height=128,expand=expand)
         else:
             pixels = timing(state)
@@ -203,3 +203,57 @@ class PairEvidence(unittest.TestCase):
         for key, value in dict(pid=11, revision_before=30, revision_after=2, project_sha256='2'*64).items():
             with self.assertRaises(ValueError):
                 prove(**{key: value})
+
+
+class CrossDiagnostics(unittest.TestCase):
+    @staticmethod
+    def sample(state):
+        # Synthetic fixture only. The verifier reads the original bytes unchanged.
+        pixels = bytearray(timing(state))
+        for y in range(96):
+            for x in range(128):
+                distance = min(abs(0.75*(x+0.5) - y - 0.5), abs(0.75*(127.5-x) - y - 0.5)) / 1.25
+                if distance < 2:
+                    at = (128*y+x)*4
+                    if distance < 1:
+                        pixels[at:at+3] = bytes([255, 128, 0])
+                    else:
+                        pixels[at:at+3] = bytes([255, 191, 127] if pixels[at] else [128, 64, 0])
+        return bytes(pixels)
+
+    def diagnostic(self, bridge=False, missing=None, paired=True):
+        record, spec, frames = jobs('retime', bridge)
+        record['scene_pair'] = paired
+        for state, (meta, queue, _) in frames.items():
+            if not state.startswith('OFF') and state != missing:
+                frames[state] = meta, queue, png(self.sample(state), 128, 96)
+        return scene.verify('retime', record, 42, frames, spec, live, bridge=bridge)
+
+    def test_visible_cross_cannot_become_clean_or_hide_a_single_byte_change(self):
+        native, bridge = self.diagnostic(), self.diagnostic(True)
+        self.assertEqual(native[0]['pixel_status'], 'DIAGNOSTIC_VISIBLE_CROSS')
+        self.assertEqual(bridge[0]['watermark'], 'VISIBLE_ORANGE_CROSS')
+        result = scene.compare('retime', native, bridge)
+        self.assertEqual(result['native_comparison'], 'EXACT_RGBA_WITH_VISIBLE_CROSS')
+        self.assertEqual(result['rgba_bytes'], 11*128*96*4)
+        changed = bytearray(bridge[1]['FULL_A'])
+        changed[1] = 127
+        bridge[1]['FULL_A'] = bytes(changed)
+        with self.assertRaises(ValueError):
+            scene.compare('retime', native, bridge)
+        with self.assertRaises(ValueError):
+            self.diagnostic(missing='FULL_A')
+        with self.assertRaises(ValueError):
+            self.diagnostic(paired=False)
+
+    def test_only_the_two_expected_diagonals_and_visible_geometry_are_diagnostic(self):
+        raw = self.sample('A')
+        with self.assertRaises(ValueError):
+            scene.cross_pixels('CHANGE', raw)
+        with self.assertRaises(ValueError):
+            scene.cross_pixels('OFF_A', raw)
+        for index in (0, 1, 2, 3, 256, 257):
+            invalid = bytearray(raw)
+            invalid[index] ^= 1
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                scene.cross_pixels('A', invalid)

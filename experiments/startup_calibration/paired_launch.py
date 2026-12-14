@@ -96,6 +96,7 @@ def _approve(stages, records):
     print('Она сохранит первый проект перед переходом ко второму. Всего программа сохранит четыре проекта.')
     print('Не открывайте другие проекты. Дождитесь инструкции и штатно закройте только тестовый AE.')
     print('После каждого выхода программа уберёт тестовые модули и проверит восстановление десяти компонентов.')
+    print('При оранжевом кресте Twixtor программа сравнит полные кадры с крестом только для диагностики.')
     print('При ошибке программа остановится. Автоматического повтора нет.')
     need(input('Для подтверждения обоих запусков введите «ПЕРЕНЕСТИ 10» без кавычек: ') == 'ПЕРЕНЕСТИ 10',
          'Проверка отменена')
@@ -111,13 +112,15 @@ def _completed(stage, record, initial, code):
     need(len(reports) == 1, 'Нужен один отчёт запуска')
     raw = ops.read(reports[0], 4 * 1024 * 1024)
     report = json.loads(raw, object_pairs_hook=ops.unique)
-    need(code == 0 and report['build'] == record['run_id'] and report['manifest_sha256'] == stage[1]
-         and report['reference'] == launch.final_status(report) == 'PASS'
+    status = launch.final_status(report)
+    need((code, status) in ((0, 'PASS'), (2, launch.DIAGNOSTIC))
+         and report['build'] == record['run_id'] and report['manifest_sha256'] == stage[1]
+         and report['reference'] == status
          and report['cleanup'] == 'RESTORED' and report['recovery_only'] is False
          and set(report['scene_pair']) == {'retime', 'glow'}
          and report['registration_scope'] == ('BRIDGE_ONLY' if 'generic' in record else 'NATIVE'),
          'Проверка двух сцен не подтверждена')
-    return dict(build=record['build_id'], manifest_sha256=stage[1], report=str(reports[0]),
+    return dict(status=status, build=record['build_id'], manifest_sha256=stage[1], report=str(reports[0]),
                 report_sha256=hashlib.sha256(raw).hexdigest(), restored=True, process=report['owned_process'])
 
 
@@ -153,7 +156,8 @@ def run(stages):
             need(launch.new_process(first['process'], second['process'])
                  and all(ops.sha(Path(s['report'])) == s['report_sha256'] for s in summary['sessions']),
                  'Не подтверждены два разных процесса и оба отчёта')
-            summary['status'] = 'PASS'
+            need(first['status'] == second['status'], 'Разные статусы проверки двух сцен')
+            summary['status'] = second['status']
         except (Exception, KeyboardInterrupt) as exc:
             summary['error'] = str(exc) or type(exc).__name__
             raise
@@ -162,6 +166,7 @@ def run(stages):
             stream.flush()
             os.fsync(stream.fileno())
             print('Сводный отчёт', summary_path, summary['status'], flush=True)
+    return summary['status']
 
 
 if __name__ == '__main__':
@@ -169,7 +174,9 @@ if __name__ == '__main__':
         if len(sys.argv) == 4 and sys.argv[1] == '--package':
             package(Path(sys.argv[2]), Path(sys.argv[3]))
         elif len(sys.argv) == 6 and sys.argv[1] == '--run':
-            run(((Path(sys.argv[2]), sys.argv[3]), (Path(sys.argv[4]), sys.argv[5])))
+            status = run(((Path(sys.argv[2]), sys.argv[3]), (Path(sys.argv[4]), sys.argv[5])))
+            if status == launch.DIAGNOSTIC:
+                raise SystemExit(2)
         else:
             raise ValueError('Укажите --package и папки штатной и мостовой сборок')
     except (Exception, KeyboardInterrupt) as exc:

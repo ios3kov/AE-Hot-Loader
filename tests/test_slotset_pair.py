@@ -77,6 +77,38 @@ class SlotsetPairStatus(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertFalse(LAUNCHER.pair_status(damaged))
 
+    def test_visible_orange_cross_can_only_be_diagnostic(self):
+        for bridge in (False, True):
+            result = report(bridge)
+            result['reference'] = 'DIAGNOSTIC_VISIBLE_CROSS'
+            retime = result['scene_pair']['retime']['frames']
+            retime.update(pixel_status='DIAGNOSTIC_VISIBLE_CROSS', watermark='VISIBLE_ORANGE_CROSS')
+            if bridge:
+                retime['native_comparison'] = 'EXACT_RGBA_WITH_VISIBLE_CROSS'
+            with self.subTest(bridge=bridge):
+                self.assertFalse(LAUNCHER.pair_status(result))
+                self.assertTrue(LAUNCHER.pair_status(result, diagnostic=True))
+                self.assertEqual(LAUNCHER.final_status(result), 'DIAGNOSTIC_VISIBLE_CROSS')
+                self.assertEqual(LAUNCHER.final_status(dict(result, reference='PASS')), 'NOT_VERIFIED')
+                self.assertEqual(LAUNCHER.final_status(dict(result, cleanup='UNKNOWN')), 'NOT_VERIFIED')
+                result['scene_pair']['glow']['frames']['watermark'] = 'VISIBLE_ORANGE_CROSS'
+                self.assertFalse(LAUNCHER.pair_status(result, diagnostic=True))
+                self.assertEqual(LAUNCHER.final_status(result), 'NOT_VERIFIED')
+
+    def test_diagnostic_reference_still_needs_exact_comparison_and_all_frames(self):
+        result = report(True)
+        result['reference'] = 'DIAGNOSTIC_VISIBLE_CROSS'
+        retime = result['scene_pair']['retime']['frames']
+        retime.update(pixel_status='DIAGNOSTIC_VISIBLE_CROSS', watermark='VISIBLE_ORANGE_CROSS',
+                      native_comparison='EXACT_RGBA_WITH_VISIBLE_CROSS')
+        for wrong in ('PASS', 'NOT_RUN', 'UNKNOWN'):
+            damaged = deepcopy(result)
+            damaged['scene_pair']['retime']['frames']['native_comparison'] = wrong
+            with self.subTest(wrong=wrong):
+                self.assertEqual(LAUNCHER.final_status(damaged), 'NOT_VERIFIED')
+        del retime['jobs']['RESTORE']
+        self.assertEqual(LAUNCHER.final_status(result), 'NOT_VERIFIED')
+
     def test_restoration_still_required_for_success(self):
         result = report(True)
         self.assertEqual(LAUNCHER.final_status(dict(result, cleanup='UNKNOWN')), 'NOT_VERIFIED')

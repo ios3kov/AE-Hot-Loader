@@ -32,7 +32,7 @@ function host() {
             setValue(n){this.value=n;p.revision++;}};
     }
     const controls=[scalar('Expand Borders',0,1),scalar('Brightness',2,2),
-        scalar('Affect Alpha',1,3),scalar('Glow Width',0.4,4),scalar('Unrelated',4,5)];
+        scalar('Affect Alpha',1,3),scalar('Glow Width',96,4),scalar('Unrelated',4,5)];
     let id = 1;
     function layer(source) {
         const position = {value:[0,0], numKeys:0, setValue(v){this.value=v;p.revision++;}};
@@ -109,7 +109,7 @@ function sequence(h,states) {
         const border=state==='OFF'?'NA':state==='CLIPPED'?'0':'1';
         assert.equal(d.expand,border);
         assert.equal(d.controls,border==='NA'?'NA':
-            'Brightness:test-2:2;Glow%20Width:test-4:0.4;Affect%20Alpha:test-3:1;Expand%20Borders:test-1:'+border);
+            'Brightness:test-2:2;Glow%20Width:test-4:12;Affect%20Alpha:test-3:1;Expand%20Borders:test-1:'+border);
         assert.equal(d.scene,'GLOW_EDGE');
         assert.deepEqual([d.width,d.height,d.time],['192','128','12/24']);
         assert.equal(h.p.renderQueue.numItems,0);
@@ -175,4 +175,10 @@ test('parameter setter errors report only bounded diagnostics',()=>{
     assert.match(result,/error_number=99\nerror_line=12/);
     assert.doesNotMatch(result,/private filename/);
     assert.equal(h.frames.length,2);
+});
+test('the narrower halo is mandatory and checked after setting Glow Width',()=>{
+    const h=host(),opts=sequence(h,['OFF']);
+    h.controls[3].setValue=()=>{};
+    assert.match(h.run('CLIPPED',opts),/reason=width-readback/);
+    assert.equal(h.frames.length,1);
 });

@@ -14,6 +14,13 @@ inline std::string Script() {
         if(issue) return issue;
         var border=found[3];
         if(border.enabled===false) return 'expand-disabled';
+        // Keep the 6x6 source and its halo well inside the 192x128 output.
+        var width=found[1];
+        if(init && width.value!==12) {
+            if(!scope() || width.enabled===false || width.value<=0) return 'width-disabled';
+            width.setValue(12);
+        }
+        if(width.value!==12) return 'width-readback';
         if(init && border.value===1) {
             if(!scope()) return 'project';
             border.setValue(0);

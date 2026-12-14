@@ -48,6 +48,8 @@ class PairedLaunch(unittest.TestCase):
                                         check_absent=lambda: None, environment=lambda: None,
                                         copies=lambda: {}, _supervise=self.supervise))
         self.fail = False
+        self.diagnostic = set()
+        self.false_pass = False
         self.damage = False
         self.summary = self.stages[1][0] / 'scene-pair-summary.json'
 
@@ -61,6 +63,13 @@ class PairedLaunch(unittest.TestCase):
         folder, pin = self.stages[len(self.launched)]
         sample = report(bool(self.launched))
         sample['manifest_sha256'] = pin
+        diagnostic = len(self.launched) in self.diagnostic
+        if diagnostic:
+            frames = sample['scene_pair']['retime']['frames']
+            frames.update(pixel_status=paired.launch.DIAGNOSTIC, watermark='VISIBLE_ORANGE_CROSS')
+            if self.launched:
+                frames['native_comparison'] = 'EXACT_RGBA_WITH_VISIBLE_CROSS'
+            sample['reference'] = paired.launch.DIAGNOSTIC
         self.launched.append(folder)
         (paired.ops.WORK / 'backup').mkdir(parents=True)
         if self.fail:
@@ -68,7 +77,28 @@ class PairedLaunch(unittest.TestCase):
         if self.damage:
             self.snapshot['files']['4'] = [2, 20, 'different']
         (paired.ops.WORK / 'report-1.json').write_text(json.dumps(sample))
-        return 0
+        return 2 if diagnostic and not self.false_pass else 0
+
+    def test_cross_stays_diagnostic_after_both_sessions(self):
+        self.diagnostic = {0, 1}
+        self.assertEqual(paired.run(self.stages), 'DIAGNOSTIC_VISIBLE_CROSS')
+        summary = json.loads(self.summary.read_text())
+        self.assertEqual(summary['status'], 'DIAGNOSTIC_VISIBLE_CROSS')
+        self.assertEqual(len(self.launched), 2)
+        self.prompt.assert_called_once()
+
+    def test_mixed_cross_and_clean_cannot_pass(self):
+        self.diagnostic = {0}
+        with self.assertRaises(ValueError):
+            paired.run(self.stages)
+        self.assertEqual(json.loads(self.summary.read_text())['status'], 'NOT_VERIFIED')
+
+    def test_cross_must_not_receive_clean_return_code(self):
+        self.diagnostic = {0, 1}
+        self.false_pass = True
+        with self.assertRaises(ValueError):
+            paired.run(self.stages)
+        self.assertEqual(len(self.launched), 1)
 
     def test_one_confirmation_two_runs_pinned_reference_and_no_replay(self):
         paired.run(self.stages)

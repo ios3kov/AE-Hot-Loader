@@ -230,9 +230,14 @@ def run_universal(report, first, second, references):
     report.update(exit_code=0, absence=True)
 
 
+DIAGNOSTIC = 'DIAGNOSTIC_VISIBLE_CROSS'
+
+
 def final_status(report):
+    diagnostic = False
     if 'scene_pair' in report:
-        success = pair_status(report)
+        diagnostic = pair_status(report, diagnostic=True)
+        success = diagnostic or pair_status(report)
     elif 'panel' in report:
         panel = report.get('panel')
         success = (isinstance(panel, dict) and isinstance(panel.get('applied'), dict)
@@ -286,7 +291,7 @@ def final_status(report):
             and type(report.get('exit_code')) is int and report['exit_code'] == 0
             and report.get('absence') is True and report.get('cleanup') == 'RESTORED'
             and report.get('recovery_only') is False and 'error' not in report and 'cleanup_error' not in report):
-        return 'PASS'
+        return DIAGNOSTIC if diagnostic else 'PASS'
     return 'NOT_VERIFIED'
 
 
@@ -1192,24 +1197,28 @@ def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, nativ
 PROFILES = ('retime', 'glow')
 
 
-def pair_status(report):
+def pair_status(report, *, diagnostic=False):
+    expected = DIAGNOSTIC if diagnostic else 'PASS'
     try:
         scenes = report['scene_pair']
         scope = report['registration_scope']
         if (scope not in ('NATIVE', 'BRIDGE_ONLY') or set(scenes) != set(PROFILES)
-                or report['registration'] != 'PASS' or report.get('reference', 'PASS') != 'PASS'):
+                or report['registration'] != 'PASS' or report.get('reference', expected) != expected):
             return False
         guests, references = [], set()
         for index, profile in enumerate(PROFILES, 1):
             scene = scenes[profile]
             frames = scene['frames']
+            cross = diagnostic and profile == 'retime'
+            comparison = 'EXACT_RGBA_WITH_VISIBLE_CROSS' if cross else 'PASS'
             if (scene['registration_scope'] != scope or scene['registration'] != 'PASS'
                     or scene['application'] != 'PASS' or scene['owned_process'] != report['owned_process']
-                    or frames['scene_profile'] != profile or frames['pixel_status'] != 'PASS'
+                    or frames['scene_profile'] != profile or frames['pixel_status'] != (DIAGNOSTIC if cross else 'PASS')
+                    or (frames.get('watermark') != 'VISIBLE_ORANGE_CROSS' if cross else 'watermark' in frames)
                     or not temporal_jobs(frames)):
                 return False
             if scope == 'BRIDGE_ONLY':
-                if (frames['scope'] != 'BRIDGE_TEMPORAL' or frames['native_comparison'] != 'PASS'
+                if (frames['scope'] != 'BRIDGE_TEMPORAL' or frames['native_comparison'] != comparison
                         or frames['native_run_id'] == report['build']
                         or not re.fullmatch('[a-f0-9]{32}', frames['native_run_id'])
                         or not re.fullmatch('[a-f0-9]{64}', frames['native_report_sha256'])
@@ -1352,7 +1361,10 @@ def run_pair(report, sources=None, native_reference=None):
     checked = reference.pair_evidence(record, control, observed)
     report.update(scene_pair=checked, registration='PASS', registration_scope='BRIDGE_ONLY' if generic else 'NATIVE',
                   owned_process=observed)
-    need(pair_status(report), 'Не подтверждены оба проекта')
+    if pair_status(report, diagnostic=True):
+        print('Twixtor показывает оранжевый крест. Результат только для диагностики.', flush=True)
+    else:
+        need(pair_status(report), 'Не подтверждены оба проекта')
     check_host()
     live.write(control / 'checked.json', json.dumps(checked, indent=2).encode())
     inventory = ops.fingerprint(control)

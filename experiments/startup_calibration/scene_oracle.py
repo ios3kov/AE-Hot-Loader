@@ -73,6 +73,46 @@ def glow_pixels(state, raw):
     return dict(outside_alpha_pixels=outside, inner_halo_rows=inside, outer_halo_rows=len(rows))
 
 
+CROSS = 'VISIBLE_ORANGE_CROSS'
+DIAGNOSTIC = 'DIAGNOSTIC_VISIBLE_CROSS'
+CROSS_COMPARISON = 'EXACT_RGBA_WITH_VISIBLE_CROSS'
+
+
+def cross_pixels(state, raw):
+    """Recognize only the visible orange X of this 128x96 fixture. Never edit the rendered image."""
+    need(state in RETIME and not state.startswith('OFF') and len(raw) == 128 * 96 * 4,
+         'unexpected cross frame')
+    expected = 24 + (4 if state.startswith('FULL') else 2) * RETIME[state]
+    if state == 'CHANGE':
+        expected = 54
+    visible = []
+    orange = colored = error = 0
+    for offset in range(0, len(raw), 4):
+        y, x = divmod(offset // 4, 128)
+        r, g, b, alpha = raw[offset:offset + 4]
+        # Distances to the two diagonals in tenths of a pixel. Their
+        # normals (3,4) and (-3,4) have length five. Sample pixel centres.
+        d = min(abs(3*(2*x+1) - 4*(2*y+1)), abs(3*(255-2*x) - 4*(2*y+1)))
+        need(alpha == 255 and abs(2*g-r-b) <= 1 and
+             ((r, g, b) == (255, 128, 0) if d < 10 else 1 < r-b < 255 if d < 20 else r == g == b),
+             'unrecognized colour or cross in ' + state)
+        orange += d < 10
+        colored += d < 20
+        if b >= 128:
+            visible.append((x, y))
+        # Visible white still has full red under orange. Black still has zero
+        # blue. Bound deviations without modifying or replacing any pixels.
+        white = 32 <= y < 64 and expected - 16 <= x < expected + 16
+        error += (255-r) if white else b
+    need(colored == 1248 and orange == 632 and len(visible) >= 700 and
+         error <= (128 * 255 if state in ('B', 'CHANGE', 'RESTORE') else 0), 'cross or square differs')
+    xs, ys = zip(*visible)
+    need((min(xs), max(xs), min(ys), max(ys)) == (expected-16, expected+15, 32, 63),
+         'visible retime geometry differs: ' + state)
+    return dict(center_x=(min(xs)+max(xs)+1)/2, center_y=(min(ys)+max(ys)+1)/2, watermark=CROSS,
+                cross_pixels=colored, orange_pixels=orange, visible_square_pixels=len(visible), visible_error=error)
+
+
 def retime_pixels(state, raw):
     """The opaque square moves four pixels per frame. Derive the visual centre independently."""
     need(state in RETIME and len(raw) == 128 * 96 * 4, 'invalid retime frame')
@@ -132,7 +172,7 @@ def controls(profile, raw, value):
     if profile == 'glow':
         need([name.replace(' ', '').replace(':', '') for name in names] ==
              ['brightness', 'glowwidth', 'affectalpha', 'expandborders'] and
-             all(float(x) > 0 for x in values[:3]) and values[-1] == value, 'glow controls differ')
+             values == ['2', '12', '1', value], 'glow controls differ')
     else:
         compact = [name.replace(' ', '').replace(':', '') for name in names]
         need(len(compact) == 4 and compact[0] in ('inputfpsisoutfps', 'infpsisoutfps') and
@@ -156,6 +196,7 @@ def verify(profile, record, key, frames, spec, live, *, bridge):
     last = 0
     previous = objects = count = pinned = None
     jobs, decoded = {}, {}
+    marked = set()
     for state, frame in layout.items():
         meta, raw, image = frames[state]
         metadata = live.fields(meta, 'AEHL-REFERENCE-1')
@@ -204,13 +245,24 @@ def verify(profile, record, key, frames, spec, live, *, bridge):
         live.queue_templates(queue, rgba_only=True)
         rgba, info = live.png._decode(image, width, height)
         need(info['source_channels'] == 4, 'RGBA8 required')
-        stats = glow_pixels(state, rgba) if glow else retime_pixels(state, rgba)
+        if glow:
+            stats = glow_pixels(state, rgba)
+        elif (enabled and record.get('scene_pair') is True and
+              any(r - b > 1 for r, b in zip(rgba[0::4], rgba[2::4]))):
+            stats = cross_pixels(state, rgba)
+            marked.add(state)
+        else:
+            stats = retime_pixels(state, rgba)
         decoded[state] = rgba
         jobs[state] = dict(metadata=metadata, queue=queue, source_channels=4, readings=readings,
                            png_sha256=hashlib.sha256(image).hexdigest(), rgba_sha256=hashlib.sha256(rgba).hexdigest(), **stats)
     if not glow:
         need(decoded['B'] == decoded['RESTORE'] != decoded['CHANGE'], 'retiming did not change and restore')
-    return dict(jobs=jobs, objects=objects, scope=profile, license='UNKNOWN', pixel_status='PASS'), decoded
+    summary = dict(jobs=jobs, objects=objects, scope=profile, license='UNKNOWN', pixel_status='PASS')
+    if marked:
+        need(marked == {state for state in RETIME if not state.startswith('OFF')}, 'inconsistent visible cross')
+        summary.update(pixel_status=DIAGNOSTIC, watermark=CROSS)
+    return summary, decoded
 
 
 def compare(profile, native_run, bridge_run):
@@ -218,8 +270,11 @@ def compare(profile, native_run, bridge_run):
     native, original = native_run
     bridge, current = bridge_run
     expected = set(FRAMES[profile])
+    diagnostic = profile == 'retime' and native['pixel_status'] == DIAGNOSTIC
     for result, pixels in (native_run, bridge_run):
-        need(result.get('scene_profile', result['scope']) == profile and result['pixel_status'] == 'PASS'
+        need(result.get('scene_profile', result['scope']) == profile and
+             result['pixel_status'] == (DIAGNOSTIC if diagnostic else 'PASS') and
+             result.get('watermark') == (CROSS if diagnostic else None)
              and set(pixels) == set(result['jobs']) == expected, 'scene inventory differs')
     for state in expected:
         a, b = native['jobs'][state], bridge['jobs'][state]
@@ -228,4 +283,4 @@ def compare(profile, native_run, bridge_run):
              all(a['queue'][field] == b['queue'][field] for field in
                  ('state', 'time', 'scene', 'parameters', 'version', 'sha256')),
              'native reference differs: ' + state)
-    return dict(native_comparison='PASS', rgba_bytes=sum(map(len, original.values())))
+    return dict(native_comparison=CROSS_COMPARISON if diagnostic else 'PASS', rgba_bytes=sum(map(len, original.values())))

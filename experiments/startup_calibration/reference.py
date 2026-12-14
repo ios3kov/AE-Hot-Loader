@@ -1166,7 +1166,8 @@ def _native_receipts(record, paired):
     need(hashlib.sha256(raw).hexdigest() == record['native_reference_sha256'], 'native report digest differs')
     report = json.loads(raw)
     need(report['build'] == run and report['manifest_sha256'] == hashlib.sha256(manifest).hexdigest()
-         and report['reference'] == 'PASS' and report['cleanup'] == 'RESTORED' and report['absence'] is True
+         and (report['reference'] == 'PASS' or (paired and report['reference'] == scene_oracle().DIAGNOSTIC))
+         and report['cleanup'] == 'RESTORED' and report['absence'] is True
          and type(report['exit_code']) is int and report['exit_code'] == 0 and report['recovery_only'] is False
          and 'error' not in report and report['registration_scope'] == 'NATIVE', 'incomplete native run')
     owner = report['owned_process']
@@ -1235,7 +1236,7 @@ def _compare_frames(record, observed, checked, scene_pixels, native, report, con
              'native temporal comparison failed: ' + state)
     checked.update(native_run_id=native['run_id'], native_report_sha256=record['native_reference_sha256'],
                    native_commit=native['source']['commit'], native_manifest_sha256=report['manifest_sha256'],
-                   native_comparison='PASS')
+                   native_comparison=checked['native_comparison'] if 'scene_profile' in record else 'PASS')
 
 
 _PROFILES = ('retime', 'glow')
@@ -1245,7 +1246,9 @@ def pair_reference(record):
     """Re-read and verify the native pair before selection and again before comparing pixels."""
     native, report, control = _native_receipts(record, True)
     checked = pair_evidence(native, control, report['owned_process'])
-    need(report['registration'] == 'PASS' and report['scene_pair'] == checked ==
+    need(report['reference'] == checked['retime']['frames']['pixel_status']
+         and checked['glow']['frames']['pixel_status'] == 'PASS'
+         and report['registration'] == 'PASS' and report['scene_pair'] == checked ==
          json.loads(live.common.read(control / 'checked.json', 1024 * 1024)), 'native pair evidence changed')
     for profile, child in record.get('scene_records', {}).items():
         need(profile in checked, 'unexpected paired selection')
