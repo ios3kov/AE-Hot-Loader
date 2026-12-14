@@ -886,6 +886,32 @@ def verify_generic_registry(record, names, observed, read):
     return records
 
 
+def verify_runtime_selection(record, control, observed):
+    """Reconstruct both requests from the same process, deadline and signed slot."""
+    raw = live.common.read(control / 'request', 1024)
+    fields = raw.split(b' ')
+    need(len(fields) == 8 and re.fullmatch(rb'[1-9][0-9]{0,15}', fields[4]),
+         'invalid runtime request')
+    deadline = int(fields[4])
+    request = live.request(record, observed, deadline, queue_mode=True)
+    mode = b' OWNED-STARTUP-QUEUE-CONTROL '
+    pick, choice = control / 'generic-pick', control / 'generic-choice'
+    if record['generic_auto']:
+        need(not os.path.lexists(pick) and not os.path.lexists(choice),
+             'unexpected manual selection in diagnostic mode')
+    else:
+        need(live.common.read(pick, 1024) == request.replace(mode, b' OWNED-GENERIC-PICK ')
+             and live.common.read(choice, 1025) == (record['generic_source'] + '\n').encode('ascii'),
+             'runtime picker and verified source differ')
+    descriptor = live.common.read(control / 'generic-candidate', 600 * 1024)
+    digest = hashlib.sha256(descriptor).hexdigest()
+    final_mode = (' OWNED-GENERIC-' + record['generic'].upper() + ' ').encode('ascii')
+    need(descriptor == live.generic_package().descriptor(record, observed, deadline)
+         and raw == request.replace(mode, final_mode)[:-1] + b' ' + digest.encode('ascii') + b'\n',
+         'runtime descriptor, request or session changed')
+    return dict(descriptor_sha256=digest, source=record['generic_source'], deadline=deadline)
+
+
 def _generic_evidence(record, control, observed, result, cleanup):
     def read(name):
         return live.common.read(control / name, 4096)
@@ -905,6 +931,11 @@ def _generic_evidence(record, control, observed, result, cleanup):
     names = live.verify_names(record, result, [read('names-' + str(i)) for i in range(3)])
     startup = _startup(record, read('marker-startup'), True)
     registry = verify_generic_registry(record, names, observed, read)
+    if record.get('generic_runtime'):
+        registry['runtime'] = verify_runtime_selection(record, control, observed)
+    else:
+        need(not any(os.path.lexists(control / leaf) for leaf in ('generic-candidate', 'generic-pick', 'generic-choice')),
+             'unexpected runtime selection for a fixed slot')
     states, frames = job_states(record), {}
     for prefix in ('queue-', 'started-', 'metadata-', 'response-'):
         need({p.name for p in control.iterdir() if p.name.startswith(prefix)} == {prefix + s for s in states},

@@ -174,6 +174,8 @@ def main():
     parser.add_argument("--expected-commit", required=True)
     parser.add_argument("--reference-queue", action="store_true",
                         help="one normal-startup Dynamic marker, two frames and a disabled control")
+    parser.add_argument("--runtime-slot", choices=("motion", "opacity"),
+                        help="select a class-compatible guest only after the observed process reports ready")
     parser.add_argument("--generic", choices=("motion", "opacity"), help="generic slot and test scene")
     parser.add_argument("--generic-bundle", type=Path, help="canonical absolute path to an effect .plugin")
     parser.add_argument("--generic-auto", action="store_true", help="select the sole reviewed test candidate automatically")
@@ -210,7 +212,11 @@ def main():
         parser.error("use --reference-queue --skeleton native|bridge --skeleton-kit PATH without --bridge-marker")
     if args.compatibility and (not args.reference_queue or args.skeleton or args.simplest or args.bridge_marker):
         parser.error("use --reference-queue --compatibility pipl|rsmb without another guest")
-    if (bool(args.generic) != bool(args.generic_bundle) or args.generic_auto and not args.generic
+    if args.runtime_slot:
+        if args.generic or args.generic_bundle:
+            parser.error("a runtime slot cannot include a guest")
+        args.generic = args.runtime_slot
+    if (bool(args.generic) != bool(args.generic_bundle or args.runtime_slot) or args.generic_auto and not args.generic
             or args.generic and (not args.reference_queue or args.compatibility or args.skeleton or args.simplest or args.bridge_marker)):
         parser.error("use --reference-queue --generic motion|opacity --generic-bundle PATH without another guest")
     marker_bridge = args.bridge_marker or args.compatibility == "pipl"
@@ -289,11 +295,16 @@ def main():
     if args.generic:
         bridge_dir = ROOT / "experiments/marker_bridge"
         generic = load("generic_kit", bridge_dir / "generic.py")
-        slot = generic.prepare(args.generic_bundle, output, args.generic, args.generic_auto)
-        candidate = slot["generic_guest"]
+        if args.runtime_slot:
+            slot = generic.prepare_runtime(output, args.generic, args.generic_auto)
+            flags, flags2 = slot["generic_flags"], slot["generic_flags2"]
+        else:
+            slot = generic.prepare(args.generic_bundle, output, args.generic, args.generic_auto)
+            candidate = slot["generic_guest"]
+            flags, flags2 = candidate["flags"], candidate["flags2"]
+            config.update({"calibration_guest_" + k: candidate[k] for k in ("module", "sha256", "version", "match")})
         match = resource_match = "AEHL.G." + run_id[:24]
         config.update(calibration_match=match, calibration_name="AEHL Slot " + run_id[:12])
-        config.update({"calibration_guest_" + k: candidate[k] for k in ("module", "sha256", "version", "match")})
         panel = ROOT / "ui/EffectPicker.jsx"
         if sha(panel) != source["tracked_sha256"]["ui/EffectPicker.jsx"]:
             raise ValueError("panel changed")
@@ -405,7 +416,7 @@ def main():
         data = marker_pipl(config["calibration_name"], resource_match) if stem == marker else None
         if stem == marker and args.generic:
             data = pipl.pipl(config["calibration_name"], match,
-                             out_flags=candidate["flags"], out_flags2=candidate["flags2"])
+                             out_flags=flags, out_flags2=flags2)
         bundle = make_bundle(output, output, sdk, stem, data, "marker-pipl-derez.bin")
         contents = bundle / "Contents"
         if stem == marker:
@@ -438,11 +449,13 @@ def main():
         if args.generic:
             command += ["-DAEHL_GENERIC_BRIDGE=1", "-I" + str(bridge_dir)]
             if stem == marker:
-                command += [str(engine), "-DAEHL_GENERIC_FLAGS=" + str(candidate["flags"]) + "u",
-                            "-DAEHL_GENERIC_FLAGS2=" + str(candidate["flags2"]) + "u",
+                command += [str(engine), "-DAEHL_GENERIC_FLAGS=" + str(flags) + "u",
+                            "-DAEHL_GENERIC_FLAGS2=" + str(flags2) + "u",
                             "-DAEHL_GENERIC_VERSION=0x8001"]
             else:
                 command.append("-DAEHL_RSMB_MOTION=1" if args.generic == "motion" else "-DAEHL_SIMPLEST=1")
+                if args.runtime_slot:
+                    command.append("-DAEHL_GENERIC_RUNTIME=1")
         if args.compatibility:
             command.append("-DAEHL_PIPL_BRIDGE=1" if marker_bridge else "-DAEHL_RSMB_MOTION=1")
         if marker_bridge:
@@ -542,7 +555,11 @@ def main():
         run(*(command + ["-o", str(binary)]))
         marker_binary = output / (marker + ".plugin") / "Contents/MacOS" / marker
         if label == "generic_capture":
-            results[label] = check_generic(generic, args.generic_bundle, candidate, binary, marker_binary)
+            if args.runtime_slot:
+                slot["generic_capture_sha256"] = sha(binary)
+                results[label] = "PENDING"
+            else:
+                results[label] = check_generic(generic, args.generic_bundle, candidate, binary, marker_binary)
             continue
         if label in ("backend", "request", "guarded_idle"):
             test_control = output / (label + "-test-control"); test_control.mkdir(mode=0o700)

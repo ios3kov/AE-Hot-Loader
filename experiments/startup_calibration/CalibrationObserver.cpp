@@ -9,6 +9,9 @@
 #include "AsyncFrameCapture.hpp"
 #ifdef AEHL_GENERIC_BRIDGE
 #include "../marker_bridge/GenericSource.hpp"
+#ifdef AEHL_GENERIC_RUNTIME
+#include "GenericCandidate.hpp"
+#endif
 #include "GenericConfig.hpp"
 #include "EffectPicker.hpp"
 #ifdef AEHL_RSMB_MOTION
@@ -290,12 +293,12 @@ void StartupStage(unsigned stage) noexcept {
             "\nmonotonic_ms=" + std::to_string(MonotonicMillis()) + "\n");
     } catch (...) { /* A missing stage remains unknown, never acceptance. */ }
 }
-std::string Read(const char* name) {
+std::string Read(const char* name, off_t limit = 512) {
     auto dir = Directory();
     io::Fd fd(openat(dir.get(), name, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC));
     Require(fd.get() >= 0); const auto before = io::Stat(fd.get());
     Require(S_ISREG(before.st_mode) && before.st_uid == geteuid() && before.st_nlink == 1 &&
-            (before.st_mode & 07777) == 0600 && before.st_size > 0 && before.st_size <= 512);
+            (before.st_mode & 07777) == 0600 && before.st_size > 0 && before.st_size <= limit);
     std::string text(static_cast<std::size_t>(before.st_size), '\0');
     for (std::size_t offset = 0; offset < text.size();) {
         const auto n = read(fd.get(), text.data() + offset, text.size() - offset);
@@ -439,7 +442,7 @@ constexpr const char* blank_script = R"JS((function () {
     return 'AEHL-CAL-BLANK-1\n' + p.revision + '\n';
 })())JS";
 
-#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
+#if defined(AEHL_MARKER_BRIDGE) || (defined(AEHL_SAMPLE_REFERENCE) && !defined(AEHL_GENERIC_RUNTIME))
 #ifndef AEHL_REFERENCE_QUEUE
 #error Bridge requires the isolated reference queue
 #endif
@@ -607,7 +610,7 @@ constexpr std::uint64_t request_limit = 600;
 #else
 constexpr std::uint64_t request_limit = 120;
 #endif
-#ifdef AEHL_RSMB_MOTION
+#if defined(AEHL_RSMB_MOTION) || defined(AEHL_GENERIC_RUNTIME)
 resident_binding::Digest Digest(const std::string& binary);
 #endif
 class Backend {
@@ -1028,7 +1031,7 @@ public:
         return comp_.value->AEGP_CreateSolidInComp(name.data(), 64, 48, &color,
                                                  fixture_, &duration, &layer_) == 0 && layer_;
     }
-#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
+#if defined(AEHL_MARKER_BRIDGE) || (defined(AEHL_SAMPLE_REFERENCE) && !defined(AEHL_GENERIC_RUNTIME))
     std::int32_t bridge_key_ = 0, bridge_count_ = 0;
     std::string bridge_registry_;
     void ExpectBridge(std::int32_t key, std::int32_t count) {
@@ -1529,6 +1532,50 @@ public:
     }
 #endif
 #ifdef AEHL_GENERIC_BRIDGE
+#ifdef AEHL_GENERIC_RUNTIME
+    std::unique_ptr<generic_effect::Candidate> candidate_;
+    generic_effect::Selection generic_selection{};
+    std::string pick_, choice_, descriptor_;
+    std::int64_t pick_revision_ = 0;
+
+    void Pick(const std::string& pick) {
+        DiagnosticStage("runtime-pick-guard");
+        Require(!generic_auto && pick_.empty() && !Exists("generic-choice") &&
+                !Exists("generic-candidate") && !Exists("request"));
+        pick_ = pick;
+        pick_revision_ = BlankProjectRevision();
+        Require(pick_revision_ > 0 && ObservationAllowed() && cleanup_ok);
+        const auto path = Script(std::string("(\n") + effect_picker + "\n)([]," + std::to_string(deadline_) + ")");
+        DiagnosticStage("runtime-pick-result");
+        Require(path.size() <= 1024 && resident_binding::Path(path) &&
+                std::filesystem::path(path).extension() == ".plugin" &&
+                path.find_first_of("%\\") == path.npos && !startup_queue::Quote(path).empty());
+        Require(Read("generic-pick") == pick && !Exists("request") && !Exists("generic-candidate") &&
+                BlankProjectRevision() == pick_revision_ && cleanup_ok && ObservationAllowed());
+        choice_ = path + "\n";
+        Save("generic-choice", choice_);
+    }
+    void CheckCandidate() {
+        DiagnosticStage("runtime-descriptor-check");
+        Require(Read("generic-candidate", generic_effect::Candidate::limit) == descriptor_);
+        const auto& source = candidate_->Original();
+        Require(std::filesystem::canonical(source) == source && std::filesystem::is_directory(source));
+        if (generic_auto) Require(!Exists("generic-choice") && !Exists("generic-pick"));
+        else Require(Read("generic-pick") == pick_ && Read("generic-choice", 1025) == choice_);
+    }
+    void Select(const std::string& digest) {
+        DiagnosticStage("runtime-descriptor");
+        Require(!candidate_ && deadline_ > Now());
+        descriptor_ = Read("generic-candidate", generic_effect::Candidate::limit);
+        const auto root = std::filesystem::path(calibration_control).parent_path() / "private";
+        candidate_ = std::make_unique<generic_effect::Candidate>(descriptor_, root.string(),
+            calibration_build, calibration_token, getpid(), Birth(), deadline_, generic_flags, generic_flags2);
+        DiagnosticStage("runtime-descriptor-binding");
+        Require(candidate_->Digest() == digest && (generic_auto || choice_ == candidate_->Original() + "\n"));
+        generic_selection = candidate_->View();
+        CheckCandidate();
+    }
+#endif
     generic_effect::Source generic_source_;
     std::string generic_registry_, generic_request_;
     std::int32_t generic_key_ = 0, generic_count_ = 0;
@@ -1549,7 +1596,7 @@ public:
         return state;
     }
     bool GenericImage() {
-        const auto image = resident_binding::Resolve({calibration_guest_module, Digest(calibration_guest_sha256)},
+        const auto image = resident_binding::Resolve({generic_source_.binary.string(), Digest(generic_selection.sha256)},
             {"_" + generic_source_.entry});
         return generic_source_.Bound(const_cast<void*>(image.functions.at("_" + generic_source_.entry)));
     }
@@ -1559,6 +1606,9 @@ public:
         return s.renders + s.smart_renders;
     }
     void GenericEvidence(const char* leaf, bool connected) {
+#ifdef AEHL_GENERIC_RUNTIME
+        CheckCandidate();
+#endif
         DiagnosticStage("generic-registry");
         Require(ObservationAllowed() && cleanup_ok && generic_count_ > 0 && generic_count_ <= 8192 &&
                 Count() == generic_count_ && Read("request") == generic_request_);
@@ -1628,10 +1678,14 @@ public:
         const auto& s = generic_selection;
         Require(ObservationAllowed() && BlankProjectRevision() == revision);
         DiagnosticStage("generic-source");
-        Require(generic_source_.Capture(s) &&
-                generic_source_.binary == calibration_guest_module && !std::strcmp(s.match, calibration_guest_match) &&
-                std::strcmp(s.match, calibration_match) && !std::strcmp(s.sha256, calibration_guest_sha256) &&
-                !std::strcmp(s.version, calibration_guest_version));
+        Require(generic_source_.Capture(s) && std::strcmp(s.match, calibration_match));
+#ifdef AEHL_GENERIC_RUNTIME
+        const auto& generic_original = candidate_->Original();
+        Require(generic_auto || revision == pick_revision_);
+#else
+        Require(generic_source_.binary == calibration_guest_module && !std::strcmp(s.match, calibration_guest_match) &&
+                !std::strcmp(s.sha256, calibration_guest_sha256) && !std::strcmp(s.version, calibration_guest_version));
+#endif
         GenericEvidence("generic-before", false);
         DiagnosticStage("generic-picker");
         const auto program = std::string("(\n") + effect_picker + "\n)([{name:" + startup_queue::Quote(s.name) +
@@ -1639,7 +1693,11 @@ public:
             ",sha256:" + startup_queue::Quote(s.sha256) + ",source:" + startup_queue::Quote(generic_original) +
             ",bundle:" + startup_queue::Quote(generic_source_.bundle.string()) +
             ",binary:" + startup_queue::Quote(generic_source_.binary.string()) + "}]," +
+#ifdef AEHL_GENERIC_RUNTIME
+            std::to_string(deadline_) + (generic_auto ? ",0)" : ",undefined,true)");
+#else
             std::to_string(deadline_) + (generic_auto ? ",0)" : ")");
+#endif
         const auto response = Script(program);
         DiagnosticStage("generic-panel");
         Require(response == std::string("CONNECT|0|") + s.sha256 && ObservationAllowed());
@@ -1647,6 +1705,9 @@ public:
         const auto shell = GenericSlot();
         const auto connect = reinterpret_cast<generic_effect::Connect>(
             const_cast<void*>(shell.functions.at("_AEHL_GenericConnect")));
+#ifdef AEHL_GENERIC_RUNTIME
+        CheckCandidate();
+#endif
         DiagnosticStage("generic-recheck");
         Require(generic_source_.Check() && generic_source_.Image(false) && Read("request") == request &&
                 BlankProjectRevision() == revision && cleanup_ok && ObservationAllowed());
@@ -1790,7 +1851,7 @@ public:
         const auto run = [&](const std::string& state) {
 #ifdef AEHL_GENERIC_BRIDGE
             const auto program = motion_scene::Script(calibration_fixture, calibration_control, deadline_,
-                revision, state, calibration_guest_version, calibration_guest_sha256, ids,
+                revision, state, generic_selection.version, generic_selection.sha256, ids,
                 calibration_match, generic_parameter_count);
             Require(cleanup_ok && NonOCIO() && Read("request") == request &&
                     generic_source_.Check() && ObservationAllowed());
@@ -2497,6 +2558,46 @@ bool PollFrame() {
     return true;
 }
 
+#ifdef AEHL_GENERIC_RUNTIME
+// Manual selection is bound to a single blank project, process and deadline.
+// No guest loads while waiting for the external inventory and user consent.
+struct PendingChoice {
+    std::string request_prefix, observer;
+    std::unique_ptr<Backend> backend;
+};
+std::unique_ptr<PendingChoice> choosing;
+
+bool AwaitChoice() {
+    if (generic_auto) return false;
+    if (choosing) {
+        DiagnosticStage("runtime-pick-deadline");
+        Require(choosing->backend->ObservationAllowed());
+        return !Exists("request");
+    }
+    DiagnosticStage("runtime-pick-order");
+    Require(!Exists("request"));
+    if (!Exists("generic-pick")) return true;
+    DiagnosticStage("runtime-pick-auth");
+    const auto text = Read("generic-pick");
+    std::istringstream input(text);
+    std::string ignored, binary;
+    std::uint64_t deadline = 0;
+    Require(bool(input >> ignored >> ignored >> ignored >> ignored >> deadline >> ignored >> binary));
+    const auto prefix = std::string("AEHL-CAL-REQUEST-2 ") + calibration_token + " " +
+        std::to_string(getpid()) + " " + std::to_string(Birth()) + " " + std::to_string(deadline) + " ";
+    Require(text == prefix + "OWNED-GENERIC-PICK " + binary + "\n" &&
+            deadline > Now() && deadline-Now() <= request_limit &&
+            Module() == calibration_module && Executable() == calibration_executable);
+    const auto self = resident_binding::Resolve({calibration_module, Digest(binary)}, {"_AEHL_CalibrationBuildIdentity"});
+    Require(self.functions.at("_AEHL_CalibrationBuildIdentity") == reinterpret_cast<void*>(&AEHL_CalibrationBuildIdentity));
+    choosing = std::make_unique<PendingChoice>();
+    choosing->request_prefix = prefix;
+    choosing->observer = binary;
+    choosing->backend = std::make_unique<Backend>(deadline);
+    choosing->backend->Pick(text);
+    return true;
+}
+#endif
 struct PendingNames {
     std::unique_ptr<Backend> backend;
 #if defined(AEHL_SIMPLEST_HOT) || defined(AEHL_SIMPLEST_PROJECT) || defined(AEHL_RSMB_MOTION) || defined(AEHL_GENERIC_BRIDGE)
@@ -2698,7 +2799,7 @@ bool PollNames() {
         DiagnosticStage("guest-image-before-connect");
         CheckGuestImage(false);
 #endif
-#if defined(AEHL_MARKER_BRIDGE) || defined(AEHL_SAMPLE_REFERENCE)
+#if defined(AEHL_MARKER_BRIDGE) || (defined(AEHL_SAMPLE_REFERENCE) && !defined(AEHL_GENERIC_RUNTIME))
         ready->backend->ExpectBridge(ready->key, ready->count);
 #endif
         FinishCalibration(std::move(ready->backend),ready->request,ready->bound);
@@ -2718,6 +2819,9 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
     struct IdleReset { ~IdleReset() { idle_active=false; } } reset;
     try {
         if (PollFrame() || PollNames() || consumed) return 0;
+#ifdef AEHL_GENERIC_RUNTIME
+        if (AwaitChoice()) return 0;
+#endif
         DiagnosticStage("request-discovery");
         if (!Exists("request")) return 0;
         consumed = true; // before parsing, acquisition, reentry or any host operation
@@ -2737,7 +2841,16 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         constexpr auto mode = "OWNED-GENERIC-OPACITY";
         queue_control = true;
 #endif
+#ifdef AEHL_GENERIC_RUNTIME
+        std::string descriptor_digest;
+        const auto prefix = std::string("AEHL-CAL-REQUEST-2 ") + calibration_token + " " +
+            std::to_string(getpid()) + " " + std::to_string(Birth()) + " " + std::to_string(request.deadline) + " ";
+        Require(bool(input >> descriptor_digest) && descriptor_digest.size() == 64 &&
+                input.str() == prefix + mode + " " + binary + " " + descriptor_digest + "\n" &&
+                (generic_auto || (choosing && prefix == choosing->request_prefix && binary == choosing->observer)));
+#else
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == mode);
+#endif
 #elif defined(AEHL_RSMB_MOTION)
         Require(!(input >> trailing) && schema == "AEHL-CAL-REQUEST-2" && ownership == "OWNED-RSMB-MOTION");
 #elif defined(AEHL_PIPL_BRIDGE)
@@ -2816,7 +2929,13 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
 #else
         DiagnosticStage("backend-prepare");
 #endif
+#ifdef AEHL_GENERIC_RUNTIME
+        names->backend = choosing ? std::move(choosing->backend) : std::make_unique<Backend>(request.deadline);
+        choosing.reset();
+        names->backend->Select(descriptor_digest);
+#else
         names->backend=std::make_unique<Backend>(request.deadline);
+#endif
         PollNames();
 #ifdef AEHL_TERMINAL_READER
     } catch (const startup_terminal::Refusal&) {
@@ -2839,6 +2958,9 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         catch (...) {}
 #endif
         consumed = true;
+#ifdef AEHL_GENERIC_RUNTIME
+        choosing.reset();
+#endif
         names.reset();
         ObserveMarkerStartup();
         try {

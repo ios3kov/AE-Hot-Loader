@@ -12,7 +12,7 @@ function effect(name, byte) {
         match:name+'.plugin.v1', version:'1.0', sha256:byte.repeat(64)};
 }
 const records=[effect('First','a'),effect('Second','b')];
-function run(action, auto, entries=records, picked='/unknown/Other.plugin') {
+function run(action, auto, entries=records, picked='/unknown/Other.plugin', preselect) {
     let now=1000, code=0, chosen, problem;
     const hidden=new Set(), buttons={};
     const list={
@@ -39,9 +39,9 @@ function run(action, auto, entries=records, picked='/unknown/Other.plugin') {
         return dialog;
     }
     function File(name){this.exists=!hidden.has(name);this.length=30;}
-    File.openDialog=()=>({fsName:picked});
-    const result=vm.runInNewContext('('+source+')('+JSON.stringify(entries)+',1000,auto)',{
-        auto,Window,File,Folder:File,Date:class {getTime(){return now;}},
+    File.openDialog=()=>picked && ({fsName:picked,exists:true});
+    const result=vm.runInNewContext('('+source+')('+JSON.stringify(entries)+',1000,auto,preselect)',{
+        auto,preselect,Window,File,Folder:File,Date:class {getTime(){return now;}},
     },{timeout:1000});
     if(problem) throw problem;
     return result;
@@ -79,4 +79,20 @@ test('Browse resolves the original path to the verified private record',()=>{
             h.buttons.Connect.onClick();
         },undefined,[entry],picked),'CONNECT|0|'+entry.sha256);
     }
+});
+
+test('runtime picker returns only an untrusted candidate, never a connection',()=>{
+    const path='/Input Library/Test.plugin';
+    for(const name of [path, path+'/Contents/MacOS/Test'])
+        assert.equal(run(null,undefined,[],name),path);
+    for(const name of [null,'name.plugin','/a/../b.plugin','/a%20b.plugin','/a.plugin/Contents/Info.plist',
+                        '/a//b.plugin','/a.plugin\n','/Тест.plugin','/a.plugin/Contents/MacOS/../x'])
+        assert.equal(run(null,undefined,[],name),'CANCEL');
+    assert.equal(run(null,0,[],path),'CANCEL');
+});
+test('runtime confirmation requires an explicit click on the verified record',()=>{
+    const source='/Input Library/Test.plugin';
+    const item={...effect('Test','e'),source};
+    assert.equal(run(h=>h.close(1),undefined,[item],source,true),'CANCEL');
+    assert.equal(run(h=>h.buttons.Connect.onClick(),undefined,[item],source,true),'CONNECT|0|'+item.sha256);
 });

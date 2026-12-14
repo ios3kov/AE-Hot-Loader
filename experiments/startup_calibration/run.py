@@ -66,7 +66,11 @@ def write(path, data):
 
 
 def publish(control, data, leaf='request'):
-    need(leaf in ('request', 'hot-installed', 'hot-connect', 'project-connect'), 'invalid request name')
+    need(leaf in ('request', 'hot-installed', 'hot-connect', 'project-connect', 'generic-candidate', 'generic-pick'),
+         'invalid request name')
+    if leaf in ('generic-pick', 'generic-candidate'):
+        limit = 1024 if leaf == 'generic-pick' else 600 * 1024
+        need(isinstance(data, bytes) and 0 < len(data) <= limit, 'invalid runtime selection size')
     common.private_directory(control)
     temporary = control / ('request-pending-' + uuid.uuid4().hex)
     write(temporary, data)
@@ -477,6 +481,10 @@ def verify_bridge_frames(checks, seed=GUEST_SEED):
     need(checks.get('bridge_oracle', '').splitlines() == digests, 'offline guest oracle differs')
 
 
+def generic_package():
+    return load('generic_kit', ROOT / 'experiments/marker_bridge/generic.py')
+
+
 def verify_generic(record, base, installed=False):
     run, config = record['run_id'], record['config']
     need(record.get('generic') in ('motion', 'opacity') and type(record.get('generic_auto')) is bool
@@ -488,16 +496,34 @@ def verify_generic(record, base, installed=False):
          and record['build_id'] == config['calibration_build'] and config['calibration_token'] == record['token']
          and type(record['seed']) is int and record['seed'] == int(run[:6], 16),
          'invalid generic reference scope')
-    guest = record['generic_guest']
+    runtime = record.get('generic_runtime', False)
+    need(type(runtime) is bool, 'invalid slot selection mode')
+    if runtime:
+        need(all(type(record.get(k)) is int and 0 <= record[k] <= 0xffffffff
+                 for k in ('generic_flags', 'generic_flags2')), 'invalid runtime capabilities')
+        values = (record['generic_flags'], record['generic_flags2'])
+        if installed:
+            need(values == (record['generic_guest']['flags'], record['generic_guest']['flags2']),
+                 'selected effect does not match the slot')
+        else:
+            need(not {'generic_guest', 'generic_source'}.intersection(record)
+                 and not any(k.startswith('calibration_guest_') for k in config),
+                 'unbound slot already contains a selection')
+    else:
+        need(not {'generic_flags', 'generic_flags2'}.intersection(record), 'runtime flags on a fixed slot')
+        values = (record['generic_guest']['flags'], record['generic_guest']['flags2'])
     marker, observer = record['bundles']
     shared = ['-DAEHL_BUILD_ID=' + json.dumps(record['build_id']), '-DAEHL_MARKER_SEED=' + str(record['seed']) + 'u']
     mode = ['-DAEHL_REFERENCE_QUEUE=1', '-DAEHL_GENERIC_BRIDGE=1']
     slot = ['-DAEHL_MARKER_NAME=' + json.dumps(config['calibration_name']),
             '-DAEHL_MARKER_MATCH=' + json.dumps(record['match_name'])]
-    flags = ['-DAEHL_GENERIC_FLAGS=' + str(guest['flags']) + 'u',
-             '-DAEHL_GENERIC_FLAGS2=' + str(guest['flags2']) + 'u', '-DAEHL_GENERIC_VERSION=0x8001']
+    flags = ['-DAEHL_GENERIC_FLAGS=' + str(values[0]) + 'u',
+             '-DAEHL_GENERIC_FLAGS2=' + str(values[1]) + 'u', '-DAEHL_GENERIC_VERSION=0x8001']
     scene = '-DAEHL_RSMB_MOTION=1' if record['generic'] == 'motion' else '-DAEHL_SIMPLEST=1'
-    for item, expected in ((marker, shared + slot + mode + flags), (observer, shared + mode + [scene])):
+    observer_mode = shared + mode + [scene]
+    if runtime:
+        observer_mode.append('-DAEHL_GENERIC_RUNTIME=1')
+    for item, expected in ((marker, shared + slot + mode + flags), (observer, observer_mode)):
         need(item['build_id'] == record['build_id']
              and [v for v in item['command'] if v.startswith('-DAEHL_')] == expected,
              'generic slot and scene flags differ')
@@ -505,8 +531,7 @@ def verify_generic(record, base, installed=False):
     need(marker['command'].count(engine) == 1 and record['generic_engine_command'][-2:] == ['-o', engine]
          and [v for v in record['generic_engine_command'] if v.startswith('-DAEHL_')] == mode[::-1],
          'unexpected generic forwarding engine')
-    loader = load('generic_kit', ROOT / 'experiments/marker_bridge/generic.py')
-    loader.verify(record, base, installed=installed)
+    generic_package().verify(record, base, installed=installed)
 
 
 def simplest_package():
@@ -586,7 +611,7 @@ def prepare(manifest, expected_hash):
     skeleton = 'skeleton' in record
     simplest = 'simplest' in record
     generic = 'generic' in record
-    if generic or {'generic_guest', 'generic_source', 'generic_auto'}.intersection(record):
+    if generic or any(k.startswith('generic_') for k in record):
         verify_generic(record, base)
     elif 'compatibility' in record or 'rsmb_guest' in record:
         need(record.get('compatibility') == ('pipl' if bridge else 'rsmb'), 'unknown compatibility mode')

@@ -123,3 +123,82 @@ class SlotEvidenceTests(unittest.TestCase):
                     else:
                         with self.assertRaisesRegex(ValueError, 'guest lifecycle'):
                             verify()
+
+    def test_runtime_selection_is_bound_to_source_request_and_process(self):
+        ref = base.REFERENCE
+        record = dict(self.record, generic_runtime=True, token='f'*32, generic_source='/Input/Test.plugin',
+                      bundles=[{}, dict(binary_sha256='1'*64)])
+        descriptor = b'test descriptor\n'
+        import hashlib
+        deadline = 4000000000
+        raw = ref.live.request(record, self.owner, deadline, queue_mode=True)
+        mode = b' OWNED-STARTUP-QUEUE-CONTROL '
+        leaves = {
+            'request': raw.replace(mode, b' OWNED-GENERIC-OPACITY ')[:-1] + b' ' +
+                       hashlib.sha256(descriptor).hexdigest().encode() + b'\n',
+            'generic-candidate': descriptor,
+            'generic-pick': raw.replace(mode, b' OWNED-GENERIC-PICK '),
+            'generic-choice': b'/Input/Test.plugin\n',
+        }
+        for leaf, data in leaves.items():
+            write_receipt(self.control, leaf, data)
+
+        def verify(owner=self.owner):
+            return ref.verify_runtime_selection(record, self.control, owner)
+
+        with patch.object(ref.live, 'generic_package') as loader:
+            loader.return_value.descriptor.return_value = descriptor
+            self.assertEqual(verify()['source'], record['generic_source'])
+            loader.return_value.descriptor.assert_called_once_with(record, self.owner, deadline)
+            for leaf, data in leaves.items():
+                with self.subTest(leaf=leaf):
+                    path = self.control / leaf
+                    path.write_bytes(data+b'x')
+                    with self.assertRaises(ValueError):
+                        verify()
+                    path.write_bytes(data)
+            with self.assertRaises(ValueError):
+                verify(dict(self.owner, pid=1002))
+            record['generic_auto'] = True
+            with self.assertRaises(ValueError):
+                verify()
+            (self.control / 'generic-choice').unlink()
+            (self.control / 'generic-pick').unlink()
+            self.assertEqual(verify()['deadline'], deadline)
+            loader.return_value.descriptor.return_value = b'changed\n'
+            with self.assertRaises(ValueError):
+                verify()
+
+    def test_unbound_observer_and_runtime_profile_cannot_be_interchanged(self):
+        live = base.REFERENCE.live
+        run, build = self.record['run_id'], self.record['build_id']
+        match, label = 'AEHL.G.' + run[:24], 'AEHL Slot ' + run[:12]
+        engine = str(self.control / 'GenericBridge.o')
+        shared = ['-DAEHL_BUILD_ID="' + build + '"', '-DAEHL_MARKER_SEED=' + str(self.record['seed']) + 'u']
+        mode = ['-DAEHL_REFERENCE_QUEUE=1', '-DAEHL_GENERIC_BRIDGE=1']
+        marker = shared + ['-DAEHL_MARKER_NAME="' + label + '"', '-DAEHL_MARKER_MATCH="' + match + '"'] + mode
+        marker += [engine, '-DAEHL_GENERIC_FLAGS=133u', '-DAEHL_GENERIC_FLAGS2=12u', '-DAEHL_GENERIC_VERSION=0x8001']
+        observer = shared + mode + ['-DAEHL_SIMPLEST=1', '-DAEHL_GENERIC_RUNTIME=1']
+        config = dict(calibration_match=match, calibration_name=label, calibration_build=build, calibration_token='token')
+        unbound = dict(self.record, generic_runtime=True, generic_flags=133, generic_flags2=12, token='token',
+                       marker_version=0x8001, config=config, generic_engine_command=mode[::-1]+['-o',engine],
+                       bundles=[dict(build_id=build, command=c) for c in (marker, observer)])
+        guest = unbound.pop('generic_guest')
+        bound = dict(unbound, generic_guest=guest, generic_source='/Input/Test.plugin')
+        with patch.object(live, 'generic_package') as package:
+            live.verify_generic(unbound, self.control)
+            live.verify_generic(bound, self.control, installed=True)
+            with self.assertRaises(ValueError):
+                live.verify_generic(bound, self.control)
+            with self.assertRaises(ValueError):
+                live.verify_generic(dict(bound,generic_flags=134), self.control, installed=True)
+            observer.pop()
+            with self.assertRaises(ValueError):
+                live.verify_generic(unbound, self.control)
+            self.assertEqual(package.return_value.verify.call_count, 2)
+
+    def test_runtime_publication_rejects_unknown_leaves_and_oversized_requests(self):
+        for leaf, size in [('generic-pick', 1025), ('generic-candidate', 600*1024+1),
+                           ('generic-candidate', 0), ('generic-choice', 10), ('../outside', 10)]:
+            with self.subTest(leaf=leaf, size=size), self.assertRaises(ValueError):
+                base.REFERENCE.live.publish(self.control, b'x' * size, leaf)

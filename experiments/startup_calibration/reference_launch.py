@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import time
+import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / 'binding_probe')]
@@ -139,8 +140,10 @@ def generic_package():
 
 
 def compatibility_mode(record):
+    if 'generic_runtime' in record:
+        need(record['generic_runtime'] is True and 'generic' in record, 'Неверный режим выбора')
     if 'generic' in record or 'generic_guest' in record:
-        need(record.get('generic') in ('motion', 'opacity') and 'generic_guest' in record
+        need(record.get('generic') in ('motion', 'opacity') and ('generic_guest' in record or record.get('generic_runtime'))
              and not {'rsmb_guest', 'compatibility', 'bridge_marker', 'simplest', 'skeleton'}.intersection(record),
              'Неверный профиль универсального моста')
     if 'compatibility' not in record:
@@ -172,9 +175,14 @@ def manifest():
     return record
 
 
-def verify_pair(folder, installed=False):
+def verify_pair(folder, installed=False, bound=None):
     record = manifest()
-    if 'generic' in record:
+    if bound is not None:
+        need(installed and record.get('generic_runtime') and bound.get('generic_runtime')
+             and record['build_id'] == bound['build_id'] and record['bundles'] == bound['bundles'],
+             'Другой сеанс выбора')
+        live.verify_generic(bound, ops.OUT, installed=True)
+    elif 'generic' in record:
         live.verify_generic(record, ops.OUT, installed=installed)
     if 'bridge_marker' in record:
         live.verify_guest(record, ops.OUT)
@@ -445,6 +453,14 @@ def checked_evidence(record, control, observed, baseline=None, request=None):
              and generic_package().verify(record, ops.OUT, installed=True) == baseline
              and checked.get('registration_scope') == 'BRIDGE_ONLY' and 'generic' in checked,
              'Изменился модуль или запрос универсального моста')
+        if record.get('generic_runtime'):
+            deadline = int(request.split()[4])
+            digest = runtime_proof(record, control, observed, deadline)
+            need(request == queue_request(record, observed, deadline)[:-1] + b' ' + digest.encode('ascii') + b'\n',
+                 'Изменилось подтверждение выбора')
+            checked.update(generic_runtime=True, generic_descriptor_sha256=digest,
+                           generic_source=record['generic_source'], generic_guest=record['generic_guest'],
+                           generic_capture=record['offline_tests']['generic_capture'])
         checked.update(generic_engine_sha256=record['generic_engine_sha256'],
                        generic_inventory=baseline, generic_scene=record['generic'])
     if profile:
@@ -662,7 +678,7 @@ def launch_host(record, control):
 
     def wait_for(name, stop):
         while not (control / name).exists():
-            if name.startswith(('hot-', 'project-')) and os.path.lexists(control / 'result'):
+            if name.startswith(('hot-', 'project-', 'generic-')) and os.path.lexists(control / 'result'):
                 failure = live.fields(ops.read(control / 'result', 4096), 'AEHL-CAL-RESULT-2')
                 stage = failure.get('stage', '')
                 need(failure.get('build') == record['build_id'] and re.fullmatch('[a-zA-Z0-9_-]{1,96}', stage),
@@ -679,7 +695,76 @@ def launch_host(record, control):
     return child, observed, check_host, wait_for
 
 
-def run_host(report):
+def runtime_pick(record, observed, deadline):
+    return live.request(record, observed, deadline, queue_mode=True).replace(
+        b' OWNED-STARTUP-QUEUE-CONTROL ', b' OWNED-GENERIC-PICK ')
+
+
+def runtime_proof(record, control, observed, deadline):
+    if record['generic_auto']:
+        need(not any(os.path.lexists(control / leaf) for leaf in ('generic-pick', 'generic-choice')),
+             'Лишний запрос выбора')
+    else:
+        need(ops.read(control / 'generic-pick', 1024) == runtime_pick(record, observed, deadline)
+             and ops.read(control / 'generic-choice', 4096) == (record['generic_source'] + '\n').encode('utf-8'),
+             'Изменился выбор эффекта')
+    descriptor = generic_package().descriptor(record, observed, deadline)
+    need(ops.read(control / 'generic-candidate', 600 * 1024) == descriptor,
+         'Изменилось описание эффекта')
+    return hashlib.sha256(descriptor).hexdigest()
+
+
+def inspect_runtime(record, kit):
+    """Run the pinned capture-only verifier in a child before publishing a guest."""
+    test = ops.OUT / 'generic_capture-test'
+    need(ops.sha(test) == record['generic_capture_sha256'], 'Изменился проверяющий модуль')
+    item = record['bundles'][0]
+    bundle = ops.OUT / 'pair' / item['bundle']
+    slot = bundle / 'Contents/MacOS' / bundle.stem
+    need(ops.sha(slot) == item['binary_sha256'], 'Изменился мост')
+    spec = record['generic_guest']
+    with tempfile.TemporaryDirectory(prefix='aehl-inspect-') as temp:
+        root = Path(temp).resolve() / 'private'
+        copy = kit.copy_bundle(Path(record['generic_source']), spec, root)
+        need(kit.selection(copy, ops.OUT / 'private') == spec, 'Проверочная копия отличается')
+        module = copy / Path(spec['module']).relative_to(spec['bundle'])
+        fields = [str(spec[k]) for k in ('entry', 'sha256', 'uuid', 'version', 'match', 'name',
+                                          'flags', 'flags2', 'eVER')]
+        need(not any('=' in key for key in spec['files']), 'Неоднозначное имя файла')
+        args = [str(test), str(slot), str(module), str(root), copy.name, *fields, 'unused',
+                'dynamic' if spec['dynamic_metadata'] else 'pipl', 'inspect',
+                *(f'{key}={digest}' for key, digest in sorted(spec['files'].items()))]
+        result = subprocess.run(args, stdin=subprocess.DEVNULL, capture_output=True, timeout=20, check=True,
+                                env={k: v for k, v in os.environ.items() if not k.startswith('DYLD_')})
+        need(result.stdout == b'GENERIC_CAPTURE=PASS\n' and not result.stderr
+             and ops.sha(test) == record['generic_capture_sha256'] and ops.sha(slot) == item['binary_sha256'],
+             'Проверка класса эффекта не пройдена')
+        record['offline_tests']['generic_capture'] = result.stdout.decode('ascii')
+
+
+def runtime_selection(record, source, control, observed, deadline, stop, guard, wait_for):
+    guard()
+    if record['generic_auto']:
+        need(source is not None, 'Не указан файл для диагностики')
+    else:
+        need(source is None, 'Нужен выбор в панели')
+        live.publish(control, runtime_pick(record, observed, deadline), 'generic-pick')
+        wait_for('generic-choice', stop)
+        raw = ops.read(control / 'generic-choice', 4096)
+        need(raw.endswith(b'\n') and raw.count(b'\n') == 1, 'Нет однозначного выбора')
+        path = raw[:-1].decode('utf-8', 'strict')
+        source = Path(path)
+        need(str(source) == path and path.isprintable(), 'Недопустимый путь')
+    guard()
+    kit = generic_package()
+    bound = kit.bind_runtime(record, ops.OUT, source)
+    inspect_runtime(bound, kit)
+    need(manifest() == record, 'Изменился манифест до установки')
+    guard()
+    return bound
+
+
+def run_host(report, runtime_bundle=None):
     record = manifest()
     control = ops.OUT / 'control'
     ops.private_directory(control, empty=True)
@@ -688,20 +773,48 @@ def run_host(report):
     hot = record.get('simplest') == 'hot'
     child, observed, check_host, wait_for = launch_host(record, control)
     baseline = None
+    runtime = record.get('generic_runtime') is True
+    if runtime:
+        deadline = int(time.time()) + 110
+        stop = time.monotonic() + 120
+
+        def runtime_guard():
+            ops.installed()
+            check_host()
+            need(time.time() < deadline and time.monotonic() < stop
+                 and not any(os.path.lexists(control / name) for name in ('result', 'request')),
+                 'Сеанс истёк или запрос уже отправлен')
+
+        record = runtime_selection(record, runtime_bundle, control, observed, deadline, stop, runtime_guard, wait_for)
     if 'generic' in record:
         check_host()
         baseline = generic_package().install(record, ops.OUT, ops.rename_exclusive)
         check_host()
         ops.installed()
-        verify_pair(ops.MEDIA / ops.BUNDLE, installed=True)
-    deadline = int(time.time()) + 110
-    stop = time.monotonic() + 120
+        verify_pair(ops.MEDIA / ops.BUNDLE, installed=True, bound=record if runtime else None)
+    if not runtime:
+        deadline = int(time.time()) + 110
+        stop = time.monotonic() + 120
     bridge = 'bridge_marker' in record
     if record.get('compatibility') == 'rsmb':
         live.verify_rsmb(record, ops.OUT)
     request = queue_request(record, observed, deadline)
+    if runtime:
+        runtime_guard()
+        data = generic_package().descriptor(record, observed, deadline)
+        runtime_guard()
+        live.publish(control, data, 'generic-candidate')
+        digest = runtime_proof(record, control, observed, deadline)
+        request = request[:-1] + b' ' + digest.encode('ascii') + b'\n'
+        runtime_guard()
     ops.record('intent.json', dict(build=record['build_id'], process=observed, deadline=deadline))
-    check_host()
+    if runtime:
+        need(runtime_proof(record, control, observed, deadline) == digest
+             and generic_package().verify(record, ops.OUT, installed=True) == baseline,
+             'Изменились файл или выбор перед отправкой')
+        runtime_guard()
+    else:
+        check_host()
     live.publish(control, request)
     if hot:
         def guard():
@@ -821,15 +934,26 @@ if __name__ == '__main__':
             guest = 'PiPL-only' if record.get('compatibility') == 'pipl' else '7666'
             briefing += '\nПосле запуска AE мост загрузит частную копию маркера ' + guest + '.'
         if 'generic' in record:
-            candidate = record['generic_guest']
             briefing = BRIEFING.replace('маркер и наблюдатель', 'универсальный мост и наблюдатель')
             if record['generic'] == 'motion':
                 briefing = briefing.replace('одну композицию', 'две композиции').replace('три задания', 'четыре задания')
                 briefing += '\nПрограмма сохранит тестовый проект Motion.aep.'
-            briefing += ('\nПосле запуска AE программа скопирует выбранный эффект в отдельную папку и загрузит его через мост.'
-                         + '\nИсточник: ' + record['generic_source'] + '\nSHA-256: ' + candidate['sha256'])
-            briefing += ('\nПрограмма автоматически выберет этот эффект для проверки.' if record['generic_auto'] else
-                         '\nВ панели нажмите Reload Plugins. Сверьте эффект и нажмите Connect.')
+            briefing += '\nПосле запуска AE программа проверит и скопирует эффект в отдельную папку.'
+            if record.get('generic_runtime'):
+                if record['generic_auto'] and sys.argv[1:] != ['--recover']:
+                    need(len(sys.argv) == 3 and sys.argv[1] == '--runtime-bundle'
+                         and Path(sys.argv[2]).is_absolute() and sys.argv[2].isprintable(),
+                         'Укажите --runtime-bundle и полный путь к тестовому эффекту')
+                    runtime_bundle = Path(sys.argv[2])
+                    del sys.argv[1:]
+                    ops.run_host = lambda report: run_host(report, runtime_bundle)
+                    briefing += '\nДиагностический выбор — ' + str(runtime_bundle)
+                elif not record['generic_auto']:
+                    briefing += '\nВыберите файл в панели. Сверьте эффект и нажмите Connect.'
+            else:
+                briefing += '\nИсточник — ' + record['generic_source'] + '\nSHA-256 — ' + record['generic_guest']['sha256']
+                briefing += ('\nПрограмма автоматически выберет этот эффект для проверки.' if record['generic_auto'] else
+                             '\nВ панели нажмите Reload Plugins. Сверьте эффект и нажмите Connect.')
         if record.get('compatibility') == 'rsmb':
             briefing = briefing.replace('одну композицию', 'две композиции').replace('три задания', 'четыре задания')
             briefing += '\nAE применит установленный RSMB 6.4.1 к движущемуся объекту. Программа сохранит тестовый проект Motion.aep.'

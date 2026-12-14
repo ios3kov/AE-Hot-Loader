@@ -1,6 +1,6 @@
-// Only the observer supplies verified candidates. It validates the selected
-// module again before connecting. The panel never returns a path.
-(function effectPicker(records, deadline, diagnosticIndex) {
+// An empty list asks for a candidate only. The launcher inspects that source
+// before the observer supplies the verified copy for a separate confirmation.
+(function effectPicker(records, deadline, diagnosticIndex, preselect) {
     try {
         if (!(records instanceof Array) || records.length > 256 ||
             typeof deadline !== "number" || !isFinite(deadline) || deadline !== Math.floor(deadline))
@@ -13,6 +13,18 @@
         function clean(value, limit) {
             return typeof value === "string" && value.length > 0 && value.length <= limit &&
                 !/[\x00-\x1f\x7f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(value);
+        }
+        if (records.length === 0) {
+            if (!fresh() || diagnosticIndex !== undefined || preselect !== undefined) return "CANCEL";
+            var choice = File.openDialog("Choose an effect (.plugin) or its executable in Contents/MacOS");
+            if (!choice || choice.alias || !fresh()) return "CANCEL";
+            var path = choice.fsName;
+            if (!clean(path, 1100) || /[^ -~]|%|\/\.|\/\/|\\/.test(path)) return "CANCEL";
+            var parts = /^(\/.+\.plugin)(?:\/Contents\/MacOS\/[^\/]+)?$/.exec(path);
+            if (!parts || parts[1].length > 1024 || (path !== parts[1] && !choice.exists)) return "CANCEL";
+            var bundle = new Folder(parts[1]);
+            if (!bundle.exists || bundle.alias || !fresh()) return "CANCEL";
+            return parts[1];
         }
         function available(item) {
             if (!fresh() || !item || !clean(item.name,128) || !clean(item.match,128) ||
@@ -136,6 +148,10 @@
             } catch (_) { answer = "CANCEL"; w.close(2); }
         };
         refresh();
+        if (preselect === true && rows.length === 1) {
+            list.selection = 0;
+            select();
+        }
         if (w.show() === 1 && phase === "confirmed" && choose(selected) === answer) return answer;
     } catch (_) {}
     return "CANCEL";
