@@ -17,6 +17,7 @@ using Path = scoped::fs::path;
 using Clock = selected::Publication::Clock;
 using Entry = PF_Err (*)(PF_Cmd, PF_InData*, PF_OutData*, PF_ParamDef*[], PF_LayerDef*, void*);
 constexpr int width = 64, height = 48, stride = width * sizeof(PF_Pixel8);
+constexpr A_long param_count = 2; // Implicit input layer and Opacity.
 using Stage = SimplestStage;
 using Diagnostic = SimplestRenderDiagnostic;
 std::mutex diagnostic_lock;
@@ -213,7 +214,7 @@ struct Guest {
             return false;
         input.global_data = global;
         return !entry(PF_Cmd_PARAMS_SETUP, &input, &params, nullptr, nullptr, nullptr) &&
-               count == 1 && params.num_params == 2;
+               count == 1 && params.num_params == param_count;
     }
     PF_Err Stop(Services& services) {
         PF_InData input{};
@@ -304,7 +305,12 @@ PF_Err Render(PF_InData* in, PF_ParamDef* params[], PF_LayerDef* output, Diagnos
     if (!in->utils || !in->utils->iterate) return Fail(record, Stage::Iterate);
     if (in->appl_id != kAppID_AfterEffects)
         return Fail(record, Stage::AppId, PF_Err_BAD_CALLBACK_PARAM, in->appl_id);
-    if (in->num_params != 2) return Fail(record, Stage::ParamCount);
+    // AE 25.6x101 can report zero here after successful PARAMS_SETUP.
+    // AE_Effect.h defines the legacy RENDER list as null-terminated, with
+    // the implicit layer and registered slider ready. Check each slot in
+    // order and never probe past the two slots declared by this effect.
+    if (in->num_params != param_count && (in->num_params != 0 || !parameter_setup_calls.load()))
+        return Fail(record, Stage::ParamCount);
     if (!params || !params[0] || !params[1]) return Fail(record, Stage::Params);
     if (!output) return Fail(record, Stage::Output);
     record.input_type = params[0]->param_type;
@@ -347,6 +353,7 @@ PF_Err Render(PF_InData* in, PF_ParamDef* params[], PF_LayerDef* output, Diagnos
             // layer can have a smaller visible area, but we always render the
             // complete validated layer locally. AE applies the translation.
             PF_InData local = *in;
+            local.num_params = param_count;
             local.extent_hint = PF_Rect{0, 0, width, height};
             scratch.extent_hint = local.extent_hint;
             local.global_data = guest.global;
@@ -470,7 +477,7 @@ PF_Err EffectMain(PF_Cmd cmd, PF_InData* in, PF_OutData* out,
             slider.precision = PF_Precision_INTEGER;
             if (const auto error = PF_ADD_PARAM(in, -1, &def)) return error;
             ++parameter_setup_calls;
-            out->num_params = 2;
+            out->num_params = param_count;
             return PF_Err_NONE;
         }
         case PF_Cmd_SEQUENCE_SETUP:

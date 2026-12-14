@@ -25,6 +25,7 @@
 
 namespace {
 constexpr A_long Width = 64, Height = 48, RowPixels = Width + 4, ScratchRowPixels = Width + 3;
+constexpr A_long AfterEffects = 0x46585443; // FXTC
 constexpr auto Disconnected = std::numeric_limits<std::uint64_t>::max();
 constexpr PF_Pixel Padding{19, 29, 39, 49};
 constexpr PF_Rect Extent{0, 0, Width, Height};
@@ -41,6 +42,7 @@ struct Host {
     unsigned created_handles = 0, disposed_handles = 0, invalid_callbacks = 0;
     bool refuse_setup_release = false;
     unsigned refused_releases = 0;
+    A_long expected_render_params = 0;
     PF_PixelFormat pixel_format = PF_PixelFormat_ARGB32;
     bool reserved_worlds = false, source_format_checked = false, scratch_format_checked = false;
     PF_Handle handle = nullptr;
@@ -72,7 +74,8 @@ PF_Err AddParam(PF_ProgPtr, PF_ParamIndex index, PF_ParamDefPtr def) {
 
 PF_Err Iterate(PF_InData* in, A_long base, A_long final, PF_EffectWorld* src, const PF_Rect* area,
                void* context, PF_IteratePixel8Func pixel, PF_EffectWorld* dst) {
-    if (!in || in != host.input_context || !host.handle || in->global_data || in->pica_basicP != host.basic ||
+    if (!in || in != host.input_context || in->num_params != host.expected_render_params ||
+        !host.handle || in->global_data || in->pica_basicP != host.basic ||
         !src || src != host.source_world || !src->data || !dst || dst != host.original_scratch ||
         !pixel || !area || !host.scratch_owned ||
         dst->data != host.scratch.data() || base != 0 || final != Height ||
@@ -305,7 +308,7 @@ int main(int argc, char** argv) {
         host.input_context = &in;
         in.utils = &utils;
         in.inter.add_param = AddParam;
-        in.appl_id = 0x46585443; // FXTC, After Effects.
+        in.appl_id = AfterEffects;
         in.width = Width;
         in.height = Height;
         in.extent_hint = Extent;
@@ -342,6 +345,7 @@ int main(int argc, char** argv) {
         const auto input_before = input;
         PF_ParamDef source{}, slider = host.opacity;
         PF_ParamDef* params[] = {&source, &slider};
+        auto* render_params = params;
         source.param_type = PF_Param_LAYER;
         source.u.ld.width = Width;
         source.u.ld.height = Height;
@@ -353,7 +357,7 @@ int main(int argc, char** argv) {
         destination.world_flags = PF_WorldFlag_WRITEABLE;
         destination.data = output.data();
         host.output_world = &destination;
-        const auto render = [&] { return entry(PF_Cmd_RENDER, &in, &out, params, &destination, nullptr); };
+        const auto render = [&] { return entry(PF_Cmd_RENDER, &in, &out, render_params, &destination, nullptr); };
 
         slider.u.fs_d.value = 20;
         CHECK(counter() == Disconnected && render() != PF_Err_NONE && !host.iterations && Quiescent());
@@ -364,8 +368,11 @@ int main(int argc, char** argv) {
         CHECK(connect(&basic) && AlreadyLoaded(argv[2]) && counter() == 0 && Quiescent());
         CHECK(host.handle && host.created_handles == 1 && host.disposed_handles == 0);
         CHECK(call(PF_Cmd_SEQUENCE_SETUP) == PF_Err_NONE && !out.sequence_data);
+        in.num_params = 0; // AE reported zero in a real legacy render callback.
         CHECK(render() == PF_Err_NONE && counter() == 1 && host.iterations == 1 && Quiescent());
-        CHECK(snapshot().stage == SimplestStage::Published && snapshot().completed == 1);
+        const auto published_a = snapshot();
+        CHECK(published_a.stage == SimplestStage::Published && published_a.completed == 1 &&
+              published_a.params == 0 && in.num_params == 0);
         const auto frame_a = output;
 
         in.current_time = 2;
@@ -380,12 +387,32 @@ int main(int argc, char** argv) {
             CHECK(std::memcmp(output.data(), frame_a.data(), sizeof(output)) == 0);
             return after;
         };
-        in.num_params = 1;
-        CHECK(reject_b(SimplestStage::ParamCount).params == 1);
-        in.num_params = 2;
+        in.appl_id = 0;
+        CHECK(reject_b(SimplestStage::AppId).params == 0);
+        in.appl_id = AfterEffects;
+        render_params = nullptr;
+        for (const auto count : {-1, 1, 3}) {
+            in.num_params = count;
+            CHECK(reject_b(SimplestStage::ParamCount).params == count);
+        }
+        in.num_params = 0;
+        CHECK(reject_b(SimplestStage::Params).params == 0);
+        PF_ParamDef* empty_params[] = {nullptr};
+        render_params = empty_params;
+        CHECK(reject_b(SimplestStage::Params).params == 0);
+        PF_ParamDef* input_only[] = {&source, nullptr};
+        render_params = input_only;
+        CHECK(reject_b(SimplestStage::Params).params == 0);
+        render_params = params;
         source.param_type = PF_Param_FLOAT_SLIDER;
-        CHECK(reject_b(SimplestStage::InputType).input_type == PF_Param_FLOAT_SLIDER);
+        const auto wrong_input = reject_b(SimplestStage::InputType);
+        CHECK(wrong_input.params == 0 && wrong_input.input_type == PF_Param_FLOAT_SLIDER);
         source.param_type = PF_Param_LAYER;
+        slider.param_type = PF_Param_LAYER;
+        const auto wrong_slider = reject_b(SimplestStage::SliderType);
+        CHECK(wrong_slider.params == 0 && wrong_slider.slider_type == PF_Param_LAYER);
+        slider.param_type = PF_Param_FLOAT_SLIDER;
+        in.num_params = host.expected_render_params = 2;
         destination.data = input.data();
         reject_b(SimplestStage::Overlap);
         CHECK(std::memcmp(input.data(), input_before.data(), sizeof(input)) == 0);
@@ -413,7 +440,7 @@ int main(int argc, char** argv) {
         host.fail_after = 0;
         CHECK(render() == PF_Err_NONE && counter() == 2 && host.iterations == 3 && Quiescent());
         const auto retry = snapshot();
-        CHECK(retry.stage == SimplestStage::Published && retry.error == 0 && retry.completed == 2 &&
+        CHECK(retry.stage == SimplestStage::Published && retry.error == 0 && retry.completed == 2 && retry.params == 2 &&
               retry.calls == partial.calls + 1 && retry.right == 48 && retry.input_flags == PF_WorldFlag_RESERVED1 &&
               retry.scratch_flags == (PF_WorldFlag_WRITEABLE | PF_WorldFlag_RESERVED1));
         const auto frame_b = output;
