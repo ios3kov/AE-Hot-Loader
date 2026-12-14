@@ -142,3 +142,31 @@ class SimplestHotFilesTests(unittest.TestCase):
         self.assertEqual(binary.read_bytes(), b'incompatible package')
         self.assertFalse(self.source.exists())
         self.assertEqual(self.moves, [(self.source, self.destination)])
+
+    def test_only_reviewed_root_macl_follows_hot_move_and_recovery(self):
+        def attrs(args, timeout):
+            if args[1] == '-px':
+                return b'01 02 03\n'
+            return os.fsencode(args[-1]) + b': com.apple.macl\n'
+
+        with patch.object(KIT, 'ROOT_MACL', hashlib.sha256(bytes((1, 2, 3))).hexdigest()), \
+                patch.object(KIT.subprocess, 'check_output', side_effect=attrs):
+            with self.assertRaisesRegex(ValueError, 'extended attributes'):
+                KIT.verify_bundle(self.source)
+            self.install()
+            self.restore()
+            self.restore()
+            self.assertEqual(KIT.hot_identity(self.source), self.pins)
+
+    def test_recovery_rejects_changed_nested_or_unknown_attributes(self):
+        self.install()
+        root = os.fsencode(self.destination)
+        nested = os.fsencode(self.destination / KIT.BINARY)
+        for attrs in ([root + b': com.apple.macl', b'00'],
+                      [nested + b': com.apple.macl'], [root + b': com.apple.quarantine'],
+                      [root + b': com.apple.macl.extra']):
+            with self.subTest(attrs=attrs), patch.object(KIT.subprocess, 'check_output', side_effect=attrs), \
+                    self.assertRaisesRegex(ValueError, 'root MACL|extended attributes'):
+                self.restore()
+            self.assertTrue(self.destination.is_dir())
+            self.assertFalse(self.source.exists())

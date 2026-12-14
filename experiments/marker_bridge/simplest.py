@@ -63,7 +63,11 @@ def read(path, digest, mode):
     return data
 
 
-def verify_bundle(bundle):
+# Observed after Terminal moved the reviewed guest in run 17682f257da14ecd90ae9040d92504a7.
+ROOT_MACL = 'db08243a4088eed8347b3c68b0ed5af4ba321c9c053a8296d5cd1467e1396bfa'
+
+
+def verify_bundle(bundle, *, hot=False):
     need(bundle.name == BUNDLE, 'bundle name')
     private(bundle.parent)
     paths = DIRS | set(map(Path, FILES))
@@ -77,7 +81,13 @@ def verify_bundle(bundle):
     contents = {rel: read(bundle / rel, digest, writable | (0o500 if rel == BINARY else 0o400))
                 for rel, digest in FILES.items()}
     attrs = subprocess.check_output(['/usr/bin/xattr', '-r', bundle], timeout=10)
-    need(all(line.endswith(b': com.apple.provenance') for line in attrs.splitlines()), 'extended attributes')
+    for line in attrs.splitlines():
+        if line.endswith(b': com.apple.provenance'):
+            continue
+        need(hot and bundle.parent.name in ('private', 'offline-only', 'replacement')
+             and line == os.fsencode(bundle) + b': com.apple.macl', 'extended attributes')
+        raw = subprocess.check_output(['/usr/bin/xattr', '-px', 'com.apple.macl', bundle], timeout=10)
+        need(hashlib.sha256(bytes.fromhex(raw.decode('ascii'))).hexdigest() == ROOT_MACL, 'root MACL')
     subprocess.run(['/usr/bin/codesign', '--verify', '--strict', bundle], check=True, timeout=10)
     return contents
 
@@ -178,7 +188,7 @@ def hot_identity(bundle):
         return result
 
     before = entries()
-    verify_bundle(bundle)
+    verify_bundle(bundle, hot=True)
     need(before == entries(), 'guest changed during verification')
     return before
 
