@@ -7,7 +7,7 @@ const vm = require('node:vm');
 
 const binary = process.env.SIMPLEST_PROJECT_SCRIPT;
 assert.ok(binary, 'Set SIMPLEST_PROJECT_SCRIPT to the compiled script source helper');
-const stages = ['BEFORE', 'AFTER', 'A', 'OFF', 'B', 'RESTART'];
+const stages = ['CREATE', 'INPUT', 'BEFORE', 'AFTER', 'A', 'OFF', 'B', 'RESTART'];
 
 function run(stage, deadline, overrides) {
     const source = execFileSync(binary, [stage, String(deadline)], {encoding: 'utf8'});

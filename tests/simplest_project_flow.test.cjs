@@ -71,7 +71,6 @@ test('owned project progresses through fresh jobs and saved-copy reopening', () 
             renderQueue: queue,
             get numItems() { return entries.length; },
             item(i) { return entries[i - 1]; },
-            close() { app.project = makeProject(); return true; },
             save(file) {
                 writes.push(file.fsName);
                 files.set(file.fsName, p);
@@ -167,14 +166,9 @@ test('owned project progresses through fresh jobs and saved-copy reopening', () 
         return p;
     }
     app.project = makeProject();
-    app.open = file => {
-        app.project = files.get(file.fsName);
-        return app.project;
-    };
     const globals = {
         app, File, Folder, CompItem, FootageItem, FolderItem, Window,
         Date: class { getTime() { return now; } }, $: {sleep(ms) { now += ms; }},
-        CloseOptions: {PROMPT_TO_SAVE_CHANGES: 1},
         BlendingMode: {NORMAL: 1}, PropertyValueType: {OneD: 1}, PostRenderAction: {NONE: 0},
         GetSettingsFormat: {STRING: 1}, RQItemStatus: {DONE: 1},
     };
@@ -193,6 +187,16 @@ test('owned project progresses through fresh jobs and saved-copy reopening', () 
         assert.ok(result.includes('\neffect=' + expected[0] + '\nopacity=' + expected[1] + '\n'));
         assert.equal(app.project.renderQueue.numItems, 0);
     }
+    assert.match(run('BEFORE'), /status=REFUSED/);
+    assert.equal(run('CREATE'), 'AEHL-PROJECT-INPUT-1\nrevision=' + app.project.revision +
+        '\ncomp_id=10\ntarget_id=12\nbackground_id=11\n');
+    assert.equal(run('INPUT'), 'OK');
+    app.project.dirty = true;
+    assert.match(run('INPUT'), /status=REFUSED/);
+    app.project.dirty = false;
+    app.project = makeProject();
+    assert.match(run('BEFORE'), /status=REFUSED/);
+    app.project = files.get('/owned/control/Input.aep');
     rendered('BEFORE');
     assert.equal(run('NEGATIVES'), 'CANCEL|CLOSE|TIMEOUT');
     assert.equal(run('CHECK'), 'OK');
@@ -209,6 +213,8 @@ test('owned project progresses through fresh jobs and saved-copy reopening', () 
     assert.equal(added, 1);
     assert.deepEqual(writes, ['/owned/control/Input.aep', '/owned/control/Project.aep']);
     app.project = makeProject();
+    assert.match(run('RESTART'), /status=REFUSED/);
+    app.project = files.get('/owned/control/Project.aep');
     rendered('RESTART');
     assert.equal(run('FINAL'), 'OK');
     assert.equal(added, 1);

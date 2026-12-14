@@ -8,7 +8,7 @@ inline std::string Script(const std::string& fixture, const std::string& match,
                           const std::string& control, std::uint64_t deadline,
                           std::int64_t revision, const std::string& state,
                           const std::string& expected_ids = {}) {
-    constexpr const char* states[] = {"BEFORE","AFTER","A","OFF","B","RESTART","CHECK","FINAL","NEGATIVES"};
+    constexpr const char* states[] = {"BEFORE","AFTER","A","OFF","B","RESTART","CHECK","FINAL","NEGATIVES","CREATE","INPUT"};
     unsigned step = 0;
     for (auto name : states) { ++step; if (state == name) break; }
     if (state != states[step-1] || !deadline || deadline > 9007199254740991ULL ||
@@ -142,33 +142,28 @@ inline std::string Script(const std::string& fixture, const std::string& match,
         if(!timeOK()) return fail('deadline');
         var base=new Folder(root);
         if(!base.exists || base.alias || !scope() || p.revision!==revision) return fail('scope');
-        if(step===1 || step===6) {
+        // The observer alone closes and opens files through the project suite.
+        if(state==='CREATE') {
             if(p.file!==null || p.numItems!==0 || p.renderQueue.numItems!==0) return fail('blank');
-            var file=new File(path);
-            if(step===1) {
-                phase='create';
-                if(file.exists || file.alias || new File(copy).exists) return fail('exists');
-                c=p.items.addComp(n,64,48,1,1,24);
-                c.layers.addSolid([1,0,0],n+' Red',64,48,1,1);
-                c.layers.addSolid([0,0,0],n,64,48,1,1).property('ADBE Transform Group')
-                    .property('ADBE Position').setValue([48,24]);
-                if(!scope() || file.exists || file.alias) return fail('create');
-                p.save(file);
-                if(guard(false) || p.dirty!==false) return fail('save-input');
-                // Force a real reopen even on hosts that reuse an already open file.
-                if(!p.close(CloseOptions.PROMPT_TO_SAVE_CHANGES)) return fail('close-input');
-                p=app.project;
-                if(!scope() || p.file!==null || p.numItems!==0 || p.renderQueue.numItems!==0)
-                    return fail('after-close');
-                c=null;
-            }
-            phase='open';
-            if(!scope() || !file.exists || file.alias || !file.length) return fail('input');
-            p=app.open(file);
-            observed=1;
+            var file=new File(input);
+            phase='create';
+            if(file.exists || file.alias || new File(copy).exists) return fail('exists');
+            c=p.items.addComp(n,64,48,1,1,24);
+            c.layers.addSolid([1,0,0],n+' Red',64,48,1,1);
+            c.layers.addSolid([0,0,0],n,64,48,1,1).property('ADBE Transform Group')
+                .property('ADBE Position').setValue([48,24]);
+            if(!scope() || file.exists || file.alias) return fail('create');
+            p.save(file);
+            if(guard(false) || p.dirty!==false) return fail('save-input');
+            if(!file.exists || file.alias || !file.length) return fail('input');
+            return 'AEHL-PROJECT-INPUT-1\nrevision='+observed+'\n'+ids;
         }
         reason=guard(false);
-        if(reason || (step!==1 && step!==6 && observed!==revision)) return fail(reason || 'revision');
+        if(reason || observed!==revision) return fail(reason || 'revision');
+        if(state==='INPUT') {
+            if(p.dirty!==false || !p.file.exists || !p.file.length) return fail('input');
+            return 'OK';
+        }
         if(step===7 || step===8) return 'OK';
         if(step===9) {
             var answers=choose('CANCEL')+'|'+choose('CLOSE')+'|'+choose('TIMEOUT');

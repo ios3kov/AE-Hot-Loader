@@ -550,7 +550,8 @@ constexpr ProjectProfile profile{
 // original descriptor through reopen, and verify identity and bytes on both sides.
 struct SavedProject {
 #ifdef AEHL_SIMPLEST_PROJECT
-    static constexpr auto name = "Project.aep";
+    const char* const name;
+    explicit SavedProject(const char* file_name = "Project.aep") : name(file_name) {}
 #else
     static constexpr auto name = profile.file;
 #endif
@@ -641,8 +642,18 @@ class Backend {
         const auto* p = project_suite_.value;
         A_long count = 0; AEGP_ProjectH current = nullptr; A_Boolean dirty = TRUE;
         AEGP_ProjBitDepth depth{};
-        diagnostic_stage="native-project-count";
-        Require(p->AEGP_GetNumProjects(&count) == 0 && count == 1);
+        DiagnosticStage("native-project-count");
+        const auto count_error = p->AEGP_GetNumProjects(&count);
+        if (count_error) {
+            diagnostic_host_error = count_error;
+            diagnostic_host_error_known = true;
+            Require(false);
+        }
+#ifdef AEHL_SIMPLEST_PROJECT
+        if (count != 1) DiagnosticStage(count == 0 ? "native-project-empty" :
+                                       count > 1 ? "native-project-multiple" : "native-project-invalid");
+#endif
+        Require(count == 1);
         diagnostic_stage="native-project-handle";
         Require(p->AEGP_GetProjectByIndex(0, &current) == 0 && current && (!project_ || current == project_));
         diagnostic_stage="native-project-clean";
@@ -1103,9 +1114,94 @@ public:
         }
         ProjectGuard();
     }
+    void ProjectIds(const std::string& response) {
+        DiagnosticStage("project-ids");
+        std::string ids;
+        for (const std::string label : {"comp_id=", "target_id=", "background_id="}) {
+            const auto pos = response.find("\n" + label);
+            Require(pos != response.npos && response.find("\n" + label, pos + 1) == response.npos);
+            const auto start = pos + 1 + label.size(), end = response.find('\n', start);
+            Require(end != response.npos && end > start && end - start <= 16 &&
+                    response[start] != '0' && response.find_first_not_of("0123456789", start) == end);
+            ids += label + response.substr(start, end - start) + "|";
+        }
+        if (object_ids_.empty()) object_ids_ = ids;
+        Require(object_ids_ == ids);
+    }
+    std::int64_t CurrentRevision() {
+        ProjectGuard();
+        const auto value = Script("String(app.project.revision)");
+        DiagnosticStage("project-current-revision");
+        const auto number = std::stoll(value);
+        Require(number > 0 && number <= 9007199254740991LL && value == std::to_string(number));
+        return number;
+    }
+    // A project opened by JSX was visible to its script while the SDK reported
+    // no unique project. Use the same SDK transition as SaveAndReopen. Never
+    // close anything except the checked clean input or the owned blank.
+    void OpenProjectFixture() {
+        ProjectGuard();
+        const auto* p = project_suite_.value;
+        DiagnosticStage("project-open-api");
+        Require(!reference_ && p->AEGP_NewProject && p->AEGP_OpenProjectFromPath);
+        const auto path = std::string(calibration_control) + (copy_ ? "/Project.aep" : "/Input.aep");
+        startup_queue::Quote(path);
+        std::vector<A_UTF16Char> wide(path.begin(), path.end());
+        wide.push_back(0);
+        std::unique_ptr<SavedProject> input;
+        std::string digest;
+        if (!copy_) {
+            const auto created = ProjectScript("CREATE");
+            DiagnosticStage("project-create");
+            Require(created.rfind("AEHL-PROJECT-INPUT-1\n", 0) == 0);
+            revision_ = std::stoll(startup_queue::ReferenceRevisionLine(created, revision_));
+            ProjectIds(created);
+            ProjectGuard();
+            GuardProject();
+            DiagnosticStage("project-input-file");
+            input = std::make_unique<SavedProject>("Input.aep");
+            digest = input->Hash();
+            const auto checked = ProjectScript("INPUT");
+            DiagnosticStage("project-input-identity");
+            Require(checked == "OK" && input->Hash() == digest);
+            GuardProject();
+            ProjectGuard();
+            root_ = nullptr;
+            AEGP_ProjectH fresh = nullptr;
+            DiagnosticStage("project-new");
+            diagnostic_host_error = p->AEGP_NewProject(&fresh);
+            diagnostic_host_error_known = true;
+            Require(!diagnostic_host_error && fresh);
+            project_ = fresh;
+            revision_ = BlankProjectRevision();
+        }
+        ProjectGuard();
+        DiagnosticStage("project-before-open-file");
+        if (input) Require(input->Hash() == digest);
+        Require(revision_ > 0 && BlankProjectRevision() == revision_);
+        ProjectGuard();
+        root_ = nullptr;
+        AEGP_ProjectH opened = nullptr;
+        DiagnosticStage("project-open");
+        diagnostic_host_error = p->AEGP_OpenProjectFromPath(wide.data(), &opened);
+        diagnostic_host_error_known = true;
+        Require(!diagnostic_host_error && opened);
+        project_ = opened;
+        GuardProject();
+        ProjectGuard();
+        DiagnosticStage("project-after-open-file");
+        if (input) Require(input->Hash() == digest);
+        DiagnosticStage("project-after-open-color");
+        Require(NonOCIO());
+        revision_ = CurrentRevision();
+        const auto checked = ProjectScript(copy_ ? "FINAL" : "INPUT");
+        DiagnosticStage("project-after-open-identity");
+        Require(checked == "OK");
+        GuardProject();
+        ProjectGuard();
+    }
     void ProjectFrame(const std::string& state) {
         const bool connected = state != "BEFORE";
-        const bool opening = !connected || state == "RESTART";
         const bool applied = connected && state != "AFTER";
         const bool enabled = applied && state != "OFF";
         ProjectGuard();
@@ -1125,33 +1221,8 @@ public:
         Save(("response-" + state).c_str(), response);
         Require(response.rfind("AEHL-CAL-QUEUE-1\nstatus=DONE\n", 0) == 0);
         DiagnosticStage("project-revision");
-        const auto line = startup_queue::ReferenceRevisionLine(response, opening ? 1 : revision_);
-        DiagnosticStage("project-ids");
-        std::string ids;
-        for (const std::string label : {"comp_id=", "target_id=", "background_id="}) {
-            const auto pos = response.find("\n" + label);
-            Require(pos != response.npos && response.find("\n" + label, pos + 1) == response.npos);
-            const auto start = pos + 1 + label.size(), end = response.find('\n', start);
-            Require(end != response.npos && end > start && end - start <= 16 &&
-                    response[start] != '0' && response.find_first_not_of("0123456789", start) == end);
-            ids += label + response.substr(start, end - start) + "|";
-        }
-        if (opening) object_ids_ = ids;
-        Require(object_ids_ == ids);
-        // Only a successful owned open may invalidate the former blank handle.
-        if (opening) {
-            root_ = nullptr;
-            project_ = nullptr;
-            A_long count = 0;
-            DiagnosticStage("project-open-count");
-            diagnostic_host_error = project_suite_.value->AEGP_GetNumProjects(&count);
-            diagnostic_host_error_known = true;
-            Require(!diagnostic_host_error && count == 1);
-            DiagnosticStage("project-open-handle");
-            diagnostic_host_error = project_suite_.value->AEGP_GetProjectByIndex(0, &project_);
-            diagnostic_host_error_known = true;
-            Require(!diagnostic_host_error && project_);
-        }
+        const auto line = startup_queue::ReferenceRevisionLine(response, revision_);
+        ProjectIds(response);
         ProjectGuard();
         DiagnosticStage("project-color-after-frame");
         Require(NonOCIO());
@@ -1192,9 +1263,9 @@ public:
         Require(Consume() && BlankProjectRevision() == revision_ && BeforeMutation());
         if (!copy_) {
             Require(PrepareColor() && ObservationAllowed());
-            const auto value = Script("String(app.project.revision)");
-            revision_ = std::stoll(value);
-            Require(value == std::to_string(revision_) && revision_ >= revision);
+            revision_ = CurrentRevision();
+            Require(revision_ >= revision);
+            OpenProjectFixture();
             ProjectFrame("BEFORE");
             const auto probes = ProjectScript("NEGATIVES");
             DiagnosticStage("project-negative-probes");
@@ -1225,8 +1296,12 @@ public:
         CheckPrepared();
         ObserveBridge(bridge_key_, false);
         CheckPrepared();
-        if (copy_) ProjectFrame("RESTART");
-        else for (const auto state : {"AFTER", "A", "OFF", "B"}) ProjectFrame(state);
+        if (copy_) {
+            OpenProjectFixture();
+            ProjectFrame("RESTART");
+        } else {
+            for (const auto state : {"AFTER", "A", "OFF", "B"}) ProjectFrame(state);
+        }
         ObserveBridge(bridge_key_, true);
         const auto final_check = ProjectScript("FINAL");
         DiagnosticStage("project-final-check");
