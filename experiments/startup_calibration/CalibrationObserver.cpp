@@ -44,7 +44,12 @@
 #if defined(AEHL_SCENE_PAIR) || defined(AEHL_SCENE_RETIME) || defined(AEHL_SCENE_GLOW) || defined(AEHL_GENERIC_SLOTSET)
 #define AEHL_EXTENDED_SCENE 1
 #include "SlotMotion.hpp"
-#if defined(AEHL_REQUIRE_ABSENCE) && !defined(AEHL_SCENE_PAIR)
+#ifdef AEHL_PICK_RENDER
+#if !defined(AEHL_REQUIRE_ABSENCE) || !defined(AEHL_GENERIC_RUNTIME) || defined(AEHL_SCENE_PAIR)
+#error Picker rendering requires an isolated runtime slot set
+#endif
+#include "PickRender.hpp"
+#elif defined(AEHL_REQUIRE_ABSENCE) && !defined(AEHL_SCENE_PAIR)
 #include "IsolatedGlow.hpp"
 #endif
 #include "../marker_bridge/GenericCapabilities.hpp"
@@ -848,7 +853,7 @@ public:
             << "\napply=" << reinterpret_cast<std::uintptr_t>(e->AEGP_ApplyEffect)
             << "\nreverse=" << reinterpret_cast<std::uintptr_t>(e->AEGP_GetInstalledKeyFromLayerEffect) << '\n';
         DiagnosticStage("backend-suite-journal");
-#if defined(AEHL_REQUIRE_ABSENCE) && !defined(AEHL_SCENE_PAIR)
+#if defined(AEHL_REQUIRE_ABSENCE) && !defined(AEHL_SCENE_PAIR) && !defined(AEHL_PICK_RENDER)
         // The probe and selection share one directory. Keep the suite
         // journals separate and write each exactly once.
         if (!exclusion) {
@@ -1678,7 +1683,37 @@ public:
     std::string pick_, choice_, descriptor_, catalog_;
     std::int64_t pick_revision_ = 0;
 
+#ifdef AEHL_PICK_RENDER
+    std::string reload_;
+    void CheckReload() const {
+        if (reload_.empty()) Require(!Exists("pick-reload") && !Exists("pick-refreshed"));
+        else Require(Read("pick-reload") == reload_ && Read("pick-refreshed") == reload_);
+    }
+    void Reload(const std::string& text) {
+        DiagnosticStage("runtime-reload");
+        const auto guard = [&] {
+            Require(!generic_auto && reload_.empty() && pick_.empty() && !Exists("pick-refreshed") &&
+                    !Exists("generic-pick") && !Exists("generic-choice") && !Exists("generic-catalog") &&
+                    !Exists("generic-candidate") && !Exists("absence-request") && !Exists("absence-proof") &&
+                    !Exists("request") && Read("pick-reload") == text && cleanup_ok && ObservationAllowed());
+            ExclusionDirectory(true);
+        };
+        pick_revision_ = BlankProjectRevision();
+        Require(pick_revision_ > 0);
+        guard();
+        const auto response = Script(std::string("(\n") + effect_picker + "\n)([]," +
+            std::to_string(deadline_) + ",undefined,undefined,undefined,true)");
+        DiagnosticStage("runtime-reload-result");
+        Require(response == "RELOAD" && BlankProjectRevision() == pick_revision_);
+        guard();
+        reload_ = text;
+        Save("pick-refreshed", text);
+    }
+#endif
     void CheckCatalog() {
+#ifdef AEHL_PICK_RENDER
+        CheckReload();
+#endif
         Require(catalog_.empty() ? !Exists("generic-catalog") :
             Read("generic-catalog", generic_effect::Candidate::catalog_limit) == catalog_);
     }
@@ -1686,6 +1721,10 @@ public:
         DiagnosticStage("runtime-pick-guard");
         Require(!generic_auto && pick_.empty() && !Exists("generic-choice") &&
                 !Exists("generic-candidate") && !Exists("request"));
+#ifdef AEHL_PICK_RENDER
+        CheckReload();
+        if (!reload_.empty()) Require(BlankProjectRevision() == pick_revision_);
+#endif
         pick_ = pick;
         pick_revision_ = BlankProjectRevision();
         Require(pick_revision_ > 0 && ObservationAllowed() && cleanup_ok);
@@ -1698,18 +1737,30 @@ public:
             paths = generic_effect::Candidate::Catalog(catalog_);
             args += ",undefined,undefined,[";
             for (const auto& item : paths) {
+#ifndef AEHL_PICK_RENDER
                 Require(std::filesystem::canonical(item) == item && std::filesystem::is_directory(item));
+#endif
                 if (args.back() != '[') args += ',';
                 args += startup_queue::Quote(item);
             }
             args += "]";
         }
+#ifdef AEHL_PICK_RENDER
+        // The external launcher inspects the selected original. This
+        // process can see the staged copy only, even for a listed path.
+        if (catalog_digest.empty()) args += ",undefined,undefined,[]";
+        args += ",true";
+#endif
         CheckCatalog();
         Require(ObservationAllowed());
         const auto path = Script(std::string("(\n") + effect_picker + "\n)(" + args + ")");
         DiagnosticStage("runtime-pick-result");
         CheckCatalog();
+#ifdef AEHL_PICK_RENDER
+        Require(!Exists("absence-request") && !Exists("absence-proof"));
+#else
         Require(paths.empty() || std::binary_search(paths.begin(), paths.end(), path));
+#endif
         Require(path.size() <= 1024 && resident_binding::Path(path) &&
                 std::filesystem::path(path).extension() == ".plugin" &&
                 path.find_first_of("%\\") == path.npos && !startup_queue::Quote(path).empty());
@@ -1718,6 +1769,15 @@ public:
         choice_ = path + "\n";
         Save("generic-choice", choice_);
     }
+#ifdef AEHL_PICK_RENDER
+    void CheckChoice(const generic_effect::Absence& probe) {
+        CheckCatalog();
+        Require(ObservationAllowed() && probe.deadline == deadline_ && !choice_.empty() &&
+                Read("generic-pick") == pick_ && Read("generic-choice", 1025) == choice_ &&
+                generic_effect::Absence::Hash(choice_.substr(0, choice_.size()-1)) == probe.source_sha256 &&
+                BlankProjectRevision() == pick_revision_ && !Exists("generic-candidate"));
+    }
+#endif
     void CheckCandidate() {
         DiagnosticStage("runtime-descriptor-check");
         CheckCatalog();
@@ -1725,6 +1785,12 @@ public:
         const auto& source = candidate_->Original();
 #ifdef AEHL_REQUIRE_ABSENCE
         CheckExclusion();
+#ifdef AEHL_PICK_RENDER
+        Require(exclusion->slot == static_cast<int>(slotset_index) &&
+                exclusion->flags == generic_selection.flags && exclusion->flags2 == generic_selection.flags2 &&
+                exclusion->source_sha256 == generic_effect::Absence::Hash(source) &&
+                exclusion->match == generic_selection.match && exclusion->uuid == generic_selection.uuid);
+#else
         if (slotset_index == 2) {
             // The host deliberately cannot read the excluded original. Bind
             // its approved source path to the launcher's external pin. The
@@ -1733,7 +1799,10 @@ public:
                     exclusion->match == generic_selection.match && exclusion->uuid == generic_selection.uuid);
         } else
 #endif
+#endif
+#ifndef AEHL_PICK_RENDER
         Require(std::filesystem::canonical(source) == source && std::filesystem::is_directory(source));
+#endif
 #ifdef AEHL_GENERIC_PROJECT
         CheckPanelCatalog();
         Require(Read(Leaf("panel-ack-",connect_seq_).c_str()) == panel_selected_ack_);
@@ -1857,9 +1926,14 @@ public:
         DiagnosticStage("excluded-registry");
         CheckExclusion();
         Require(digest == exclusion->registry && generic_count_ == exclusion->count);
+#ifdef AEHL_PICK_RENDER
+        Require(!guests && generic_source_.binary.filename() == exclusion->basename);
+        if (!connected) exclusion->Image();
+#else
         if (slotset_index == 2)
             Require(!guests && generic_source_.binary.filename() == exclusion->basename);
         if (slotset_index == 1 || !connected) exclusion->Image();
+#endif
 #endif
         if (generic_registry_.empty()) generic_registry_ = digest;
         Require(generic_registry_ == digest);
@@ -1919,14 +1993,20 @@ public:
             Require(s.params >= 1 && s.params <= 1024);
 #else
             DiagnosticStage("generic-render-counts");
+#ifdef AEHL_PICK_RENDER
+            Require(s.smart_renders >= 1);
+#else
             Require(s.renders + s.smart_renders >= 2);
+#endif
             // PF_OutData::num_params includes the implicit layer. The JSX
             // property group is a separate view, checked by the scene script.
             DiagnosticStage("generic-sdk-param-count");
 #ifdef AEHL_GENERIC_UNIVERSAL
             Require(s.params >= 1 && s.params <= 1024);
             DiagnosticStage("generic-smart-render-counts");
-#ifdef AEHL_GENERIC_SLOTSET
+#ifdef AEHL_PICK_RENDER
+            Require(s.pre_renders >= s.smart_renders);
+#elif defined(AEHL_GENERIC_SLOTSET)
             Require(s.smart_renders >= (slotset_index == 2 ? 2u : 7u) && s.pre_renders >= s.smart_renders);
 #else
             Require(s.smart_renders >= 3 && s.pre_renders >= s.smart_renders);
@@ -1970,7 +2050,9 @@ public:
             ",sha256:" + startup_queue::Quote(s.sha256) + ",source:" + startup_queue::Quote(generic_original) +
             ",bundle:" + startup_queue::Quote(generic_source_.bundle.string()) +
             ",binary:" + startup_queue::Quote(generic_source_.binary.string()) + "}]," +
-#ifdef AEHL_GENERIC_RUNTIME
+#ifdef AEHL_PICK_RENDER
+            std::to_string(deadline_) + ",undefined,true,undefined,true)";
+#elif defined(AEHL_GENERIC_RUNTIME)
             std::to_string(deadline_) + (generic_auto ? ",0)" : ",undefined,true)");
 #else
             std::to_string(deadline_) + (generic_auto ? ",0)" : ")");
@@ -2164,7 +2246,9 @@ public:
         const auto scene_control = SceneControl();
 #else
         const auto scene_control = calibration_control;
-#ifdef AEHL_GENERIC_SLOTSET
+#ifdef AEHL_PICK_RENDER
+        constexpr bool glow = false;
+#elif defined(AEHL_GENERIC_SLOTSET)
         const bool glow = slotset_index == 2;
 #elif defined(AEHL_SCENE_GLOW)
         constexpr bool glow = true;
@@ -2172,7 +2256,9 @@ public:
         constexpr bool glow = false;
 #endif
 #endif
-#if defined(AEHL_REQUIRE_ABSENCE) && !defined(AEHL_SCENE_PAIR)
+#ifdef AEHL_PICK_RENDER
+        const auto scene = generic_motion::Picked;
+#elif defined(AEHL_REQUIRE_ABSENCE) && !defined(AEHL_SCENE_PAIR)
         Require(glow);
         const auto scene = generic_motion::IsolatedGlow;
 #else
@@ -2211,6 +2297,11 @@ public:
             return Script(program);
         };
 #ifdef AEHL_EXTENDED_SCENE
+#ifdef AEHL_PICK_RENDER
+        for (const std::string state : {"OFF", "ON", "REPEAT"}) {
+            const bool applied = state != "OFF";
+            const bool first = state == "ON";
+#else
         const std::vector<std::string> states = glow
             ? std::vector<std::string>{"OFF", "CLIPPED", "EXPANDED"}
             : std::vector<std::string>{"OFF_A", "OFF_B", "OFF_C", "FULL_A", "FULL_B", "FULL_C",
@@ -2218,6 +2309,7 @@ public:
         for (const auto& state : states) {
             const bool applied = state.rfind("OFF", 0) != 0;
             const bool first = state == (glow ? "CLIPPED" : "FULL_A");
+#endif
 #else
         for (const std::string state : {"OFF_A", "OFF_B", "A", "B"
 #if defined(AEHL_GENERIC_UNIVERSAL) || defined(AEHL_NATIVE_MOTION)
@@ -2257,11 +2349,20 @@ public:
 #if defined(AEHL_GENERIC_UNIVERSAL) || defined(AEHL_NATIVE_MOTION)
             if (applied) {
                 DiagnosticStage("motion-parameters");
+#ifdef AEHL_PICK_RENDER
+                // AE exposes zero JSX controls for some valid effects.
+                const auto n = response.find("\nparameters=0\n") != std::string::npos
+                    ? 0 : MotionId(response, "parameters=");
+                const auto label = response.find("\nparameters=");
+                Require(response.find("\nparameters=", label+1) == response.npos &&
+                        n <= 1024 && (first ? scene_params == -1 : n == scene_params));
+#else
                 const auto n = MotionId(response, "parameters=");
 #ifdef AEHL_EXTENDED_SCENE
                 Require(n >= 4 && n <= 1024 && (first ? scene_params == -1 : n == scene_params));
 #else
                 Require(n <= 1024 && (state == "A" || n == scene_params));
+#endif
 #endif
                 scene_params = n;
             }
@@ -2269,7 +2370,11 @@ public:
 #ifdef AEHL_GENERIC_BRIDGE
             DiagnosticStage("generic-render-count");
             const auto after = GenericCounter();
+#ifdef AEHL_PICK_RENDER
+            Require(!applied ? after == before : state == "REPEAT" ? after >= before : after > before);
+#else
             Require(!applied ? after == before : state == "RESTORE" ? after >= before : after > before);
+#endif
 #endif
             MotionLayer(MotionId(response, "comp_id="), MotionId(response, "target_id="), applied);
             Require(cleanup_ok && ObservationAllowed());
@@ -2992,6 +3097,13 @@ std::unique_ptr<PendingChoice> choosing;
 
 [[maybe_unused]] bool AwaitChoice() {
     if (generic_auto) return false;
+#ifdef AEHL_PICK_RENDER
+    if (choosing && choosing->backend->choice_.empty()) {
+        DiagnosticStage("runtime-await-refresh");
+        Require(choosing->backend->ObservationAllowed() && !Exists("request") && !Exists("generic-choice"));
+        choosing->backend->CheckReload();
+    } else
+#endif
     if (choosing) {
         DiagnosticStage("runtime-pick-deadline");
         Require(choosing->backend->ObservationAllowed());
@@ -2999,16 +3111,29 @@ std::unique_ptr<PendingChoice> choosing;
     }
     DiagnosticStage("runtime-pick-order");
     Require(!Exists("request"));
+#ifdef AEHL_PICK_RENDER
+    const bool reload = !choosing && Exists("pick-reload");
+    if (!reload && !Exists("generic-pick")) return true;
+    DiagnosticStage("runtime-pick-auth");
+    const auto text = Read(reload ? "pick-reload" : "generic-pick");
+#else
     if (!Exists("generic-pick")) return true;
     DiagnosticStage("runtime-pick-auth");
     const auto text = Read("generic-pick");
+#endif
     std::istringstream input(text);
     std::string ignored, binary;
     std::uint64_t deadline = 0;
     Require(bool(input >> ignored >> ignored >> ignored >> ignored >> deadline >> ignored >> binary));
     const auto prefix = std::string("AEHL-CAL-REQUEST-2 ") + calibration_token + " " +
         std::to_string(getpid()) + " " + std::to_string(Birth()) + " " + std::to_string(deadline) + " ";
+#ifdef AEHL_PICK_RENDER
+    const auto command = prefix + (reload ? "OWNED-GENERIC-RELOAD " : "OWNED-GENERIC-PICK ") + binary;
+    if (choosing) Require(binary == choosing->observer && prefix == choosing->request_prefix);
+    if (reload) Require(text == command + "\n");
+#else
     const auto command = prefix + "OWNED-GENERIC-PICK " + binary;
+#endif
     std::string catalog_digest;
     if (text != command + "\n") {
         Require(bool(input >> catalog_digest) && catalog_digest.size() == 64);
@@ -3018,10 +3143,18 @@ std::unique_ptr<PendingChoice> choosing;
             Module() == calibration_module && Executable() == calibration_executable);
     const auto self = resident_binding::Resolve({calibration_module, Digest(binary)}, {"_AEHL_CalibrationBuildIdentity"});
     Require(self.functions.at("_AEHL_CalibrationBuildIdentity") == reinterpret_cast<void*>(&AEHL_CalibrationBuildIdentity));
-    choosing = std::make_unique<PendingChoice>();
-    choosing->request_prefix = prefix;
-    choosing->observer = binary;
-    choosing->backend = std::make_unique<Backend>(deadline);
+    if (!choosing) {
+        choosing = std::make_unique<PendingChoice>();
+        choosing->request_prefix = prefix;
+        choosing->observer = binary;
+        choosing->backend = std::make_unique<Backend>(deadline);
+    }
+#ifdef AEHL_PICK_RENDER
+    if (reload) {
+        choosing->backend->Reload(text);
+        return true;
+    }
+#endif
     choosing->backend->Pick(text, catalog_digest);
     return true;
 }
@@ -3036,16 +3169,31 @@ bool AwaitAbsence() {
     Require(!slotset_index && !Exists("request") && !Exists("absence-proof") && !Exists("consumed"));
     if (!Exists("absence-request")) return true;
     DiagnosticStage("absence-request");
+#ifdef AEHL_PICK_RENDER
+    Require(choosing && !generic_auto && !Exists("generic-candidate"));
+    auto probe = std::make_unique<generic_effect::Absence>(Read("absence-request", 2048),
+        calibration_token, getpid(), Birth(), Now(), true);
+    Require(probe->observer == choosing->observer && Module() == calibration_module &&
+            Executable() == calibration_executable && probe->slot >= 0 && probe->slot < 3);
+    slotset_index = static_cast<unsigned>(probe->slot);
+    Require(generic_effect::SlotFits(ActiveSlot().flags, ActiveSlot().flags2, probe->flags, probe->flags2));
+    choosing->backend->CheckChoice(*probe);
+#else
     auto probe = std::make_unique<generic_effect::Absence>(Read("absence-request", 2048),
         calibration_token, getpid(), Birth(), Now());
     Require(generic_auto && Module() == calibration_module && Executable() == calibration_executable);
+#endif
     const auto self = resident_binding::Resolve({calibration_module, Digest(probe->observer)},
                                                 {"_AEHL_CalibrationBuildIdentity"});
     Require(self.functions.at("_AEHL_CalibrationBuildIdentity") == reinterpret_cast<void*>(&AEHL_CalibrationBuildIdentity));
     DiagnosticStage("absence-destination");
     ExclusionDirectory(true);
     {
+#ifdef AEHL_PICK_RENDER
+        auto& scan = *choosing->backend;
+#else
         Backend scan(probe->deadline);
+#endif
         probe->revision = scan.BlankProjectRevision();
         DiagnosticStage("absence-dyld");
         probe->Image();
@@ -3066,6 +3214,11 @@ bool AwaitAbsence() {
         "\nterminal=EXPLICIT_NONE\nguest_matches=0\nimage=ABSENT\nmatch_hex=" + Hex(probe->match) +
         "\nbasename_hex=" + Hex(probe->basename) + "\nuuid=" + probe->uuid +
         "\nsource_sha256=" + probe->source_sha256 + "\n";
+#ifdef AEHL_PICK_RENDER
+    probe->proof += "flags=" + std::to_string(probe->flags) + "\nflags2=" + std::to_string(probe->flags2) +
+                    "\nslot=" + std::to_string(probe->slot) + "\n";
+    choosing->backend->CheckChoice(*probe);
+#endif
     Save("absence-proof", probe->proof);
     exclusion = std::move(probe);
     return true;
@@ -3347,6 +3500,15 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
     struct IdleReset { ~IdleReset() { idle_active=false; } } reset;
     try {
         if (PollFrame() || PollNames() || consumed) return 0;
+#ifdef AEHL_PICK_RENDER
+        if (!choosing || choosing->backend->choice_.empty()) {
+            DiagnosticStage("pick-before-probe");
+            Require(!Exists("absence-request") && !Exists("absence-proof") && !Exists("generic-candidate"));
+            ExclusionDirectory(true);
+            if (AwaitChoice()) return 0;
+        }
+        Require(choosing && choosing->backend->ObservationAllowed());
+#endif
 #ifdef AEHL_REQUIRE_ABSENCE
         if (AwaitAbsence()) return 0;
 #endif
@@ -3374,6 +3536,10 @@ A_Err Idle(AEGP_GlobalRefcon, AEGP_IdleRefcon, A_long*) noexcept {
         constexpr auto mode = "OWNED-GENERIC-PAIR";
         std::string second_digest;
         slotset_index = 1;
+#elif defined(AEHL_PICK_RENDER)
+        Require(!generic_auto && choosing && exclusion && exclusion->slot == static_cast<int>(slotset_index) &&
+                ownership == "OWNED-GENERIC-PICK-RENDER");
+        constexpr auto mode = "OWNED-GENERIC-PICK-RENDER";
 #elif defined(AEHL_REQUIRE_ABSENCE)
         Require(generic_auto && !choosing && !slotset_index && ownership == "OWNED-GENERIC-GLOW");
         constexpr auto mode = "OWNED-GENERIC-GLOW";
@@ -3668,6 +3834,9 @@ A_Err EntryPointFunc(SPBasicSuite* suites, A_long, A_long, AEGP_PluginID id, AEG
             Executable() != calibration_executable || Module() != calibration_module)
             return 0;
         if (Exists("ready") || Exists("consumed") || Exists("result") || Exists("begin")) return 0;
+#ifdef AEHL_PICK_RENDER
+        Require(!Exists("pick-reload") && !Exists("pick-refreshed") && !Exists("generic-pick"));
+#endif
         StartupStage(0);
         DiagnosticStage("idle-registration"); basic = suites; plugin_id = id;
         StartupStage(1);

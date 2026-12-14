@@ -66,7 +66,8 @@ def write(path, data):
 
 
 def publish(control, data, leaf='request'):
-    limits = {'absence-request': 2048, 'generic-pick': 1024, 'generic-candidate': 600 * 1024, 'generic-catalog': 32 * 2049}
+    limits = {'absence-request': 2048, 'generic-pick': 1024, 'pick-reload': 1024,
+              'generic-candidate': 600 * 1024, 'generic-catalog': 32 * 2049}
     if re.fullmatch(r'panel-(?:ack|catalog)-(?:[1-9]|[12][0-9]|3[0-2])', leaf):
         limits[leaf] = 1024 if leaf.startswith('panel-ack-') else 96 * 1024
     need(leaf in ('request', 'hot-installed', 'hot-connect', 'project-connect') or leaf in limits,
@@ -527,6 +528,10 @@ def generic_package():
 
 
 def verify_generic(record, base, installed=False):
+    if 'pick_render' in record:
+        need(record['pick_render'] is True and 'slotset' in record and 'scene_pair' not in record
+             and 'pair_profile' not in record, 'invalid manual render manifest')
+        return generic_package().verify_slotset(record, base, installed=installed)
     if 'pair_profile' in record:
         return pair_kit().verify_scene(record, base, installed=installed)
     if 'scene_pair' in record:
@@ -676,7 +681,7 @@ def prepare(manifest, expected_hash):
     generic = 'generic' in record
     need('scene_profile' not in record or record.get('compatibility') == 'native-motion',
          'unexpected scene in manifest')
-    if generic or 'slotset' in record or any(k.startswith('generic_') for k in record):
+    if generic or 'slotset' in record or 'pick_render' in record or any(k.startswith('generic_') for k in record):
         verify_generic(record, base)
     elif record.get('compatibility') == 'native-motion' or 'motion_guest' in record:
         verify_native_motion(record, base)

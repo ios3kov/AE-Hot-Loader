@@ -1,10 +1,13 @@
 // An empty list asks for a candidate only. The launcher inspects that source
 // before the observer supplies the verified copy for a separate confirmation.
-(function effectPicker(records, deadline, diagnosticIndex, preselect, candidates) {
+(function effectPicker(records, deadline, diagnosticIndex, preselect, candidates, pickRender) {
     try {
         if (!(records instanceof Array) || records.length > 256 ||
             typeof deadline !== "number" || !isFinite(deadline) || deadline !== Math.floor(deadline))
             return "CANCEL";
+        if (pickRender !== undefined && pickRender !== true) return "CANCEL";
+        if (pickRender && (diagnosticIndex !== undefined ||
+            (records.length && (records.length !== 1 || preselect !== true)))) return "CANCEL";
         var start = new Date().getTime();
         var limit = 590;
         function fresh() {
@@ -15,10 +18,22 @@
             return typeof value === "string" && value.length > 0 && value.length <= limit &&
                 !/[\x00-\x1f\x7f\u2028\u2029\u202a-\u202e\u2066-\u2069]/.test(value);
         }
+        function chooseBundle() {
+            if (!fresh()) return "CANCEL";
+            var choice = File.openDialog("Choose an effect (.plugin) or its executable in Contents/MacOS");
+            if (!choice || choice.alias || !fresh()) return "CANCEL";
+            var path = choice.fsName;
+            if (!clean(path, 1100) || /[^ -~]|%|\/\.|\/\/|\\/.test(path)) return "CANCEL";
+            var parts = /^(\/.+\.plugin)(?:\/Contents\/MacOS\/[^\/]+)?$/.exec(path);
+            if (!parts || parts[1].length > 1024 || (path !== parts[1] && !choice.exists)) return "CANCEL";
+            var bundle = new Folder(parts[1]);
+            if (!bundle.exists || bundle.alias || !fresh()) return "CANCEL";
+            return parts[1];
+        }
         // Only direct children supplied by the launcher. No directory enumeration
         // or execution here. The verified copy still needs a separate Connect.
         function pickListed(paths) {
-            if (!(paths instanceof Array) || !paths.length || paths.length > 32 ||
+            if (!(paths instanceof Array) || (!paths.length && !pickRender) || paths.length > 32 ||
                 records.length || diagnosticIndex !== undefined || preselect !== undefined || !fresh())
                 return "CANCEL";
             var root = "", names = [], i, selectedPath = "", finished = false;
@@ -34,9 +49,12 @@
             dialog.orientation = "column";
             dialog.alignChildren = ["fill", "top"];
             dialog.add("statictext", undefined, "Choose an effect to verify");
-            var location = dialog.add("statictext", undefined, root, {multiline:true});
+            var location = dialog.add("statictext", undefined, root || "Choose a .plugin file to verify.", {multiline:true});
             location.preferredSize = [480,42];
             function validPath(path) {
+                // The host can be denied read access to an installed package.
+                // The launcher independently verifies the selected path and copy.
+                if (pickRender) return fresh();
                 var folder = new Folder(path);
                 return folder.exists && !folder.alias && fresh();
             }
@@ -65,6 +83,17 @@
                 menu.onChange = function () { next.enabled = !!menu.selection; };
                 next.onClick = function () { if (menu.selection) pick(menu.selection.index); };
             }
+            if (pickRender) {
+                var other = dialog.add("button", undefined, "Choose another .plugin...");
+                other.onClick = function () {
+                    if (finished) return;
+                    var file = chooseBundle();
+                    if (file === "CANCEL") return;
+                    finished = true;
+                    selectedPath = file;
+                    dialog.close(1);
+                };
+            }
             var stop = dialog.add("button", undefined, "Cancel", {name:"cancel"});
             dialog.cancelElement = dialog.defaultElement = stop;
             stop.onClick = function () { pick(-1); };
@@ -74,15 +103,29 @@
         if (candidates !== undefined) return pickListed(candidates);
         if (records.length === 0) {
             if (!fresh() || diagnosticIndex !== undefined || preselect !== undefined) return "CANCEL";
-            var choice = File.openDialog("Choose an effect (.plugin) or its executable in Contents/MacOS");
-            if (!choice || choice.alias || !fresh()) return "CANCEL";
-            var path = choice.fsName;
-            if (!clean(path, 1100) || /[^ -~]|%|\/\.|\/\/|\\/.test(path)) return "CANCEL";
-            var parts = /^(\/.+\.plugin)(?:\/Contents\/MacOS\/[^\/]+)?$/.exec(path);
-            if (!parts || parts[1].length > 1024 || (path !== parts[1] && !choice.exists)) return "CANCEL";
-            var bundle = new Folder(parts[1]);
-            if (!bundle.exists || bundle.alias || !fresh()) return "CANCEL";
-            return parts[1];
+            if (pickRender) {
+                var prompt = new Window("dialog", "AE Hot Loader");
+                prompt.orientation = "column";
+                prompt.alignChildren = ["fill", "top"];
+                prompt.add("statictext", undefined, "Reload the folder to see newly added effects.");
+                var reloadNow = prompt.add("button", undefined, "Reload Plugins");
+                var cancelReload = prompt.add("button", undefined, "Cancel", {name:"cancel"});
+                var accepted = false, answered = false;
+                prompt.defaultElement = prompt.cancelElement = cancelReload;
+                reloadNow.onClick = function () {
+                    if (answered) return;
+                    answered = true;
+                    accepted = fresh();
+                    prompt.close(accepted ? 1 : 2);
+                };
+                cancelReload.onClick = function () {
+                    answered = true;
+                    accepted = false;
+                    prompt.close(2);
+                };
+                return prompt.show() === 1 && accepted && fresh() ? "RELOAD" : "CANCEL";
+            }
+            return chooseBundle();
         }
         function available(item) {
             if (!fresh() || !item || !clean(item.name,128) || !clean(item.match,128) ||
@@ -123,10 +166,14 @@
         details.preferredSize = [530,116];
         var remaining = Math.floor(Math.min(limit, deadline - start / 1000));
         w.add("statictext", undefined, "Only verified effects can connect. Confirm within " + remaining + " seconds.");
+        if (pickRender) {
+            w.add("statictext", undefined, "Apply this effect at its defaults in a new test scene, render three frames and save Motion.aep.",
+                {multiline:true}).preferredSize = [530,38];
+        }
         var actions = w.add("group");
         actions.alignment = "right";
         var cancel = actions.add("button", undefined, "Cancel", {name:"cancel"});
-        var connect = actions.add("button", undefined, "Connect");
+        var connect = actions.add("button", undefined, pickRender ? "Connect and render" : "Connect");
         w.cancelElement = w.defaultElement = cancel;
         var rows = [], selected = -1, answer = "CANCEL", phase = "open";
         function clear(message) {

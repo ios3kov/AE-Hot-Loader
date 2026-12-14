@@ -7,9 +7,9 @@ const vm = require('node:vm');
 
 const sha = '2d675b53129872a37c8e86a702f807bdd8c87003443f31d1beeb100ba0ca4ed2';
 const matchName = 'Smart Motion Blur 3.x';
-function script(state, {ids = '', version = '6.4.1', digest = sha, revision = 1, deadline = 4000000000, params, universal} = {}) {
+function script(state, {ids = '', version = '6.4.1', digest = sha, revision = 1, deadline = 4000000000, params, universal, picked} = {}) {
     return execFileSync(process.env.RSMB_MOTION_SCRIPT,
-        [String(deadline), String(revision), state, version, digest, ids, ...(params===undefined?[]:[String(params)]), ...(universal?["universal"]:[])], {encoding: 'utf8'});
+        [String(deadline), String(revision), state, version, digest, ids, ...(params===undefined?[]:[String(params)]), ...(picked?["picked"]:universal?["universal"]:[])], {encoding: 'utf8'});
 }
 function host() {
     class File {constructor(name) { this.fsName = name; }}
@@ -195,4 +195,22 @@ test('only the universal probe exposes bounded render exception diagnostics',()=
     }
     const native=host(),slot=host();
     assert.equal(native.run('OFF_A',{params:-1}),slot.run('OFF_A',{params:-1,universal:true}));
+});
+
+test('picked effect renders the same instant before and after one application',()=>{
+    const {p,frames,run}=host();
+    let ids='';
+    for(const state of ['OFF','ON','REPEAT']) {
+        const raw=run(state,{ids,picked:true,params:state==='REPEAT'?14:-1});
+        assert.match(raw,/status=DONE/);
+        assert.ok(raw.includes('state='+state+'\n'));
+        assert.match(raw,/time=12\/24/);
+        assert.match(raw,/inventory_scope=PINNED_PNG/);
+        ids=raw.match(/^(?:comp|target|source|square|background)_id=\d+$/gm).join('|')+'|';
+        assert.equal(p.renderQueue.numItems,0);
+    }
+    assert.deepEqual(frames,['OFF','ON','REPEAT'].map((state,i)=>
+        [12,56,+Boolean(i),'/owned/control/queue-'+state+'/control[#####].png']));
+    assert.match(run('REPEAT',{ids,picked:true,params:13}),/status=REFUSED/);
+    assert.equal(frames.length,3);
 });

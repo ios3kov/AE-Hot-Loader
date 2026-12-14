@@ -235,7 +235,9 @@ DIAGNOSTIC = 'DIAGNOSTIC_VISIBLE_CROSS'
 
 def final_status(report):
     diagnostic = False
-    if 'scene_pair' in report:
+    if 'pick_render' in report:
+        success = pick_status(report)
+    elif 'scene_pair' in report:
         diagnostic = pair_status(report, diagnostic=True)
         success = diagnostic or pair_status(report)
     elif 'panel' in report:
@@ -268,7 +270,7 @@ def final_status(report):
                    and report.get('selection') in ('DIAGNOSTIC', 'MANUAL')
                    and isinstance(report.get('generic'), dict) and 'after' in report['generic']
                    and re.fullmatch('[a-f0-9]{64}', report.get('generic_engine_sha256', ''))
-                   and report['frames'].get('native_comparison') == 'PASS')
+                   and (report.get('pick_render') is True or report['frames'].get('native_comparison') == 'PASS'))
     elif 'motion' in report or report.get('compatibility') == 'native-motion':
         success = (success and report.get('compatibility') == 'native-motion'
                    and report.get('registration_scope') == 'NATIVE' and report.get('license') == 'UNKNOWN'
@@ -302,6 +304,11 @@ def generic_package():
 
 
 def compatibility_mode(record):
+    if 'pick_render' in record:
+        need(record['pick_render'] is True and record.get('generic_auto') is False and 'slotset' in record
+             and record.get('generic') == 'universal'
+             and not {'scene_pair', 'isolated_glow', 'generic_project', 'native_baselines'}.intersection(record),
+             'Нужна сборка для ручного выбора с рендером')
     if 'isolated_glow' in record:
         need(record['isolated_glow'] is True and record.get('scene_pair', True) is True
              and record.get('generic_auto') is True and 'slotset' in record and record.get('generic') == 'universal',
@@ -580,7 +587,9 @@ def verify_cleanup(record, control, observed):
 
 def queue_request(record, observed, deadline):
     profile = compatibility_mode(record)
-    if 'generic' in record:
+    if record.get('pick_render'):
+        mode = b' OWNED-GENERIC-PICK-RENDER '
+    elif 'generic' in record:
         mode = (' OWNED-GENERIC-' + record.get('scene_profile', record['generic']).upper() + ' ').encode('ascii')
     elif profile == 'native-motion':
         mode = (' OWNED-NATIVE-' + record.get('scene_profile', 'motion').upper() + ' ').encode('ascii')
@@ -675,8 +684,12 @@ def checked_evidence(record, control, observed, baseline=None, request=None):
             checked.update(slot_sha256=record['config']['calibration_marker_sha256'] if 'slotset' in record
                            else record['bundles'][0]['binary_sha256'],
                            observer_sha256=record['bundles'][1]['binary_sha256'],
-                           pipl_sha256=record['resource_pipl_identity']['pipl_sha256'],
-                           native_reference_sha256=record['native_reference_sha256'])
+                           pipl_sha256=record['resource_pipl_identity']['pipl_sha256'])
+            if record.get('pick_render'):
+                checked.update(pick_render=True, generic_catalog_sha256=record['generic_catalog_sha256'],
+                               generic_catalog_root=record['generic_catalog_root'])
+            else:
+                checked['native_reference_sha256'] = record['native_reference_sha256']
     if profile:
         checked['compatibility'] = profile
     if profile == 'native-motion':
@@ -878,6 +891,12 @@ def run_project(report):
 
 
 def isolation_prefix(bundle):
+    if isinstance(bundle, tuple):
+        need(1 <= len(bundle) <= 32 and tuple(sorted(set(bundle))) == bundle
+             and all(isinstance(p, Path) for p in bundle),
+             'Нужен список уникальных пакетов')
+        rules = ''.join(isolation_prefix(path)[-1].splitlines(keepends=True)[-1] for path in bundle)
+        return ['/usr/bin/sandbox-exec', '-p', '(version 1)\n(allow default)\n' + rules]
     need(isinstance(bundle, Path) and bundle.is_absolute() and bundle.suffix == '.plugin'
          and bundle.is_dir() and bundle.resolve(strict=True) == bundle and str(bundle).isprintable()
          and bundle.parent != Path('/') and not any(p.startswith('.') for p in bundle.parts),
@@ -927,6 +946,37 @@ except PermissionError:
     return hashlib.sha256(prefix[-1].encode()).hexdigest()
 
 
+def pick_isolation(record, candidates):
+    prefix = isolation_prefix(tuple(sorted(candidates)))
+    allowed = [str(ops.preflight.HOST), record['config']['calibration_module']]
+    allowed.extend(slot['module'] for slot in record['slotset'])
+    denied = []
+    for path, guest in candidates.items():
+        binary = path / Path(guest['module']).relative_to(guest['bundle'])
+        denied.extend((str(binary), str(path / 'Contents/Info.plist')))
+    probe = """
+import sys
+n = int(sys.argv[1]) + 2
+for path in sys.argv[2:n]:
+    with open(path, 'rb') as stream:
+        if len(stream.read(4)) != 4:
+            sys.exit(1)
+for path in sys.argv[n:]:
+    try:
+        with open(path, 'rb') as stream:
+            stream.read(1)
+    except PermissionError:
+        continue
+    sys.exit(1)
+print('ISOLATED')
+"""
+    result = subprocess.run([*prefix, sys.executable, '-IBS', '-c', probe, str(len(allowed)), *allowed, *denied],
+                            capture_output=True, stdin=subprocess.DEVNULL, timeout=15)
+    need(result.returncode == 0 and result.stdout == b'ISOLATED\n' and not result.stderr,
+         'Не подтверждена изоляция пакетов. AE не запущен.')
+    return hashlib.sha256(prefix[-1].encode()).hexdigest()
+
+
 def host_after_exec(child, prefix):
     end = time.monotonic() + 15
     observed = ops.process_identity(child.pid)
@@ -943,7 +993,7 @@ def host_after_exec(child, prefix):
 
 
 def launch_host(record, control, isolated_bundle=None):
-    need(record.get('isolated_glow', False) is (isolated_bundle is not None), 'Неверный профиль изоляции')
+    need((record.get('isolated_glow', False) or record.get('pick_render', False)) is (isolated_bundle is not None), 'Неверный профиль изоляции')
     prefix = isolation_prefix(isolated_bundle) if isolated_bundle is not None else []
     env = {k: v for k, v in os.environ.items() if not k.startswith(('AEHL_', 'AE_HOT_LOADER_'))}
     env['AEHL_STARTUP_CALIBRATION_TOKEN'] = record['token']
@@ -964,7 +1014,7 @@ def launch_host(record, control, isolated_bundle=None):
 
     def wait_for(name, stop):
         while not (control / name).exists():
-            if name.startswith(('hot-', 'project-', 'generic-', 'panel-', 'absence-')) and os.path.lexists(control / 'result'):
+            if name.startswith(('hot-', 'project-', 'generic-', 'panel-', 'absence-', 'pick-')) and os.path.lexists(control / 'result'):
                 failure = live.fields(ops.read(control / 'result', 4096), 'AEHL-CAL-RESULT-2')
                 stage = failure.get('stage', '')
                 need(failure.get('build') == record['build_id'] and re.fullmatch('[a-zA-Z0-9_-]{1,96}', stage),
@@ -988,7 +1038,7 @@ def check_runtime_folder(folder):
 
 
 def runtime_catalog(record, folder, check_host, allow_empty=False):
-    """Only inspect direct children of the explicitly supplied directory after ready."""
+    """Inspect direct children only. Recheck the pick-render isolation list after ready."""
     need(not record['generic_auto'], 'Папка доступна только для ручного выбора')
     check_runtime_folder(folder)
     candidates = {}
@@ -1002,7 +1052,7 @@ def runtime_catalog(record, folder, check_host, allow_empty=False):
             path = Path(item.path)
             try:
                 selection = kit.bind_runtime(record, ops.OUT, path)
-                if 'slotset' in record and selection['generic_slot_index'] not in (1, 2):
+                if 'slotset' in record and not record.get('pick_render') and selection['generic_slot_index'] not in (1, 2):
                     continue
                 guest = selection['generic_guest']
             except (ValueError, OSError, subprocess.SubprocessError):
@@ -1076,7 +1126,8 @@ def inspect_runtime(record, kit):
         record['offline_tests']['generic_capture'] = result.stdout.decode('ascii')
 
 
-def runtime_selection(record, source, control, observed, deadline, stop, guard, wait_for, candidates=None):
+def runtime_selection(record, source, control, observed, deadline, stop, guard, wait_for, candidates=None,
+                      external=None):
     guard()
     if record['generic_auto']:
         need(candidates is None and source is not None, 'Не указан файл для диагностики')
@@ -1098,18 +1149,27 @@ def runtime_selection(record, source, control, observed, deadline, stop, guard, 
         source = Path(path)
         need(str(source) == path and path.isprintable(), 'Недопустимый путь')
         if candidates is not None:
-            need(source in candidates, 'Нет такого эффекта в списке')
+            need(source in candidates or record.get('pick_render') is True, 'Нет такого эффекта в списке')
             verify_pick(dict(pick_record, generic_source=path), control, observed, deadline)
     guard()
     kit = generic_package()
     bound = kit.bind_runtime(record, ops.OUT, source)
     if candidates is not None:
-        need(bound['generic_guest'] == candidates[source], 'Эффект изменился после выбора папки')
+        if record.get('pick_render'):
+            bound['generic_catalog_root'] = str(next(iter(candidates)).parent)
+            if source not in candidates:
+                bound['generic_browse'] = True
+        if source in candidates:
+            need(bound['generic_guest'] == candidates[source], 'Эффект изменился после выбора папки')
         bound['generic_catalog_sha256'] = pick_record['generic_catalog_sha256']
-    if record.get('isolated_glow'):
-        bound['scene_profile'] = 'glow'
+    if record.get('isolated_glow') or record.get('pick_render'):
+        bound['scene_profile'] = 'pick' if record.get('pick_render') else 'glow'
         request = reference.absence_request(bound, observed, deadline)
-        policy = isolation_prefix(source)[-1]
+        if external is not None:
+            bound.update(external_folder=True, catalog_identity=external['identity'])
+            policy = isolation_prefix(external['originals'])[-1]
+        else:
+            policy = isolation_prefix(tuple(sorted(candidates)) if record.get('pick_render') else source)[-1]
         ops.record('absence-intent.json', dict(build=record['build_id'], process=observed, deadline=deadline,
                    policy_sha256=hashlib.sha256(policy.encode()).hexdigest(),
                    request_sha256=hashlib.sha256(request).hexdigest()))
@@ -1127,13 +1187,18 @@ def runtime_selection(record, source, control, observed, deadline, stop, guard, 
     return bound
 
 
-def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, native_reference=None):
+def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, native_reference=None, catalog=None, external=None):
     record = manifest()
     control = ops.OUT / 'control'
     ops.private_directory(control, empty=True)
     queue = record
     isolated = record.get('isolated_glow') is True
-    if isolated:
+    pick = record.get('pick_render') is True
+    if pick:
+        need(runtime_bundle is prior is native_reference is None and catalog and runtime_folder is not None
+             and (external is not None or all(p.parent == runtime_folder for p in catalog)), 'Нужен выбор в проверенной папке')
+        queue = dict(record, scene_profile='pick')
+    elif isolated:
         need(runtime_bundle is not None and runtime_folder is None and prior is None and 'scene_pair' not in record,
              'Нужен отдельный сеанс S_Glow')
         queue = dict(record, scene_profile='glow')
@@ -1144,7 +1209,16 @@ def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, nativ
     for state in job_states(queue):
         (control / ('queue-' + state)).mkdir(mode=0o700)
     hot = record.get('simplest') == 'hot'
-    if isolated:
+    if pick:
+        report.update(pick_render=True, isolation_policy_sha256=pick_isolation(record, catalog))
+        if external:
+            check_empty_choices(runtime_folder, external['identity'])
+            report['choice_origin'] = dict(folder=str(runtime_folder), identity=external['identity'],
+                originals={str(p): spec['sha256'] for p, spec in catalog.items()},
+                empty_before_launch_ns=time.time_ns(), staged=external['stage'])
+            ops.record('choices-before.json', report['choice_origin'])
+        child, observed, check_host, wait_for = launch_host(record, control, isolated_bundle=tuple(sorted(catalog)))
+    elif isolated:
         policy = isolation_check(record, {'glow': runtime_bundle})
         report.update(isolated_glow=True, isolation_policy_sha256=policy)
         child, observed, check_host, wait_for = launch_host(record, control, isolated_bundle=runtime_bundle)
@@ -1155,7 +1229,6 @@ def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, nativ
     baseline = None
     runtime = record.get('generic_runtime') is True
     if runtime:
-        candidates = runtime_catalog(record, runtime_folder, check_host) if runtime_folder is not None else None
         budget = 110 if record['generic_auto'] and not isolated else 590
         deadline = int(time.time()) + budget
         stop = time.monotonic() + budget + 10
@@ -1167,9 +1240,21 @@ def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, nativ
                  and not any(os.path.lexists(control / name) for name in ('result', 'request')),
                  'Сеанс истёк или запрос уже отправлен')
 
+        if external:
+            candidates = reload_choices(record, runtime_folder, catalog, external, report, control,
+                                        observed, deadline, stop, runtime_guard, wait_for)
+        else:
+            candidates = runtime_catalog(record, runtime_folder, check_host) if runtime_folder is not None else None
+            if pick:
+                need(candidates == catalog, 'После запуска AE изменился список проверенных пакетов')
         record = runtime_selection(record, runtime_bundle, control, observed, deadline, stop,
-                                   runtime_guard, wait_for, candidates)
-    if record.get('generic') == 'universal':
+                                   runtime_guard, wait_for, candidates, **({'external': external} if external else {}))
+    if pick:
+        need(record['scene_profile'] == 'pick'
+             and reference.absence_proof(record, control, observed, deadline) == record['initial_absence'],
+             'Изменилось подтверждение отсутствия')
+        runtime_guard()
+    elif record.get('generic') == 'universal':
         if 'slotset' in record:
             record['scene_profile'] = queue['scene_profile']
             need(record['generic_slot_index'] in (1, 2), 'Выберите эффект проверяемого класса')
@@ -1208,7 +1293,7 @@ def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, nativ
     ops.record('second-intent.json' if prior else 'intent.json',
                dict(build=record['build_id'], process=observed, deadline=deadline))
     if runtime:
-        if isolated:
+        if isolated or pick:
             need(reference.absence_proof(record, control, observed, deadline) == record['initial_absence'],
                  'Изменилось подтверждение отсутствия')
         need(runtime_proof(record, control, observed, deadline) == digest
@@ -1259,8 +1344,11 @@ def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, nativ
     ops.installed()
     check_host()
     report.update(checked)
-    if isolated:
-        need(report.get('absence_proof') == record['initial_absence'] and isolated_status(report),
+    if external:
+        verify_choices(report, control)
+    if isolated or pick:
+        need(report.get('absence_proof') == record['initial_absence']
+             and (pick_status(report) if pick else isolated_status(report)),
              'Не подтверждён изолированный запуск')
     live.write(control / 'checked.json', json.dumps(checked, indent=2).encode())
     if record.get('simplest') == 'absence':
@@ -1293,6 +1381,8 @@ def run_host(report, runtime_bundle=None, runtime_folder=None, prior=None, nativ
     ops.installed()
     need(report['exit_code'] == 0 and checked_evidence(record, control, observed, baseline, request) == checked,
          'Нештатный выход или изменились результаты')
+    if external:
+        verify_choices(report, control)
     if hot:
         ops.check_absent()
         kit.restore_hot(record, ops.OUT, ops.rename_exclusive)
@@ -1524,12 +1614,170 @@ def fixture():
     return live.load('glow_reference', HERE / 'native_baseline.py')
 
 
+def pick_status(report):
+    try:
+        frames = report['frames']
+        count = frames['different_pixels']
+        hashes = [frames['jobs'][name]['rgba_sha256'] for name in ('OFF', 'ON', 'REPEAT')]
+        proof = report['absence_proof']
+        return (report['pick_render'] is True and report['selection'] == 'MANUAL'
+                and report['registration_scope'] == 'BRIDGE_ONLY'
+                and report['application'] == report['registration'] == 'PASS'
+                and not {'isolated_glow', 'scene_pair', 'native_reference_sha256'}.intersection(report)
+                and selected_slot(report) and report['generic_capture'] == 'GENERIC_CAPTURE=PASS\n'
+                and all(re.fullmatch('[a-f0-9]{64}', report[key]) for key in
+                        ('isolation_policy_sha256', 'generic_catalog_sha256', 'generic_engine_sha256'))
+                and frames['scope'] == 'BRIDGE_PICK_RENDER' and frames['scene_profile'] == 'pick'
+                and frames['native_comparison'] == 'NOT_RUN' and frames['license'] == 'UNKNOWN'
+                and frames['pixel_status'] == 'PASS' and frames['visual_change'] is True
+                and frames['repeat_identical'] is True and frames['render_only'] is True
+                and all(re.fullmatch('[0-9a-f]{64}', digest) for digest in hashes)
+                and hashes[0] != hashes[1] == hashes[2]
+                and all(proof[key] == str(report['generic_guest'][key]) for key in ('flags', 'flags2'))
+                and type(count) is int and 0 < count <= 128 * 96 and set(frames['jobs']) == {'OFF', 'ON', 'REPEAT'}
+                and absent_registry(report))
+    except (TypeError, KeyError, ValueError, AttributeError, IndexError):
+        return False
+
+
+def check_empty_choices(folder, identity):
+    need(generic_package().private_identity(folder) == identity and not any(folder.iterdir()),
+         'Нужна пустая личная папка для выбора эффекта')
+
+
+def stage_choices(record, folder, catalog, identity, guard):
+    """Publish verified diagnostic copies only after the launcher's ready barrier."""
+    kit = generic_package()
+    root = kit.private_root(record, ops.OUT)
+    check_empty_choices(folder, identity)
+    copies = {}
+    for index, (source, guest) in enumerate(catalog.items()):
+        guard()
+        need(kit.selection(source, root) == guest, 'Изменился исходный пакет')
+        target = kit.copy_bundle(source, guest, ops.OUT / ('choice-stage-' + str(index)))
+        need(kit.selection(target, root) == guest, 'Не совпала проверочная копия')
+        inventory = kit.inventory(target)
+        destination = folder / source.name
+        guard()
+        need(kit.private_identity(folder) == identity and set(folder.iterdir()) == set(copies),
+             'Папка выбора изменилась')
+        ops.rename_exclusive(target, destination)
+        need(kit.inventory(destination) == inventory and kit.selection(destination, root) == guest
+             and kit.selection(source, root) == guest, 'После публикации пакет изменился')
+        copies[destination] = guest
+    guard()
+    return copies
+
+
+def reload_choices(record, folder, catalog, external, report, control, observed, deadline, stop, guard, wait_for):
+    guard()
+    identity = external['identity']
+    check_empty_choices(folder, identity)
+    ready = control / 'ready'
+    proof = dict(process=observed, ready_sha256=ops.sha(ready), ready_ns=ready.stat().st_mtime_ns,
+                 empty_after_ready_ns=time.time_ns(), identity=identity)
+    need(report['choice_origin']['empty_before_launch_ns'] <= proof['ready_ns'] <= proof['empty_after_ready_ns'],
+         'Нарушен порядок появления файлов')
+    ops.record('choices-ready.json', proof)
+    report['choice_ready'] = proof
+    expected = stage_choices(record, folder, catalog, identity, guard) if external['stage'] else None
+    data = runtime_pick(record, observed, deadline).replace(b' OWNED-GENERIC-PICK ', b' OWNED-GENERIC-RELOAD ')
+    guard()
+    need(not os.path.lexists(control / 'pick-refreshed'), 'Преждевременное обновление списка')
+    live.publish(control, data, 'pick-reload')
+    wait_for('pick-refreshed', stop)
+    guard()
+    need(ops.read(control / 'pick-refreshed', 1024) == ops.read(control / 'pick-reload', 1024) == data,
+         'Изменился запрос обновления')
+    candidates = runtime_catalog(record, folder, guard)
+    need(generic_package().private_identity(folder) == identity and (expected is None or candidates == expected),
+         'Содержимое папки изменилось')
+    published = dict(process=observed, refreshed_ns=time.time_ns(), reload_sha256=hashlib.sha256(data).hexdigest(),
+                     candidates={str(p): guest['sha256'] for p, guest in candidates.items()})
+    ops.record('choices-refreshed.json', published)
+    report['choice_refreshed'] = published
+    return candidates
+
+
+def verify_choices(report, control):
+    """Recheck the three external catalog checkpoints and their session binding."""
+    origin, ready, refreshed = (report[key] for key in ('choice_origin', 'choice_ready', 'choice_refreshed'))
+    for name, expected in (('before', origin), ('ready', ready), ('refreshed', refreshed)):
+        need(json.loads(ops.read(ops.WORK / ('choices-' + name + '.json')), object_pairs_hook=ops.unique) == expected,
+             'Изменился журнал появления пакетов')
+    runtime = report['generic']['runtime']
+    folder = Path(origin['folder'])
+    need(origin['identity'] == ready['identity'] == runtime['catalog_identity']
+         and ready['ready_sha256'] == ops.sha(control / 'ready')
+         and runtime['catalog_root'] == str(folder) and runtime['external_folder'] is True
+         and runtime['reload_sha256'] == refreshed['reload_sha256']
+         and ready['process'] == refreshed['process'] == report['owned_process']
+         and origin['empty_before_launch_ns'] <= ready['ready_ns'] <= ready['empty_after_ready_ns']
+         <= refreshed['refreshed_ns'], 'Нарушена последовательность выбора')
+    if not runtime['external_choice']:
+        need(refreshed['candidates'][report['generic_source']] == report['generic_guest']['sha256'],
+             'Выбранный файл изменился')
+    if origin['staged']:
+        need({str(folder / Path(path).name): digest for path, digest in origin['originals'].items()}
+             == refreshed['candidates'], 'Опубликованы другие пакеты')
+
+
+def prepare_pick(record, args):
+    need(len(args) >= 2 and args[0] == '--runtime-folder' and all(a.isascii() and a.isprintable() for a in args)
+         and record.get('pick_render') is True, 'Укажите --runtime-folder ПАПКА')
+    folder = Path(args[1])
+    check_runtime_folder(folder)
+    external = None
+    action = ''
+    if len(args) == 2:
+        candidates = runtime_catalog(record, folder, lambda: None)
+    else:
+        stage = args[-1] == '--stage-choices'
+        pairs = args[2:-1] if stage else args[2:]
+        need(2 <= len(pairs) <= 64 and len(pairs) % 2 == 0
+             and all(k == '--isolate-bundle' for k in pairs[::2]), 'Укажите --isolate-bundle ПУТЬ')
+        sources = tuple(sorted(map(Path, pairs[1::2])))
+        isolation_prefix(sources)
+        kit = generic_package()
+        identity = kit.private_identity(folder)
+        check_empty_choices(folder, identity)
+        need(folder not in ops.OUT.parents and ops.OUT not in folder.parents and folder != ops.OUT
+             and not any(parent.suffix == '.plugin' or parent.name in ('MediaCore', 'Plug-ins')
+                         for parent in (folder, *folder.parents)),
+             'Создайте отдельную папку вне установки и сборки')
+        if stage:
+            need(len({p.name.casefold() for p in sources}) == len(sources)
+                 and folder.stat().st_dev == ops.OUT.stat().st_dev,
+                 'Нужны разные имена пакетов и папка на том же диске')
+        candidates = {p: kit.bind_runtime(record, ops.OUT, p)['generic_guest'] for p in sources}
+        external = dict(originals=sources, identity=identity, stage=stage)
+        action = ('После готовности AE программа поместит копии в ' if stage else
+                  'После готовности AE поместите пакеты в ') + str(folder) + '\nНажмите Reload Plugins. '
+    isolation_prefix(tuple(sorted(candidates)))
+    ops.run_host = lambda report: run_host(report, runtime_folder=folder, catalog=candidates, external=external)
+    return ('Программа временно установит три слота моста и наблюдатель.'
+            '\nТестовый процесс AE не сможет читать следующие пакеты\n'
+            + '\n'.join(map(str, sorted(candidates))) + '\n' + action +
+            'Выберите эффект в панели или укажите другой файл .plugin после запуска.'
+            '\nПрограмма проверит отсутствие эффекта, затем подготовит копию. Подтвердите подключение в панели.'
+            '\nAE сохранит тестовый Motion.aep. Проверим изменение кадра и повторяемость без сравнения со штатным эффектом.'
+            '\nНе меняйте проект. Дождитесь результата и штатно закройте тестовый AE.')
+
+
+def absent_registry(report):
+    proof = report['absence_proof']
+    guest = report['generic_guest']
+    owner = report['owned_process']
+    return (proof['image'] == 'ABSENT' and proof['guest_matches'] == '0'
+                and proof['uuid'] == guest['uuid'] and proof['match_hex'] == guest['match'].encode().hex()
+                and proof['pid'] == str(owner['pid']) and proof['birth'] == str(live.birth(owner))
+                and all(proof[k] == report['generic'][stage][k] for stage in ('before', 'connected', 'after')
+                        for k in ('registry_sha256', 'count', 'traversed', 'terminal', 'guest_matches')))
+
+
 def isolated_status(report):
     try:
         frames = report['frames']
-        proof = report['absence_proof']
-        guest = report['generic_guest']
-        owner = report['owned_process']
         baseline = fixture()
         return (report['isolated_glow'] is True and report['selection'] == 'DIAGNOSTIC'
                 and report['generic_slot_index'] == 2 and selected_slot(report)
@@ -1538,11 +1786,7 @@ def isolated_status(report):
                 and report['native_reference_sha256'] == frames['native_report_sha256'] == baseline.FIXTURE_REPORT_SHA
                 and frames['native_run_id'] == baseline.FIXTURE_RUN and frames['scene_profile'] == 'glow'
                 and frames['scope'] == 'BRIDGE_TEMPORAL' and temporal_jobs(frames)
-                and proof['image'] == 'ABSENT' and proof['guest_matches'] == '0'
-                and proof['uuid'] == guest['uuid'] and proof['match_hex'] == guest['match'].encode().hex()
-                and proof['pid'] == str(owner['pid']) and proof['birth'] == str(live.birth(owner))
-                and all(proof[k] == report['generic'][stage][k] for stage in ('before', 'connected', 'after')
-                        for k in ('registry_sha256', 'count', 'traversed', 'terminal', 'guest_matches')))
+                and absent_registry(report))
     except (TypeError, KeyError, ValueError, AttributeError):
         return False
 
@@ -1689,6 +1933,10 @@ if __name__ == '__main__':
         if record.get('scene_pair'):
             if sys.argv[1:] != ['--recover']:
                 briefing = prepare_scene_pair(record, sys.argv[1:])
+                del sys.argv[1:]
+        elif record.get('pick_render'):
+            if sys.argv[1:] != ['--recover']:
+                briefing = prepare_pick(record, sys.argv[1:])
                 del sys.argv[1:]
         elif record.get('isolated_glow'):
             if sys.argv[1:] != ['--recover']:

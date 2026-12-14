@@ -197,6 +197,8 @@ def main():
     parser.add_argument("--reuse-native-baselines", action="store_true",
                         help="reproduce the pinned native references offline before using this universal slot")
     parser.add_argument("--native-motion", type=Path, help="installed .plugin bundle for a native motion reference")
+    parser.add_argument("--pick-render", action="store_true",
+                        help="choose a compatible absent effect after ready, apply and render it twice")
     parser.add_argument("--isolate-glow", action="store_true",
                         help="require guest absence before publishing the private glow candidate")
     parser.add_argument("--native-pair", nargs=2, type=Path, metavar=("RETIME", "GLOW"))
@@ -245,6 +247,8 @@ def main():
         args.native_motion = args.native_pair[0]
     if args.scene_pair and not (slotset and args.generic_auto):
         parser.error("--scene-pair requires --runtime-slot slotset --generic-auto")
+    if args.pick_render and (not slotset or args.generic_auto or args.isolate_glow or args.scene_pair):
+        parser.error("--pick-render requires --runtime-slot slotset and manual selection")
     if args.isolate_glow and not (slotset and args.generic_auto):
         parser.error("--isolate-glow requires --runtime-slot slotset --generic-auto")
     paired = args.scene_pair or bool(args.native_pair)
@@ -566,8 +570,10 @@ def main():
                 command.append("-DAEHL_SKELETON_BRIDGE=1")
         if paired:
             command.append("-DAEHL_SCENE_PAIR=1")
-        if args.isolate_glow and stem == observer:
+        if (args.isolate_glow or args.pick_render) and stem == observer:
             command.append("-DAEHL_REQUIRE_ABSENCE=1")
+            if args.pick_render:
+                command.append("-DAEHL_PICK_RENDER=1")
         compile_log = run(*command)
         run("codesign", "--force", "--sign", "-", str(bundle)); run("codesign", "--verify", "--strict", str(bundle))
         actual_exports = run("nm", "-arch", "arm64", "-gU", str(binary))
@@ -801,6 +807,8 @@ def main():
         simplest.verify_simplest(record, output)
     if args.generic:
         record.update(slot)
+        if args.pick_render:
+            record["pick_render"] = True
         if args.isolate_glow:
             record["isolated_glow"] = True
         if paired:

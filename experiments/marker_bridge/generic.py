@@ -140,7 +140,14 @@ def _slotset_record(record):
              'guest collides with slot or selects the wrong contract')
     else:
         need('generic_slot_index' not in record, 'slot selected before ready')
-    if 'scene_profile' in record:
+    if 'pick_render' in record:
+        need(record['pick_render'] is True and record.get('generic_auto') is False
+             and not {'scene_pair', 'pair_profile', 'isolated_glow', 'native_reference', 'native_reference_sha256',
+                      'scene_records', 'second_guest'}.intersection(record)
+             and (record.get('scene_profile') == 'pick' if 'generic_guest' in record
+                  else not {'scene_profile', 'generic_catalog_sha256', 'generic_browse', 'initial_absence',
+                            'generic_catalog_root', 'external_folder', 'catalog_identity'}.intersection(record)), 'invalid manual render scope')
+    elif 'scene_profile' in record:
         need(index in (1, 2) and record['scene_profile'] == ('retime' if index == 1 else 'glow'),
              'reference scene does not match selected slot')
     slot = slots[index]
@@ -179,6 +186,8 @@ def verify_slotset(record, base, installed=False):
                   ('generic_guest' not in record or record.get('generic_slot_index') == 2))),
              'invalid absence profile')
         absence = ['-DAEHL_REQUIRE_ABSENCE=1']
+    if 'pick_render' in record:
+        absence = ['-DAEHL_REQUIRE_ABSENCE=1', '-DAEHL_PICK_RENDER=1']
     observer = record['bundles'][1]
     need(observer['build_id'] == record['build_id'] and macros(observer['command']) ==
          shared + mode + ['-DAEHL_RSMB_MOTION=1', '-DAEHL_GENERIC_RUNTIME=1'] + extra + absence, 'observer mode differs')
@@ -326,6 +335,8 @@ def bind_runtime(record, out, source):
                       calibration_marker_module=slot['module'], calibration_marker_sha256=slot['sha256'])
         bound.update(generic_slot_index=index, generic_flags=slot['flags'], generic_flags2=slot['flags2'],
                      match_name=slot['match'], resource_match_name=slot['match'], resource_pipl_identity=_resource(slot))
+    if record.get('pick_render'):
+        bound['scene_profile'] = 'pick'
     _candidate(bound)
     return bound
 
@@ -337,7 +348,7 @@ def verify(record, out, installed=False):
     if 'slotset' in record:
         need(record.get('generic_runtime') is True, 'expected runtime slots')
     else:
-        need('generic_slot_index' not in record
+        need('pick_render' not in record and 'generic_slot_index' not in record
              and config['calibration_match'] == record['match_name'] == record['resource_match_name'] == 'AEHL.G.' + run[:24]
              and config['calibration_name'] == 'AEHL Slot ' + run[:12], 'profile identity mismatch')
     need((record['generic'] in ('motion', 'opacity') or

@@ -61,6 +61,22 @@ int main() {
                 request.substr(0, request.size() - 1), request + "extra\n"}) {
             Refuses([&] { Absence ignored(invalid, token, 42, 100000015, 1000); }, "invalid request accepted");
         }
+        const auto choose = request.substr(0, request.size() - 1);
+        struct Route { std::uint32_t flags, flags2; int slot; };
+        for (auto route : std::array<Route, 4>{{
+                {0x06400013, 0x08ba1489, 0}, {0x06400013, 0x08b21489, 0},
+                {0x06400013, 0x08b01489, 1}, {0x02008254, 0x08f0148f, 2}}}) {
+            auto raw = choose + " " + std::to_string(route.flags) + " " + std::to_string(route.flags2) + "\n";
+            Absence selected(raw, token, 42, 100000015, 1000, true);
+            Check(selected.slot == route.slot && selected.flags == route.flags && selected.flags2 == route.flags2,
+                  "selected route lost original PiPL words or chose an incorrect slot");
+            Refuses([&] { Absence ignored(raw, token, 42, 100000015, 1000); }, "route accepted in legacy request");
+        }
+        for (const auto* invalid : {"\n", " 0 0\n", " 104857619 149951631\n",
+                                    " 0104857619 146445449\n", " 4294967296 146445449\n"}) {
+            Refuses([&] { Absence ignored(choose + invalid, token, 42, 100000015, 1000, true); },
+                    "missing or unsupported route accepted");
+        }
         Registry good;
         const auto digest = absence.Registry(good);
         Check(digest.size() == 64 && digest.find_first_not_of("0123456789abcdef") == digest.npos,

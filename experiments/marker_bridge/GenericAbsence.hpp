@@ -1,5 +1,6 @@
 #pragma once
 #include "../startup_calibration/SimplestAbsence.hpp"
+#include "GenericCapabilities.hpp"
 #include <algorithm>
 #include <chrono>
 #include <set>
@@ -11,6 +12,8 @@ namespace generic_effect {
 struct Absence {
     using Clock = std::chrono::steady_clock;
     std::uint64_t deadline = 0;
+    std::uint32_t flags = 0, flags2 = 0;
+    int slot = -1;
     Clock::time_point stop;
     std::string observer, match, basename, uuid, source_sha256;
     std::string request, proof, registry;
@@ -47,7 +50,7 @@ struct Absence {
         return result;
     }
     Absence(const std::string& raw, const std::string& token, std::uint64_t pid,
-            std::uint64_t birth, std::uint64_t now) : request(raw) {
+            std::uint64_t birth, std::uint64_t now, bool choose = false) : request(raw) {
         Need(pid && birth && now && !token.empty() && raw.size() <= 2048);
         std::istringstream in(raw);
         std::string ignored, m, b;
@@ -56,9 +59,16 @@ struct Absence {
         Need(deadline > now && deadline - now <= 600 && Hex(observer, 64) && Hex(uuid, 32) &&
              Hex(source_sha256, 64) && uuid.find_first_not_of('0') != uuid.npos &&
              observer.find_first_not_of('0') != observer.npos && source_sha256.find_first_not_of('0') != source_sha256.npos);
+        std::string profile;
+        if (choose) {
+            Need(bool(in >> flags >> flags2));
+            slot = SlotIndex(flags, flags2);
+            Need(slot >= 0);
+            profile = " " + std::to_string(flags) + " " + std::to_string(flags2);
+        }
         Need(raw == "AEHL-CAL-REQUEST-2 " + token + " " + std::to_string(pid) + " " +
              std::to_string(birth) + " " + std::to_string(deadline) + " OWNED-GENERIC-ABSENCE " +
-             observer + " " + m + " " + b + " " + uuid + " " + source_sha256 + "\n");
+             observer + " " + m + " " + b + " " + uuid + " " + source_sha256 + profile + "\n");
         match = Decode(m, 127);
         basename = Decode(b, 255);
         Need(basename.front() != '.' && basename.find_first_of("/\\%") == basename.npos);

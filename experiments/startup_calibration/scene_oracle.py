@@ -8,8 +8,9 @@ from urllib.parse import quote, unquote
 GLOW = dict(OFF=12, CLIPPED=12, EXPANDED=12)
 RETIME = dict(OFF_A=12, OFF_B=13, OFF_C=20, FULL_A=12, FULL_B=13, FULL_C=20,
               A=12, B=13, C=20, CHANGE=13, RESTORE=13)
-FRAMES = {'glow': GLOW, 'retime': RETIME}
-SIZES = {'glow': (192, 128), 'retime': (128, 96)}
+PICK = dict(OFF=12, ON=12, REPEAT=12)
+FRAMES = {'glow': GLOW, 'retime': RETIME, 'pick': PICK}
+SIZES = {'glow': (192, 128), 'retime': (128, 96), 'pick': (128, 96)}
 
 
 def need(value, message):
@@ -197,6 +198,11 @@ def verify(profile, record, key, frames, spec, live, *, bridge):
     """Verify metadata and fresh callbacks. Keep decoded bytes until the two runs have been compared."""
     layout = FRAMES[profile]
     glow = profile == 'glow'
+    pick = profile == 'pick'
+    if pick:
+        need(bridge and record.get('pick_render') is True and record.get('scene_profile') == profile
+             and record.get('generic') == 'universal' and 'slotset' in record and not record.get('scene_pair')
+             and not record.get('isolated_glow'), 'invalid picked render profile')
     width, height = SIZES[profile]
     run = record['run_id']
     need(re.fullmatch('[0-9a-f]{32}', run) and re.fullmatch('[0-9a-f]{40}:' + run, record['build_id'])
@@ -219,14 +225,14 @@ def verify(profile, record, key, frames, spec, live, *, bridge):
         if bridge:
             before, after = metadata.get('counter_before'), metadata.get('counter_after')
             delta = number(after) - last
-            need(number(before) == last and (delta >= int(state != 'RESTORE') if enabled else not delta),
+            need(number(before) == last and (delta >= int(state not in ('RESTORE', 'REPEAT')) if enabled else not delta),
                  'scene render counter differs: ' + state)
             last = number(after)
         need(0 < start <= end < 2**53 and (previous is None or previous == start)
              and metadata == dict(build=record['build_id'], key=str(key), state=state, request=run + '-' + state,
                                   working_space='NONE', counter_before=before, counter_after=after,
                                   revision_before=str(start), revision=str(end)), 'scene provenance differs: ' + state)
-        if state in ('CLIPPED', 'EXPANDED', 'FULL_A', 'A', 'CHANGE', 'RESTORE'):
+        if state in ('ON', 'CLIPPED', 'EXPANDED', 'FULL_A', 'A', 'CHANGE', 'RESTORE'):
             need(end > start, 'missing project edit')
         previous = end
         current = {k: queue.get(k) for k in identity}
@@ -236,22 +242,28 @@ def verify(profile, record, key, frames, spec, live, *, bridge):
         objects = current
         if enabled and count is None:
             count = number(queue.get('parameters'))
-            need(4 <= count <= 1024, 'invalid observed parameter count')
+            need((0 if pick else 4) <= count <= 1024, 'invalid observed parameter count')
         scene = 'GLOW_EDGE' if glow else ('SQUARE7' if state == 'CHANGE' else 'SQUARE4')
-        value = 'NA'
-        if enabled:
-            value = str(int(state == 'EXPANDED')) if glow else ('100' if state.startswith('FULL_') else '50')
-        evidence = queue.get('controls')
-        readings = controls(profile, evidence, value)
-        if enabled:
-            base = evidence.rsplit(':', 1)[0]
-            need(pinned is None or base == pinned, 'control changed outside transition')
-            pinned = base
+        readings = []
+        if not pick:
+            value = 'NA'
+            if enabled:
+                value = str(int(state == 'EXPANDED')) if glow else ('100' if state.startswith('FULL_') else '50')
+            evidence = queue.get('controls')
+            readings = controls(profile, evidence, value)
+            if enabled:
+                base = evidence.rsplit(':', 1)[0]
+                need(pinned is None or base == pinned, 'control changed outside transition')
+                pinned = base
         expected = dict(status='DONE', stage='after-render', format='PNG Sequence', channels='RGB + Alpha',
                         width=str(width), height=str(height), time=f'{frame}/24', duration='1/24', revision=str(end),
-                        scene=scene, state=state, version=spec['version'], sha256=spec['sha256'], controls=evidence,
+                        scene=scene, state=state, version=spec['version'], sha256=spec['sha256'],
                         effect='ON' if enabled else 'NONE', parameters=str(count) if enabled else '0', **objects)
-        expected['expand' if glow else 'speed'] = value
+        if pick:
+            expected.update(pinned_png(queue))
+        else:
+            expected['controls'] = evidence
+            expected['expand' if glow else 'speed'] = value
         if bridge and record.get('isolated_glow') is True and not record.get('scene_pair'):
             need(glow and record.get('generic') == 'universal' and 'slotset' in record,
                  'unexpected isolated PNG profile')
@@ -261,7 +273,14 @@ def verify(profile, record, key, frames, spec, live, *, bridge):
         live.queue_templates(queue, rgba_only=True)
         rgba, info = live.png._decode(image, width, height)
         need(info['source_channels'] == 4, 'RGBA8 required')
-        if glow:
+        if pick:
+            # The input at 12/24 is an opaque frame with a 32x32 white square centred at (72,48).
+            if state == 'OFF':
+                black = bytes((0, 0, 0, 255))
+                row = black*56 + bytes((255,))*128 + black*40
+                need(rgba == black*4096 + row*32 + black*4096, 'unexpected input in picked render')
+            stats = {}
+        elif glow:
             stats = glow_pixels(state, rgba)
         elif (enabled and record.get('scene_pair') is True and
               any(r - b > 1 for r, b in zip(rgba[0::4], rgba[2::4]))):
@@ -272,9 +291,14 @@ def verify(profile, record, key, frames, spec, live, *, bridge):
         decoded[state] = rgba
         jobs[state] = dict(metadata=metadata, queue=queue, source_channels=4, readings=readings,
                            png_sha256=hashlib.sha256(image).hexdigest(), rgba_sha256=hashlib.sha256(rgba).hexdigest(), **stats)
-    if not glow:
+    if not glow and not pick:
         need(decoded['B'] == decoded['RESTORE'] != decoded['CHANGE'], 'retiming did not change and restore')
     summary = dict(jobs=jobs, objects=objects, scope=profile, license='UNKNOWN', pixel_status='PASS')
+    if pick:
+        need(decoded['ON'] == decoded['REPEAT'], 'picked effect produced different repeat pixels')
+        changed = sum(decoded['OFF'][i:i+4] != decoded['ON'][i:i+4] for i in range(0, len(decoded['ON']), 4))
+        summary.update(native_comparison='NOT_RUN', different_pixels=changed, visual_change=bool(changed),
+                       repeat_identical=True, render_only=True)
     if marked:
         need(marked == {state for state in RETIME if not state.startswith('OFF')}, 'inconsistent visible cross')
         summary.update(pixel_status=DIAGNOSTIC, watermark=CROSS)

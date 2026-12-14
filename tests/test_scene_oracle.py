@@ -280,3 +280,50 @@ class PinnedPng(unittest.TestCase):
             with self.subTest(modified=modified), self.assertRaises(ValueError):
                 changed = dict(candidate, CLIPPED=(header, queue.replace(original, modified), image))
                 scene.verify('glow', record, 42, changed, spec, live, bridge=True)
+
+
+class PickRender(unittest.TestCase):
+    def setUp(self):
+        self.record = dict(pick_render=True, scene_profile='pick', generic='universal', slotset=[],
+                           run_id='9'*32, build_id='a'*40 + ':' + '9'*32, seed=0x999999)
+        self.spec = dict(version='1.0', sha256='3'*64, match='Previously.Unseen')
+        self.frames = {}
+        pixels = timing('OFF_A')
+        edited = bytes([14, 55, 61, 2]) + pixels[4:]
+        for i, state in enumerate(('OFF', 'ON', 'REPEAT')):
+            meta = dict(build=self.record['build_id'], key=42, state=state, request='9'*32+'-'+state,
+                        working_space='NONE', revision_before=i+1, revision=i+2,
+                        counter_before=int(i == 2), counter_after=int(i > 0))
+            queue = dict(status='DONE', stage='after-render', format='PNG Sequence', channels='RGB + Alpha',
+                         width=128, height=96, time='12/24', duration='1/24', state=state, revision=i+2,
+                         comp_id=1, source_id=2, square_id=3, target_id=4, background_id=5, parameters=0,
+                         effect='ON' if i else 'NONE', scene='SQUARE4', sha256=self.spec['sha256'], version='1.0',
+                         inventory_complete='YES', inventory_scope='PINNED_PNG', template_names='_HIDDEN%20X-Factor%208;',
+                         templates='_HIDDEN%20X-Factor%208:PNG%20Sequence:RGB%20%2B%20Alpha;',
+                         selected_template='_HIDDEN%20X-Factor%208')
+            self.frames[state] = (receipt('AEHL-REFERENCE-1', meta), receipt('AEHL-CAL-QUEUE-1', queue),
+                                  png(edited if i else pixels, 128, 96))
+
+    def verify(self):
+        return scene.verify('pick', self.record, 42, self.frames, self.spec, live, bridge=True)[0]
+
+    def test_defaults_and_repeat_with_no_reference(self):
+        checked = self.verify()
+        self.assertTrue(checked['render_only'] and checked['repeat_identical'] and checked['visual_change'])
+        self.assertEqual(checked['different_pixels'], 1)
+        self.assertEqual(checked['native_comparison'], 'NOT_RUN')
+        for state in ('ON', 'REPEAT'):
+            self.frames[state] = (*self.frames[state][:2], self.frames['OFF'][2])
+        self.assertFalse(self.verify()['visual_change'])
+
+    def test_input_repeat_and_callback_are_all_required(self):
+        for state in ('OFF', 'REPEAT'):
+            old = self.frames[state]
+            self.frames[state] = (*old[:2], self.frames['ON' if state == 'OFF' else 'OFF'][2])
+            with self.assertRaises(ValueError):
+                self.verify()
+            self.frames[state] = old
+        meta, queue, image = self.frames['ON']
+        self.frames['ON'] = (meta.replace(b'counter_after=1', b'counter_after=0'), queue, image)
+        with self.assertRaises(ValueError):
+            self.verify()

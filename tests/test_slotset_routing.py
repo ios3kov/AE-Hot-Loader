@@ -9,6 +9,7 @@ from unittest.mock import patch
 from experiments.marker_bridge import generic
 from experiments.ordinary_discovery.build_registration_pair import pipl
 from test_effect_discovery import resource, SHARED
+from test_simplest_project import LAUNCHER
 
 
 CONTRACTS = ((0x06400013, 0x08BA1489), (0x06400013, 0x08B01489), (0x02008254, 0x08F0148F))
@@ -121,6 +122,99 @@ class Routing(unittest.TestCase):
         next((self.out / self.record['bundles'][3]['bundle']).rglob('*.rsrc')).write_bytes(b'bad')
         with self.assertRaises(ValueError):
             generic.verify_slotset(self.record, self.out)
+
+    def manual(self):
+        self.record.update(pick_render=True)
+        self.record['bundles'][1].update(binary_sha256='8' * 64)
+        self.record['bundles'][1]['command'].extend(('-DAEHL_REQUIRE_ABSENCE=1', '-DAEHL_PICK_RENDER=1'))
+        LAUNCHER.live.verify_generic(self.record, self.out)
+        folder = self.out / 'control'
+        folder.mkdir()
+        return folder
+
+    def test_manual_choice_uses_actual_guest_flags_and_verified_slot(self):
+        ref = LAUNCHER.reference
+        folder = self.manual()
+        for index, pair in [*enumerate(CONTRACTS), (0, (0x06400013, 0x08B21489))]:
+            bound = self.choose(*pair)
+            self.assertEqual(bound['scene_profile'], 'pick')
+            self.assertNotIn('generic_guest', self.record)
+            request = ref.absence_request(bound, HOST, 500)
+            self.assertTrue(request.endswith(f' {pair[0]} {pair[1]}\n'.encode()))
+            (folder / 'absence-request').write_bytes(request)
+            proof = dict(build=BUILD, pid=17, birth=99000045, registry_sha256='a'*64, count=7,
+                         traversed=7, terminal='EXPLICIT_NONE', guest_matches=0, image='ABSENT',
+                         match_hex=b'Other effect'.hex(), basename_hex=b'Other'.hex(), uuid='e'*32,
+                         source_sha256=sha256(str(self.source).encode()).hexdigest(),
+                         flags=pair[0], flags2=pair[1], slot=index)
+
+            def receipt(fields):
+                raw = 'AEHL-ABSENCE-1\n' + ''.join(f'{k}={v}\n' for k, v in fields.items())
+                (folder / 'absence-proof').write_text(raw)
+                return ref.absence_proof(bound, folder, HOST, 500)
+
+            self.assertEqual(receipt(proof)['slot'], str(index))
+            for mutation in (dict(slot=(index + 1) % 3), dict(flags2=pair[1] ^ 1), dict(guest_matches=1),
+                             dict(uuid='4'*32), dict(source_sha256='b'*64)):
+                with self.subTest(pair=pair, mutation=mutation), self.assertRaises(ValueError):
+                    receipt(dict(proof, **mutation))
+        for changes in (dict(generic_auto=True), dict(isolated_glow=True), dict(scene_profile='pick'),
+                        dict(native_reference='archive'), dict(pick_render=False)):
+            with self.assertRaises(ValueError):
+                generic.verify_slotset(dict(self.record, **changes), self.out)
+        self.record['bundles'][1]['command'].pop()
+        with self.assertRaises(ValueError):
+            generic.verify_slotset(self.record, self.out)
+
+    def test_catalog_and_external_path_are_distinct_choices(self):
+        ref = LAUNCHER.reference
+        folder = self.manual()
+        ready = f'AEHL-CAL-READY-1\nbuild={BUILD}\npid=17\nbirth=99000045\n'
+        (folder / 'ready').write_text(ready)
+        for external in (False, True):
+            original = self.source.parent / 'catalog' if external else self.source.parent
+            path = original / self.source.name
+            data = (str(path).encode().hex() + '\n').encode()
+            digest = sha256(data).hexdigest()
+            bound = dict(self.choose(*CONTRACTS[2]), generic_catalog_sha256=digest, generic_catalog_root=str(original))
+            if external:
+                bound['generic_browse'] = True
+            candidate = generic.descriptor(bound, HOST, 500)
+            prefix = f'AEHL-CAL-REQUEST-2 {TOKEN} 17 99000045 500 OWNED-GENERIC-'
+            observer = '8' * 64
+            (folder / 'generic-catalog').write_bytes(data)
+            (folder / 'generic-choice').write_text(str(self.source) + '\n')
+            (folder / 'generic-pick').write_text(prefix + f'PICK {observer} {digest}\n')
+            (folder / 'generic-candidate').write_bytes(candidate)
+            (folder / 'request').write_text(prefix + f'PICK-RENDER {observer} {sha256(candidate).hexdigest()}\n')
+            result = ref.verify_runtime_selection(bound, folder, HOST)
+            self.assertIs(result['external_choice'], external)
+            if not external:
+                original.chmod(0o700)
+                refreshed = dict(bound, external_folder=True, catalog_identity=generic.private_identity(original))
+                refresh = prefix + f'RELOAD {observer}\n'
+                for leaf in ('pick-reload', 'pick-refreshed'):
+                    (folder / leaf).write_text(refresh)
+                self.assertTrue(ref.verify_runtime_selection(refreshed, folder, HOST)['external_folder'])
+                for invalid in (bound, dict(refreshed, catalog_identity={'dev': 0, 'ino': 0})):
+                    with self.assertRaises(ValueError):
+                        ref.verify_runtime_selection(invalid, folder, HOST)
+                (folder / 'pick-refreshed').write_text(refresh.replace(' 500 ', ' 501 '))
+                with self.assertRaises(ValueError):
+                    ref.verify_runtime_selection(refreshed, folder, HOST)
+                for leaf in ('pick-reload', 'pick-refreshed'):
+                    (folder / leaf).unlink()
+            for changes in (dict(generic_browse=not external), dict(generic_catalog_root='/wrong'),
+                            dict(generic_catalog_sha256='b'*64), dict(generic_slot_index=1)):
+                with self.assertRaises(ValueError):
+                    ref.verify_runtime_selection(dict(bound, **changes), folder, HOST)
+            (folder / 'ready').write_text(ready.replace('pid=17', 'pid=18'))
+            with self.assertRaises(ValueError):
+                ref.verify_runtime_selection(bound, folder, HOST)
+            (folder / 'ready').write_text(ready)
+            (folder / 'generic-choice').write_text('/other.plugin\n')
+            with self.assertRaises(ValueError):
+                ref.verify_runtime_selection(bound, folder, HOST)
 
     def test_installed_metadata_only(self):
         sources = [SHARED / 'Twixtor8AE/TwixtorAE64.plugin',

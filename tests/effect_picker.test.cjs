@@ -12,7 +12,7 @@ function effect(name, byte) {
         match:name+'.plugin.v1', version:'1.0', sha256:byte.repeat(64)};
 }
 const records=[effect('First','a'),effect('Second','b')];
-function run(action, auto, entries=records, picked='/unknown/Other.plugin', preselect,candidates) {
+function run(action, auto, entries=records, picked='/unknown/Other.plugin', preselect,candidates,pickRender) {
     let now=1000, code=0, chosen, problem;
     const hidden=new Set(), buttons={};
     const list={
@@ -40,8 +40,8 @@ function run(action, auto, entries=records, picked='/unknown/Other.plugin', pres
     }
     function File(name){this.exists=!hidden.has(name);this.length=30;}
     File.openDialog=()=>picked && ({fsName:picked,exists:true});
-    const result=vm.runInNewContext('('+source+')('+JSON.stringify(entries)+',1000,auto,preselect,'+JSON.stringify(candidates)+')',{
-        auto,preselect,Window,File,Folder:File,Date:class {getTime(){return now;}},
+    const result=vm.runInNewContext('('+source+')('+JSON.stringify(entries)+',1000,auto,preselect,'+JSON.stringify(candidates)+',pickRender)',{
+        auto,preselect,pickRender,Window,File,Folder:File,Date:class {getTime(){return now;}},
     },{timeout:1000});
     if(problem) throw problem;
     return result;
@@ -119,4 +119,30 @@ test('large folder offers a list, invalid catalogs never fall back to browsing',
     for(const invalid of [[],null,paths,[paths[0],paths[0]],[paths[1],paths[0]],
             [paths[0],'/Other/File.plugin'],['/a/../b.plugin'],['/a/%b.plugin'],['/a/б.plugin']])
         assert.equal(run(()=>assert.fail('unexpected dialog'),undefined,[],paths[0],undefined,invalid),'CANCEL');
+});
+test('pick render verifies a new path after ready and separately confirms rendering',()=>{
+    const outside='/new/Another.plugin';
+    for(const paths of [[],['/old/Other.plugin']]) {
+        const result=run(({buttons})=>buttons['Choose another .plugin...'].onClick(),
+            undefined,[],outside,undefined,paths,true);
+        assert.equal(result,outside);
+    }
+    const choice=run(({buttons})=>buttons['Other.plugin'].onClick(),undefined,[],null,
+        undefined,['/old/Other.plugin'],true);
+    assert.equal(choice,'/old/Other.plugin');
+    const result=run(({buttons})=>buttons['Connect and render'].onClick(),
+        undefined,[records[1]],null,true,undefined,true);
+    assert.equal(result,'CONNECT|0|'+records[1].sha256);
+    assert.equal(run(()=>{},0,[records[0]],null,true,undefined,true),'CANCEL');
+    assert.equal(run(()=>{},undefined,[records[0]],null,true,undefined,true),'CANCEL');
+});
+test('staging after ready requires a separate explicit reload',()=>{
+    const stage=action=>run(action,undefined,[],null,undefined,undefined,true);
+    const reload=h=>h.buttons['Reload Plugins'].onClick();
+    assert.equal(stage(reload),'RELOAD');
+    for(const action of [h=>h.close(1),h=>h.buttons.Cancel.onClick(),
+            h=>{h.buttons.Cancel.onClick();reload(h);},
+            h=>{h.wait(590000);reload(h);},h=>{reload(h);h.wait(590000);}]){
+        assert.equal(stage(action),'CANCEL');
+    }
 });

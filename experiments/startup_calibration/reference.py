@@ -34,7 +34,8 @@ def scene_layout(record):
         return None
     layouts = scene_oracle().FRAMES
     profile = record['scene_profile']
-    need(profile in layouts and (record.get('compatibility') == 'native-motion' or
+    need((profile == 'pick') == (record.get('pick_render') is True)
+         and profile in layouts and (record.get('compatibility') == 'native-motion' or
          ('slotset' in record and record.get('generic') == 'universal')), 'invalid scene profile')
     return layouts[profile]
 
@@ -917,8 +918,9 @@ def verify_generic_registry(record, names, observed, read, panel_index=None):
     prior = records['before']
     digest = prior.get('registry_sha256', '')
     matches = prior.get('guest_matches')
-    if record.get('isolated_glow') and record.get('scene_profile') == 'glow':
-        need(matches == '0', 'isolated guest already listed')
+    pick = record.get('pick_render') is True
+    if pick or (record.get('isolated_glow') and record.get('scene_profile') == 'glow'):
+        need(matches == '0', 'selected guest already listed')
     need(re.fullmatch('[0-9a-f]{64}', digest) and matches in ('0', '1') and (record['generic'] in ('motion', 'universal') or matches == '0')
          and names['terminal'] == 'EXPLICIT_NONE' and 0 < names['installed_key'] < 2**31
          and names['count'] > int(matches)
@@ -946,12 +948,14 @@ def verify_generic_registry(record, names, observed, read, panel_index=None):
         params = {'motion': 14, 'opacity': 2}[record['generic']]
     expected = dict(fixed, image='EXACT_RESIDENT_IMAGE', phase='2', params=str(params),
                     flags=str(spec['flags']), flags2=str(spec['flags2']), effect_version=str(spec['eVER']))
+    minimum = 0 if panel else (1 if pick else 2)
+    smart = 1 if pick else {'glow': 2, 'retime': 7}.get(record.get('scene_profile'), 3)
     need(set(final) == set(expected) | set(counters) and expected.items() <= final.items()
          and min(counts[k] for k in ('global', 'parameters', 'sequences')) >= 1
-         and (0 if panel else 2) <= counts['renders'] + counts['smart_renders'] < 2**64
+         and minimum <= counts['renders'] + counts['smart_renders'] < 2**64
          and counts['pre_renders'] >= counts['smart_renders']
-         and (panel or record['generic'] != 'universal' or counts['smart_renders'] >=
-             {'glow': 2, 'retime': 7}.get(record.get('scene_profile'), 3)), 'guest lifecycle differs')
+         and (panel or record['generic'] != 'universal' or counts['smart_renders'] >= smart),
+         'guest lifecycle differs')
     return records
 
 
@@ -967,6 +971,25 @@ def verify_runtime_selection(record, control, observed):
     pick, choice = control / 'generic-pick', control / 'generic-choice'
     catalog = control / 'generic-catalog'
     details = {}
+    manual = record.get('pick_render') is True
+    refresh = (control / 'pick-reload', control / 'pick-refreshed')
+    if 'external_folder' in record:
+        expected = request.replace(mode, b' OWNED-GENERIC-RELOAD ')
+        root = Path(record['generic_catalog_root'])
+        need(manual and record['external_folder'] is True
+             and control.parent != root and control.parent not in root.parents
+             and record['catalog_identity'] == live.generic_package().private_identity(root)
+             and all(live.common.read(path, 1024) == expected for path in refresh),
+             'missing or stale folder refresh')
+        details.update(external_folder=True, catalog_identity=record['catalog_identity'],
+                       reload_sha256=hashlib.sha256(expected).hexdigest())
+    else:
+        need('catalog_identity' not in record and not any(os.path.lexists(path) for path in refresh),
+             'unexpected folder refresh')
+    if manual:
+        live.ready_identity(live.common.read(control / 'ready', 512), record, observed)
+        need(record['generic_auto'] is False and record.get('scene_profile') == 'pick'
+             and os.path.lexists(catalog), 'missing manual render selection')
     if record['generic_auto']:
         need(not any(os.path.lexists(path) for path in (pick, choice, catalog)),
              'unexpected manual selection in diagnostic mode')
@@ -978,15 +1001,23 @@ def verify_runtime_selection(record, control, observed):
             need(data.endswith(b'\n') and 1 <= len(entries) <= 32 and entries == sorted(set(entries)),
                  'invalid runtime catalog order or size')
             paths = []
+            parent = Path(record['generic_catalog_root']) if manual else Path(record['generic_source']).parent
             for entry in entries:
                 need(re.fullmatch(rb'(?:[a-f0-9]{2}){1,1024}', entry), 'invalid catalog path encoding')
                 path = bytes.fromhex(entry.decode('ascii')).decode('ascii')
                 need(path.isprintable() and re.fullmatch(r'/.+/[^/]+\.plugin', path) and
                      not any(mark in path for mark in ('//', '/.', '%', '\\')) and
-                     Path(path).parent == Path(record['generic_source']).parent, 'invalid runtime catalog path')
+                     Path(path).parent == parent, 'invalid runtime catalog path')
                 paths.append(path)
-            need(record['generic_source'] in paths, 'selection outside runtime catalog')
             sha = hashlib.sha256(data).hexdigest()
+            if manual:
+                outside = record['generic_source'] not in paths
+                need(sha == record.get('generic_catalog_sha256') and
+                     (record.get('generic_browse') is True if outside else 'generic_browse' not in record),
+                     'catalog or external choice differs')
+                details.update(catalog_root=str(parent), external_choice=outside)
+            else:
+                need(record['generic_source'] in paths, 'selection outside runtime catalog')
             details.update(catalog_sha256=sha, catalog_count=len(paths))
             expected = expected[:-1] + b' ' + sha.encode('ascii') + b'\n'
         need(live.common.read(pick, 1024) == expected
@@ -994,20 +1025,21 @@ def verify_runtime_selection(record, control, observed):
              'runtime picker and verified source differ')
     descriptor = live.common.read(control / 'generic-candidate', 600 * 1024)
     digest = hashlib.sha256(descriptor).hexdigest()
-    final_mode = (' OWNED-GENERIC-' + record.get('scene_profile', record['generic']).upper() + ' ').encode('ascii')
+    profile = 'PICK-RENDER' if manual else record.get('scene_profile', record['generic']).upper()
+    final_mode = (' OWNED-GENERIC-' + profile + ' ').encode('ascii')
     need(descriptor == live.generic_package().descriptor(record, observed, deadline)
          and raw == request.replace(mode, final_mode)[:-1] + b' ' + digest.encode('ascii') + b'\n',
          'runtime descriptor, request or session changed')
     return dict(descriptor_sha256=digest, source=record['generic_source'], deadline=deadline, **details)
 
 
-def verify_dispatch(build, final, raw, *, glow=False):
+def verify_dispatch(build, final, raw, *, glow=False, pick=False):
     """Each completed pre-render must correspond to a successful guest callback."""
     receipt = live.fields(raw, 'AEHL-GENERIC-DISPATCH-1')
     query, pre = number(receipt.get('query_enter')), number(receipt.get('pre_enter'))
     stage = receipt.get('stage')
     need(stage in ('QUERY_EXIT', 'PRE_EXIT') and (stage != 'QUERY_EXIT' or query > 0)
-         and pre == number(final.get('pre_renders')) >= (2 if glow else 3)
+         and pre == number(final.get('pre_renders')) >= (1 if pick else 2 if glow else 3)
          and receipt == dict(build=build, query_enter=str(query), query_exit=str(query), query_error='0',
                              pre_enter=str(pre), pre_exit=str(pre), pre_error='0', stage=stage, error='0'),
          'incomplete or failed universal dispatch')
@@ -1037,10 +1069,14 @@ def _generic_evidence(record, control, observed, result, cleanup, *, pair=None):
          and read('color-adjusted') == b'AEHL-CAL-COLOR-1\n', 'incomplete slot operation')
     names = live.verify_names(record, result, [read('names-' + str(i)) for i in range(3)])
     registry = verify_generic_registry(record, names, observed, read)
+    pick = record.get('pick_render') is True
+    if pick:
+        need(pair is None and record.get('scene_profile') == 'pick' and temporal,
+             'unexpected manual render scope')
     need(not os.path.lexists(control / 'generic-failure'), 'unexpected failure receipt on successful slot')
     if temporal:
         registry['dispatch'] = verify_dispatch(build, registry['after'], read('generic-dispatch'),
-                                               glow=record.get('scene_profile') == 'glow')
+                                               glow=record.get('scene_profile') == 'glow', pick=pick)
         if 'slotset' in record:
             index = record['generic_slot_index']
             selected = record['slotset'][index]
@@ -1115,7 +1151,9 @@ def _generic_evidence(record, control, observed, result, cleanup, *, pair=None):
         native_run, native_sha, pixels = kit.NATIVE, live.SIMPLEST_SHA, kit.RGBA
     need(number(checked['jobs'][states[0]]['metadata']['revision_before']) >= names['revision'],
          'slot project revision regressed')
-    if temporal:
+    if pick:
+        checked.update(scope='BRIDGE_PICK_RENDER', native_comparison='NOT_RUN')
+    elif temporal:
         if pair is None:
             compare_native_motion(record, observed, checked, scene_pixels)
         else:
@@ -1130,6 +1168,13 @@ def _generic_evidence(record, control, observed, result, cleanup, *, pair=None):
     summary = dict(registration='PASS', registration_scope='BRIDGE_ONLY', application='PASS', installed_key=key,
                    startup=startup, owned_process=dict(observed), enumeration=names, frames=checked,
                    generic=registry, selection='DIAGNOSTIC' if record['generic_auto'] else 'MANUAL')
+    if pick:
+        proof = absence_proof(record, control, observed, registry['runtime']['deadline'])
+        need(proof == record['initial_absence'], 'manual render absence changed')
+        _check_absence_registry(proof, registry, selected=True)
+        summary['absence_proof'] = proof
+        if registry['runtime']['external_choice']:
+            summary['generic_browse'] = True
     if pair is None and record.get('isolated_glow'):
         _pair_absence(record, control, observed, {'glow': summary}, registry['runtime']['deadline'])
     return summary
@@ -1280,9 +1325,15 @@ def _replay_pair(record, *, fixture):
 
 
 def _absence_identity(record):
-    need(record.get('isolated_glow') is True and record.get('generic') == 'universal',
+    pick = record.get('pick_render') is True
+    need(record.get('generic') == 'universal' and (pick or record.get('isolated_glow') is True),
          'unexpected absence scope')
-    if record.get('scene_pair') is True:
+    if pick:
+        need(record.get('generic_auto') is False and record.get('scene_profile') == 'pick'
+             and 'slotset' in record and 'scene_pair' not in record and 'isolated_glow' not in record,
+             'unexpected manual choice scope')
+        scene = record
+    elif record.get('scene_pair') is True:
         scene = record['scene_records']['glow']
     else:
         need('scene_pair' not in record and record.get('scene_profile') == 'glow'
@@ -1296,8 +1347,14 @@ def _absence_identity(record):
          and re.fullmatch('[ -~]{1,127}', guest['match'])
          and re.fullmatch('[a-f0-9]{32}', guest['uuid']) and guest['uuid'] != '0' * 32,
          'invalid isolated guest identity')
-    return dict(match_hex=guest['match'].encode().hex(), basename_hex=basename.encode().hex(),
-                uuid=guest['uuid'], source_sha256=hashlib.sha256(source.encode()).hexdigest())
+    identity = dict(match_hex=guest['match'].encode().hex(), basename_hex=basename.encode().hex(),
+                    uuid=guest['uuid'], source_sha256=hashlib.sha256(source.encode()).hexdigest())
+    if pick:
+        index = live.generic_package().slot_index(guest['flags'], guest['flags2'])
+        need(type(record.get('generic_slot_index')) is int and record['generic_slot_index'] == index,
+             'absence probe targets a different slot')
+        identity.update(flags=str(guest['flags']), flags2=str(guest['flags2']))
+    return identity
 
 
 def absence_request(record, observed, deadline):
@@ -1314,26 +1371,31 @@ def absence_proof(record, control, observed, deadline):
     need(raw.endswith(b'\n') and b'\r' not in raw, 'invalid absence record framing')
     proof = live.fields(raw, 'AEHL-ABSENCE-1')
     count = number(proof.get('count'))
+    identity = _absence_identity(record)
+    if record.get('pick_render'):
+        identity['slot'] = str(record['generic_slot_index'])
     digest = proof.get('registry_sha256', '')
     need(0 < count <= 8192 and re.fullmatch('[a-f0-9]{64}', digest) and digest != '0' * 64
          and proof == dict(build=record['build_id'], pid=str(observed['pid']), birth=str(live.birth(observed)),
                            registry_sha256=digest, count=str(count), traversed=str(count),
-                           terminal='EXPLICIT_NONE', guest_matches='0', image='ABSENT', **_absence_identity(record)),
+                           terminal='EXPLICIT_NONE', guest_matches='0', image='ABSENT', **identity),
          'guest absence before staging not established')
     return proof
+
+
+def _check_absence_registry(proof, registry, *, selected):
+    keys = ('registry_sha256', 'count', 'traversed', 'terminal', 'build', 'pid', 'birth')
+    if selected:
+        keys += ('match_hex', 'uuid', 'guest_matches')
+    for stage in ('before', 'connected', 'after'):
+        need(all(proof[key] == registry[stage][key] for key in keys),
+             'registry or selected guest changed after absence probe')
 
 
 def _pair_absence(record, control, observed, checked, deadline):
     proof = absence_proof(record, control, observed, deadline)
     for profile in (_PROFILES if record.get('scene_pair') else ('glow',)):
-        registry = checked[profile]['generic']
-        for stage in ('before', 'connected', 'after'):
-            snapshot = registry[stage]
-            need(all(proof[key] == snapshot[key] for key in
-                     ('registry_sha256', 'count', 'traversed', 'terminal', 'build', 'pid', 'birth'))
-                 and (profile != 'glow' or all(proof[key] == snapshot[key] for key in
-                                               ('match_hex', 'uuid', 'guest_matches'))),
-                 'registry or isolated guest changed after absence probe')
+        _check_absence_registry(proof, checked[profile]['generic'], selected=profile == 'glow')
     checked['glow']['absence_proof'] = proof
 
 
