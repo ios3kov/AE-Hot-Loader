@@ -626,8 +626,16 @@ class Backend {
         Now() < deadline_ && SameProject() && Now() < deadline_; }
     bool NonOCIO() {
         A_Boolean ocio=TRUE;
-        return OperationAllowed() && color_suite_.value->AEGP_IsOCIOColorManagementUsed(plugin_id,&ocio)==0 &&
-            ocio==FALSE && OperationAllowed();
+        if (!OperationAllowed()) return false;
+        const auto error = color_suite_.value->AEGP_IsOCIOColorManagementUsed(plugin_id, &ocio);
+#ifdef AEHL_SIMPLEST_PROJECT
+        if (error) {
+            DiagnosticStage("project-color-query");
+            diagnostic_host_error = error;
+            diagnostic_host_error_known = true;
+        } else if (ocio != FALSE) DiagnosticStage("project-color-engine");
+#endif
+        return !error && ocio == FALSE && OperationAllowed();
     }
     void GuardProject() {
         const auto* p = project_suite_.value;
@@ -1060,11 +1068,23 @@ public:
     std::uint64_t previous_ = 0;
 
     void ProjectGuard() {
-        Require(cleanup_ok && ObservationAllowed() && Read("request") == original_);
+        DiagnosticStage("project-cleanup");
+        Require(cleanup_ok);
+        DiagnosticStage("project-current");
+        Require(ObservationAllowed());
+        DiagnosticStage("project-request");
+        Require(Read("request") == original_);
+        DiagnosticStage("project-bundle");
         project_selection_->Verify();
-        if (copy_) Require(copy_->Hash() == project_selection_->Hash());
-        if (!confirmation_.empty())
+        if (copy_) {
+            DiagnosticStage("project-copy");
+            Require(copy_->Hash() == project_selection_->Hash());
+        }
+        if (!confirmation_.empty()) {
+            DiagnosticStage("project-messages");
             Require(Read("project-ready") == original_ && Read("project-connect") == confirmation_);
+        }
+        DiagnosticStage("project-current-after-files");
         Require(ObservationAllowed());
     }
     std::string ProjectScript(const std::string& state) {
@@ -1076,7 +1096,11 @@ public:
     void CheckPrepared() {
         ProjectGuard();
         if (project_selection_->Restart()) Require(BlankProjectRevision() == revision_);
-        else Require(ProjectScript("CHECK") == "OK");
+        else {
+            const auto check = ProjectScript("CHECK");
+            DiagnosticStage("project-check-prepared");
+            Require(check == "OK");
+        }
         ProjectGuard();
     }
     void ProjectFrame(const std::string& state) {
@@ -1085,7 +1109,9 @@ public:
         const bool applied = connected && state != "AFTER";
         const bool enabled = applied && state != "OFF";
         ProjectGuard();
+        DiagnosticStage("project-image-before-frame");
         CheckGuestImage(connected);
+        DiagnosticStage("project-counter-before-frame");
         const auto before = SampleCounter(connected);
         Require(!connected || before == previous_);
         const auto id = std::string(calibration_build).substr(41) + "-" + state;
@@ -1098,7 +1124,9 @@ public:
         DiagnosticStage("project-response");
         Save(("response-" + state).c_str(), response);
         Require(response.rfind("AEHL-CAL-QUEUE-1\nstatus=DONE\n", 0) == 0);
+        DiagnosticStage("project-revision");
         const auto line = startup_queue::ReferenceRevisionLine(response, opening ? 1 : revision_);
+        DiagnosticStage("project-ids");
         std::string ids;
         for (const std::string label : {"comp_id=", "target_id=", "background_id="}) {
             const auto pos = response.find("\n" + label);
@@ -1112,15 +1140,26 @@ public:
         Require(object_ids_ == ids);
         // Only a successful owned open may invalidate the former blank handle.
         if (opening) {
+            root_ = nullptr;
             project_ = nullptr;
             A_long count = 0;
-            Require(project_suite_.value->AEGP_GetNumProjects(&count) == 0 && count == 1 &&
-                    project_suite_.value->AEGP_GetProjectByIndex(0, &project_) == 0 && project_);
+            DiagnosticStage("project-open-count");
+            diagnostic_host_error = project_suite_.value->AEGP_GetNumProjects(&count);
+            diagnostic_host_error_known = true;
+            Require(!diagnostic_host_error && count == 1);
+            DiagnosticStage("project-open-handle");
+            diagnostic_host_error = project_suite_.value->AEGP_GetProjectByIndex(0, &project_);
+            diagnostic_host_error_known = true;
+            Require(!diagnostic_host_error && project_);
         }
         ProjectGuard();
+        DiagnosticStage("project-color-after-frame");
         Require(NonOCIO());
+        DiagnosticStage("project-image-after-frame");
         CheckGuestImage(connected);
+        DiagnosticStage("project-counter-after-frame");
         const auto after = SampleCounter(connected);
+        DiagnosticStage("project-counter-delta");
         Require(enabled ? after > before : after == before);
         if (connected) previous_ = after;
         if (applied) {
@@ -1129,6 +1168,7 @@ public:
             catch (...) { check.Refusal(bridge_key_); throw; }
         }
         ProjectGuard();
+        DiagnosticStage("project-metadata");
         Save(("metadata-" + state).c_str(), std::string("AEHL-REFERENCE-1\nbuild=") + calibration_build +
             "\nkey=" + std::to_string(bridge_key_) + "\nstate=" + state + "\nrequest=" + id +
             "\nopacity=" + (!applied ? "NA" : state == "A" || state == "OFF" ? "20" : "60") +
@@ -1156,7 +1196,9 @@ public:
             revision_ = std::stoll(value);
             Require(value == std::to_string(revision_) && revision_ >= revision);
             ProjectFrame("BEFORE");
-            Require(ProjectScript("NEGATIVES") == "CANCEL|CLOSE|TIMEOUT");
+            const auto probes = ProjectScript("NEGATIVES");
+            DiagnosticStage("project-negative-probes");
+            Require(probes == "CANCEL|CLOSE|TIMEOUT");
             Save("project-negatives", "CANCEL|CLOSE|TIMEOUT");
         } else {
             Require(NonOCIO());
@@ -1186,7 +1228,9 @@ public:
         if (copy_) ProjectFrame("RESTART");
         else for (const auto state : {"AFTER", "A", "OFF", "B"}) ProjectFrame(state);
         ObserveBridge(bridge_key_, true);
-        Require(ProjectScript("FINAL") == "OK");
+        const auto final_check = ProjectScript("FINAL");
+        DiagnosticStage("project-final-check");
+        Require(final_check == "OK");
         ProjectGuard();
         const auto digest = copy_ ? copy_->Hash() : SavedProject{}.Hash();
         Require(previous_ == SampleCounter(true) && ObservationAllowed());

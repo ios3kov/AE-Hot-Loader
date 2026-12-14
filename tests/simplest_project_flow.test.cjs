@@ -186,6 +186,11 @@ test('owned project progresses through fresh jobs and saved-copy reopening', () 
         const result = run(stage);
         assert.match(result, /status=DONE\n/);
         assert.match(result, new RegExp('state=' + stage + '\\n'));
+        const expected = {
+            BEFORE: ['NONE', 'NA'], AFTER: ['NONE', 'NA'], A: ['ON', '20'],
+            OFF: ['OFF', '20'], B: ['ON', '60'], RESTART: ['ON', '60'],
+        }[stage];
+        assert.ok(result.includes('\neffect=' + expected[0] + '\nopacity=' + expected[1] + '\n'));
         assert.equal(app.project.renderQueue.numItems, 0);
     }
     rendered('BEFORE');

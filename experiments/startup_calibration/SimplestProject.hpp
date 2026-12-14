@@ -30,7 +30,10 @@ inline std::string Script(const std::string& fixture, const std::string& match,
     var path=(step===6 || step===8)?copy:input;
     var span=1,frame=step,policy=step===4?'All Off':'All On',simplest=true;
     var inventory='',inventoryComplete=false,selected='',selectedChannels='';
-    var opacity=step===4?20:step===5?20:step===6 || step===8?60:null;
+    // Avoid chained conditionals. ExtendScript can associate them differently from Node.
+    var opacity=null;
+    if(step===4 || step===5) opacity=20;
+    if(step===6 || step===8) opacity=60;
     var enabled=step!==5,ids=pinned.split('|').join('\n'),reason;
     function fail(reason) {
         return 'AEHL-CAL-QUEUE-1\nstatus=REFUSED\nstage='+phase+'\nreason='+reason+'\n';
@@ -205,10 +208,15 @@ inline std::string Script(const std::string& fixture, const std::string& match,
             path=copy;
             if(guard(false) || p.dirty!==false || !dest.exists || !dest.length) return fail('saved');
         }
+        var effectState='NONE',opacityState='NA';
+        if(opacity!==null) {
+            effectState=enabled?'ON':'OFF';
+            opacityState=String(opacity);
+        }
         return 'AEHL-CAL-QUEUE-1\nstatus=DONE\nstage=after-render\nformat=PNG Sequence\nchannels='+
             settings.Channels+'\nwidth=64\nheight=48\ntime='+frame+'/24\nduration=1/24\nrevision='+observed+
-            '\nstate='+state+'\neffect='+(opacity===null?'NONE':enabled?'ON':'OFF')+
-            '\nopacity='+(opacity===null?'NA':opacity)+'\nscene=SHIFT16_RED\n'+ids+evidence();
+            '\nstate='+state+'\neffect='+effectState+
+            '\nopacity='+opacityState+'\nscene=SHIFT16_RED\n'+ids+evidence();
     } catch (_) {return fail('script-exception');}
 })())JS";
 }
